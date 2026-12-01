@@ -1,0 +1,36 @@
+{
+  "_note": "Optional UI permission reference for Google Antigravity Settings -> Permissions. Note: .agents/hooks.json already enforces secret scanning, .env protection, destructive-git blocking, and Stop verification automatically on clone.",
+  "allow": [
+    "read_file(./*)",
+    "write_file(./*)",
+    "execute_url(localhost:3000)",
+    "execute_url(localhost:5173)",
+    "execute_url(localhost:8000)",
+    "execute_url(localhost:8080)",
+    "command(npm run *)",
+    "command(pnpm *)",
+    "command(bun *)",
+    "command(uv *)",
+    "command(npx tsc *)",
+    "command(pytest *)",
+    "command(bash ./scripts/verify.sh)",
+    "command(VERIFY_FAST=1 bash ./scripts/verify.sh)",
+    "command(VERIFY_SUBMIT=1 bash ./scripts/verify.sh)",
+    "command(git add *)",
+    "command(git commit *)",
+    "command(git tag *)"
+  ],
+  "deny": [
+    "read_file(.env)",
+    "write_file(.env)",
+    "read_file(.env.local)",
+    "write_file(.env.local)",
+    "read_file(.env.production)",
+    "write_file(.env.production)",
+    "command(git push -f*)",
+    "command(git push --force*)",
+    "command(git commit *--no-verify*)",
+    "command(rm -rf /)",
+    "command(rm -rf ~)"
+  ]
+}

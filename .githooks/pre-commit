@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Enforces the gate on every commit by any agent (Antigravity included).
+# Enable once per clone:  git config core.hooksPath .githooks
+exec env VERIFY_FAST=1 bash "$(git rev-parse --show-toplevel)/scripts/verify.sh"
