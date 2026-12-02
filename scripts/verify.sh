@@ -124,12 +124,14 @@ for d in . frontend backend; do
     fi
 
     if [ "$USE_UV" = "1" ]; then
-      (cd "$d" && uv run python -m compileall -q -x '(node_modules|\.venv|venv|\.git)/' .)
+      (cd "$d" && uv run python -m compileall -q -x '(node_modules|\.venv|venv|\.git|\.cache|\.claude)/' .)
     else
-      "$PY" -m compileall -q -x '(node_modules|\.venv|venv|\.git)/' "$d"
+      "$PY" -m compileall -q -x '(node_modules|\.venv|venv|\.git|\.cache|\.claude)/' "$d"
     fi
 
-    test_files="$(find "$d" \( -name node_modules -o -name .venv -o -name venv -o -name .git "${PRUNE_SUB[@]}" \) -prune -o \
+    # .cache/ (cloned repos, run artifacts) and .claude/ (agent worktrees) are not project code.
+    test_files="$(find "$d" \( -name node_modules -o -name .venv -o -name venv -o -name .git \
+      -o -name .cache -o -name .claude "${PRUNE_SUB[@]}" \) -prune -o \
       -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print 2>/dev/null)"
     if [ -n "$test_files" ]; then
       extra=""
@@ -137,7 +139,11 @@ for d in . frontend backend; do
         p="$(dirname "$f")"
         while [ "$p" != "." ] && [ "$(basename "$p")" != "tests" ]; do p="$(dirname "$p")"; done
         if [ "$(basename "$p")" = "tests" ]; then p="$(dirname "$p")"; else p="$(dirname "$f")"; fi
-        extra="$extra:$ROOT/$p"
+        # De-duplicate: one entry per test root keeps PYTHONPATH under the kernel's arg-size limit.
+        case ":$extra:" in
+          *":$ROOT/$p:"*) ;;
+          *) extra="$extra:$ROOT/$p" ;;
+        esac
       done <<<"$test_files"
       set +e
       if [ "$USE_UV" = "1" ]; then
