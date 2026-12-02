@@ -10,12 +10,24 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (`1440x900` + `390x844`, 0 console errors, 0 failed HTTP requests)
 
 ## Active Locks (Next Owner Action)
-- **Pending merge → `main`: branch `claude/integrate-review-fixes`** (main `40012d8` + `init-9dc6ec` P0/P1 review fixes + `jovial-payne-262b1b` runnable exports). Re-verified on it: `test-gate` 96/0, `VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` PASS (root 8, frontend 6, backend 12), `sync_frontend_seed.py --check` OK, `harbor lint` 5/5, Docker `nop=0.0`/`oracle=1.0` 5/5, reward-hack probes 2/2 → `0.0`. Old `init`/`jovial` worktrees still hold their uncommitted copies; don't resume work there.
-- **Next Milestone (H32 Feature Freeze):** Create/lock `DEMO-SCRIPT.md` (120s walkthrough) + HF Spaces Docker deploy, then tag `freeze`.
+- **`main` = `claude/integrate-review-fixes` @ `76d4a49`** (merged; re-verified 3 Dec: `test-gate` 96/0, `VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` PASS). No git remote yet.
+- **FACTORY PIVOT (P0) → OWNER: Antigravity. Scoped, not started. Read `docs/FACTORY-PIVOT.md` first.** The Innodata explainer video says judges score a reusable, non-hard-coded factory. Ours ships 5 hand-written click blueprints.
+  - **Worker 1 (`backend/`):** Steps 0–4.
+  - **Worker 2 (`frontend/`):** Step 5 Studio replay of the recorded run, including rejected proposals.
+  - **Worker 3:** README after Step 5.
+  - **Step 0 is the go/no-go gate, due end of 3 Dec:**
+    - fix Heads A/B in `synthesizer.py:285-386`
+    - Head A emits search/replace edit blocks, and `feature.patch` comes from `git diff`
+    - `generate --live` on 2 curated contracts
+  - Run Step 0 from the main checkout (`.env`); the user approves MiniMax spend.
+  - Record the Step 0 outcome (A/B/C) here.
+  - The README eval write-up, headline level, deploy and screenshots wait on the gate.
+  - The deck must use the official Innodata template.
+- **Claude (on request only):** H30-style contract-diff gate on the pivot (no `schemas.py`/`contracts.ts` changes expected), the `architect` SPEC amendment, and `surgical-debugger` after 2 failed strikes.
+- **Next Milestone (H32 Feature Freeze):** after the pivot gate, create/lock `DEMO-SCRIPT.md` (120s walkthrough) + HF Spaces Docker deploy, then tag `freeze`.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner (re-record only if tasks change):** `EXTERNAL_TIMEOUT_MS=1200000 .venv/bin/python -m backend.cli validate --eval --efforts low,medium,high,xhigh --export-seed seed/demo-data.json --eval-report docs/EVAL-MATRIX.md && python3 scripts/sync_frontend_seed.py` from the main checkout (needs `.env`). About 12 min and ~$0.22. The Studio headline score is the `low` row (`MINIMAX_REASONING_EFFORT`); the Eval Arena replays these recorded runs (`demoMode: true`).
-- **Worker 1 (risk, not fixed):** `python -m backend.cli generate` synthesis heads (`synthesizer.py` `max_tokens=2200`/`1800`, no `reasoning_effort`, 10s cap) hit the same M3-family reasoning problem as the eval did, so live generation very likely always falls back to curated blueprints. Apply the eval fix pattern there if live generate is shown in the demo.
 - **Owner:** re-capture `docs/assets/01-03*.png`: current shots show the old `3/3` mutants + invented MiniMax scores. Real MiniMax scores are now recorded; see `docs/EVAL-MATRIX.md`. `docs/SPEC.md` still says "3x/3/3 mutants" (frozen; `architect` to amend).
 
 
@@ -34,6 +46,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Slice+ | — | `opus` | Integrate `init-9dc6ec` + `jovial-payne-262b1b` onto main (6 conflicts) + Docker re-verify | M |
 | Slice+ | — | `opus` | MiniMax eval fix: reasoning budget + `reasoning_effort`, real error reasons | M |
 | Slice+ | — | `opus` | Reasoning-effort eval matrix + token cost; 2 recording runs (~$0.13) | M |
+| Slice+ | — | `opus` | State check, explainer-video review, factory-pivot scope (`docs/FACTORY-PIVOT.md`) | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[H1-H4 Baseline `31d405b`]:** Locked `pallets/click@8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), Harbor `0.25.0` (`schema_version="1.4"`, `network_mode="no-network"`), frozen schemas, and `MiniMax` `10s` guard.
