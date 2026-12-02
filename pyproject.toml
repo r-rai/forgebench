@@ -1,3 +1,5 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# Never recurse into Harbor run caches (.cache/harbor-runs/*) or agent worktrees (.claude/worktrees/*).
+norecursedirs = [".*", "*.egg", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}", "harbor-runs"]

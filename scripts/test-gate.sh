@@ -184,7 +184,7 @@ fi
 # VERIFY_SUBMIT=1 pre-submit checks
 setup; cp docs/README-TEMPLATE.md README.md
 check "VERIFY_SUBMIT=1 fails on unfilled README-TEMPLATE" "$(VERIFY_SUBMIT=1 bash scripts/verify.sh >/dev/null 2>&1; echo $?)" 1
-setup; printf '# PulseGuard\n\n![Hero](docs/assets/01-hero.png)\n' > README.md
+setup; rm -rf docs/assets; printf '# PulseGuard\n\n![Hero](docs/assets/01-hero.png)\n' > README.md
 check "VERIFY_SUBMIT=1 fails on missing local screenshot" "$(VERIFY_SUBMIT=1 bash scripts/verify.sh >/dev/null 2>&1; echo $?)" 1
 mkdir -p docs/assets; printf 'PNGDATA' > docs/assets/01-hero.png
 check "VERIFY_SUBMIT=1 passes when README filled & screenshot exists" "$(VERIFY_SUBMIT=1 bash scripts/verify.sh >/dev/null 2>&1; echo $?)" 0

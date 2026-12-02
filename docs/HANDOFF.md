@@ -23,6 +23,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Hour | Window | Model | Task | Size (S/M/L) |
 | :--- | :--- | :--- | :--- | :--- |
 | H0 | W1 | `sonnet` | Kickoff check (`/hooks`, `/usage`) | S |
+| — | — | `opus` | Gate fix: `verify.sh` ARG_MAX crash from `.cache/harbor-runs` test scan | S |
 
 ## Recent Decisions & Verified Outcomes
 - **[H1-H4 Baseline `31d405b`]:** Locked `pallets/click@8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), Harbor `0.25.0` (`schema_version="1.4"`, `network_mode="no-network"`), frozen schemas, and `MiniMax` `10s` guard.
@@ -33,3 +34,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - `click-command-lifecycle-hooks` (`lifecycle`): `nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`, `mutants=3/3`, `novelty=0.83`, MiniMax `0.67`
   - `click-runner-transcript-json` (`testing`): `nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`, `mutants=3/3`, `novelty=0.96`, MiniMax `1.00`
 - **[Synthesis & Dockerfile Hardening]:** Enforced `max_retries=0`, AST-prioritized line-numbered excerpts, and `fuzzy_apply=True` only for noisy MiniMax candidate patches; updated `Dockerfile` to clone `pallets/click@cf19179` cleanly without `.cache/` in build context.
+- **[Gate Fix — `verify.sh` ARG_MAX]:** `VERIFY_FAST=1` crashed (`.venv/bin/python: Argument list too long`, rc=126) because the `test_*.py` scan put every hit from `.cache/harbor-runs/*` click copies into `PYTHONPATH`. Now prunes `.cache`/`.claude` in the test scan, `compileall -x`, and placeholder `SKIP_DIRS`. Root `pyproject.toml` and `backend/pytest.ini` set `norecursedirs` (+`harbor-runs`). `backend/pytest.ini` used TOML list syntax, so `testpaths` was ignored and pytest searched recursively; now valid INI. `test-gate.sh` screenshot fixture now drops the kit's real `docs/assets` (was a false FAIL). Gate 95/0; fast verify on main tree passes.

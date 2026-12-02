@@ -14,7 +14,7 @@ SUBMIT="${VERIFY_SUBMIT:-0}"
 TOTAL_STEPS=3
 [ "$SUBMIT" = "1" ] && TOTAL_STEPS=4
 
-SKIP_DIRS=(node_modules .git .next .nuxt .svelte-kit dist build out .venv venv __pycache__ .turbo coverage)
+SKIP_DIRS=(node_modules .git .next .nuxt .svelte-kit dist build out .venv venv __pycache__ .turbo coverage .cache)
 EXCLUDES=()
 for d in "${SKIP_DIRS[@]}"; do EXCLUDES+=("--exclude-dir=$d"); done
 
@@ -124,12 +124,12 @@ for d in . frontend backend; do
     fi
 
     if [ "$USE_UV" = "1" ]; then
-      (cd "$d" && uv run python -m compileall -q -x '(node_modules|\.venv|venv|\.git)/' .)
+      (cd "$d" && uv run python -m compileall -q -x '(node_modules|\.venv|venv|\.git|\.cache|\.claude)/' .)
     else
-      "$PY" -m compileall -q -x '(node_modules|\.venv|venv|\.git)/' "$d"
+      "$PY" -m compileall -q -x '(node_modules|\.venv|venv|\.git|\.cache|\.claude)/' "$d"
     fi
 
-    test_files="$(find "$d" \( -name node_modules -o -name .venv -o -name venv -o -name .git "${PRUNE_SUB[@]}" \) -prune -o \
+    test_files="$(find "$d" \( -name node_modules -o -name .venv -o -name venv -o -name .git -o -name .cache -o -name .claude "${PRUNE_SUB[@]}" \) -prune -o \
       -type f \( -name 'test_*.py' -o -name '*_test.py' \) -print 2>/dev/null)"
     if [ -n "$test_files" ]; then
       extra=""
