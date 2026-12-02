@@ -176,11 +176,14 @@ def _render_eval_report(records: list[dict]) -> str:
         "`MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. "
         "Mean reward counts a failed call as `0.0`.",
         "",
-        "Method note: the candidate prompt carries format-only patch rules (standard unified diff, "
-        "numeric hunk headers, no apply_patch syntax), identical for every level. They were added "
-        "once, after a first run without them scored 0/20, mostly because replies mixed `git diff` "
-        "with apply_patch syntax that `git apply` cannot parse. No other change to the harness or "
-        "the model's patches is made; only `*** Begin/End Patch` envelope lines are stripped.",
+        "Method note: the candidate sees the full line-numbered source of every target module and "
+        "a prompt with format-only patch rules (standard unified diff, numeric hunk headers, no "
+        "apply_patch syntax), identical for every level. Two harness revisions were made, each "
+        "once, before this run. (1) Format rules were added after run 1 scored 0/20, mostly because "
+        "replies mixed `git diff` with apply_patch syntax that `git apply` cannot parse. (2) Full "
+        "files replaced 9,000-char excerpts after run 2 (`low` only): patches then parsed but "
+        "failed on context mismatch, because the model saw only ~70-220 lines per file. The "
+        "model's patches are never edited; only `*** Begin/End Patch` envelope lines are stripped.",
         "",
     ]
     return "\n".join(lines)

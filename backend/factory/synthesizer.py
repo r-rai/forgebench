@@ -92,6 +92,18 @@ _DIFF_FORMAT_RULES = (
 )
 
 
+def _eval_context_chars() -> int:
+    """Source context budget for the candidate eval. Default: whole target files (line-numbered).
+
+    The old 9000-char excerpts showed only ~70-220 lines per file, so candidates edited code
+    they never saw and patches failed on context mismatch (run 2). Set to 9000 for the old mode.
+    """
+    try:
+        return max(1000, int(os.environ.get("MINIMAX_EVAL_CONTEXT_CHARS", "2000000")))
+    except ValueError:
+        return 2_000_000
+
+
 def _classify_eval_outcome(res) -> tuple[str, str | None]:
     """(outcome, first apply error line) for a scored WorktreeEvalResult."""
     if not getattr(res, "patch_applied", True):
@@ -516,7 +528,7 @@ class BlindDualHeadSynthesizer:
         try:
             excerpts = self._read_module_excerpts(
                 task_detail.targetModules,
-                max_chars=9000,
+                max_chars=_eval_context_chars(),
                 hint_text=task_detail.instructionMd,
             )
             resp = client.chat.completions.create(
@@ -536,7 +548,7 @@ class BlindDualHeadSynthesizer:
                         "role": "user",
                         "content": (
                             f"{task_detail.instructionMd}\n\n"
-                            f"Line-numbered target module excerpts:\n{excerpts}\n\n"
+                            f"Line-numbered target module sources:\n{excerpts}\n\n"
                             "Return ONLY the unified `git diff` inside a ```diff fenced block, "
                             "following the patch format rules."
                         ),

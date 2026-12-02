@@ -34,6 +34,7 @@ from backend.factory.synthesizer import (  # noqa: E402
     _eval_reasoning_effort,
     _strip_code_fence,
     _classify_eval_outcome,
+    _eval_context_chars,
     estimate_cost_usd,
 )
 from backend.factory.verifier import (  # noqa: E402
@@ -570,3 +571,14 @@ def test_eval_outcome_classification() -> None:
     report = _render_eval_report([{"slug": "click-x", "evalMatrix": [row]}])
     assert "| `click-x` | 0.00 (0/6) — patch did not apply |" in report
     assert "| `low` | 0.00 | 0/1 | 0/1 |" in report
+
+
+def test_eval_context_defaults_to_full_target_files(monkeypatch) -> None:
+    monkeypatch.delenv("MINIMAX_EVAL_CONTEXT_CHARS", raising=False)
+    synth = BlindDualHeadSynthesizer()
+    src = synth.cartographer._read_repo_file("src/click/core.py") or ""
+    full = synth._read_module_excerpts(["src/click/core.py"], max_chars=_eval_context_chars())
+    assert "# Lines " not in full  # no windowing
+    assert f"{len(src.splitlines())}: " in full  # last line is present
+    monkeypatch.setenv("MINIMAX_EVAL_CONTEXT_CHARS", "9000")
+    assert "# Lines " in synth._read_module_excerpts(["src/click/core.py"], max_chars=_eval_context_chars())
