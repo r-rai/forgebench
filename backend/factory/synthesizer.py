@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+import json
 import os
 import pathlib
 import re
@@ -16,8 +17,98 @@ import time
 from backend.app.schemas import EvalRunResponse, TaskPackageDetail, VariationDimension
 
 from .blueprints import BLUEPRINTS, FeatureContract, TaskBlueprint
-from .cartographer import BASE_COMMIT, ClickCartographer, UpstreamCheckResult
+from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, UpstreamCheckResult
 from .verifier import WorktreeVerifier
+
+
+DIMENSION_FAMILIES: dict[VariationDimension, str] = {
+    "constraints": (
+        "Command/parameter validation constraints, option/argument relationship rules, "
+        "value/source predicates, and Context/Command parsing hooks in click."
+    ),
+    "param_types": (
+        "Custom ParamType subclasses, value conversion/normalization, metavar formatting, "
+        "validation error reporting via self.fail(), and shell completion helpers."
+    ),
+    "formatting": (
+        "HelpFormatter output primitives, option/command help layout customization, "
+        "section/wrapping/alignment helpers, and Option/Command formatting metadata."
+    ),
+    "lifecycle": (
+        "Command invocation lifecycle, context/callback setup/teardown hooks, "
+        "exception/exit interception, or pre/post execution state management."
+    ),
+    "testing": (
+        "CliRunner invocation utilities, Result inspection/assertion helpers, "
+        "environment/stream capture, or structured invocation recording helpers."
+    ),
+}
+
+GRADING_RULES_FOOTER = (
+    "## Grading Rules\n"
+    "- Implement the feature in `src/click/` only. Do not add, modify, or delete anything "
+    "under `tests/`, any `conftest.py`, or packaging/pytest configuration "
+    "(`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level "
+    "modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n"
+    "- The full existing `click` test suite must still pass."
+)
+
+_LEAK_SUBSTRINGS = (
+    "feature.patch",
+    "/solution/",
+    "<<<<<<< search",
+    ">>>>>>> replace",
+    "diff --git",
+    "def test_",
+)
+_PLACEHOLDER_RE = re.compile(
+    r"(\blorem" + r"\s+ipsum\b|\btodo:" + r"\s*implement\b|example\." + r"com\b)",
+    re.IGNORECASE,
+)
+_WORD_STOPWORDS = frozenset(
+    {
+        "click",
+        "feature",
+        "public",
+        "api",
+        "contract",
+        "grading",
+        "rules",
+        "implement",
+        "existing",
+        "behavior",
+        "must",
+        "when",
+        "with",
+        "that",
+        "this",
+        "from",
+        "into",
+        "only",
+        "under",
+        "raise",
+        "return",
+        "default",
+        "none",
+        "true",
+        "false",
+    }
+)
+
+
+@dataclass
+class ProposalResult:
+    contract: FeatureContract | None
+    dimension: VariationDimension
+    passed: bool
+    rejection_reason: str | None
+    attempts: list[dict] = field(default_factory=list)
+    model_used: str = ""
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    reasoning_tokens: int = 0
+    cost_usd: float = 0.0
+    latency_ms: int = 0
 
 
 class NoRecordedEvalError(RuntimeError):
@@ -303,6 +394,166 @@ def _extract_test_nodes(test_source: str) -> list[str]:
         for node in tree.body
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     ]
+
+
+def _word_jaccard(text_a: str, text_b: str) -> float:
+    def _tokens(src: str) -> set[str]:
+        return {
+            w
+            for w in re.findall(r"[a-z0-9_]{3,}", src.lower())
+            if w not in _WORD_STOPWORDS
+        }
+
+    a = _tokens(text_a)
+    b = _tokens(text_b)
+    if not a and not b:
+        return 0.0
+    union = a | b
+    return len(a & b) / len(union) if union else 0.0
+
+
+def _extract_json_object(raw: str) -> tuple[dict | None, str | None]:
+    cleaned = _strip_think_tags(raw).strip()
+    fence = re.search(r"```(?:json)?\s*\n(.*?)```", cleaned, re.DOTALL | re.IGNORECASE)
+    body = fence.group(1).strip() if fence else cleaned
+    for candidate in (body,):
+        try:
+            obj = json.loads(candidate)
+            if isinstance(obj, dict):
+                return obj, None
+            return None, f"Expected a JSON object, got {type(obj).__name__}."
+        except json.JSONDecodeError:
+            pass
+    start = body.find("{")
+    end = body.rfind("}")
+    if start != -1 and end > start:
+        try:
+            obj = json.loads(body[start : end + 1])
+            if isinstance(obj, dict):
+                return obj, None
+        except json.JSONDecodeError as exc:
+            return None, f"Invalid JSON: {exc}"
+    return None, "Response did not contain a valid JSON object."
+
+
+_SLUG_RE = re.compile(r"^click-[a-z0-9]+(?:-[a-z0-9]+){0,7}$")
+_IDENT_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+
+
+def validate_proposed_contract(
+    contract: FeatureContract,
+    target_dimension: VariationDimension,
+    cartographer: ClickCartographer,
+    existing_contracts: list[FeatureContract],
+) -> tuple[bool, list[str], FeatureContract]:
+    """Enforce Step 1 Head 0 contract gates (additive, non-colliding, deduped, anti-leak)."""
+    errors: list[str] = []
+
+    if contract.dimension != target_dimension:
+        errors.append(
+            f"dimension must be {target_dimension!r}, got {contract.dimension!r}."
+        )
+
+    slug = contract.slug.strip()
+    if not (6 <= len(slug) <= 64 and _SLUG_RE.match(slug)):
+        errors.append(
+            f"slug {slug!r} must be 6-64 chars lowercase kebab-case starting with 'click-'."
+        )
+
+    if not (1 <= len(contract.target_modules) <= 3):
+        errors.append(
+            f"target_modules must have 1 to 3 entries, got {len(contract.target_modules)}."
+        )
+    else:
+        for mod in contract.target_modules:
+            pure = pathlib.PurePosixPath(mod)
+            if (
+                not mod.startswith("src/click/")
+                or not mod.endswith(".py")
+                or pure.is_absolute()
+                or ".." in pure.parts
+                or mod.startswith("tests/")
+            ):
+                errors.append(f"target_modules entry {mod!r} must be an existing src/click/*.py file.")
+            elif cartographer._read_repo_file(mod, ref=cartographer.base_commit) is None:
+                errors.append(f"target_modules entry {mod!r} does not exist at base commit.")
+
+    if not contract.proposed_symbols:
+        errors.append("proposed_symbols must list at least 1 new public Python identifier.")
+    else:
+        for sym in contract.proposed_symbols:
+            if not _IDENT_RE.match(sym) or sym.startswith("_"):
+                errors.append(
+                    f"proposed_symbols entry {sym!r} must be a plain public Python identifier (no dots or leading underscore)."
+                )
+
+    if not errors:
+        for ref_name in (cartographer.base_commit, "main"):
+            up = cartographer.check_upstream_non_existence(
+                contract.target_modules, contract.proposed_symbols, ref=ref_name
+            )
+            if not up.passed:
+                errors.append(
+                    f"upstream symbol collision on {ref_name}: {', '.join(up.collidingSymbols)}"
+                )
+                break
+
+    existing_slugs = {c.slug.lower() for c in existing_contracts}
+    existing_ids = {c.task_id.lower() for c in existing_contracts}
+    existing_syms = {s.lower() for c in existing_contracts for s in c.proposed_symbols}
+
+    if slug.lower() in existing_slugs:
+        errors.append(f"slug {slug!r} duplicates an existing contract.")
+    if contract.task_id.strip().lower() in existing_ids:
+        errors.append(f"task_id {contract.task_id!r} duplicates an existing contract.")
+
+    sym_overlap = [s for s in contract.proposed_symbols if s.lower() in existing_syms]
+    if sym_overlap:
+        errors.append(
+            f"proposed_symbols overlap existing contracts: {', '.join(sym_overlap)}"
+        )
+
+    instr = contract.instruction_md.strip()
+    if not (350 <= len(instr) <= 6500):
+        errors.append(
+            f"instruction_md length {len(instr)} must be between 350 and 6500 characters."
+        )
+    if not contract.public_api_contract:
+        errors.append("public_api_contract must have at least 1 entry.")
+    if not contract.error_contracts:
+        errors.append("error_contracts must have at least 1 entry.")
+
+    for sym in contract.proposed_symbols:
+        if sym not in instr:
+            errors.append(f"instruction_md must explicitly name proposed symbol {sym!r}.")
+
+    lower_instr = instr.lower()
+    for leak in _LEAK_SUBSTRINGS:
+        if leak in lower_instr:
+            errors.append(f"instruction_md leaks code/artifact token {leak!r}.")
+    if _PLACEHOLDER_RE.search(instr):
+        errors.append("instruction_md contains placeholder text.")
+
+    for prev in existing_contracts:
+        sim = _word_jaccard(instr, prev.instruction_md)
+        if sim >= 0.45:
+            errors.append(
+                f"instruction_md too similar (Jaccard {sim:.2f} >= 0.45) to {prev.slug!r}."
+            )
+            break
+
+    normalized_instr = instr
+    if "## grading rules" not in lower_instr:
+        normalized_instr = f"{instr}\n\n{GRADING_RULES_FOOTER}"
+
+    normalized = contract.model_copy(
+        update={
+            "slug": slug,
+            "task_id": slug if slug not in existing_ids else contract.task_id,
+            "instruction_md": normalized_instr,
+        }
+    )
+    return len(errors) == 0, errors, normalized
 
 
 class BlindDualHeadSynthesizer:
@@ -813,22 +1064,251 @@ class BlindDualHeadSynthesizer:
             )
         return None, [], repairs
 
-    def synthesize(
+    def _build_head0_context(self, dimension: VariationDimension) -> str:
+        modules = list(dict.fromkeys([*DIMENSION_MODULES[dimension], "src/click/__init__.py"]))
+        sections: list[str] = []
+        for rel in modules:
+            src = self.cartographer._read_repo_file(rel, ref=self.verifier.base_commit) or ""
+            lines: list[str] = [f"### {rel} ({len(src.splitlines())} lines)"]
+            try:
+                tree = ast.parse(src)
+                classes: list[str] = []
+                funcs: list[str] = []
+                exports: list[str] = []
+                for node in tree.body:
+                    if isinstance(node, ast.ClassDef):
+                        methods = [
+                            item.name
+                            for item in node.body
+                            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                            and (not item.name.startswith("_") or item.name == "__init__")
+                        ]
+                        classes.append(f"{node.name}({', '.join(methods[:25])})")
+                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        if not node.name.startswith("_"):
+                            funcs.append(node.name)
+                    elif rel.endswith("__init__.py") and isinstance(node, ast.ImportFrom):
+                        for alias in node.names:
+                            exports.append(alias.asname or alias.name)
+                if classes:
+                    lines.append("Classes: " + "; ".join(classes))
+                if funcs:
+                    lines.append("Functions: " + ", ".join(funcs[:35]))
+                if exports:
+                    lines.append("Public exports: " + ", ".join(sorted(set(exports))))
+            except SyntaxError:
+                summ = self.cartographer.summarize_module(rel)
+                lines.append(f"Classes: {summ.classes} | Functions: {summ.functions}")
+            sections.append("\n".join(lines))
+        return "\n\n".join(sections)
+
+    def propose_contract(
         self,
         dimension: VariationDimension,
-        demo_mode: bool = True,
-        peer_tasks: list[dict] | None = None,
+        existing_contracts: list[FeatureContract],
         *,
+        model_override: str | None = None,
+        reasoning_effort: str | None = None,
+        temperature: float = 0.4,
+    ) -> ProposalResult:
+        """Head 0: propose a novel, additive, unambiguous FeatureContract JSON and validate it."""
+        t0 = time.monotonic()
+        synth_model = (
+            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+        ).strip()
+        effort = _synth_reasoning_effort(reasoning_effort)
+        max_toks = _synth_max_tokens(effort)
+
+        client = self._build_client()
+        if client is None:
+            return ProposalResult(
+                contract=None,
+                dimension=dimension,
+                passed=False,
+                rejection_reason="MINIMAX_API_KEY not set",
+                model_used=synth_model,
+                latency_ms=int((time.monotonic() - t0) * 1000),
+            )
+
+        ast_summary = self._build_head0_context(dimension)
+        do_not_repeat = "\n".join(
+            f"- {c.slug} ({c.dimension}): {c.title} | symbols={c.proposed_symbols} | "
+            f"api={(c.public_api_contract[0] if c.public_api_contract else '')[:140]}"
+            for c in existing_contracts
+        ) or "(none)"
+
+        allowed_mods = ", ".join(DIMENSION_MODULES[dimension])
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    f"You are Head 0 (Contract Proposer) for {self.repo_name} ({self.release_label}, "
+                    f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
+                    "Propose ONE novel, additive, pure-stdlib Python feature for the requested variation dimension "
+                    "that does NOT already exist in click and does NOT repeat any listed existing contract.\n\n"
+                    "Output ONLY a valid JSON object matching this exact schema:\n"
+                    "{\n"
+                    '  "task_id": "<unique-slug>",\n'
+                    '  "slug": "click-<kebab-case-name>",\n'
+                    '  "title": "<concise feature title>",\n'
+                    f'  "dimension": "{dimension}",\n'
+                    '  "target_modules": ["src/click/...py"],\n'
+                    '  "proposed_symbols": ["new_symbol_1"],\n'
+                    '  "public_api_contract": ["<exact signature, defaults, and return semantics>"],\n'
+                    '  "error_contracts": ["<exact exception type and message substring>"],\n'
+                    '  "instruction_md": "<full Markdown specification>",\n'
+                    '  "non_goals": ["<explicit out-of-scope note>"]\n'
+                    "}\n\n"
+                    "Strict contract rules:\n"
+                    f"- dimension MUST be \"{dimension}\".\n"
+                    f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add src/click/__init__.py only if exporting top-level click.<symbol>).\n"
+                    "- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in click).\n"
+                    "- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing click tests or to_info_dict() defaults.\n"
+                    "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
+                    "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
+                    "- End instruction_md with the standard '## Grading Rules' section restricting edits to src/click/ only."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Target dimension: {dimension}\n"
+                    f"Behavior family: {DIMENSION_FAMILIES[dimension]}\n\n"
+                    f"Codebase AST summary at {self.verifier.base_commit[:12]}:\n{ast_summary}\n\n"
+                    f"DO NOT REPEAT any of these existing contracts (use different symbols, mechanisms, and behaviors):\n"
+                    f"{do_not_repeat}\n\n"
+                    "Return ONLY the JSON object."
+                ),
+            },
+        ]
+
+        attempts_log: list[dict] = []
+        total_in = 0
+        total_out = 0
+        total_reason = 0
+        total_cost = 0.0
+        last_reason = "Proposal failed"
+
+        for attempt_idx in range(1, 4):
+            tel: dict = {}
+            try:
+                resp = client.chat.completions.create(
+                    model=synth_model,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_toks,
+                    reasoning_effort=effort,
+                )
+            except Exception as exc:
+                last_reason = f"{type(exc).__name__}: {exc}"
+                attempts_log.append(
+                    {"attempt": attempt_idx, "passed": False, "errors": [last_reason]}
+                )
+                break
+
+            self._record_completion_telemetry(resp, synth_model, tel)
+            total_in += tel.get("promptTokens", 0)
+            total_out += tel.get("completionTokens", 0)
+            total_reason += tel.get("reasoningTokens", 0)
+            total_cost = round(total_cost + tel.get("costUsd", 0.0), 6)
+
+            raw = resp.choices[0].message.content or ""
+            obj, json_err = _extract_json_object(raw)
+            errors: list[str] = []
+            normalized: FeatureContract | None = None
+            raw_slug = ""
+
+            if json_err or obj is None:
+                errors = [json_err or "Invalid JSON"]
+            else:
+                raw_slug = str(obj.get("slug") or "")
+                try:
+                    parsed = FeatureContract.model_validate(obj)
+                except Exception as exc:
+                    errors = [f"Schema validation error: {exc}"]
+                else:
+                    ok, gate_errors, normalized = validate_proposed_contract(
+                        parsed, dimension, self.cartographer, existing_contracts
+                    )
+                    if ok:
+                        attempts_log.append(
+                            {
+                                "attempt": attempt_idx,
+                                "slug": normalized.slug,
+                                "passed": True,
+                                "errors": [],
+                                **tel,
+                            }
+                        )
+                        return ProposalResult(
+                            contract=normalized,
+                            dimension=dimension,
+                            passed=True,
+                            rejection_reason=None,
+                            attempts=attempts_log,
+                            model_used=synth_model,
+                            prompt_tokens=total_in,
+                            completion_tokens=total_out,
+                            reasoning_tokens=total_reason,
+                            cost_usd=total_cost,
+                            latency_ms=int((time.monotonic() - t0) * 1000),
+                        )
+                    errors = gate_errors
+
+            last_reason = "; ".join(errors)
+            attempts_log.append(
+                {
+                    "attempt": attempt_idx,
+                    "slug": raw_slug,
+                    "passed": False,
+                    "errors": errors,
+                    **tel,
+                }
+            )
+            if attempt_idx >= 3:
+                break
+            messages.append({"role": "assistant", "content": raw})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": (
+                        "Your proposed FeatureContract JSON failed contract validation:\n- "
+                        + "\n- ".join(errors)
+                        + "\n\nFix all issues above and return ONLY the corrected JSON object."
+                    ),
+                }
+            )
+
+        return ProposalResult(
+            contract=None,
+            dimension=dimension,
+            passed=False,
+            rejection_reason=last_reason,
+            attempts=attempts_log,
+            model_used=synth_model,
+            prompt_tokens=total_in,
+            completion_tokens=total_out,
+            reasoning_tokens=total_reason,
+            cost_usd=total_cost,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+        )
+
+    def synthesize_contract(
+        self,
+        contract: FeatureContract,
+        *,
+        blueprint: TaskBlueprint | None = None,
+        demo_mode: bool = False,
+        peer_tasks: list[dict] | None = None,
         model_override: str | None = None,
         reasoning_effort: str | None = None,
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
     ) -> SynthesisResult:
+        """Run Blind Dual-Head synthesis + resample-once verification on any FeatureContract."""
         t0 = time.monotonic()
-        bp = BLUEPRINTS[dimension]
-        contract = bp.contract
+        dimension = contract.dimension
 
-        # Cartographer AST & main-branch upstream non-existence verification
         self.cartographer.get_dimension_profile(dimension)
         upstream = self.cartographer.check_upstream_non_existence(
             contract.target_modules, contract.proposed_symbols, ref="main"
@@ -838,9 +1318,9 @@ class BlindDualHeadSynthesizer:
         ).strip()
         effort = _synth_reasoning_effort(reasoning_effort)
 
-        feature_patch = bp.feature_patch
-        test_feature_py = bp.test_feature_py
-        fail_to_pass = list(bp.fail_to_pass)
+        feature_patch = blueprint.feature_patch if blueprint is not None else ""
+        test_feature_py = blueprint.test_feature_py if blueprint is not None else ""
+        fail_to_pass = list(blueprint.fail_to_pass) if blueprint is not None else []
         fallback_used = True
         accepted = False
         head_a_applied = False
@@ -852,7 +1332,11 @@ class BlindDualHeadSynthesizer:
         total_reasoning_tokens = 0
         estimated_cost_usd = 0.0
         repairs = 0
-        note = "Verified deterministic contract synthesis"
+        note = (
+            "Verified deterministic contract synthesis"
+            if blueprint is not None
+            else "Proposed contract awaits live synthesis"
+        )
 
         if not demo_mode:
             client = self._build_client()
@@ -968,7 +1452,7 @@ class BlindDualHeadSynthesizer:
                             live_rounds.append(round_rec)
                             if round_idx == 2:
                                 note = (
-                                    "Live synthesis rejected after resample; fallback to verified blueprint "
+                                    "Live synthesis rejected after resample "
                                     f"({rejection_reason})"
                                 )
                         else:
@@ -981,24 +1465,40 @@ class BlindDualHeadSynthesizer:
                             round_rec["rejectionReason"] = rejection_reason
                             live_rounds.append(round_rec)
                             note = (
-                                "Live synthesis rejected; fallback to verified blueprint "
+                                "Live synthesis rejected "
                                 f"({rejection_reason})"
                             )
                             break
                 except Exception as exc:
                     rejection_reason = f"{type(exc).__name__}: {exc}"
                     note = f"MiniMax synthesis fallback ({type(exc).__name__}: {exc})"
+            elif blueprint is None:
+                rejection_reason = "MINIMAX_API_KEY not set"
+                note = "MiniMax synthesis unavailable (MINIMAX_API_KEY not set)"
 
-        novelty = self.cartographer.pairwise_novelty(
-            feature_patch,
-            contract.target_modules,
-            dimension,
-            peer_tasks or [],
+        novelty = (
+            self.cartographer.pairwise_novelty(
+                feature_patch,
+                contract.target_modules,
+                dimension,
+                peer_tasks or [],
+            )
+            if feature_patch.strip()
+            else 0.0
+        )
+        dim_tag = "param-types" if dimension == "param_types" else dimension
+        resolved_bp = blueprint or TaskBlueprint(
+            contract=contract,
+            difficulty="medium",
+            tags=["python", "click", dim_tag, "generated"],
+            feature_patch=feature_patch,
+            test_feature_py=test_feature_py,
+            fail_to_pass=fail_to_pass,
         )
         latency_ms = int((time.monotonic() - t0) * 1000)
         return SynthesisResult(
             contract=contract,
-            blueprint=bp,
+            blueprint=resolved_bp,
             feature_patch=feature_patch,
             test_feature_py=test_feature_py,
             fail_to_pass=fail_to_pass,
@@ -1018,6 +1518,29 @@ class BlindDualHeadSynthesizer:
             total_completion_tokens=total_completion_tokens,
             total_reasoning_tokens=total_reasoning_tokens,
             estimated_cost_usd=estimated_cost_usd,
+        )
+
+    def synthesize(
+        self,
+        dimension: VariationDimension,
+        demo_mode: bool = True,
+        peer_tasks: list[dict] | None = None,
+        *,
+        model_override: str | None = None,
+        reasoning_effort: str | None = None,
+        p2p_files: list[str] | None = None,
+        p2p_checksums: dict[str, str] | None = None,
+    ) -> SynthesisResult:
+        bp = BLUEPRINTS[dimension]
+        return self.synthesize_contract(
+            bp.contract,
+            blueprint=bp,
+            demo_mode=demo_mode,
+            peer_tasks=peer_tasks,
+            model_override=model_override,
+            reasoning_effort=reasoning_effort,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
         )
 
     def run_candidate_eval(

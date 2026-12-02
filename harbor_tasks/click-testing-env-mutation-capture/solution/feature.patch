@@ -1,0 +1,136 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..1123c44 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -9,6 +9,7 @@ import shlex
+ import sys
+ import tempfile
+ import typing as t
++from dataclasses import dataclass
+ from types import TracebackType
+ 
+ from . import _compat
+@@ -228,6 +229,63 @@ def make_input_stream(
+     return io.BytesIO(input)
+ 
+ 
++@dataclass(frozen=True)
++class EnvChange:
++    """A change to an environment variable."""
++
++    name: str
++    before: str | None
++    after: str | None
++
++    @property
++    def kind(self) -> str:
++        """The type of change made to the environment variable."""
++        if self.before is None:
++            if self.after is None:
++                return "unchanged"
++            return "added"
++        if self.after is None:
++            return "removed"
++        if self.before != self.after:
++            return "changed"
++        return "unchanged"
++
++
++def diff_environment(
++    before: cabc.Mapping[str, str], after: cabc.Mapping[str, str]
++) -> tuple[EnvChange, ...]:
++    """Return the environment variable changes between two mappings.
++
++    The returned changes are ordered by variable name.
++    """
++    if not isinstance(before, cabc.Mapping) or not isinstance(
++        after, cabc.Mapping
++    ):
++        raise TypeError(
++            "diff_environment() requires mappings of environment variables"
++        )
++
++    for mapping in (before, after):
++        for name, value in mapping.items():
++            if not isinstance(name, str) or not isinstance(value, str):
++                raise TypeError(
++                    "environment variable names and values must be strings"
++                )
++
++    changes: list[EnvChange] = []
++
++    for name in sorted(before.keys() | after.keys()):
++        before_value = before[name] if name in before else None
++        after_value = after[name] if name in after else None
++
++        if before_value == after_value:
++            continue
++
++        changes.append(EnvChange(name, before_value, after_value))
++
++    return tuple(changes)
++
++
+ class Result:
+     """Holds the captured result of an invoked CLI script.
+ 
+@@ -241,6 +299,7 @@ class Result:
+     :param exception: The exception that happened if one did.
+     :param exc_info: Exception information (exception type, exception instance,
+         traceback type).
++    :param env_changes: The environment changes made during the invocation.
+ 
+     .. versionchanged:: 8.2
+         ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and
+@@ -269,6 +328,8 @@ class Result:
+         exit_code: int,
+         exception: BaseException | None,
+         exc_info: ExceptionInfo | None = None,
++        *,
++        env_changes: cabc.Sequence[EnvChange] = (),
+     ) -> None:
+         self.runner = runner
+         self.stdout_bytes = stdout_bytes
+@@ -278,6 +339,12 @@ class Result:
+         self.exit_code = exit_code
+         self.exception = exception
+         self.exc_info = exc_info
++        self._env_changes = tuple(env_changes)
++
++    @property
++    def env_changes(self) -> tuple[EnvChange, ...]:
++        """The environment changes made during the invocation."""
++        return self._env_changes
+ 
+     @property
+     def output(self) -> str:
+@@ -662,7 +729,13 @@ class CliRunner:
+             except OSError:
+                 cap_out = cap_err = None
+ 
++        env_changes: tuple[EnvChange, ...] = ()
++
+         with self.isolation(input=input, env=env, color=color) as outstreams:
++            # The isolation context has already applied all environment
++            # overrides, so this snapshot only precedes the command body.
++            env_before = dict(os.environ)
++
+             # Point the captured streams' fileno() at the saved (original)
+             # fd so that C-level consumers like faulthandler keep working
+             # while fd 1/2 are redirected to the capture tmpfile.
+@@ -708,6 +781,7 @@ class CliRunner:
+                 exit_code = 1
+                 exc_info = sys.exc_info()
+             finally:
++                env_changes = diff_environment(env_before, os.environ)
+                 sys.stdout.flush()
+                 sys.stderr.flush()
+ 
+@@ -735,6 +809,7 @@ class CliRunner:
+             exit_code=exit_code,
+             exception=exception,
+             exc_info=exc_info,  # type: ignore
++            env_changes=env_changes,
+         )
+ 
+     @contextlib.contextmanager

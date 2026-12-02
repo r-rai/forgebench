@@ -23,8 +23,8 @@ from backend.app.schemas import (  # noqa: E402
     TaskPackageDetail,
     TasksListResponse,
 )
-from backend.cli import _parse_efforts, _render_eval_report, build_parser  # noqa: E402
-from backend.factory.blueprints import BLUEPRINTS  # noqa: E402
+from backend.cli import _parse_efforts, _render_eval_report, _render_factory_run_report, build_parser  # noqa: E402
+from backend.factory.blueprints import BLUEPRINTS, FeatureContract  # noqa: E402
 from backend.factory.cartographer import ClickCartographer  # noqa: E402
 from backend.factory.packager import HarborPackager  # noqa: E402
 from backend.factory.synthesizer import (  # noqa: E402
@@ -40,6 +40,7 @@ from backend.factory.synthesizer import (  # noqa: E402
     _synth_reasoning_effort,
     estimate_cost_usd,
     parse_search_replace_blocks,
+    validate_proposed_contract,
 )
 from backend.factory.verifier import (  # noqa: E402
     AstMutationEngine,
@@ -811,3 +812,253 @@ def test_packager_extra_tags_generated(tmp_path: pathlib.Path) -> None:
     )
     assert '"generated"' not in (plain_dir / "task.toml").read_text(encoding="utf-8")
     assert '"generated"' in (gen_dir / "task.toml").read_text(encoding="utf-8")
+
+
+def _sample_novel_contract() -> FeatureContract:
+    instr = (
+        "# Feature: Option Env Prefix Resolver\n\n"
+        "Implement `envvar_prefix_scope` in `src/click/decorators.py` and export it in "
+        "`src/click/__init__.py` so a `click.Command` resolves environment variables with a "
+        "scoped prefix when `auto_envvar_prefix` is unset.\n\n"
+        "## Public API Contract\n"
+        "1. `click.envvar_prefix_scope(prefix: str)` attaches `envvar_prefix` metadata onto "
+        "commands or callbacks, normalizing `prefix` with `.strip().upper()`.\n"
+        "2. If `prefix` is empty or whitespace-only, raise `ValueError('envvar_prefix_scope requires a non-empty prefix')`.\n"
+        "3. When `Command.make_context` runs without an explicit `auto_envvar_prefix`, use the "
+        "attached `envvar_prefix` automatically while preserving `--help` behavior.\n"
+    )
+    return FeatureContract(
+        task_id="click-envvar-prefix-scope",
+        slug="click-envvar-prefix-scope",
+        title="Option Env Prefix Resolver",
+        dimension="constraints",
+        target_modules=["src/click/decorators.py", "src/click/__init__.py"],
+        proposed_symbols=["envvar_prefix_scope"],
+        public_api_contract=["click.envvar_prefix_scope(prefix: str) decorator for commands/callbacks."],
+        error_contracts=["Raise ValueError('envvar_prefix_scope requires a non-empty prefix') on blank prefix."],
+        instruction_md=instr,
+        non_goals=["Do not override explicit Context.auto_envvar_prefix."],
+    )
+
+
+def test_head_0_contract_gates_and_dedupe() -> None:
+    carto = ClickCartographer()
+    existing = [bp.contract for bp in BLUEPRINTS.values()]
+    valid = _sample_novel_contract()
+
+    ok, errs, normalized = validate_proposed_contract(valid, "constraints", carto, existing)
+    assert ok is True, errs
+    assert "## Grading Rules" in normalized.instruction_md
+
+    # Upstream symbol collision
+    colliding = valid.model_copy(
+        update={
+            "proposed_symbols": ["confirmation_option"],
+            "instruction_md": valid.instruction_md.replace("envvar_prefix_scope", "confirmation_option"),
+        }
+    )
+    ok_col, errs_col, _ = validate_proposed_contract(colliding, "constraints", carto, existing)
+    assert ok_col is False
+    assert any("upstream symbol collision" in e for e in errs_col)
+
+    # Non-existent target module & tests/ path
+    bad_mod = valid.model_copy(update={"target_modules": ["src/click/missing_mod.py", "tests/test_x.py"]})
+    ok_mod, errs_mod, _ = validate_proposed_contract(bad_mod, "constraints", carto, existing)
+    assert ok_mod is False
+    assert len(errs_mod) >= 2
+
+    # Duplicate symbol vs curated blueprints
+    dup_sym = valid.model_copy(
+        update={
+            "proposed_symbols": ["mutually_exclusive"],
+            "instruction_md": valid.instruction_md + "\nmutually_exclusive\n",
+        }
+    )
+    ok_dup, errs_dup, _ = validate_proposed_contract(dup_sym, "constraints", carto, existing)
+    assert ok_dup is False
+    assert any("overlap" in e or "collision" in e for e in errs_dup)
+
+    # Near-duplicate instruction_md
+    similar = valid.model_copy(
+        update={
+            "slug": "click-mutex-copycat",
+            "task_id": "click-mutex-copycat",
+            "proposed_symbols": ["exclusive_pair_guard"],
+            "instruction_md": BLUEPRINTS["constraints"].contract.instruction_md + "\nexclusive_pair_guard\n",
+        }
+    )
+    ok_sim, errs_sim, _ = validate_proposed_contract(similar, "constraints", carto, existing)
+    assert ok_sim is False
+    assert any("similar" in e for e in errs_sim)
+
+    # Leak check and private symbol
+    leaky = valid.model_copy(
+        update={
+            "proposed_symbols": ["_private_helper"],
+            "instruction_md": valid.instruction_md + "\n_private_helper\nCheck feature.patch and def test_x(): pass\n",
+        }
+    )
+    ok_leak, errs_leak, _ = validate_proposed_contract(leaky, "constraints", carto, existing)
+    assert ok_leak is False
+    assert any("leaks" in e for e in errs_leak)
+    assert any("public Python identifier" in e for e in errs_leak)
+
+
+def test_propose_contract_repair_and_synthesize_from_contract(monkeypatch) -> None:
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    existing = [bp.contract for bp in BLUEPRINTS.values()]
+    valid = _sample_novel_contract()
+    colliding_json = json.dumps(
+        {
+            **valid.model_dump(),
+            "proposed_symbols": ["confirmation_option"],
+            "instruction_md": valid.instruction_md.replace("envvar_prefix_scope", "confirmation_option"),
+        }
+    )
+    valid_json = json.dumps(valid.model_dump())
+
+    calls = 0
+
+    class _Completions:
+        @staticmethod
+        def create(**kwargs):
+            nonlocal calls
+            calls += 1
+
+            class _Usage:
+                prompt_tokens = 900
+                completion_tokens = 400
+
+                class completion_tokens_details:
+                    reasoning_tokens = 150
+
+            class _Choice:
+                finish_reason = "stop"
+
+                class message:
+                    content = f"```json\n{colliding_json if calls == 1 else valid_json}\n```"
+
+            class _Resp:
+                choices = [_Choice()]
+                usage = _Usage()
+
+            return _Resp()
+
+    class _MockClient:
+        class chat:
+            completions = _Completions
+
+    monkeypatch.setattr(synth, "_build_client", lambda: _MockClient())
+    prop = synth.propose_contract("constraints", existing_contracts=existing)
+    assert prop.passed is True
+    assert prop.contract is not None
+    assert prop.contract.slug == "click-envvar-prefix-scope"
+    assert len(prop.attempts) == 2
+    assert prop.attempts[0]["passed"] is False
+    assert prop.attempts[1]["passed"] is True
+
+    # Verify synthesize_contract works on a proposed contract without falling back to BLUEPRINTS
+    monkeypatch.setattr(synth, "_build_client", lambda: None)
+    sres = synth.synthesize_contract(prop.contract, blueprint=None, demo_mode=False)
+    assert sres.fallback_used is True
+    assert sres.accepted is False
+    assert sres.feature_patch == ""
+    assert sres.blueprint.contract.slug == "click-envvar-prefix-scope"
+    assert "generated" in sres.blueprint.tags
+
+
+def test_packager_generated_roundtrip_and_cli_propose_parser(tmp_path: pathlib.Path) -> None:
+    packager = HarborPackager()
+    contract = _sample_novel_contract()
+    sample_patch = (
+        "diff --git a/src/click/__init__.py b/src/click/__init__.py\n"
+        "--- a/src/click/__init__.py\n"
+        "+++ b/src/click/__init__.py\n"
+        "@@ -1 +1,2 @@\n"
+        " from .decorators import option as option\n"
+        "+from .decorators import envvar_prefix_scope as envvar_prefix_scope\n"
+    )
+    bp = BLUEPRINTS["constraints"]
+    gen_bp = type(bp)(
+        contract=contract,
+        difficulty="medium",
+        tags=["python", "click", "constraints"],
+        feature_patch=sample_patch,
+        test_feature_py="def test_a(): pass\ndef test_b(): pass\ndef test_c(): pass\ndef test_d(): pass\n",
+        fail_to_pass=[f"tests/test_feature.py::test_{x}" for x in ("a", "b", "c", "d")],
+    )
+    task_dir = packager.write_package(
+        output_dir=tmp_path,
+        blueprint=gen_bp,
+        feature_patch=gen_bp.feature_patch,
+        test_feature_py=gen_bp.test_feature_py,
+        fail_to_pass=gen_bp.fail_to_pass,
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums={"tests/test_basic.py": "0" * 64},
+        integrity={"p2p_expected_passed": 1, "protected_files": {}, "tests_py_files": [], "src_entries": ["click"]},
+        extra_tags=["generated"],
+        extra_metadata={
+            "task_id": contract.task_id,
+            "proposed_symbols": contract.proposed_symbols,
+            "model_used": "MiniMax-M3",
+        },
+    )
+    loaded = packager.load_generated_blueprint(task_dir)
+    assert loaded.contract.slug == contract.slug
+    assert loaded.contract.task_id == contract.task_id
+    assert loaded.contract.title == "Option Env Prefix Resolver"
+    assert loaded.contract.dimension == "constraints"
+    assert loaded.contract.target_modules == ["src/click/__init__.py"]
+    assert loaded.contract.proposed_symbols == ["envvar_prefix_scope"]
+    assert "generated" in loaded.tags
+
+    parser = build_parser()
+    gen_default = parser.parse_args(["generate"])
+    assert gen_default.count == 5
+    assert gen_default.propose == 0
+
+    propose_args = parser.parse_args(
+        ["generate", "--propose", "5", "--live", "--harbor", "--report-out", "docs/FACTORY-RUN.md"]
+    )
+    assert propose_args.propose == 5
+    assert propose_args.live is True
+    assert propose_args.harbor is True
+    assert propose_args.report_out == "docs/FACTORY-RUN.md"
+
+    report = _render_factory_run_report(
+        {
+            "recordedAt": "2026-12-03T00:00:00+00:00",
+            "modelUsed": "MiniMax-M3",
+            "reasoningEffort": "medium",
+            "proposedCount": 1,
+            "acceptedCount": 1,
+            "totalCostUsd": 0.1234,
+            "entries": [
+                {
+                    "index": 1,
+                    "dimension": "constraints",
+                    "slug": "click-envvar-prefix-scope",
+                    "contractGatePassed": True,
+                    "headAApplied": True,
+                    "headBValid": True,
+                    "validation": {
+                        "nopReward": 0.0,
+                        "oracleReward": 1.0,
+                        "f2pPassed": 5,
+                        "f2pTotal": 5,
+                        "mutantsKilled": 8,
+                        "mutantsTotal": 10,
+                        "noveltyScore": 0.72,
+                    },
+                    "docker": {"nopReward": 0.0, "oracleReward": 1.0},
+                    "promptTokens": 1000,
+                    "completionTokens": 500,
+                    "estimatedCostUsd": 0.1234,
+                    "accepted": True,
+                }
+            ],
+        }
+    )
+    assert "1 proposed → 1 accepted" in report
+    assert "click-envvar-prefix-scope" in report

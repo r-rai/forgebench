@@ -6,7 +6,10 @@ import argparse
 import json
 import os
 import pathlib
+import shutil
 import sys
+import tempfile
+import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -211,6 +214,403 @@ def _parse_dimensions(raw: str, count: int) -> list:
     return selected
 
 
+def _render_factory_run_report(payload: dict) -> str:
+    """Render a human-readable Markdown ledger report for a --propose --live run."""
+    entries = payload.get("entries", [])
+    proposed = payload.get("proposedCount", len(entries))
+    accepted = payload.get("acceptedCount", 0)
+    cost = payload.get("totalCostUsd", 0.0)
+    model = payload.get("modelUsed", "MiniMax-M3")
+    effort = payload.get("reasoningEffort", "medium")
+    recorded = payload.get("recordedAt", "")
+
+    lines = [
+        "# ForgeBench Factory Run Ledger",
+        "",
+        f"Recorded {recorded} | Headline: **{proposed} proposed → {accepted} accepted** | "
+        f"Model: `{model}` (`reasoning_effort={effort}`) | Total est. cost: `${cost:.4f}`",
+        "",
+        "Each proposal passes through Head 0 contract gates (AST + upstream `BASE_COMMIT`/`main` non-existence + "
+        "dedupe + anti-leak), blind dual-head synthesis (`Head A` search/replace edit blocks blind to tests, "
+        "`Head B` pytest suite blind to Head A, resample once on disagreement), local worktree gates "
+        "(`harbor lint`, `nop=0.0`, `oracle=1.0`, `2434/2434` P2P SHA-256, `4-8` F2P, `>=3` AST mutants, "
+        "`novelty >= 0.55`), and optional Docker `harbor run` seal.",
+        "",
+        "## Proposals",
+        "",
+        "| # | Dimension | Contract | Head 0 | Head A / B | nop / oracle | F2P | Mutants | Novelty | Docker | Tokens (in / out) | Cost | Outcome |",
+        "| ---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | ---: | :---: | ---: | ---: | :--- |",
+    ]
+
+    for e in entries:
+        idx = e.get("index", "")
+        dim = e.get("dimension", "")
+        slug = e.get("slug") or "—"
+        h0 = "PASS" if e.get("contractGatePassed") else "FAIL"
+        ha_ok = e.get("headAApplied")
+        hb_ok = e.get("headBValid")
+        hab = f"{'✓' if ha_ok else '✗'} / {'✓' if hb_ok else '✗'}" if e.get("contractGatePassed") else "—"
+        val = e.get("validation") or {}
+        nop = val.get("nopReward")
+        ora = val.get("oracleReward")
+        no = f"{nop:.1f} / {ora:.1f}" if nop is not None and ora is not None else "—"
+        f2p = f"{val.get('f2pPassed', 0)}/{val.get('f2pTotal', 0)}" if val else "—"
+        mut = f"{val.get('mutantsKilled', 0)}/{val.get('mutantsTotal', 0)}" if val else "—"
+        nov = f"{val['noveltyScore']:.2f}" if val.get("noveltyScore") is not None else "—"
+        doc = e.get("docker")
+        if doc:
+            doc_str = f"{doc.get('nopReward')} / {doc.get('oracleReward')}"
+        else:
+            doc_str = "—"
+        tok = f"{e.get('promptTokens', 0):,} / {e.get('completionTokens', 0):,}"
+        c_str = f"${e.get('estimatedCostUsd', 0.0):.4f}"
+        status = "ACCEPTED" if e.get("accepted") else "REJECTED"
+        lines.append(
+            f"| {idx} | `{dim}` | `{slug}` | {h0} | {hab} | {no} | {f2p} | {mut} | {nov} | {doc_str} | {tok} | {c_str} | {status} |"
+        )
+
+    rejected = [e for e in entries if not e.get("accepted")]
+    if rejected:
+        lines += ["", "## Rejection Log", ""]
+        for e in rejected:
+            lines.append(
+                f"- **#{e.get('index')} `{e.get('slug') or e.get('dimension')}`**: "
+                f"{e.get('rejectionReason') or 'rejected'}"
+            )
+
+    lines += [
+        "",
+        "## Suite Composition",
+        "",
+        f"- **Curated baseline blueprints:** 5 (`harbor_tasks/` original 5 click tasks)",
+        f"- **Live Head 0 + Blind Dual-Head generated tasks accepted in this run:** {accepted}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def _cmd_generate_propose(
+    args: argparse.Namespace,
+    output_dir: pathlib.Path,
+    cartographer: ClickCartographer,
+    verifier: WorktreeVerifier,
+    synthesizer: BlindDualHeadSynthesizer,
+    packager: HarborPackager,
+    p2p_files: list[str],
+    p2p_checksums: dict[str, str],
+    integrity: dict,
+) -> int:
+    if not args.live:
+        print("ERROR: --propose requires --live.", file=sys.stderr)
+        return 1
+
+    propose_count = max(1, int(args.propose))
+    base_dims = _parse_dimensions(getattr(args, "dimensions", ""), len(DIMENSIONS))
+    proposal_dims = [base_dims[i % len(base_dims)] for i in range(propose_count)]
+
+    model_override = getattr(args, "model", "") or None
+    effort_override = getattr(args, "reasoning_effort", "") or None
+    curated_slugs = {bp.contract.slug for bp in BLUEPRINTS.values()}
+
+    existing_contracts = [BLUEPRINTS[d].contract for d in DIMENSIONS]
+    peers: list[dict] = [
+        {
+            "featurePatch": BLUEPRINTS[d].feature_patch,
+            "targetModules": BLUEPRINTS[d].contract.target_modules,
+            "dimension": d,
+        }
+        for d in DIMENSIONS
+    ]
+    if output_dir.is_dir():
+        for td in sorted(output_dir.iterdir()):
+            if not td.is_dir() or not (td / "task.toml").is_file() or td.name in curated_slugs:
+                continue
+            try:
+                gen_bp = packager.load_generated_blueprint(td)
+                existing_contracts.append(gen_bp.contract)
+                peers.append(
+                    {
+                        "featurePatch": gen_bp.feature_patch,
+                        "targetModules": gen_bp.contract.target_modules,
+                        "dimension": gen_bp.contract.dimension,
+                    }
+                )
+            except Exception:
+                continue
+
+    entries: list[dict] = []
+    for idx, dim in enumerate(proposal_dims, 1):
+        print(f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract...")
+        prop = synthesizer.propose_contract(
+            dim,
+            existing_contracts=existing_contracts,
+            model_override=model_override,
+            reasoning_effort=effort_override,
+        )
+        if not prop.passed or prop.contract is None:
+            print(
+                f"    Head 0 REJECTED: {prop.rejection_reason} "
+                f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
+            )
+            entries.append(
+                {
+                    "index": idx,
+                    "dimension": dim,
+                    "slug": None,
+                    "title": None,
+                    "modelUsed": prop.model_used,
+                    "contractGatePassed": False,
+                    "proposalAttempts": prop.attempts,
+                    "headAApplied": False,
+                    "headBValid": False,
+                    "accepted": False,
+                    "rejectionReason": f"Head 0 contract gate: {prop.rejection_reason}",
+                    "promptTokens": prop.prompt_tokens,
+                    "completionTokens": prop.completion_tokens,
+                    "reasoningTokens": prop.reasoning_tokens,
+                    "estimatedCostUsd": prop.cost_usd,
+                    "latencyMs": prop.latency_ms,
+                }
+            )
+            continue
+
+        contract = prop.contract
+        existing_contracts.append(contract)
+        print(
+            f"    Head 0 PASS: {contract.slug} ({contract.title}) | "
+            f"modules={contract.target_modules} | symbols={contract.proposed_symbols} "
+            f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
+        )
+
+        if contract.slug in curated_slugs:
+            reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
+            print(f"    REJECTED: {reason}")
+            entries.append(
+                {
+                    "index": idx,
+                    "dimension": dim,
+                    "slug": contract.slug,
+                    "title": contract.title,
+                    "modelUsed": prop.model_used,
+                    "contractGatePassed": False,
+                    "proposalAttempts": prop.attempts,
+                    "headAApplied": False,
+                    "headBValid": False,
+                    "accepted": False,
+                    "rejectionReason": reason,
+                    "promptTokens": prop.prompt_tokens,
+                    "completionTokens": prop.completion_tokens,
+                    "reasoningTokens": prop.reasoning_tokens,
+                    "estimatedCostUsd": prop.cost_usd,
+                    "latencyMs": prop.latency_ms,
+                }
+            )
+            continue
+
+        synth = synthesizer.synthesize_contract(
+            contract,
+            blueprint=None,
+            demo_mode=False,
+            peer_tasks=peers,
+            model_override=model_override,
+            reasoning_effort=effort_override,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+        )
+        for rnd in synth.live_rounds:
+            ha = rnd["headA"]
+            hb = rnd["headB"]
+            print(
+                f"    Round {rnd['round']} (temp={rnd['temperature']}, effort={rnd['reasoningEffort']}): "
+                f"HeadA applied={ha['applied']} (rep={ha['repairs']}, err={ha.get('lastError')!r}) | "
+                f"HeadB valid={hb['valid']} (nodes={hb['nodeCount']}, rep={hb['repairs']}, err={hb.get('lastError')!r}) | "
+                f"nop={rnd['nopReward']} | oracle={rnd['oracleReward']} | F2P={rnd['f2pPassed']}/{rnd['f2pTotal']}"
+            )
+
+        tot_in = prop.prompt_tokens + synth.total_prompt_tokens
+        tot_out = prop.completion_tokens + synth.total_completion_tokens
+        tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
+        tot_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
+        tot_lat = prop.latency_ms + synth.latency_ms
+
+        if synth.fallback_used or not synth.accepted:
+            reason = synth.rejection_reason or synth.note
+            print(f"    REJECTED (dual-head): {reason}")
+            entries.append(
+                {
+                    "index": idx,
+                    "dimension": dim,
+                    "slug": contract.slug,
+                    "title": contract.title,
+                    "proposedSymbols": contract.proposed_symbols,
+                    "targetModules": contract.target_modules,
+                    "modelUsed": synth.model_used,
+                    "contractGatePassed": True,
+                    "proposalAttempts": prop.attempts,
+                    "headAApplied": synth.head_a_applied,
+                    "headBValid": synth.head_b_valid,
+                    "rounds": synth.live_rounds,
+                    "accepted": False,
+                    "rejectionReason": reason,
+                    "promptTokens": tot_in,
+                    "completionTokens": tot_out,
+                    "reasoningTokens": tot_reason,
+                    "estimatedCostUsd": tot_cost,
+                    "latencyMs": tot_lat,
+                }
+            )
+            continue
+
+        with tempfile.TemporaryDirectory(prefix="forgebench-stage-", dir="/tmp") as tmp_dir:
+            stage_root = pathlib.Path(tmp_dir)
+            stage_task_dir = packager.write_package(
+                output_dir=stage_root,
+                blueprint=synth.blueprint,
+                feature_patch=synth.feature_patch,
+                test_feature_py=synth.test_feature_py,
+                fail_to_pass=synth.fail_to_pass,
+                p2p_files=p2p_files,
+                p2p_checksums=p2p_checksums,
+                integrity=integrity,
+                extra_tags=["generated"],
+                extra_metadata={
+                    "task_id": contract.task_id,
+                    "proposed_symbols": contract.proposed_symbols,
+                    "model_used": synth.model_used,
+                },
+            )
+            lint_ok, lint_out = packager.run_harbor_lint(stage_task_dir)
+            ev, _, _ = verifier.verify_task_package(
+                feature_patch=synth.feature_patch,
+                test_feature_py=synth.test_feature_py,
+                fail_to_pass_nodes=synth.fail_to_pass,
+                novelty_score=synth.novelty_score,
+                harbor_lint_passed=lint_ok,
+                p2p_files=p2p_files,
+                p2p_checksums=p2p_checksums,
+            )
+
+            gate_failures: list[str] = []
+            if not lint_ok:
+                gate_failures.append(f"harbor lint failed: {lint_out}")
+            if ev.nopReward != 0.0:
+                gate_failures.append(f"nopReward={ev.nopReward} != 0.0")
+            if ev.oracleReward != 1.0:
+                gate_failures.append(f"oracleReward={ev.oracleReward} != 1.0")
+            if not ev.p2pSha256Verified or ev.p2pPassed != ev.p2pTotal:
+                gate_failures.append(f"P2P={ev.p2pPassed}/{ev.p2pTotal} sha={ev.p2pSha256Verified}")
+            if not (4 <= ev.f2pTotal <= 8) or ev.f2pPassed != ev.f2pTotal:
+                gate_failures.append(f"F2P={ev.f2pPassed}/{ev.f2pTotal}")
+            if ev.mutantsKilled < 3:
+                gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < 3")
+            if ev.noveltyScore < 0.55:
+                gate_failures.append(f"noveltyScore={ev.noveltyScore} < 0.55")
+
+            docker_summary: dict | None = None
+            if not gate_failures and getattr(args, "harbor", False):
+                nop_docker = packager.run_harbor_docker(stage_task_dir, "nop")
+                ora_docker = packager.run_harbor_docker(stage_task_dir, "oracle")
+                docker_summary = {
+                    "nopReward": nop_docker["reward"],
+                    "nopReturncode": nop_docker["returncode"],
+                    "oracleReward": ora_docker["reward"],
+                    "oracleReturncode": ora_docker["returncode"],
+                }
+                print(
+                    f"    Docker Harbor [{contract.slug}]: nop={docker_summary['nopReward']} "
+                    f"(rc={nop_docker['returncode']}) | oracle={docker_summary['oracleReward']} "
+                    f"(rc={ora_docker['returncode']})"
+                )
+                if docker_summary["nopReward"] != 0.0 or docker_summary["oracleReward"] != 1.0:
+                    gate_failures.append(
+                        f"Docker seal failed (nop={docker_summary['nopReward']}, "
+                        f"oracle={docker_summary['oracleReward']})"
+                    )
+
+            accepted_task = len(gate_failures) == 0
+            if accepted_task:
+                dest_dir = output_dir / contract.slug
+                if dest_dir.exists():
+                    shutil.rmtree(dest_dir)
+                shutil.copytree(stage_task_dir, dest_dir)
+                peers.append(
+                    {
+                        "featurePatch": synth.feature_patch,
+                        "targetModules": contract.target_modules,
+                        "dimension": dim,
+                    }
+                )
+                print(
+                    f"    ACCEPTED -> {dest_dir} | Lint=PASS | nop={ev.nopReward} | "
+                    f"oracle={ev.oracleReward} | F2P={ev.f2pPassed}/{ev.f2pTotal} | "
+                    f"P2P={ev.p2pPassed}/{ev.p2pTotal} | Mutants={ev.mutantsKilled}/{ev.mutantsTotal} | "
+                    f"novelty={ev.noveltyScore} | cost=${tot_cost:.4f}"
+                )
+            else:
+                print(f"    REJECTED (seal gate): {'; '.join(gate_failures)}")
+
+            entries.append(
+                {
+                    "index": idx,
+                    "dimension": dim,
+                    "slug": contract.slug,
+                    "title": contract.title,
+                    "proposedSymbols": contract.proposed_symbols,
+                    "targetModules": contract.target_modules,
+                    "modelUsed": synth.model_used,
+                    "contractGatePassed": True,
+                    "proposalAttempts": prop.attempts,
+                    "headAApplied": synth.head_a_applied,
+                    "headBValid": synth.head_b_valid,
+                    "rounds": synth.live_rounds,
+                    "validation": ev.model_dump(),
+                    "docker": docker_summary,
+                    "accepted": accepted_task,
+                    "rejectionReason": None if accepted_task else "; ".join(gate_failures),
+                    "promptTokens": tot_in,
+                    "completionTokens": tot_out,
+                    "reasoningTokens": tot_reason,
+                    "estimatedCostUsd": tot_cost,
+                    "latencyMs": tot_lat,
+                }
+            )
+
+    accepted_cnt = sum(1 for e in entries if e["accepted"])
+    total_cost = round(sum(e["estimatedCostUsd"] for e in entries), 6)
+    effort_used = effort_override or os.environ.get("MINIMAX_SYNTH_REASONING_EFFORT", "medium")
+    model_used = model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+    payload = {
+        "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "mode": "propose",
+        "modelUsed": model_used,
+        "reasoningEffort": effort_used,
+        "proposedCount": propose_count,
+        "acceptedCount": accepted_cnt,
+        "totalCostUsd": total_cost,
+        "entries": entries,
+    }
+    print(
+        f"==> Factory Run Summary: {propose_count} proposed -> {accepted_cnt} accepted | "
+        f"total_cost=${total_cost:.4f}"
+    )
+
+    ledger_out = getattr(args, "ledger_out", "").strip()
+    if ledger_out:
+        ledger_path = pathlib.Path(ledger_out).resolve()
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        print(f"==> Wrote factory ledger JSON to {ledger_path}")
+
+    report_out = getattr(args, "report_out", "").strip()
+    if report_out:
+        report_path = pathlib.Path(report_out).resolve()
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(_render_factory_run_report(payload), encoding="utf-8")
+        print(f"==> Wrote factory ledger Markdown to {report_path}")
+
+    return 0 if accepted_cnt >= 1 else 1
+
+
 def _cmd_generate(args: argparse.Namespace) -> int:
     output_dir = pathlib.Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -235,6 +635,19 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     p2p_files, p2p_checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=3)
     print(f"    3x stable P2P: {len(p2p_files)} files ({p2p_count} test cases), SHA-256 locked.")
     integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
+
+    if getattr(args, "propose", 0) > 0:
+        return _cmd_generate_propose(
+            args,
+            output_dir,
+            cartographer,
+            verifier,
+            synthesizer,
+            packager,
+            p2p_files,
+            p2p_checksums,
+            integrity,
+        )
 
     selected_dims = _parse_dimensions(getattr(args, "dimensions", ""), args.count)
     peers: list[dict] = []
@@ -415,13 +828,18 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier)
     packager = HarborPackager()
 
-    # Order discovered task directories deterministically by dimension
+    # Order discovered task directories deterministically by dimension, curated before generated
+    blueprints_by_slug = {bp.contract.slug: bp for bp in BLUEPRINTS.values()}
     dim_order = {d: i for i, d in enumerate(DIMENSIONS)}
     task_dirs = [
         d for d in sorted(tasks_dir.iterdir()) if d.is_dir() and (d / "task.toml").is_file()
     ]
     task_dirs.sort(
-        key=lambda d: dim_order.get(packager.infer_dimension_from_task_toml(d) or "testing", 99)
+        key=lambda d: (
+            dim_order.get(packager.infer_dimension_from_task_toml(d) or "testing", 99),
+            0 if d.name in blueprints_by_slug else 1,
+            d.name,
+        )
     )
 
     if not task_dirs:
@@ -434,34 +852,46 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     exported_records: list[dict] = []
     failures = 0
 
+    task_blueprints: dict[str, object] = {}
+    for d in task_dirs:
+        try:
+            task_blueprints[d.name] = (
+                blueprints_by_slug.get(d.name) or packager.load_generated_blueprint(d)
+            )
+        except Exception:
+            continue
+
     # Pairwise novelty compares each task against ALL other tasks in the suite (not only
     # earlier ones), so no task gets a peerless, uncomparable score.
     all_peers: dict[str, dict] = {}
     for d in task_dirs:
-        peer_dim = packager.infer_dimension_from_task_toml(d)
+        peer_bp = task_blueprints.get(d.name)
         patch_file = d / "solution" / "feature.patch"
-        if peer_dim in BLUEPRINTS and patch_file.is_file():
+        if peer_bp is not None and patch_file.is_file():
             all_peers[d.name] = {
                 "featurePatch": patch_file.read_text(encoding="utf-8"),
-                "targetModules": BLUEPRINTS[peer_dim].contract.target_modules,
-                "dimension": peer_dim,
+                "targetModules": peer_bp.contract.target_modules,
+                "dimension": peer_bp.contract.dimension,
             }
 
     existing_seed: dict[str, dict] = {}
+    prior_factory_run: dict | None = None
     if args.export_seed and pathlib.Path(args.export_seed).is_file():
         try:
             prior = json.loads(pathlib.Path(args.export_seed).read_text(encoding="utf-8"))
             existing_seed = {t.get("slug"): t for t in prior.get("tasks", [])}
+            if isinstance(prior.get("factoryRun"), dict):
+                prior_factory_run = prior["factoryRun"]
         except (OSError, ValueError):
             existing_seed = {}
 
     for task_dir in task_dirs:
         dim = packager.infer_dimension_from_task_toml(task_dir)
-        if dim is None or dim not in BLUEPRINTS:
-            print(f"ERROR: could not infer dimension for {task_dir}", file=sys.stderr)
+        bp = task_blueprints.get(task_dir.name)
+        if dim is None or bp is None:
+            print(f"ERROR: could not load task blueprint/dimension for {task_dir}", file=sys.stderr)
             failures += 1
             continue
-        bp = BLUEPRINTS[dim]
 
         required_paths = [
             task_dir / "task.toml",
@@ -619,6 +1049,15 @@ def _cmd_validate(args: argparse.Namespace) -> int:
                 print(f"    MiniMax Eval [{task_dir.name}]: kept prior recorded run", file=sys.stderr)
 
         # Only a REAL recorded MiniMax run is ever published; otherwise minimaxReward is null.
+        toml_meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
+        is_generated = "generated" in (toml_meta.get("tags") or [])
+        record["modelUsed"] = (
+            str(toml_meta.get("model_used") or "MiniMax-M3")
+            if is_generated
+            else "curated-blueprint"
+        )
+        record["fallbackUsed"] = not is_generated
+        record["proposedSymbols"] = list(bp.contract.proposed_symbols)
         record["minimaxReward"] = None
         record.update(recorded_eval)
         exported_records.append(record)
@@ -626,12 +1065,22 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     if args.export_seed:
         seed_out = pathlib.Path(args.export_seed).resolve()
         seed_out.parent.mkdir(parents=True, exist_ok=True)
+        factory_run = prior_factory_run
+        ledger_path_arg = getattr(args, "factory_ledger", "").strip()
+        if ledger_path_arg:
+            ledger_file = pathlib.Path(ledger_path_arg)
+            if not ledger_file.is_file():
+                print(f"ERROR: --factory-ledger not found: {ledger_file}", file=sys.stderr)
+                return 1
+            factory_run = json.loads(ledger_file.read_text(encoding="utf-8"))
         payload = {
             "repo": "pallets/click",
             "baseCommit": BASE_COMMIT,
             "releaseTag": "8.5.1",
             "tasks": exported_records,
         }
+        if factory_run is not None:
+            payload["factoryRun"] = factory_run
         seed_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"==> Exported {len(exported_records)} verified task(s) to {seed_out}")
 
@@ -687,6 +1136,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="With --live: write structured synthesis ledger JSON to this path",
     )
+    gen.add_argument(
+        "--propose",
+        type=int,
+        default=0,
+        help="With --live: run Head 0 contract proposer for N novel features before blind dual-head synthesis",
+    )
+    gen.add_argument(
+        "--harbor",
+        action="store_true",
+        help="With --propose --live: seal accepted tasks with real Docker `harbor run -a nop/-a oracle`",
+    )
+    gen.add_argument(
+        "--report-out",
+        default="",
+        help="With --propose --live: write Markdown factory run ledger to this path",
+    )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")
     val.add_argument(
@@ -706,6 +1171,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--export-seed",
         default="",
         help="Export verified tasks and validation evidence to JSON (e.g. seed/demo-data.json)",
+    )
+    val.add_argument(
+        "--factory-ledger",
+        default="",
+        help="With --export-seed: embed a recorded --propose ledger JSON under `factoryRun`",
     )
     val.add_argument(
         "--efforts",

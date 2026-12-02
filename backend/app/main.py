@@ -132,19 +132,23 @@ def _build_generate_response(
         if seed_match is None:
             raise HTTPException(status_code=404, detail="No seeded tasks available.")
         detail = _to_task_detail(seed_match)
+        symbols = seed_match.get("proposedSymbols") or BLUEPRINTS[detail.dimension].contract.proposed_symbols
         upstream = cartographer.check_upstream_non_existence(
             detail.targetModules,
-            BLUEPRINTS[detail.dimension].contract.proposed_symbols,
+            symbols,
             ref="main",
         )
         notes = {
             "stage1": f"Parsed {len(detail.targetModules)} click target module(s) at {BASE_COMMIT[:8]}",
             "stage2": (
                 f"Upstream main guard {'PASS' if upstream.passed else 'FAIL'} "
-                f"({upstream.checkedRef}, {len(BLUEPRINTS[detail.dimension].contract.proposed_symbols)} symbols); "
+                f"({upstream.checkedRef}, {len(symbols)} symbols); "
                 f"novelty={detail.validation.noveltyScore}"
             ),
-            "stage3": f"Replayed curated blueprint package ({detail.slug}) from the CLI-verified seed",
+            "stage3": (
+                f"Replayed {seed_match.get('modelUsed') or CURATED_BLUEPRINT_LABEL} package "
+                f"({detail.slug}) from the CLI-verified seed"
+            ),
             "stage4": (
                 f"nop={detail.validation.nopReward}, oracle={detail.validation.oracleReward}, "
                 f"mutants={detail.validation.mutantsKilled}/{detail.validation.mutantsTotal} killed"
@@ -158,7 +162,7 @@ def _build_generate_response(
             task=detail,
             validation=detail.validation,
             latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-            modelUsed=CURATED_BLUEPRINT_LABEL,
+            modelUsed=str(seed_match.get("modelUsed") or CURATED_BLUEPRINT_LABEL),
             fallbackUsed=True,
         )
         return resp, notes

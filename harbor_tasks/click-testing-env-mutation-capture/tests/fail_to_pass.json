@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_env_change_dataclass_contract",
+  "tests/test_feature.py::test_env_change_kind_property",
+  "tests/test_feature.py::test_diff_environment_reports_changes",
+  "tests/test_feature.py::test_diff_environment_type_errors",
+  "tests/test_feature.py::test_invoke_captures_environment_mutations",
+  "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions"
+]

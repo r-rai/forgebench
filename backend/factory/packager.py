@@ -9,10 +9,11 @@ import pathlib
 import re
 import subprocess
 import sys
+import tomllib
 
 from backend.app.schemas import TaskPackageDetail, ValidationEvidence, VariationDimension
 
-from .blueprints import TaskBlueprint
+from .blueprints import FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
@@ -121,8 +122,21 @@ def build_integrity_manifest(
     }
 
 
-def render_task_toml(difficulty: str, tags: list[str]) -> str:
+def render_task_toml(
+    difficulty: str,
+    tags: list[str],
+    extra_metadata: dict | None = None,
+) -> str:
     tags_json = json.dumps(tags)
+    extra_lines = ""
+    if extra_metadata:
+        rendered = [
+            f"{k} = {json.dumps(v)}"
+            for k, v in extra_metadata.items()
+            if v is not None
+        ]
+        if rendered:
+            extra_lines = "\n" + "\n".join(rendered)
     return f"""schema_version = "1.4"
 artifacts = ["/app"]
 
@@ -131,7 +145,7 @@ author_name = "ForgeBench"
 difficulty = "{difficulty}"
 category = "feature-development"
 repo = "https://github.com/pallets/click"
-base_commit = "{BASE_COMMIT}"
+base_commit = "{BASE_COMMIT}"{extra_lines}
 tags = {tags_json}
 
 [verifier]
@@ -183,6 +197,7 @@ class HarborPackager:
         p2p_checksums: dict[str, str],
         integrity: dict,
         extra_tags: list[str] | None = None,
+        extra_metadata: dict | None = None,
     ) -> pathlib.Path:
         contract = blueprint.contract
         task_dir = output_dir / contract.slug
@@ -201,7 +216,8 @@ class HarborPackager:
             if tag not in tags:
                 tags.append(tag)
         (task_dir / "task.toml").write_text(
-            render_task_toml(blueprint.difficulty, tags), encoding="utf-8"
+            render_task_toml(blueprint.difficulty, tags, extra_metadata=extra_metadata),
+            encoding="utf-8",
         )
         (task_dir / "instruction.md").write_text(
             contract.instruction_md.rstrip() + "\n", encoding="utf-8"
@@ -365,3 +381,60 @@ class HarborPackager:
             if key in tags_raw:
                 return dim
         return None
+
+    @classmethod
+    def load_generated_blueprint(cls, task_dir: pathlib.Path) -> TaskBlueprint:
+        """Reconstruct a TaskBlueprint from an on-disk generated Harbor package."""
+        toml_data = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
+        meta = toml_data.get("metadata", {})
+        dim = cls.infer_dimension_from_task_toml(task_dir) or "constraints"
+        instruction_md = (task_dir / "instruction.md").read_text(encoding="utf-8")
+        feature_patch = (task_dir / "solution" / "feature.patch").read_text(encoding="utf-8")
+        test_feature_py = (task_dir / "tests" / "test_feature.py").read_text(encoding="utf-8")
+        f2p_list = json.loads((task_dir / "tests" / "fail_to_pass.json").read_text(encoding="utf-8"))
+
+        title = task_dir.name
+        for line in instruction_md.splitlines():
+            s = line.strip()
+            if s.startswith("# "):
+                title = s[2:].strip().removeprefix("Feature:").strip()
+                break
+
+        target_modules: list[str] = []
+        for m in re.finditer(r"^diff --git a/(\S+) b/(\S+)", feature_patch, re.MULTILINE):
+            mod = m.group(2)
+            if mod not in target_modules:
+                target_modules.append(mod)
+
+        proposed_symbols = [
+            str(s) for s in (meta.get("proposed_symbols") or []) if str(s).strip()
+        ]
+        if not proposed_symbols:
+            for m in re.finditer(r"^\+\s*(?:def|class)\s+([A-Za-z][A-Za-z0-9_]*)", feature_patch, re.MULTILINE):
+                sym = m.group(1)
+                if sym not in proposed_symbols:
+                    proposed_symbols.append(sym)
+
+        tags = [str(t) for t in (meta.get("tags") or ["python", "click", dim, "generated"])]
+        task_id = str(meta.get("task_id") or task_dir.name)
+        difficulty = str(meta.get("difficulty") or "medium")
+
+        contract = FeatureContract(
+            task_id=task_id,
+            slug=task_dir.name,
+            title=title,
+            dimension=dim,
+            target_modules=target_modules,
+            proposed_symbols=proposed_symbols,
+            public_api_contract=[],
+            error_contracts=[],
+            instruction_md=instruction_md,
+        )
+        return TaskBlueprint(
+            contract=contract,
+            difficulty=difficulty,
+            tags=tags,
+            feature_patch=feature_patch,
+            test_feature_py=test_feature_py,
+            fail_to_pass=f2p_list,
+        )

@@ -129,6 +129,12 @@
         ],
         "noveltyScore": 0.83
       },
+      "modelUsed": "curated-blueprint",
+      "fallbackUsed": true,
+      "proposedSymbols": [
+        "mutually_exclusive",
+        "constraint_groups"
+      ],
       "minimaxReward": 0.0,
       "candidatePatch": "diff --git a/src/click/core.py b/src/click/core.py\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1031,6 +1031,7 @@ class Command:\n     add_help_option: bool\n     _help_option: Option | None\n     no_args_is_help: bool\n+    constraint_groups: list[tuple[tuple[str, ...], bool]]\n     hidden: bool\n     deprecated: bool | str\n \n@@ -1074,6 +1075,7 @@ class Command:\n         self.add_help_option = add_help_option\n         self._help_option = None\n         self.no_args_is_help = no_args_is_help\n+        self.constraint_groups = []\n         self.hidden = hidden\n         self.deprecated = deprecated\n \n@@ -1373,6 +1375,24 @@ class Command:\n         for param in iter_params_for_processing(param_order, self.get_params(ctx)):\n             _, args = param.handle_parse_result(ctx, opts, args)\n \n+        for param_names, required in self.constraint_groups:\n+            provided = [\n+                name\n+                for name in param_names\n+                if ctx.get_parameter_source(name) is ParameterSource.COMMANDLINE\n+            ]\n+\n+            if len(provided) >= 2:\n+                joined = \", \".join(repr(name) for name in provided)\n+                raise UsageError(\n+                    f\"Options {joined} are mutually exclusive.\", ctx=ctx\n+                )\n+\n+            if required and not provided:\n+                joined = \", \".join(repr(name) for name in param_names)\n+                raise UsageError(\n+                    f\"At least one of {joined} must be provided.\", ctx=ctx\n+                )\n+\n         # We now have all parameters' values into `ctx.params`, but the data may contain\n         # the `UNSET` sentinel.\n         # Convert `UNSET` to `None` to ensure that the user doesn't see `UNSET`.\ndiff --git a/src/click/decorators.py b/src/click/decorators.py\n--- a/src/click/decorators.py\n+++ b/src/click/decorators.py\n@@ -220,6 +220,15 @@ def command(\n             del f.__click_params__  # type: ignore\n             params.extend(reversed(decorator_params))\n \n+        try:\n+            constraint_groups = f.__click_constraint_groups__  # type: ignore\n+        except AttributeError:\n+            pass\n+        else:\n+            del f.__click_constraint_groups__  # type: ignore\n+\n         if attrs.get(\"help\") is None:\n             attrs[\"help\"] = f.__doc__\n \n@@ -246,6 +255,9 @@ def command(\n             cmd_name = cmd_left\n \n         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)\n+        if \"constraint_groups\" in locals():\n+            cmd.constraint_groups.extend(constraint_groups)\n         cmd.__doc__ = f.__doc__\n         return cmd\n \n@@ -253,6 +265,37 @@ def command(\n     return decorator\n \n \n+def mutually_exclusive(\n+    *param_names: str, required: bool = False\n+) -> t.Callable[[FC], FC]:\n+    \"\"\"Mark a group of options as mutually exclusive.\n+\n+    At most one option in the group may be provided on the command line. If\n+    ``required`` is true, at least one option in the group must be provided.\n+\n+    :param param_names: The Python parameter names in the group.\n+    :param required: Require at least one option in the group.\n+    \"\"\"\n+    if len(param_names) < 2:\n+        raise ValueError(\"A mutually exclusive group requires at least two parameters.\")\n+\n+    group = (tuple(param_names), required)\n+\n+    def decorator(f: FC) -> FC:\n+        if isinstance(f, Command):\n+            f.constraint_groups.append(group)\n+            return f\n+\n+        if not hasattr(f, \"__click_constraint_groups__\"):\n+            f.__click_constraint_groups__ = []  # type: ignore\n+\n+        f.__click_constraint_groups__.append(group)  # type: ignore\n+        return f\n+\n+    return decorator\n+\n+\n GrpType = t.TypeVar(\"GrpType\", bound=Group)\n \n \n # variant: no call, directly as decorator for a function.\ndiff --git a/src/click/__init__.py b/src/click/__init__.py\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -21,6 +21,7 @@ from .decorators import confirmation_option as confirmation_option\n from .decorators import custom_version_option as custom_version_option\n from .decorators import group as group\n from .decorators import help_option as help_option\n from .decorators import make_pass_decorator as make_pass_decorator\n+from .decorators import mutually_exclusive as mutually_exclusive\n from .decorators import option as option\n from .decorators import pass_context as pass_context\n from .decorators import pass_obj as pass_obj\n",
       "evalFallbackUsed": false,
@@ -329,6 +335,12 @@
         ],
         "noveltyScore": 0.96
       },
+      "modelUsed": "curated-blueprint",
+      "fallbackUsed": true,
+      "proposedSymbols": [
+        "Duration",
+        "DurationInfoDict"
+      ],
       "minimaxReward": 0.0,
       "candidatePatch": "diff --git a/src/click/types.py b/src/click/types.py\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -8,7 +8,7 @@\n import stat\n import sys\n import typing as t\n import uuid\n-from datetime import datetime\n+from datetime import datetime\n+from datetime import timedelta\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -15,6 +15,7 @@\n from ._compat import _get_argv_encoding\n from ._compat import open_stream\n from .exceptions import BadParameter\n+import re\n from .utils import _LazyFile\n from .utils import _safecall\n from .utils import format_filename\n@@ -589,6 +590,106 @@\n         )\n \n     def __repr__(self) -> str:\n         return \"DateTime\"\n \n \n+class Duration(ParamType[timedelta]):\n+    \"\"\"Convert human-readable duration strings into ``timedelta`` objects.\n+\n+    Durations are expressed as one or more numbers followed by a unit. Supported\n+    units are ``ms``, ``s``, ``m``, ``h``, ``d``, and ``w``. Units are\n+    case-insensitive and may be combined, for example ``1h30m``.\n+    \"\"\"\n+\n+    name = \"duration\"\n+\n+    _unit_seconds = {\n+        \"ms\": 0.001,\n+        \"s\": 1.0,\n+        \"m\": 60.0,\n+        \"h\": 3600.0,\n+        \"d\": 86400.0,\n+        \"w\": 604800.0,\n+    }\n+    _token_pattern = re.compile(\n+        r\"(?:\\d+(?:\\.\\d*)?|\\.\\d+)\\s*(?:ms|s|m|h|d|w)\",\n+        re.IGNORECASE,\n+    )\n+    _completions = (\n+        \"100ms\",\n+        \"5s\",\n+        \"30s\",\n+        \"1m\",\n+        \"5m\",\n+        \"15m\",\n+        \"1h\",\n+        \"6h\",\n+        \"1d\",\n+    )\n+\n+    def __init__(\n+        self, min_seconds: float | None = None, max_seconds: float | None = None\n+    ) -> None:\n+        if (\n+            min_seconds is not None\n+            and max_seconds is not None\n+            and min_seconds > max_seconds\n+        ):\n+            raise ValueError(\"min_seconds must not be greater than max_seconds\")\n+\n+        self.min_seconds = min_seconds\n+        self.max_seconds = max_seconds\n+\n+    def to_info_dict(self) -> ParamTypeInfoDict:\n+        return {\n+            \"min_seconds\": self.min_seconds,\n+            \"max_seconds\": self.max_seconds,\n+            **super().to_info_dict(),\n+        }\n+\n+    def get_metavar(self, param: Parameter, ctx: Context) -> str:\n+        return \"[DURATION]\"\n+\n+    def _parse(self, value: str) -> timedelta:\n+        text = value.strip()\n+        if not text:\n+            self.fail(\"Duration must not be empty.\", None, None)\n+\n+        matches = list(self._token_pattern.finditer(text))\n+        if not matches:\n+            self.fail(f\"{value!r} is not a valid duration.\", None, None)\n+\n+        end = 0\n+        seconds = 0.0\n+        for match in matches:\n+            if text[end : match.start()].strip():\n+                self.fail(f\"{value!r} is not a valid duration.\", None, None)\n+\n+            number, unit = match.group(0).split(None, 1)\n+            if not unit:\n+                unit = match.group(0)[-2:] if match.group(0)[-2:].lower() == \"ms\" else match.group(0)[-1]\n+            unit = unit.strip().lower()\n+            seconds += float(number) * self._unit_seconds[unit]\n+            end = match.end()\n+\n+        if text[end:].strip():\n+            self.fail(f\"{value!r} is not a valid duration.\", None, None)\n+\n+        return timedelta(seconds=seconds)\n+\n+    def _validate_bounds(self, value: timedelta, param: Parameter | None, ctx: Context | None) -> None:\n+        seconds = value.total_seconds()\n+        if self.min_seconds is not None and seconds < self.min_seconds:\n+            self.fail(\n+                f\"{value!s} is below the minimum duration of {self.min_seconds} seconds.\",\n+                param,\n+                ctx,\n+            )\n+        if self.max_seconds is not None and seconds > self.max_seconds:\n+            self.fail(\n+                f\"{value!s} is above the maximum duration of {self.max_seconds} seconds.\",\n+                param,\n+                ctx,\n+            )\n+\n+    def convert(\n+        self, value: str | timedelta, param: Parameter | None, ctx: Context | None\n+    ) -> timedelta:\n+        if isinstance(value, timedelta):\n+            if value < timedelta(0):\n+                self.fail(\"Duration must not be negative.\", param, ctx)\n+            self._validate_bounds(value, param, ctx)\n+            return value\n+\n+        if not isinstance(value, str):\n+            self.fail(f\"{value!r} is not a valid duration.\", param, ctx)\n+\n+        result = self._parse(value)\n+        self._validate_bounds(result, param, ctx)\n+        return result\n+\n+    def shell_complete(\n+        self, ctx: Context, param: Parameter, incomplete: str\n+    ) -> list[CompletionItem]:\n+        from click.shell_completion import CompletionItem\n+\n+        values = []\n+        for value in self._completions:\n+            if not value.lower().startswith(incomplete.lower()):\n+                continue\n+            duration = self._parse(value)\n+            seconds = duration.total_seconds()\n+            if self.min_seconds is not None and seconds < self.min_seconds:\n+                continue\n+            if self.max_seconds is not None and seconds > self.max_seconds:\n+                continue\n+            values.append(CompletionItem(value))\n+\n+        return values\n+\n+\n class _NumberParamTypeBase(\n     ParamType[_ValueT_co], t.Generic[_ValueT_contra, _ValueT_co]\n ):\n",
       "evalFallbackUsed": false,
@@ -513,8 +525,14 @@
             "killed": true
           }
         ],
-        "noveltyScore": 0.95
+        "noveltyScore": 0.94
       },
+      "modelUsed": "curated-blueprint",
+      "fallbackUsed": true,
+      "proposedSymbols": [
+        "help_group",
+        "write_grouped_dl"
+      ],
       "minimaxReward": 0.0,
       "candidatePatch": "diff --git a/src/click/formatting.py b/src/click/formatting.py\n--- a/src/click/formatting.py\n+++ b/src/click/formatting.py\n@@ -270,6 +270,24 @@ class HelpFormatter:\n             else:\n                 self.write(\"\\n\")\n \n+    def write_grouped_dl(\n+        self,\n+        groups: cabc.Sequence[tuple[str, cabc.Iterable[tuple[str, str]]]],\n+        col_max: int = 30,\n+        col_spacing: int = 2,\n+    ) -> None:\n+        \"\"\"Writes non-empty definition lists into named sections.\"\"\"\n+        for heading, rows in groups:\n+            rows = list(rows)\n+\n+            if not rows:\n+                continue\n+\n+            with self.section(heading):\n+                self.write_dl(rows, col_max=col_max, col_spacing=col_spacing)\n+\n     @contextmanager\n     def section(self, name: str) -> cabc.Generator[None]:\n         \"\"\"Helpful context manager that writes a paragraph, a heading,\n*** Update File: src/click/core.py\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1296,12 +1296,32 @@ class Command:\n     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes all the options into the formatter if they exist.\"\"\"\n-        opts = []\n+        opts = []\n+        groups: dict[str, list[tuple[str, str]]] = {}\n+\n         for param in self.get_params(ctx):\n             rv = param.get_help_record(ctx)\n             if rv is not None and not isinstance(param, Argument):\n-                opts.append(rv)\n+                if isinstance(param, Option) and param.help_group is not None:\n+                    groups.setdefault(param.help_group, []).append(rv)\n+                else:\n+                    opts.append(rv)\n \n         if opts:\n             with formatter.section(_(\"Options\")):\n                 formatter.write_dl(opts)\n \n+        formatter.write_grouped_dl(list(groups.items()))\n+\n@@ -2965,6 +2985,7 @@ class Option(Parameter):\n     prompt_required: bool\n     hide_input: bool\n     hidden: bool\n+    help_group: str | None\n \n     _flag_needs_value: bool\n     is_flag: bool\n@@ -2995,6 +3016,7 @@ class Option(Parameter):\n         help: str | None = None,\n         hidden: bool = False,\n+        help_group: str | None = None,\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n@@ -3027,6 +3049,7 @@ class Option(Parameter):\n         self.prompt_required = prompt_required\n         self.hide_input = hide_input\n         self.hidden = hidden\n+        self.help_group = help_group\n \n         # Phase 2: flag-kind inference.\n         self.is_flag, self._flag_needs_value = self._infer_flag_kind(\n@@ -3215,6 +3238,10 @@ class Option(Parameter):\n             count=self.count,\n             hidden=self.hidden,\n         )\n+\n+        if self.help_group is not None:\n+            info_dict[\"help_group\"] = self.help_group\n+\n         return info_dict\n",
       "evalFallbackUsed": false,
@@ -714,8 +732,16 @@
             "killed": true
           }
         ],
-        "noveltyScore": 0.83
+        "noveltyScore": 0.74
       },
+      "modelUsed": "curated-blueprint",
+      "fallbackUsed": true,
+      "proposedSymbols": [
+        "before_invoke",
+        "after_invoke",
+        "before_invoke_hooks",
+        "after_invoke_hooks"
+      ],
       "minimaxReward": 0.0,
       "candidatePatch": "diff --git a/src/click/core.py b/src/click/core.py\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1021,6 +1021,8 @@ class Command:\n     name: str | None\n     context_settings: cabc.MutableMapping[str, t.Any]\n     callback: t.Callable[..., t.Any] | None\n+    before_invoke_hooks: list[t.Callable[..., t.Any]]\n+    after_invoke_hooks: list[t.Callable[..., t.Any]]\n     params: list[Parameter]\n     help: str | None\n     epilog: str | None\n@@ -1063,6 +1065,8 @@ class Command:\n         #: the callback to execute when the command fires.  This might be\n         #: `None` in which case nothing happens.\n         self.callback = callback\n+        self.before_invoke_hooks = []\n+        self.after_invoke_hooks = []\n         #: the list of parameters for this command in the order they\n         #: should show up in the help page and execute.  Eager parameters\n         #: will automatically be handled before non eager ones.\n@@ -1400,6 +1404,14 @@ class Command:\n     def invoke(self, ctx: Context) -> t.Any:\n         \"\"\"Given a context, this invokes the attached callback (if it exists)\n         in the right way.\n         \"\"\"\n+        for hook in self.before_invoke_hooks:\n+            hook(ctx)\n+\n+        if self.callback is None:\n+            result = None\n+            exception = None\n+        else:\n+            try:\n+                result = ctx.invoke(self.callback, **ctx.params)\n+                exception = None\n+            except Exception as exc:\n+                result = None\n+                exception = exc\n+\n+        for hook in self.after_invoke_hooks:\n+            hook(ctx, result, exception)\n+\n+        if exception is not None:\n+            raise exception\n+\n+        return result\n+\n-        if self.deprecated:\n+        if self.deprecated:\n             message = _(\n                 \"DeprecationWarning: The command {name!r} is deprecated.{extra_message}\"\n             ).format(\n@@ -1410,9 +1422,33 @@ class Command:\n             )\n             echo(style(message, fg=\"red\"), err=True)\n \n-        if self.callback is not None:\n-            return ctx.invoke(self.callback, **ctx.params)\n+    def before_invoke(self, func: t.Callable[..., t.Any]) -> t.Callable[..., t.Any]:\n+        \"\"\"Register a hook to run before the command callback is invoked.\n+\n+        The hook is called with the current :class:`Context`.\n+        \"\"\"\n+        self.before_invoke_hooks.append(func)\n+        return func\n+\n+    def after_invoke(\n+        self, func: t.Callable[..., t.Any]\n+    ) -> t.Callable[..., t.Any]:\n+        \"\"\"Register a hook to run after the command callback is invoked.\n+\n+        The hook is called with the current :class:`Context`, the callback\n+        result, and the callback exception, if any.\n+        \"\"\"\n+        self.after_invoke_hooks.append(func)\n+        return func\n \n     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:\n         \"\"\"Return a list of completions for the command.  Looks\n",
       "evalFallbackUsed": false,
@@ -790,6 +816,137 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "click-command-exception-interceptor",
+      "slug": "click-command-exception-interceptor",
+      "title": "Per-command callback exception interception",
+      "dimension": "lifecycle",
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# Per-command callback exception interception\n\nAdd the public instance method `Command.on_exception` to `src/click/core.py`.\n\n## Public API\n\nThe exact signature is `Command.on_exception(self, func: typing.Callable[[Context, Exception], Exception | None]) -> typing.Callable[[Context, Exception], Exception | None]`.\n\n`func` is required and has no default. The method validates that it is callable, appends it to an interceptor list owned by that specific `Command` instance, and returns the identical object supplied by the caller. It is intended to work as a method decorator, although ordinary direct registration is also supported. Registering the same callable more than once creates multiple registrations, each of which may run for one failure. A non-callable registration raises `TypeError` with the exact message `error handler must be callable`.\n\n## Invocation semantics\n\nThe interception boundary covers only an exception raised while executing the callback of the `Command` on which the interceptor was registered. The interceptor receives two positional arguments: the command's `Context` and the original `Exception` instance. It runs while the command context is still open and before context-close callbacks execute. Under normal context-managed invocation, `get_current_context()` has the same identity inside the interceptor as it had inside the failing callback.\n\nOnly exceptions derived from built-in `Exception` are intercepted. This includes `ClickException`, `UsageError`, `Abort`, and `Exit`. `KeyboardInterrupt`, `SystemExit`, and other `BaseException`-only types are not intercepted.\n\nInterceptors run in registration order. An interceptor returning `None` means that it does not replace the failure, and the next interceptor runs. If an interceptor returns an `Exception` instance, interception stops and that returned instance is raised with the original exception as its explicit cause. If all registered interceptors return `None`, the original exception instance is re-raised unchanged. Returning `None` never suppresses the failure. Returning a non-`Exception`, non-`None` value raises `TypeError` with the exact message `error handler must return an exception or None`.\n\nIf an interceptor itself raises, that new exception propagates unchanged, remaining interceptors are skipped, and the interceptor machinery does not recursively process the new exception. A replacement exception subsequently receives Click's normal `main` handling. For example, a returned `ClickException` is rendered normally in standalone mode, while an ordinary exception retains the existing traceback behavior.\n\n## Scope and lifecycle boundaries\n\nA `Group` interceptor handles an exception from the group's own callback only. An exception from a child command is handled by an interceptor registered on that child command and does not trigger the group's interceptor. Conversely, a group callback failure does not trigger a child interceptor.\n\nInterceptors do not run for argument parsing failures, help or version processing, eager parameter callbacks, shell completion, or errors raised before the command callback is entered. They also do not run when the callback returns normally. Context teardown still occurs if an interceptor raises or returns a replacement exception.\n\nThe method adds no command parameters, options, environment variables, or help text. Existing help output and `Command.to_info_dict()` remain unchanged, including their default representations.\n\n## Grading Rules\n\nOnly files under `src/click/` may be edited. Do not modify tests, documentation, packaging files, generated files, or external dependencies. The implementation must use only the Python standard library, preserve all existing command behavior when no interceptor is registered, and implement only the API and semantics specified here.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-command-exception-interceptor\"\nproposed_symbols = [\"on_exception\"]\nmodel_used = \"MiniMax-M3\"\ntags = [\"python\", \"click\", \"lifecycle\", \"generated\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nRUN git clone https://github.com/pallets/click.git /app \\\n    && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+      "featurePatch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..d4eb9e5 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -904,6 +904,9 @@ class Context:\n             # Track all kwargs as params, so that forward() will pass\n             # them on in subsequent calls.\n             ctx.params.update(kwargs)\n+\n+            if other_cmd._exception_handlers:\n+                callback = other_cmd._intercept_callback(ctx, callback)\n         else:\n             ctx = self\n \n@@ -1032,6 +1035,7 @@ class Command:\n     no_args_is_help: bool\n     hidden: bool\n     deprecated: bool | str\n+    _exception_handlers: list[t.Callable[[Context, Exception], Exception | None]]\n \n     def __init__(\n         self,\n@@ -1076,6 +1080,10 @@ class Command:\n         self.no_args_is_help = no_args_is_help\n         self.hidden = hidden\n         self.deprecated = deprecated\n+        #: The exception interceptors registered with :meth:`on_exception`.\n+        #: This list belongs to this command instance only, so registering an\n+        #: interceptor on one command never affects another.\n+        self._exception_handlers = []\n \n     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:\n         return {\n@@ -1397,6 +1405,84 @@ class Command:\n         ctx._opt_prefixes.update(parser._opt_prefixes)\n         return args\n \n+    def on_exception(\n+        self, func: t.Callable[[Context, Exception], Exception | None]\n+    ) -> t.Callable[[Context, Exception], Exception | None]:\n+        \"\"\"Register an interceptor for exceptions raised by this command.\n+\n+        The interceptor is called with this command's :class:`Context` and the\n+        :class:`Exception` raised by the command's callback. It can be used as\n+        a decorator, or called directly to register a handler.\n+\n+        Interceptors are called in the order they were registered. Returning\n+        ``None`` leaves the failure in place and passes it on to the next\n+        interceptor. Returning an exception replaces the original failure,\n+        which is then raised with the original exception as its explicit\n+        cause. If every interceptor returns ``None``, the original exception\n+        is re-raised unchanged.\n+\n+        Only exceptions raised by this command's own callback are intercepted.\n+        Failures raised while parsing arguments, while handling eager\n+        parameters, or by a subcommand's callback are not.\n+\n+        Example::\n+\n+            def handle(ctx, exc):\n+                return ClickException(\"something went wrong\")\n+\n+            cli.on_exception(handle)\n+        \"\"\"\n+        if not callable(func):\n+            raise TypeError(\"error handler must be callable\")\n+\n+        self._exception_handlers.append(func)\n+        return func\n+\n+    def _apply_exception_handlers(\n+        self, ctx: Context, exc: Exception\n+    ) -> Exception | None:\n+        \"\"\"Run this command's registered exception interceptors.\n+\n+        Each interceptor is called with ``ctx`` and ``exc``. Returning ``None``\n+        means the failure is not replaced, so the next interceptor runs.\n+        Returning an exception replaces the failure and stops the chain.\n+\n+        :meta private:\n+        \"\"\"\n+        for handler in self._exception_handlers:\n+            replacement = handler(ctx, exc)\n+\n+            if replacement is None:\n+                continue\n+\n+            if not isinstance(replacement, Exception):\n+                raise TypeError(\"error handler must return an exception or None\")\n+\n+            return replacement\n+\n+        return None\n+\n+    def _intercept_callback(\n+        self, ctx: Context, callback: t.Callable[..., t.Any]\n+    ) -> t.Callable[..., t.Any]:\n+        \"\"\"Wrap a callback so that failures are passed to this command's\n+        registered exception interceptors.\n+\n+        :meta private:\n+        \"\"\"\n+        def wrapper(*args: t.Any, **kwargs: t.Any) -> t.Any:\n+            try:\n+                return callback(*args, **kwargs)\n+            except Exception as exc:\n+                replacement = self._apply_exception_handlers(ctx, exc)\n+\n+                if replacement is not None:\n+                    raise replacement from exc\n+\n+                raise\n+\n+        return wrapper\n+\n     def invoke(self, ctx: Context) -> t.Any:\n         \"\"\"Given a context, this invokes the attached callback (if it exists)\n         in the right way.\n@@ -1411,7 +1497,12 @@ class Command:\n             echo(style(message, fg=\"red\"), err=True)\n \n         if self.callback is not None:\n-            return ctx.invoke(self.callback, **ctx.params)\n+            callback = self.callback\n+\n+            if self._exception_handlers:\n+                callback = self._intercept_callback(ctx, callback)\n+\n+            return ctx.invoke(callback, **ctx.params)\n \n     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:\n         \"\"\"Return a list of completions for the incomplete value. Looks\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "import inspect\nimport typing as t\n\nimport click\nimport pytest\nfrom click.exceptions import Abort\nfrom click.exceptions import ClickException\nfrom click.exceptions import Exit\nfrom click.exceptions import UsageError\nfrom click.testing import CliRunner\n\n\ndef test_on_exception_public_registration_contract():\n    command = click.Command(\"plain\")\n    signature = inspect.signature(click.Command.on_exception)\n\n    assert tuple(signature.parameters) == (\"self\", \"func\")\n    assert signature.parameters[\"func\"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD\n    assert signature.parameters[\"func\"].default is inspect.Parameter.empty\n\n    expected = t.Callable[[click.Context, Exception], Exception | None]\n    hints = t.get_type_hints(click.Command.on_exception)\n    assert hints == {\"func\": expected, \"return\": expected}\n\n    with pytest.raises(TypeError):\n        command.on_exception()\n\n    with pytest.raises(TypeError) as error:\n        command.on_exception(None)\n    assert str(error.value) == \"error handler must be callable\"\n\n    context = click.Context(command)\n    before_params = list(command.get_params(context))\n    before_info = command.to_info_dict(context)\n    before_help = command.get_help(context)\n\n    def handler(ctx, exc):\n        return None\n\n    assert command.on_exception(handler) is handler\n    assert list(command.get_params(context)) == before_params\n    assert command.to_info_dict(context) == before_info\n    assert command.get_help(context) == before_help\n\n\ndef test_interceptors_run_in_order_and_none_re_raises_original():\n    original = RuntimeError(\"original failure\")\n    calls = []\n\n    def fail():\n        raise original\n\n    command = click.Command(\"failing\", callback=fail)\n\n    @command.on_exception\n    def handler(ctx, exc, /):\n        calls.append((\"handler\", exc))\n        return None\n\n    command.on_exception(handler)\n\n    def other_handler(ctx, exc, /):\n        calls.append((\"other\", exc))\n        return None\n\n    command.on_exception(other_handler)\n\n    with pytest.raises(RuntimeError) as error:\n        command.main(args=[], standalone_mode=False)\n\n    assert error.value is original\n    assert calls == [\n        (\"handler\", original),\n        (\"handler\", original),\n        (\"other\", original),\n    ]\n\n\ndef test_replacement_invalid_return_and_handler_failure():\n    original = RuntimeError(\"original failure\")\n    replacement = RuntimeError(\"replacement failure\")\n    events = []\n\n    def fail():\n        context = click.get_current_context()\n        context.call_on_close(lambda: events.append(\"close\"))\n        raise original\n\n    def replacement_handler(ctx, exc, /):\n        events.append(\"handler\")\n        assert exc is original\n        return replacement\n\n    def skipped_handler(ctx, exc, /):\n        events.append(\"skipped\")\n        return None\n\n    command = click.Command(\"replacement\", callback=fail)\n    command.on_exception(replacement_handler)\n    command.on_exception(skipped_handler)\n\n    with pytest.raises(RuntimeError) as error:\n        command.main(args=[], standalone_mode=False)\n\n    assert error.value is replacement\n    assert error.value.__cause__ is original\n    assert events == [\"handler\", \"close\"]\n\n    invalid_original = RuntimeError(\"invalid return original\")\n\n    def invalid_command_callback():\n        raise invalid_original\n\n    invalid_command = click.Command(\"invalid\", callback=invalid_command_callback)\n\n    def invalid_handler(ctx, exc, /):\n        return \"not an exception\"\n\n    invalid_command.on_exception(invalid_handler)\n\n    with pytest.raises(TypeError) as error:\n        invalid_command.main(args=[], standalone_mode=False)\n\n    assert str(error.value) == \"error handler must return an exception or None\"\n\n    handler_original = RuntimeError(\"handler original\")\n    handler_failure = RuntimeError(\"handler failure\")\n    handler_events = []\n\n    def fail_for_handler_error():\n        context = click.get_current_context()\n        context.call_on_close(lambda: handler_events.append(\"close\"))\n        raise handler_original\n\n    def raising_handler(ctx, exc, /):\n        handler_events.append(\"handler\")\n        raise handler_failure\n\n    def never_called(ctx, exc, /):\n        handler_events.append(\"never\")\n        return None\n\n    handler_command = click.Command(\"handler-error\", callback=fail_for_handler_error)\n    handler_command.on_exception(raising_handler)\n    handler_command.on_exception(never_called)\n\n    with pytest.raises(RuntimeError) as error:\n        handler_command.main(args=[], standalone_mode=False)\n\n    assert error.value is handler_failure\n    assert handler_events == [\"handler\", \"close\"]\n\n\ndef test_only_exception_subclasses_are_intercepted():\n    exceptions = [\n        RuntimeError(\"runtime\"),\n        ClickException(\"click\"),\n        UsageError(\"usage\"),\n        Abort(),\n        Exit(3),\n    ]\n\n    for original in exceptions:\n        callback_contexts = []\n        handler_calls = []\n\n        def callback():\n            callback_contexts.append(click.get_current_context())\n            raise original\n\n        def handler(ctx, exc, /):\n            handler_calls.append(\n                (ctx, click.get_current_context(), exc)\n            )\n            return None\n\n        command = click.Command(\"exception\", callback=callback)\n        command.on_exception(handler)\n        context = command.make_context(\"exception\", [])\n\n        with pytest.raises(type(original)) as error:\n            with context:\n                command.invoke(context)\n\n        assert error.value is original\n        assert callback_contexts == [context]\n        assert len(handler_calls) == 1\n        handler_context, current_context, received = handler_calls[0]\n        assert handler_context is context\n        assert current_context is context\n        assert received is original\n\n    class CustomBaseException(BaseException):\n        pass\n\n    for original in [\n        KeyboardInterrupt(),\n        SystemExit(4),\n        CustomBaseException(),\n    ]:\n        calls = []\n\n        def callback():\n            raise original\n\n        def handler(ctx, exc, /):\n            calls.append(exc)\n            return None\n\n        command = click.Command(\"base-exception\", callback=callback)\n        command.on_exception(handler)\n        context = command.make_context(\"base-exception\", [])\n\n        with pytest.raises(type(original)) as error:\n            with context:\n                command.invoke(context)\n\n        assert error.value is original\n        assert calls == []\n\n\ndef test_group_and_child_interceptor_scopes_are_independent():\n    group_calls = []\n    child_calls = []\n\n    def group_callback():\n        group_calls.append(\"group\")\n\n    def child_callback():\n        child_calls.append(\"child\")\n        raise RuntimeError(\"child failure\")\n\n    group = click.Group(\n        \"root\",\n        callback=group_callback,\n        invoke_without_command=True,\n    )\n    child = click.Command(\"child\", callback=child_callback)\n    group.add_command(child)\n\n    def group_handler(ctx, exc, /):\n        group_calls.append(\"group-handler\")\n        return None\n\n    def child_handler(ctx, exc, /):\n        child_calls.append(\"child-handler\")\n        return None\n\n    group.on_exception(group_handler)\n    child.on_exception(child_handler)\n\n    with pytest.raises(RuntimeError):\n        group.main(args=[\"child\"], standalone_mode=False)\n\n    assert group_calls == [\"group\"]\n    assert child_calls == [\"child\", \"child-handler\"]\n\n    group_failure_calls = []\n    child_failure_calls = []\n\n    def failing_group_callback():\n        group_failure_calls.append(\"group\")\n        raise RuntimeError(\"group failure\")\n\n    def child_that_must_not_run():\n        child_failure_calls.append(\"child\")\n\n    failing_group = click.Group(\n        \"root\",\n        callback=failing_group_callback,\n        invoke_without_command=True,\n    )\n    failing_child = click.Command(\"child\", callback=child_that_must_not_run)\n    failing_group.add_command(failing_child)\n\n    def failing_group_handler(ctx, exc, /):\n        group_failure_calls.append(\"group-handler\")\n        return None\n\n    def failing_child_handler(ctx, exc, /):\n        child_failure_calls.append(\"child-handler\")\n        return None\n\n    failing_group.on_exception(failing_group_handler)\n    failing_child.on_exception(failing_child_handler)\n\n    with pytest.raises(RuntimeError):\n        failing_group.main(args=[\"child\"], standalone_mode=False)\n\n    assert group_failure_calls == [\"group\", \"group-handler\"]\n    assert child_failure_calls == []\n\n\ndef test_non_callback_boundaries_and_standalone_replacement():\n    calls = []\n\n    def handler(ctx, exc, /):\n        calls.append(exc)\n        return None\n\n    normal = click.Command(\"normal\", callback=lambda: None)\n    normal.on_exception(handler)\n    assert normal.main(args=[], standalone_mode=False) is None\n    assert calls == []\n\n    parsing = click.Command(\n        \"parsing\",\n        params=[click.Argument([\"value\"])],\n        callback=lambda: None,\n    )\n    parsing.on_exception(handler)\n    with pytest.raises(UsageError):\n        parsing.main(args=[], standalone_mode=False)\n    assert calls == []\n\n    help_command = click.Command(\"help\", callback=lambda: None)\n    help_command.on_exception(handler)\n    with pytest.raises(Exit):\n        help_command.make_context(\"help\", [\"--help\"])\n    assert calls == []\n\n    @click.command()\n    @click.version_option(\"1.2\")\n    def version_command():\n        pass\n\n    version_command.on_exception(handler)\n    with pytest.raises(Exit):\n        version_command.make_context(\"version\", [\"--version\"])\n    assert calls == []\n\n    def eager_callback(ctx, param, value):\n        raise RuntimeError(\"eager failure\")\n\n    eager = click.Command(\n        \"eager\",\n        params=[\n            click.Option(\n                [\"--eager\"],\n                is_flag=True,\n                is_eager=True,\n                callback=eager_callback,\n            )\n        ],\n        callback=lambda: None,\n    )\n    eager.on_exception(handler)\n    with pytest.raises(RuntimeError):\n        eager.make_context(\"eager\", [\"--eager\"])\n    assert calls == []\n\n    completion = click.Command(\"completion\", callback=lambda: None)\n    completion.on_exception(handler)\n    completion_context = click.Context(completion)\n    assert completion.shell_complete(completion_context, \"\") == []\n    assert calls == []\n\n    class BrokenBeforeCallback(click.Command):\n        def invoke(self, ctx):\n            raise RuntimeError(\"before callback\")\n\n    broken = BrokenBeforeCallback(\"broken\", callback=lambda: None)\n    broken.on_exception(handler)\n    with pytest.raises(RuntimeError):\n        broken.main(args=[], standalone_mode=False)\n    assert calls == []\n\n    original = RuntimeError(\"original failure\")\n    replacement = ClickException(\"replacement message\")\n\n    def standalone_callback():\n        raise original\n\n    standalone_command = click.Command(\"standalone\", callback=standalone_callback)\n\n    def replacement_handler(ctx, exc, /):\n        assert exc is original\n        return replacement\n\n    standalone_command.on_exception(replacement_handler)\n    result = CliRunner().invoke(standalone_command, [])\n\n    assert result.exit_code == 1\n    rendered = result.output\n    if hasattr(result, \"stderr\"):\n        rendered += result.stderr\n    assert \"Error: replacement message\" in rendered\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_on_exception_public_registration_contract",
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original",
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure",
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted",
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent",
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement"
+      ],
+      "passToPassCount": 2434,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 11,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in on_exception (src/click/core.py:1436)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in _apply_exception_handlers (src/click/core.py:1455)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in on_exception (src/click/core.py:1439)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in invoke (src/click/core.py:908)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _apply_exception_handlers (src/click/core.py:1452)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _apply_exception_handlers (src/click/core.py:1459)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in wrapper (src/click/core.py:1479)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _apply_exception_handlers (src/click/core.py:1461)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in on_exception (src/click/core.py:1435)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in wrapper (src/click/core.py:1480)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in wrapper (src/click/core.py:1475)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in _apply_exception_handlers (src/click/core.py:1455)",
+            "reward": 0.17,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.74
+      },
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [
+        "on_exception"
+      ],
+      "minimaxReward": null
     },
     {
       "taskId": "click-runner-transcript-json-05",
@@ -899,8 +1056,17 @@
             "killed": true
           }
         ],
-        "noveltyScore": 0.96
+        "noveltyScore": 0.71
       },
+      "modelUsed": "curated-blueprint",
+      "fallbackUsed": true,
+      "proposedSymbols": [
+        "stdout_lines",
+        "stderr_lines",
+        "assert_ok",
+        "invoke_json",
+        "clear_history"
+      ],
       "minimaxReward": 1.0,
       "candidatePatch": "diff --git a/src/click/testing.py b/src/click/testing.py\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,48 @@ class Result:\n         return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    @property\n+    def stdout_lines(self) -> list[str]:\n+        \"\"\"The standard output split into lines.\"\"\"\n+        return self.stdout.splitlines()\n+\n+    @property\n+    def stderr_lines(self) -> list[str]:\n+        \"\"\"The standard error split into lines.\"\"\"\n+        return self.stderr.splitlines()\n+\n+    def json(self) -> t.Any:\n+        \"\"\"Parse the standard output as JSON.\n+\n+        :raises ValueError: If the standard output is empty or is not valid JSON.\n+        \"\"\"\n+        import json\n+\n+        if not self.stdout.strip():\n+            raise ValueError(\"Cannot parse JSON from empty stdout.\")\n+\n+        return json.loads(self.stdout)\n+\n+    def assert_ok(self) -> Result:\n+        \"\"\"Assert that the command exited successfully.\n+\n+        :raises AssertionError: If the command did not exit with code 0.\n+        \"\"\"\n+        if self.exit_code != 0:\n+            raise AssertionError(\n+                f\"Expected exit code 0, got {self.exit_code}.{self.output}\"\n+            )\n+\n+        return self\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n@@ -376,6 +418,7 @@ class CliRunner:\n         self.echo_stdin = echo_stdin\n         self.catch_exceptions = catch_exceptions\n         self.capture = capture\n+        self.history: list[dict[str, t.Any]] = []\n \n     def get_default_prog_name(self, cli: Command) -> str:\n         \"\"\"Given a command object it will return the default program name\n@@ -676,6 +719,8 @@ class CliRunner:\n \n             if isinstance(args, str):\n                 args = shlex.split(args)\n+            resolved_args = list(args) if args is not None else []\n \n             try:\n                 prog_name = extra.pop(\"prog_name\")\n@@ -726,7 +771,7 @@ class CliRunner:\n                 stderr = outstreams[1].getvalue()\n                 output = outstreams[2].getvalue()\n \n-        return Result(\n+        result = Result(\n             runner=self,\n             stdout_bytes=stdout,\n             stderr_bytes=stderr,\n@@ -736,6 +781,29 @@ class CliRunner:\n             exception=exception,\n             exc_info=exc_info,  # type: ignore\n         )\n+\n+        self.history.append(\n+            {\n+                \"prog_name\": prog_name,\n+                \"args\": resolved_args,\n+                \"exit_code\": exit_code,\n+            }\n+        )\n+\n+        return result\n+\n+    def invoke_json(self, cli: Command, args: str | cabc.Sequence[str] | None = None, **extra: t.Any) -> t.Any:\n+        \"\"\"Invoke a command and return its JSON output.\n+\n+        The command must exit successfully for its output to be parsed.\n+        \"\"\"\n+        result = self.invoke(cli, args=args, **extra)\n+        result.assert_ok()\n+        return result.json()\n+\n+    def clear_history(self) -> None:\n+        \"\"\"Clear the invocation history.\"\"\"\n+        self.history.clear()\n \n     @contextlib.contextmanager\n     def isolated_filesystem(\n",
       "evalFallbackUsed": false,
@@ -975,6 +1141,956 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "click-testing-env-mutation-capture",
+      "slug": "click-testing-env-mutation-capture",
+      "title": "CLI Runner Environment Mutation Capture",
+      "dimension": "testing",
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# CLI Runner Environment Mutation Capture\n\n## Motivation\nCommands under test frequently mutate `os.environ` (exporting a credential, extending `PATH`, ...). `CliRunner.invoke()` restores the runner-managed environment afterwards and offers no way to observe what the command itself changed. This feature adds a public, standard-library-only way to inspect those mutations.\n\n## New public symbols (all in `src/click/testing.py`, i.e. `click.testing`)\n\n### 1. `EnvChange`\n- `EnvChange` is a frozen dataclass (`dataclasses.dataclass(frozen=True)`) with exactly three positional-or-keyword fields, in this order, and no defaults:\n  - `name: str` - environment variable name, exactly as stored in `os.environ`.\n  - `before: str | None` - value observed before the command body ran; `None` means the variable did not exist.\n  - `after: str | None` - value observed after the command body finished; `None` means the variable no longer exists.\n- Generated `__eq__` compares only those three fields; `__hash__` is generated, so instances are hashable.\n- Instances are immutable: assigning to any attribute raises `dataclasses.FrozenInstanceError` (a subclass of `AttributeError`) whose message contains `cannot assign to field`.\n- `EnvChange.kind` is a read-only property returning `str`:\n  - `\"added\"` - `before is None` and `after is not None`\n  - `\"removed\"` - `before is not None` and `after is None`\n  - `\"changed\"` - both are not `None` and the values differ\n  - `\"unchanged\"` - both are `None`, or both are not `None` and equal\n\n### 2. `diff_environment`\n- Exact signature: `diff_environment(before: Mapping[str, str], after: Mapping[str, str]) -> tuple[EnvChange, ...]`. Two required positional-or-keyword parameters, no defaults, no keyword-only parameters.\n- Returns a tuple of `EnvChange` describing the difference from `before` to `after`:\n  - key only in `after` -> `EnvChange(key, None, after[key])` (kind `\"added\"`)\n  - key only in `before` -> `EnvChange(key, before[key], None)` (kind `\"removed\"`)\n  - key in both with different values -> `EnvChange(key, before[key], after[key])` (kind `\"changed\"`)\n  - key in both with equal values -> not reported\n- The tuple is ordered by `name` ascending, using Python's default (case-sensitive) string ordering.\n- Returns `()` when the two mappings are equivalent.\n- Errors: if either argument is not a `collections.abc.Mapping`, raise `TypeError` whose message contains `diff_environment() requires mappings of environment variables`; if any key or value is not a `str`, raise `TypeError` whose message contains `environment variable names and values must be strings`.\n\n### 3. `Result.env_changes`\n- `Result` exposes a new read-only attribute/property `env_changes` of type `tuple[EnvChange, ...]`. It is always a tuple, never `None`.\n- It is populated by `CliRunner.invoke()` only; a `Result` created outside `CliRunner.invoke()` has `env_changes == ()`.\n- The tuple contains exactly the environment mutations performed by the command body during that invocation, sorted by `name` ascending (same rule as `diff_environment`).\n- Overrides supplied through `CliRunner(env=...)` or `CliRunner.invoke(..., env=...)` are NOT reported: the baseline snapshot is taken after those overrides are applied, so only changes made by the command itself appear.\n- Captured entry semantics:\n  - variable created by the command -> `EnvChange(name, None, value)`, kind `\"added\"`\n  - variable deleted by the command (`os.environ.pop` / `del os.environ[...]`) -> `EnvChange(name, old_value, None)`, kind `\"removed\"`\n  - variable whose value changed -> kind `\"changed\"`\n  - assigning the same value again -> not reported\n  - popping a variable that does not exist -> not reported\n  - an empty string is a value, not absence: `EnvChange(\"X\", None, \"\")` is `\"added\"` and `EnvChange(\"X\", \"\", None)` is `\"removed\"`\n- If the command raises and `catch_exceptions=False`, `invoke()` re-raises and no `Result` is produced; captured data is discarded.\n- If the command raises and the exception is caught, the `Result` still reports the mutations performed before the exception.\n- Successive invocations never share data: each `Result.env_changes` describes only its own invocation.\n- The data may be attached to `Result` through a new trailing keyword-only parameter `env_changes: Sequence[EnvChange] = ()` on `Result.__init__` (the default must keep `()` and existing positional call sites must keep working), or an equivalent private mechanism.\n\n## Behaviour that must not change\n- `CliRunner.invoke`, `CliRunner.isolation`, `CliRunner.make_env`, `make_input_stream` and all existing `Result` attributes (`output`, `stdout`, `stderr`, `exit_code`, `exception`, and any others) keep their current signatures and semantics.\n- No decorator, option, argument, group, command, prompt or help-formatter behaviour changes; `--help` output stays byte-for-byte identical.\n- `EnvChange`, `diff_environment` and `Result.env_changes` are NOT exported from the top-level `click` namespace; `src/click/__init__.py` stays unchanged. They are reachable only as `click.testing.<name>`.\n- Standard library only (`dataclasses`, `collections.abc`, `os`); no new dependencies.\n\n## Grading Rules\n- Only files under `src/click/` may be created or modified; in practice this means `src/click/testing.py` only. Do not add or edit files under `tests/`, `docs/`, `examples/`, or any repository-root configuration file.\n- Existing click behaviour and existing tests must keep passing unchanged; the feature must be strictly additive.\n- Implementations must match the names, signatures, defaults, ordering, error types and message substrings specified above; no extra public symbols are required.\n- The implementation must be pure standard-library Python and roughly 40-120 lines of new code in `src/click/testing.py`.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-testing-env-mutation-capture\"\nproposed_symbols = [\"EnvChange\", \"diff_environment\", \"env_changes\"]\nmodel_used = \"MiniMax-M3\"\ntags = [\"python\", \"click\", \"testing\", \"generated\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nRUN git clone https://github.com/pallets/click.git /app \\\n    && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+      "featurePatch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..1123c44 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -9,6 +9,7 @@ import shlex\n import sys\n import tempfile\n import typing as t\n+from dataclasses import dataclass\n from types import TracebackType\n \n from . import _compat\n@@ -228,6 +229,63 @@ def make_input_stream(\n     return io.BytesIO(input)\n \n \n+@dataclass(frozen=True)\n+class EnvChange:\n+    \"\"\"A change to an environment variable.\"\"\"\n+\n+    name: str\n+    before: str | None\n+    after: str | None\n+\n+    @property\n+    def kind(self) -> str:\n+        \"\"\"The type of change made to the environment variable.\"\"\"\n+        if self.before is None:\n+            if self.after is None:\n+                return \"unchanged\"\n+            return \"added\"\n+        if self.after is None:\n+            return \"removed\"\n+        if self.before != self.after:\n+            return \"changed\"\n+        return \"unchanged\"\n+\n+\n+def diff_environment(\n+    before: cabc.Mapping[str, str], after: cabc.Mapping[str, str]\n+) -> tuple[EnvChange, ...]:\n+    \"\"\"Return the environment variable changes between two mappings.\n+\n+    The returned changes are ordered by variable name.\n+    \"\"\"\n+    if not isinstance(before, cabc.Mapping) or not isinstance(\n+        after, cabc.Mapping\n+    ):\n+        raise TypeError(\n+            \"diff_environment() requires mappings of environment variables\"\n+        )\n+\n+    for mapping in (before, after):\n+        for name, value in mapping.items():\n+            if not isinstance(name, str) or not isinstance(value, str):\n+                raise TypeError(\n+                    \"environment variable names and values must be strings\"\n+                )\n+\n+    changes: list[EnvChange] = []\n+\n+    for name in sorted(before.keys() | after.keys()):\n+        before_value = before[name] if name in before else None\n+        after_value = after[name] if name in after else None\n+\n+        if before_value == after_value:\n+            continue\n+\n+        changes.append(EnvChange(name, before_value, after_value))\n+\n+    return tuple(changes)\n+\n+\n class Result:\n     \"\"\"Holds the captured result of an invoked CLI script.\n \n@@ -241,6 +299,7 @@ class Result:\n     :param exception: The exception that happened if one did.\n     :param exc_info: Exception information (exception type, exception instance,\n         traceback type).\n+    :param env_changes: The environment changes made during the invocation.\n \n     .. versionchanged:: 8.2\n         ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n@@ -269,6 +328,8 @@ class Result:\n         exit_code: int,\n         exception: BaseException | None,\n         exc_info: ExceptionInfo | None = None,\n+        *,\n+        env_changes: cabc.Sequence[EnvChange] = (),\n     ) -> None:\n         self.runner = runner\n         self.stdout_bytes = stdout_bytes\n@@ -278,6 +339,12 @@ class Result:\n         self.exit_code = exit_code\n         self.exception = exception\n         self.exc_info = exc_info\n+        self._env_changes = tuple(env_changes)\n+\n+    @property\n+    def env_changes(self) -> tuple[EnvChange, ...]:\n+        \"\"\"The environment changes made during the invocation.\"\"\"\n+        return self._env_changes\n \n     @property\n     def output(self) -> str:\n@@ -662,7 +729,13 @@ class CliRunner:\n             except OSError:\n                 cap_out = cap_err = None\n \n+        env_changes: tuple[EnvChange, ...] = ()\n+\n         with self.isolation(input=input, env=env, color=color) as outstreams:\n+            # The isolation context has already applied all environment\n+            # overrides, so this snapshot only precedes the command body.\n+            env_before = dict(os.environ)\n+\n             # Point the captured streams' fileno() at the saved (original)\n             # fd so that C-level consumers like faulthandler keep working\n             # while fd 1/2 are redirected to the capture tmpfile.\n@@ -708,6 +781,7 @@ class CliRunner:\n                 exit_code = 1\n                 exc_info = sys.exc_info()\n             finally:\n+                env_changes = diff_environment(env_before, os.environ)\n                 sys.stdout.flush()\n                 sys.stderr.flush()\n \n@@ -735,6 +809,7 @@ class CliRunner:\n             exit_code=exit_code,\n             exception=exception,\n             exc_info=exc_info,  # type: ignore\n+            env_changes=env_changes,\n         )\n \n     @contextlib.contextmanager\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "\"\"\"Behavioral tests for CLI runner environment mutation capture.\"\"\"\n\nimport dataclasses\nimport inspect\nimport os\n\nimport pytest\n\nimport click\n\n\ndef test_env_change_dataclass_contract():\n    import click.testing as testing\n\n    EnvChange = testing.EnvChange\n\n    # Frozen dataclass with exactly three positional-or-keyword fields.\n    assert dataclasses.is_dataclass(EnvChange)\n    fields = dataclasses.fields(EnvChange)\n    assert [f.name for f in fields] == [\"name\", \"before\", \"after\"]\n    assert all(f.default is dataclasses.MISSING for f in fields)\n    assert all(f.default_factory is dataclasses.MISSING for f in fields)\n\n    positional = EnvChange(\"A\", None, \"x\")\n    keyword = EnvChange(name=\"A\", before=None, after=\"x\")\n    assert positional == keyword\n    assert positional != EnvChange(\"A\", None, \"y\")\n    assert positional != EnvChange(\"A\", \"b\", \"x\")\n    assert positional != EnvChange(\"B\", None, \"x\")\n\n    # Generated __hash__ makes instances hashable.\n    assert hash(positional) == hash(keyword)\n    assert len({positional, keyword}) == 1\n\n    # Only three arguments are accepted.\n    with pytest.raises(TypeError):\n        EnvChange(\"A\", None, \"x\", \"extra\")  # type: ignore[call-arg]\n\n    # Instances are immutable.\n    with pytest.raises(dataclasses.FrozenInstanceError) as exc_info:\n        positional.name = \"B\"  # type: ignore[misc]\n    assert \"cannot assign to field\" in str(exc_info.value)\n    assert issubclass(dataclasses.FrozenInstanceError, AttributeError)\n\n    # The feature is not exported from the top-level namespace.\n    assert not hasattr(click, \"EnvChange\")\n    assert not hasattr(click, \"diff_environment\")\n\n\ndef test_env_change_kind_property():\n    import click.testing as testing\n\n    EnvChange = testing.EnvChange\n\n    assert EnvChange(\"X\", None, \"v\").kind == \"added\"\n    assert EnvChange(\"X\", \"v\", None).kind == \"removed\"\n    assert EnvChange(\"X\", \"a\", \"b\").kind == \"changed\"\n    assert EnvChange(\"X\", \"a\", \"a\").kind == \"unchanged\"\n    assert EnvChange(\"X\", None, None).kind == \"unchanged\"\n\n    change = EnvChange(\"X\", None, \"v\")\n    assert isinstance(change.kind, str)\n\n    descriptor = inspect.getattr_static(type(change), \"kind\")\n    assert isinstance(descriptor, property)\n\n    # The property is read-only.\n    with pytest.raises(AttributeError):\n        change.kind = \"changed\"  # type: ignore[misc]\n\n\ndef test_diff_environment_reports_changes():\n    import click.testing as testing\n\n    diff = testing.diff_environment\n\n    signature = inspect.signature(diff)\n    params = list(signature.parameters.values())\n    assert [p.name for p in params] == [\"before\", \"after\"]\n    assert all(p.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD for p in params)\n    assert all(p.default is inspect.Parameter.empty for p in params)\n\n    # Equivalent mappings produce an empty tuple.\n    assert diff({}, {}) == ()\n    assert diff({\"A\": \"1\"}, {\"A\": \"1\"}) == ()\n    assert isinstance(diff({}, {}), tuple)\n\n    added = diff({}, {\"B\": \"2\"})\n    assert added == (testing.EnvChange(\"B\", None, \"2\"),)\n    assert added[0].kind == \"added\"\n\n    removed = diff({\"A\": \"1\"}, {})\n    assert removed == (testing.EnvChange(\"A\", \"1\", None),)\n    assert removed[0].kind == \"removed\"\n\n    changed = diff({\"A\": \"1\"}, {\"A\": \"2\"})\n    assert changed == (testing.EnvChange(\"A\", \"1\", \"2\"),)\n    assert changed[0].kind == \"changed\"\n\n    # Equal values are not reported.\n    assert diff({\"A\": \"1\", \"B\": \"2\"}, {\"A\": \"1\", \"B\": \"3\"}) == (\n        testing.EnvChange(\"B\", \"2\", \"3\"),\n    )\n\n    # Ordering is by name ascending using default (case-sensitive) ordering.\n    names = [\n        change.name\n        for change in diff(\n            {\"b\": \"1\", \"A\": \"1\", \"C\": \"1\"}, {\"b\": \"2\", \"A\": \"2\", \"D\": \"2\"}\n        )\n    ]\n    assert names == [\"A\", \"C\", \"D\", \"b\"]\n\n\ndef test_diff_environment_type_errors():\n    import click.testing as testing\n\n    diff = testing.diff_environment\n\n    with pytest.raises(TypeError) as exc_info:\n        diff({\"A\": \"1\"}, [\"not\", \"a\", \"mapping\"])\n    assert \"diff_environment() requires mappings of environment variables\" in str(\n        exc_info.value\n    )\n\n    with pytest.raises(TypeError) as exc_info:\n        diff(None, {})\n    assert \"diff_environment() requires mappings of environment variables\" in str(\n        exc_info.value\n    )\n\n    with pytest.raises(TypeError) as exc_info:\n        diff({1: \"x\"}, {})\n    assert \"environment variable names and values must be strings\" in str(exc_info.value)\n\n    with pytest.raises(TypeError) as exc_info:\n        diff({}, {\"A\": 1})\n    assert \"environment variable names and values must be strings\" in str(exc_info.value)\n\n    with pytest.raises(TypeError) as exc_info:\n        diff({}, {\"A\": None})\n    assert \"environment variable names and values must be strings\" in str(exc_info.value)\n\n\ndef test_invoke_captures_environment_mutations():\n    import click.testing as testing\n\n    added = \"CLICK_TEST_ENV_ADDED\"\n    changed = \"CLICK_TEST_ENV_CHANGED\"\n    removed = \"CLICK_TEST_ENV_REMOVED\"\n    same = \"CLICK_TEST_ENV_SAME\"\n    empty = \"CLICK_TEST_ENV_EMPTY\"\n    empty_popped = \"CLICK_TEST_ENV_EMPTYPOP\"\n    missing = \"CLICK_TEST_ENV_MISSING\"\n\n    tracked = (added, changed, removed, same, empty, empty_popped, missing)\n    original = {name: os.environ.get(name) for name in tracked}\n\n    @click.command()\n    def cli():\n        os.environ[added] = \"new\"\n        os.environ[changed] = \"new\"\n        os.environ.pop(removed, None)\n        os.environ[same] = \"same\"\n        os.environ[empty] = \"\"\n        os.environ.pop(empty_popped, None)\n        os.environ.pop(missing, None)\n\n    runner = testing.CliRunner(\n        env={\n            added: None,\n            changed: \"old\",\n            removed: \"old\",\n            same: \"same\",\n            empty: None,\n            empty_popped: \"\",\n            missing: None,\n        }\n    )\n    result = runner.invoke(cli)\n    assert result.exit_code == 0, result.output\n\n    changes = result.env_changes\n    assert isinstance(changes, tuple)\n    by_name = {change.name: change for change in changes}\n\n    # Overrides are not reported; only command mutations are.\n    assert set(by_name) == {added, changed, removed, empty, empty_popped}\n\n    assert by_name[added] == testing.EnvChange(added, None, \"new\")\n    assert by_name[added].kind == \"added\"\n    assert by_name[changed] == testing.EnvChange(changed, \"old\", \"new\")\n    assert by_name[changed].kind == \"changed\"\n    assert by_name[removed] == testing.EnvChange(removed, \"old\", None)\n    assert by_name[removed].kind == \"removed\"\n    # An empty string is a value, not absence.\n    assert by_name[empty] == testing.EnvChange(empty, None, \"\")\n    assert by_name[empty].kind == \"added\"\n    assert by_name[empty_popped] == testing.EnvChange(empty_popped, \"\", None)\n    assert by_name[empty_popped].kind == \"removed\"\n\n    # Re-assigning the same value and popping a missing variable are ignored.\n    assert same not in by_name\n    assert missing not in by_name\n\n    # Sorted by name ascending.\n    assert [change.name for change in changes] == sorted(\n        change.name for change in changes\n    )\n\n    # The runner restores the environment afterwards.\n    for name, value in original.items():\n        assert os.environ.get(name) == value\n\n    # An invocation that changes nothing reports nothing, not even overrides.\n    @click.command()\n    def noop():\n        pass\n\n    override_only = runner.invoke(noop, env={\"CLICK_TEST_ENV_OVERRIDE\": \"value\"})\n    assert override_only.exit_code == 0\n    assert override_only.env_changes == ()\n\n\ndef test_env_changes_are_independent_and_survive_exceptions():\n    import click.testing as testing\n\n    # A result created outside of CliRunner.invoke() has no changes.\n    runner = testing.CliRunner()\n    manual = testing.Result(runner, b\"\", b\"\", b\"\", None, 0, None)\n    assert manual.env_changes == ()\n    assert isinstance(manual.env_changes, tuple)\n\n    first = \"CLICK_TEST_ENV_FIRST\"\n    second = \"CLICK_TEST_ENV_SECOND\"\n\n    @click.command()\n    def cmd_first():\n        os.environ[first] = \"1\"\n\n    @click.command()\n    def cmd_second():\n        os.environ[second] = \"2\"\n\n    shared_runner = testing.CliRunner(env={first: None, second: None})\n    result_first = shared_runner.invoke(cmd_first)\n    result_second = shared_runner.invoke(cmd_second)\n\n    # Successive invocations never share data.\n    assert [c.name for c in result_first.env_changes] == [first]\n    assert [c.name for c in result_second.env_changes] == [second]\n    assert result_first.env_changes[0] == testing.EnvChange(first, None, \"1\")\n    assert result_second.env_changes[0] == testing.EnvChange(second, None, \"2\")\n\n    boom = \"CLICK_TEST_ENV_BOOM\"\n\n    @click.command()\n    def cmd_boom():\n        os.environ[boom] = \"boom\"\n        raise ValueError(\"boom\")\n\n    # A caught exception still reports the mutations performed before it.\n    caught = testing.CliRunner(env={boom: None}).invoke(cmd_boom)\n    assert caught.exit_code == 1\n    assert isinstance(caught.exception, ValueError)\n    assert caught.env_changes == (testing.EnvChange(boom, None, \"boom\"),)\n\n    # With catch_exceptions=False the exception is re-raised and no result exists.\n    strict = testing.CliRunner(env={boom: None}, catch_exceptions=False)\n    with pytest.raises(ValueError):\n        strict.invoke(cmd_boom)\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_env_change_dataclass_contract",
+        "tests/test_feature.py::test_env_change_kind_property",
+        "tests/test_feature.py::test_diff_environment_reports_changes",
+        "tests/test_feature.py::test_diff_environment_type_errors",
+        "tests/test_feature.py::test_invoke_captures_environment_mutations",
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions"
+      ],
+      "passToPassCount": 2434,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in diff_environment (src/click/testing.py:264)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:243)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in kind (src/click/testing.py:245)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in kind (src/click/testing.py:244)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in diff_environment (src/click/testing.py:268)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in diff_environment (src/click/testing.py:271)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:244)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in kind (src/click/testing.py:246)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in kind (src/click/testing.py:243)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in diff_environment (src/click/testing.py:269)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:247)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in kind (src/click/testing.py:248)",
+            "reward": 0.5,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.71
+      },
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [
+        "EnvChange",
+        "diff_environment",
+        "env_changes"
+      ],
+      "minimaxReward": null
     }
-  ]
+  ],
+  "factoryRun": {
+    "recordedAt": "2026-12-02T20:37:09+00:00",
+    "mode": "propose",
+    "modelUsed": "MiniMax-M3",
+    "reasoningEffort": "medium",
+    "proposedCount": 5,
+    "acceptedCount": 2,
+    "totalCostUsd": 0.839218,
+    "entries": [
+      {
+        "index": 1,
+        "dimension": "constraints",
+        "slug": "click-active-source-parameter-requirements",
+        "title": "Active-Source Parameter Requirements",
+        "proposedSymbols": [
+          "requires"
+        ],
+        "targetModules": [
+          "src/click/core.py"
+        ],
+        "modelUsed": "MiniMax-M3",
+        "contractGatePassed": true,
+        "proposalAttempts": [
+          {
+            "attempt": 1,
+            "slug": "",
+            "passed": false,
+            "errors": [
+              "Response did not contain a valid JSON object."
+            ],
+            "attempts": 1,
+            "finishReason": "length",
+            "promptTokens": 1750,
+            "completionTokens": 16000,
+            "reasoningTokens": 16000,
+            "costUsd": 0.019725
+          },
+          {
+            "attempt": 2,
+            "slug": "click-active-source-parameter-requirements",
+            "passed": true,
+            "errors": [],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 17792,
+            "completionTokens": 1790,
+            "reasoningTokens": 525,
+            "costUsd": 0.007486
+          }
+        ],
+        "headAApplied": true,
+        "headBValid": true,
+        "rounds": [
+          {
+            "round": 1,
+            "temperature": 0.1,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 104661,
+              "completionTokens": 20029,
+              "reasoningTokens": 17829,
+              "costUsd": 0.055433,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 104524,
+              "completionTokens": 22861,
+              "reasoningTokens": 19841,
+              "costUsd": 0.058791,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 0.3333,
+            "f2pPassed": 2,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": false,
+            "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.3333, F2P=2/6, p2p_ok=True)",
+            "f2pResults": {
+              "tests/test_feature.py::test_requires_api_normalizes_values_and_is_supported_by_decorators": false,
+              "tests/test_feature.py::test_invalid_requires_values_are_rejected_during_parameter_construction": true,
+              "tests/test_feature.py::test_only_active_sources_satisfy_requires_and_hidden_parameters_participate": false,
+              "tests/test_feature.py::test_requirements_are_all_of_transitive_and_report_only_the_first_missing": false,
+              "tests/test_feature.py::test_unknown_self_and_out_of_scope_dependencies_are_configuration_errors": true,
+              "tests/test_feature.py::test_help_completion_and_empty_metadata_are_unchanged": false
+            }
+          },
+          {
+            "round": 2,
+            "temperature": 0.2,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": false,
+              "repairs": 2,
+              "attempts": 3,
+              "promptTokens": 179933,
+              "completionTokens": 34630,
+              "reasoningTokens": 29624,
+              "costUsd": 0.095535,
+              "finishReason": "stop",
+              "lastError": "Block #2 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1321. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 104524,
+              "completionTokens": 21874,
+              "reasoningTokens": 18891,
+              "costUsd": 0.057606,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": null,
+            "oracleReward": null,
+            "f2pPassed": 0,
+            "f2pTotal": 6,
+            "p2pOk": null,
+            "accepted": false,
+            "rejectionReason": "round 2: Head A failed: Block #2 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1321. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          }
+        ],
+        "accepted": false,
+        "rejectionReason": "round 2: Head A failed: Block #2 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1321. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+        "promptTokens": 513184,
+        "completionTokens": 117184,
+        "reasoningTokens": 102710,
+        "estimatedCostUsd": 0.294576,
+        "latencyMs": 770524
+      },
+      {
+        "index": 2,
+        "dimension": "param_types",
+        "slug": "click-enum-param-type",
+        "title": "Enum-Aware ParamType with Value Completion",
+        "proposedSymbols": [
+          "EnumParamType"
+        ],
+        "targetModules": [
+          "src/click/types.py",
+          "src/click/__init__.py"
+        ],
+        "modelUsed": "MiniMax-M3",
+        "contractGatePassed": true,
+        "proposalAttempts": [
+          {
+            "attempt": 1,
+            "slug": "",
+            "passed": false,
+            "errors": [
+              "Response did not contain a valid JSON object."
+            ],
+            "attempts": 1,
+            "finishReason": "length",
+            "promptTokens": 1572,
+            "completionTokens": 16000,
+            "reasoningTokens": 16000,
+            "costUsd": 0.019672
+          },
+          {
+            "attempt": 2,
+            "slug": "click-enum-param-type",
+            "passed": true,
+            "errors": [],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 17613,
+            "completionTokens": 1656,
+            "reasoningTokens": 237,
+            "costUsd": 0.007271
+          }
+        ],
+        "headAApplied": false,
+        "headBValid": true,
+        "rounds": [
+          {
+            "round": 1,
+            "temperature": 0.1,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": false,
+              "repairs": 2,
+              "attempts": 3,
+              "promptTokens": 100871,
+              "completionTokens": 33712,
+              "reasoningTokens": 30750,
+              "costUsd": 0.070716,
+              "finishReason": "stop",
+              "lastError": "Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 45. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 50994,
+              "completionTokens": 17989,
+              "reasoningTokens": 16048,
+              "costUsd": 0.036885,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": null,
+            "oracleReward": null,
+            "f2pPassed": 0,
+            "f2pTotal": 6,
+            "p2pOk": null,
+            "accepted": false,
+            "rejectionReason": "round 1: Head A failed: Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 45. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          }
+        ],
+        "accepted": false,
+        "rejectionReason": "round 1: Head A failed: Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 45. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+        "promptTokens": 171050,
+        "completionTokens": 69357,
+        "reasoningTokens": 63035,
+        "estimatedCostUsd": 0.134544,
+        "latencyMs": 529812
+      },
+      {
+        "index": 3,
+        "dimension": "formatting",
+        "slug": "click-helpformatter-configurable-bullets",
+        "title": "Configurable Bullet Lists in HelpFormatter",
+        "proposedSymbols": [
+          "write_bullets"
+        ],
+        "targetModules": [
+          "src/click/formatting.py"
+        ],
+        "modelUsed": "MiniMax-M3",
+        "contractGatePassed": true,
+        "proposalAttempts": [
+          {
+            "attempt": 1,
+            "slug": "",
+            "passed": false,
+            "errors": [
+              "Invalid JSON: Expecting ',' delimiter: line 28 column 3 (char 5222)"
+            ],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 1866,
+            "completionTokens": 13938,
+            "reasoningTokens": 12703,
+            "costUsd": 0.017285
+          },
+          {
+            "attempt": 2,
+            "slug": "click-helpformatter-configurable-bullets",
+            "passed": true,
+            "errors": [],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 15855,
+            "completionTokens": 1586,
+            "reasoningTokens": 353,
+            "costUsd": 0.00666
+          }
+        ],
+        "headAApplied": true,
+        "headBValid": true,
+        "rounds": [
+          {
+            "round": 1,
+            "temperature": 0.1,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 24735,
+              "completionTokens": 16996,
+              "reasoningTokens": 16179,
+              "costUsd": 0.027815,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 24593,
+              "completionTokens": 21382,
+              "reasoningTokens": 19361,
+              "costUsd": 0.033036,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 0.8333,
+            "f2pPassed": 5,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": false,
+            "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+            "f2pResults": {
+              "tests/test_feature.py::test_write_bullets_signature_normalization_and_empty_items": true,
+              "tests/test_feature.py::test_write_bullets_validates_parameters_before_consuming_items": true,
+              "tests/test_feature.py::test_write_bullets_rejects_direct_sequences_and_invalid_items_incrementally": true,
+              "tests/test_feature.py::test_write_bullets_consumes_items_once_and_lazily": true,
+              "tests/test_feature.py::test_write_bullets_wrapping_width_continuation_and_ansi": true,
+              "tests/test_feature.py::test_write_bullets_indentation_and_help_integration": false
+            }
+          },
+          {
+            "round": 2,
+            "temperature": 0.2,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 24735,
+              "completionTokens": 17324,
+              "reasoningTokens": 16481,
+              "costUsd": 0.028209,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 24594,
+              "completionTokens": 19461,
+              "reasoningTokens": 17734,
+              "costUsd": 0.030731,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 0.6667,
+            "f2pPassed": 4,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": false,
+            "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+            "f2pResults": {
+              "tests/test_feature.py::test_write_bullets_basic_contract_and_help_interaction": true,
+              "tests/test_feature.py::test_write_bullets_normalizes_unicode_whitespace_and_empty_items": false,
+              "tests/test_feature.py::test_write_bullets_wraps_at_exact_width_and_honors_continuation": false,
+              "tests/test_feature.py::test_write_bullets_preserves_ansi_and_uses_visual_width": true,
+              "tests/test_feature.py::test_write_bullets_validates_parameters_before_consuming_items": true,
+              "tests/test_feature.py::test_write_bullets_consumes_items_once_and_validates_items_lazily": true
+            }
+          }
+        ],
+        "accepted": false,
+        "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+        "promptTokens": 116378,
+        "completionTokens": 90687,
+        "reasoningTokens": 82811,
+        "estimatedCostUsd": 0.143736,
+        "latencyMs": 523620
+      },
+      {
+        "index": 4,
+        "dimension": "lifecycle",
+        "slug": "click-command-exception-interceptor",
+        "title": "Per-Command Callback Exception Interceptors",
+        "proposedSymbols": [
+          "on_exception"
+        ],
+        "targetModules": [
+          "src/click/core.py"
+        ],
+        "modelUsed": "MiniMax-M3",
+        "contractGatePassed": true,
+        "proposalAttempts": [
+          {
+            "attempt": 1,
+            "slug": "",
+            "passed": false,
+            "errors": [
+              "Invalid JSON: Expecting ',' delimiter: line 24 column 3 (char 5519)"
+            ],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 1944,
+            "completionTokens": 9120,
+            "reasoningTokens": 7962,
+            "costUsd": 0.011527
+          },
+          {
+            "attempt": 2,
+            "slug": "click-command-exception-interceptor",
+            "passed": true,
+            "errors": [],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 11115,
+            "completionTokens": 1770,
+            "reasoningTokens": 616,
+            "costUsd": 0.005458
+          }
+        ],
+        "headAApplied": true,
+        "headBValid": true,
+        "rounds": [
+          {
+            "round": 1,
+            "temperature": 0.1,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 104721,
+              "completionTokens": 20500,
+              "reasoningTokens": 19123,
+              "costUsd": 0.056016,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 104558,
+              "completionTokens": 20280,
+              "reasoningTokens": 18012,
+              "costUsd": 0.055704,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 6,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": true,
+            "rejectionReason": null,
+            "f2pResults": {
+              "tests/test_feature.py::test_on_exception_public_registration_contract": true,
+              "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": true,
+              "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": true,
+              "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": true,
+              "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": true,
+              "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": true
+            }
+          }
+        ],
+        "validation": {
+          "harborLintPassed": true,
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pPassed": 2434,
+          "p2pTotal": 2434,
+          "p2pSha256Verified": true,
+          "mutantsKilled": 11,
+          "mutantsTotal": 12,
+          "mutants": [
+            {
+              "mutantId": "M1",
+              "mutationType": "raise_drop",
+              "description": "Drop raise statement in on_exception (src/click/core.py:1436)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M2",
+              "mutationType": "comparison_flip",
+              "description": "Invert 'is' to 'is not' in _apply_exception_handlers (src/click/core.py:1455)",
+              "reward": 0.17,
+              "killed": true
+            },
+            {
+              "mutantId": "M3",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in on_exception (src/click/core.py:1439)",
+              "reward": 0.67,
+              "killed": true
+            },
+            {
+              "mutantId": "M4",
+              "mutationType": "bool_negate",
+              "description": "Negate conditional branch guard in invoke (src/click/core.py:908)",
+              "reward": 1.0,
+              "killed": false
+            },
+            {
+              "mutantId": "M5",
+              "mutationType": "loop_skip",
+              "description": "Skip patched loop execution in _apply_exception_handlers (src/click/core.py:1452)",
+              "reward": 0.17,
+              "killed": true
+            },
+            {
+              "mutantId": "M6",
+              "mutationType": "raise_drop",
+              "description": "Drop raise statement in _apply_exception_handlers (src/click/core.py:1459)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M7",
+              "mutationType": "comparison_flip",
+              "description": "Invert 'is not' to 'is' in wrapper (src/click/core.py:1479)",
+              "reward": 0.17,
+              "killed": true
+            },
+            {
+              "mutantId": "M8",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in _apply_exception_handlers (src/click/core.py:1461)",
+              "reward": 0.67,
+              "killed": true
+            },
+            {
+              "mutantId": "M9",
+              "mutationType": "bool_negate",
+              "description": "Negate conditional branch guard in on_exception (src/click/core.py:1435)",
+              "reward": 0.0,
+              "killed": true
+            },
+            {
+              "mutantId": "M10",
+              "mutationType": "raise_drop",
+              "description": "Drop raise statement in wrapper (src/click/core.py:1480)",
+              "reward": 0.67,
+              "killed": true
+            },
+            {
+              "mutantId": "M11",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in wrapper (src/click/core.py:1475)",
+              "reward": 0.17,
+              "killed": true
+            },
+            {
+              "mutantId": "M12",
+              "mutationType": "bool_negate",
+              "description": "Negate conditional branch guard in _apply_exception_handlers (src/click/core.py:1455)",
+              "reward": 0.17,
+              "killed": true
+            }
+          ],
+          "noveltyScore": 0.74
+        },
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "accepted": true,
+        "rejectionReason": null,
+        "promptTokens": 222338,
+        "completionTokens": 51670,
+        "reasoningTokens": 45713,
+        "estimatedCostUsd": 0.128705,
+        "latencyMs": 336864
+      },
+      {
+        "index": 5,
+        "dimension": "testing",
+        "slug": "click-testing-env-mutation-capture",
+        "title": "CliRunner Environment Mutation Capture",
+        "proposedSymbols": [
+          "EnvChange",
+          "diff_environment",
+          "env_changes"
+        ],
+        "targetModules": [
+          "src/click/testing.py"
+        ],
+        "modelUsed": "MiniMax-M3",
+        "contractGatePassed": true,
+        "proposalAttempts": [
+          {
+            "attempt": 1,
+            "slug": "",
+            "passed": false,
+            "errors": [
+              "Response did not contain a valid JSON object."
+            ],
+            "attempts": 1,
+            "finishReason": "length",
+            "promptTokens": 1623,
+            "completionTokens": 16000,
+            "reasoningTokens": 16000,
+            "costUsd": 0.019687
+          },
+          {
+            "attempt": 2,
+            "slug": "click-testing-env-mutation-capture",
+            "passed": true,
+            "errors": [],
+            "attempts": 1,
+            "finishReason": "stop",
+            "promptTokens": 17665,
+            "completionTokens": 6113,
+            "reasoningTokens": 4029,
+            "costUsd": 0.012635
+          }
+        ],
+        "headAApplied": true,
+        "headBValid": true,
+        "rounds": [
+          {
+            "round": 1,
+            "temperature": 0.1,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 36035,
+              "completionTokens": 18032,
+              "reasoningTokens": 16456,
+              "costUsd": 0.032449,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 0,
+              "attempts": 1,
+              "promptTokens": 9936,
+              "completionTokens": 13933,
+              "reasoningTokens": 11910,
+              "costUsd": 0.0197,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 0.8333,
+            "f2pPassed": 5,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": false,
+            "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+            "f2pResults": {
+              "tests/test_feature.py::test_env_change_is_frozen_dataclass_with_three_fields": true,
+              "tests/test_feature.py::test_env_change_kind_property_reports_change_categories": true,
+              "tests/test_feature.py::test_diff_environment_reports_changes_in_name_order": true,
+              "tests/test_feature.py::test_diff_environment_signature_and_error_contracts": true,
+              "tests/test_feature.py::test_result_env_changes_captures_command_mutations": true,
+              "tests/test_feature.py::test_result_env_changes_scoped_to_each_invocation_and_survives_errors": false
+            }
+          },
+          {
+            "round": 2,
+            "temperature": 0.2,
+            "reasoningEffort": "medium",
+            "headA": {
+              "applied": true,
+              "repairs": 1,
+              "attempts": 2,
+              "promptTokens": 36035,
+              "completionTokens": 17920,
+              "reasoningTokens": 16139,
+              "costUsd": 0.032314,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "headB": {
+              "valid": true,
+              "nodeCount": 6,
+              "repairs": 0,
+              "attempts": 1,
+              "promptTokens": 9936,
+              "completionTokens": 14909,
+              "reasoningTokens": 12608,
+              "costUsd": 0.020872,
+              "finishReason": "stop",
+              "lastError": null
+            },
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 6,
+            "f2pTotal": 6,
+            "p2pOk": true,
+            "accepted": true,
+            "rejectionReason": null,
+            "f2pResults": {
+              "tests/test_feature.py::test_env_change_dataclass_contract": true,
+              "tests/test_feature.py::test_env_change_kind_property": true,
+              "tests/test_feature.py::test_diff_environment_reports_changes": true,
+              "tests/test_feature.py::test_diff_environment_type_errors": true,
+              "tests/test_feature.py::test_invoke_captures_environment_mutations": true,
+              "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": true
+            }
+          }
+        ],
+        "validation": {
+          "harborLintPassed": true,
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pPassed": 2434,
+          "p2pTotal": 2434,
+          "p2pSha256Verified": true,
+          "mutantsKilled": 12,
+          "mutantsTotal": 12,
+          "mutants": [
+            {
+              "mutantId": "M1",
+              "mutationType": "raise_drop",
+              "description": "Drop raise statement in diff_environment (src/click/testing.py:264)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M2",
+              "mutationType": "comparison_flip",
+              "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:243)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M3",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in kind (src/click/testing.py:245)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M4",
+              "mutationType": "bool_negate",
+              "description": "Negate conditional branch guard in kind (src/click/testing.py:244)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M5",
+              "mutationType": "loop_skip",
+              "description": "Skip patched loop execution in diff_environment (src/click/testing.py:268)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M6",
+              "mutationType": "raise_drop",
+              "description": "Drop raise statement in diff_environment (src/click/testing.py:271)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M7",
+              "mutationType": "comparison_flip",
+              "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:244)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M8",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in kind (src/click/testing.py:246)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M9",
+              "mutationType": "bool_negate",
+              "description": "Negate conditional branch guard in kind (src/click/testing.py:243)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M10",
+              "mutationType": "loop_skip",
+              "description": "Skip patched loop execution in diff_environment (src/click/testing.py:269)",
+              "reward": 0.83,
+              "killed": true
+            },
+            {
+              "mutantId": "M11",
+              "mutationType": "comparison_flip",
+              "description": "Invert 'is' to 'is not' in kind (src/click/testing.py:247)",
+              "reward": 0.5,
+              "killed": true
+            },
+            {
+              "mutantId": "M12",
+              "mutationType": "return_empty",
+              "description": "Return empty/None value early in kind (src/click/testing.py:248)",
+              "reward": 0.5,
+              "killed": true
+            }
+          ],
+          "noveltyScore": 0.71
+        },
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "accepted": true,
+        "rejectionReason": null,
+        "promptTokens": 111230,
+        "completionTokens": 86907,
+        "reasoningTokens": 77142,
+        "estimatedCostUsd": 0.137657,
+        "latencyMs": 558142
+      }
+    ]
+  }
 }

@@ -1,0 +1,132 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..d4eb9e5 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -904,6 +904,9 @@ class Context:
+             # Track all kwargs as params, so that forward() will pass
+             # them on in subsequent calls.
+             ctx.params.update(kwargs)
++
++            if other_cmd._exception_handlers:
++                callback = other_cmd._intercept_callback(ctx, callback)
+         else:
+             ctx = self
+ 
+@@ -1032,6 +1035,7 @@ class Command:
+     no_args_is_help: bool
+     hidden: bool
+     deprecated: bool | str
++    _exception_handlers: list[t.Callable[[Context, Exception], Exception | None]]
+ 
+     def __init__(
+         self,
+@@ -1076,6 +1080,10 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        #: The exception interceptors registered with :meth:`on_exception`.
++        #: This list belongs to this command instance only, so registering an
++        #: interceptor on one command never affects another.
++        self._exception_handlers = []
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1397,6 +1405,84 @@ class Command:
+         ctx._opt_prefixes.update(parser._opt_prefixes)
+         return args
+ 
++    def on_exception(
++        self, func: t.Callable[[Context, Exception], Exception | None]
++    ) -> t.Callable[[Context, Exception], Exception | None]:
++        """Register an interceptor for exceptions raised by this command.
++
++        The interceptor is called with this command's :class:`Context` and the
++        :class:`Exception` raised by the command's callback. It can be used as
++        a decorator, or called directly to register a handler.
++
++        Interceptors are called in the order they were registered. Returning
++        ``None`` leaves the failure in place and passes it on to the next
++        interceptor. Returning an exception replaces the original failure,
++        which is then raised with the original exception as its explicit
++        cause. If every interceptor returns ``None``, the original exception
++        is re-raised unchanged.
++
++        Only exceptions raised by this command's own callback are intercepted.
++        Failures raised while parsing arguments, while handling eager
++        parameters, or by a subcommand's callback are not.
++
++        Example::
++
++            def handle(ctx, exc):
++                return ClickException("something went wrong")
++
++            cli.on_exception(handle)
++        """
++        if not callable(func):
++            raise TypeError("error handler must be callable")
++
++        self._exception_handlers.append(func)
++        return func
++
++    def _apply_exception_handlers(
++        self, ctx: Context, exc: Exception
++    ) -> Exception | None:
++        """Run this command's registered exception interceptors.
++
++        Each interceptor is called with ``ctx`` and ``exc``. Returning ``None``
++        means the failure is not replaced, so the next interceptor runs.
++        Returning an exception replaces the failure and stops the chain.
++
++        :meta private:
++        """
++        for handler in self._exception_handlers:
++            replacement = handler(ctx, exc)
++
++            if replacement is None:
++                continue
++
++            if not isinstance(replacement, Exception):
++                raise TypeError("error handler must return an exception or None")
++
++            return replacement
++
++        return None
++
++    def _intercept_callback(
++        self, ctx: Context, callback: t.Callable[..., t.Any]
++    ) -> t.Callable[..., t.Any]:
++        """Wrap a callback so that failures are passed to this command's
++        registered exception interceptors.
++
++        :meta private:
++        """
++        def wrapper(*args: t.Any, **kwargs: t.Any) -> t.Any:
++            try:
++                return callback(*args, **kwargs)
++            except Exception as exc:
++                replacement = self._apply_exception_handlers(ctx, exc)
++
++                if replacement is not None:
++                    raise replacement from exc
++
++                raise
++
++        return wrapper
++
+     def invoke(self, ctx: Context) -> t.Any:
+         """Given a context, this invokes the attached callback (if it exists)
+         in the right way.
+@@ -1411,7 +1497,12 @@ class Command:
+             echo(style(message, fg="red"), err=True)
+ 
+         if self.callback is not None:
+-            return ctx.invoke(self.callback, **ctx.params)
++            callback = self.callback
++
++            if self._exception_handlers:
++                callback = self._intercept_callback(ctx, callback)
++
++            return ctx.invoke(callback, **ctx.params)
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
+         """Return a list of completions for the incomplete value. Looks

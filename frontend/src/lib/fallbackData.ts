@@ -137,10 +137,21 @@ export function toTaskSummary(
   };
 }
 
-export const FALLBACK_TASK_SUMMARIES: TaskPackageSummary[] = ALL_DIMENSIONS.map((dim) => {
-  const detail = Object.values(FALLBACK_TASK_DETAILS).find((t) => t.dimension === dim)!;
-  return toTaskSummary(detail);
-});
+const DIMENSION_RANK: Record<VariationDimension, number> = {
+  constraints: 0,
+  param_types: 1,
+  formatting: 2,
+  lifecycle: 3,
+  testing: 4,
+};
+
+export const FALLBACK_TASK_SUMMARIES: TaskPackageSummary[] = Object.values(FALLBACK_TASK_DETAILS)
+  .sort(
+    (a, b) =>
+      (DIMENSION_RANK[a.dimension] ?? 99) - (DIMENSION_RANK[b.dimension] ?? 99) ||
+      a.slug.localeCompare(b.slug)
+  )
+  .map((detail) => toTaskSummary(detail));
 
 export function buildVariationMetrics(tasks: TaskPackageSummary[]): VariationMetrics {
   const seenDims = new Set<VariationDimension>();

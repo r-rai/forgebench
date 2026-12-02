@@ -1,0 +1,36 @@
+schema_version = "1.4"
+artifacts = ["/app"]
+
+[metadata]
+author_name = "ForgeBench"
+difficulty = "medium"
+category = "feature-development"
+repo = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+task_id = "click-command-exception-interceptor"
+proposed_symbols = ["on_exception"]
+model_used = "MiniMax-M3"
+tags = ["python", "click", "lifecycle", "generated"]
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 600.0
+os = "linux"
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

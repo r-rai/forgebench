@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_on_exception_public_registration_contract",
+  "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original",
+  "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure",
+  "tests/test_feature.py::test_only_exception_subclasses_are_intercepted",
+  "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent",
+  "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement"
+]
