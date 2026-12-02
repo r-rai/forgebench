@@ -10,16 +10,17 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (`1440x900` + `390x844`, 0 console errors, 0 failed HTTP requests)
 
 ## Active Locks (Next Owner Action)
-- **`main` = `claude/integrate-review-fixes` @ `76d4a49`** (merged; re-verified 3 Dec: `test-gate` 96/0, `VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` PASS). No git remote yet.
-- **FACTORY PIVOT (P0) → OWNER: Antigravity. Scoped, not started. Read `docs/FACTORY-PIVOT.md` first.** The Innodata explainer video says judges score a reusable, non-hard-coded factory. Ours ships 5 hand-written click blueprints.
-  - **Worker 1 (`backend/`):** Steps 0–4.
-  - **Worker 2 (`frontend/`):** Step 5 Studio replay of the recorded run, including rejected proposals.
-  - **Worker 3:** README after Step 5.
-  - **Step 0 is the go/no-go gate, due end of 3 Dec:**
+- **`main` @ `8a328cb`** (re-verified 3 Dec: `test-gate` 96/0, `VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` PASS). No git remote yet.
+- **FACTORY PIVOT (P0), two parallel tracks split by file. Read `docs/FACTORY-PIVOT.md` "Ownership" first.** The Innodata explainer video says judges score a reusable, non-hard-coded factory. Ours ships 5 hand-written click blueprints.
+  - **Antigravity (main checkout), pivot core:** Step 0 gate, Steps 1–3, #5 #6 #7, ledger run. Owns `cli.py`, `synthesizer.py`, `packager.py`, `blueprints.py`, `test_smoke.py`, `demo-data.json`, `seedSnapshot.ts`.
+  - **Claude `/goal` (branch `claude/factory-addons`), add-ons:** #1 #2 #3 #4 #10, #8 UI, profile module. New files only, plus `sync_frontend_seed.py` + a small `App.tsx` mount.
+  - **Merge:** rebase add-ons onto main after the ledger run, then wire in Step 4 → M6–M9.
+  - **Feature freeze:** 5 Dec 22:00.
+  - **Step 0 (Antigravity) is the go/no-go gate, due end of 3 Dec:**
     - fix Heads A/B in `synthesizer.py:285-386`
     - Head A emits search/replace edit blocks, and `feature.patch` comes from `git diff`
     - `generate --live` on 2 curated contracts
-  - Run Step 0 from the main checkout (`.env`); the user approves MiniMax spend.
+  - MiniMax test spend is user-approved: ≤ $10 for the pivot core, ≤ $2 for add-ons. Claude's worktree uses a `.env` symlink and never reads it.
   - Record the Step 0 outcome (A/B/C) here.
   - The README eval write-up, headline level, deploy and screenshots wait on the gate.
   - The deck must use the official Innodata template.
