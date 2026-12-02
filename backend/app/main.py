@@ -22,9 +22,7 @@ from backend.factory.cartographer import BASE_COMMIT, ClickCartographer
 from backend.factory.packager import (
     ENVIRONMENT_DOCKERFILE,
     SOLVE_SH,
-    TASK_GITIGNORE,
     TEST_SH,
-    TESTS_DOCKERFILE,
     render_task_toml,
 )
 from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
@@ -247,22 +245,16 @@ def _add_task_dir_to_zip(zf: zipfile.ZipFile, task_dir: pathlib.Path, arc_prefix
         zf.write(item, arcname=str(pathlib.PurePosixPath(arc_prefix) / rel.as_posix()))
 
 
-def _add_detail_to_zip(zf: zipfile.ZipFile, detail: TaskPackageDetail) -> None:
-    prefix = pathlib.PurePosixPath(detail.slug)
-    zf.writestr(str(prefix / ".gitignore"), TASK_GITIGNORE)
-    zf.writestr(str(prefix / "README.md"), f"# harbor_tasks/{detail.slug}\n")
-    zf.writestr(str(prefix / "task.toml"), detail.taskToml)
-    zf.writestr(str(prefix / "instruction.md"), detail.instructionMd)
-    zf.writestr(str(prefix / "environment" / "Dockerfile"), detail.dockerfile)
-    zf.writestr(str(prefix / "solution" / "feature.patch"), detail.featurePatch)
-    zf.writestr(str(prefix / "solution" / "solve.sh"), detail.solveSh)
-    zf.writestr(str(prefix / "tests" / "Dockerfile"), TESTS_DOCKERFILE)
-    zf.writestr(str(prefix / "tests" / "test_feature.py"), detail.testFeaturePy)
-    zf.writestr(
-        str(prefix / "tests" / "fail_to_pass.json"),
-        json.dumps(detail.failToPass, indent=2) + "\n",
+def _missing_package_error(what: str) -> HTTPException:
+    # Never synthesize a package from seed metadata: tests/test.sh needs grade.py,
+    # integrity.json, p2p_checksums.json and pass_to_pass.json exactly as verified on disk.
+    return HTTPException(
+        status_code=409,
+        detail=(
+            f"Harbor package {what} is not on disk; regenerate it with "
+            "`python -m backend.cli validate` before exporting."
+        ),
     )
-    zf.writestr(str(prefix / "tests" / "test.sh"), detail.testSh)
 
 
 @app.get("/api/health", response_model=HealthResponse)
@@ -316,23 +308,21 @@ def list_tasks() -> TasksListResponse:
 
 @app.get("/api/tasks/export-suite")
 def export_suite() -> StreamingResponse:
+    task_dirs = (
+        sorted(
+            d
+            for d in HARBOR_TASKS_DIR.iterdir()
+            if d.is_dir() and (d / "task.toml").is_file()
+        )
+        if HARBOR_TASKS_DIR.is_dir()
+        else []
+    )
+    if not task_dirs:
+        raise _missing_package_error("directories under harbor_tasks/")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        task_dirs = (
-            sorted(
-                d
-                for d in HARBOR_TASKS_DIR.iterdir()
-                if d.is_dir() and (d / "task.toml").is_file()
-            )
-            if HARBOR_TASKS_DIR.is_dir()
-            else []
-        )
-        if task_dirs:
-            for td in task_dirs:
-                _add_task_dir_to_zip(zf, td, td.name)
-        else:
-            for raw in _load_seed().get("tasks", []):
-                _add_detail_to_zip(zf, _to_task_detail(raw))
+        for td in task_dirs:
+            _add_task_dir_to_zip(zf, td, td.name)
     buf.seek(0)
     return StreamingResponse(
         buf,
@@ -358,13 +348,12 @@ def export_task(taskId: str) -> StreamingResponse:
         raise HTTPException(status_code=404, detail=f"Unknown taskId: {taskId}")
     detail = _to_task_detail(match)
     disk_dir = HARBOR_TASKS_DIR / detail.slug
+    if not (disk_dir / "task.toml").is_file():
+        raise _missing_package_error(f"harbor_tasks/{detail.slug}/")
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        if disk_dir.is_dir() and (disk_dir / "task.toml").is_file():
-            _add_task_dir_to_zip(zf, disk_dir, detail.slug)
-        else:
-            _add_detail_to_zip(zf, detail)
+        _add_task_dir_to_zip(zf, disk_dir, detail.slug)
     buf.seek(0)
     return StreamingResponse(
         buf,

@@ -264,6 +264,8 @@ export function App() {
       try {
         const { filename } = await exportTaskPackage(task);
         showNotice(`Exported Harbor v0.25.0 package: ${filename}`);
+      } catch (err) {
+        showNotice(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
         setIsExportingTask(false);
       }
@@ -289,6 +291,8 @@ export function App() {
       showNotice(
         `Exported ${suiteDetails.length}-task Harbor v0.25.0 suite: ${filename}`
       );
+    } catch (err) {
+      showNotice(`Suite export failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExportingSuite(false);
     }

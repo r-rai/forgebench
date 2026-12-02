@@ -16,7 +16,7 @@ ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from backend.app.main import PIPELINE_STAGES, app  # noqa: E402
+from backend.app.main import HARBOR_TASKS_DIR, PIPELINE_STAGES, app  # noqa: E402
 from backend.app.schemas import (  # noqa: E402
     EvalRunResponse,
     GenerateTaskResponse,
@@ -184,6 +184,53 @@ def test_task_export_and_suite_export_zip() -> None:
         names = zf.namelist()
         toml_entries = [n for n in names if n.endswith("/task.toml")]
         assert len(toml_entries) >= 1
+
+
+def _disk_package(task_dir: pathlib.Path) -> dict[str, tuple[bytes, bool]]:
+    skip = {"__pycache__", ".pytest_cache", ".venv", "node_modules"}
+    files = {}
+    for item in task_dir.rglob("*"):
+        rel = item.relative_to(task_dir)
+        if item.is_file() and not any(p in skip for p in rel.parts) and not item.name.endswith(".pyc"):
+            files[rel.as_posix()] = (item.read_bytes(), bool(item.stat().st_mode & 0o111))
+    return files
+
+
+def test_export_zips_match_on_disk_packages() -> None:
+    client = TestClient(app)
+    tasks = client.get("/api/tasks").json()["tasks"]
+    suite_resp = client.get("/api/tasks/export-suite")
+    assert suite_resp.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(suite_resp.content)) as suite_zf:
+        suite_names = set(suite_zf.namelist())
+        for t in tasks:
+            disk = _disk_package(HARBOR_TASKS_DIR / t["slug"])
+            assert {"tests/grade.py", "tests/integrity.json", "tests/p2p_checksums.json"} <= disk.keys()
+            resp = client.get(f"/api/tasks/{t['taskId']}/export")
+            assert resp.status_code == 200
+            with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+                for archive, names in ((zf, set(zf.namelist())), (suite_zf, suite_names)):
+                    prefix = f"{t['slug']}/"
+                    got = sorted(n[len(prefix):] for n in names if n.startswith(prefix))
+                    assert got == sorted(disk), t["slug"]
+                    for rel, (data, executable) in disk.items():
+                        info = archive.getinfo(prefix + rel)
+                        assert archive.read(info) == data, f"{t['slug']}/{rel}"
+                        assert bool((info.external_attr >> 16) & 0o111) == executable, f"{t['slug']}/{rel}"
+
+
+def test_export_refuses_when_package_missing(monkeypatch, tmp_path) -> None:
+    import backend.app.main as main_mod
+
+    monkeypatch.setattr(main_mod, "HARBOR_TASKS_DIR", tmp_path)
+    client = TestClient(app)
+    task_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
+    single = client.get(f"/api/tasks/{task_id}/export")
+    assert single.status_code == 409
+    assert "not on disk" in single.json()["detail"]
+    suite = client.get("/api/tasks/export-suite")
+    assert suite.status_code == 409
+    assert "not on disk" in suite.json()["detail"]
 
 
 def test_cartographer_ast_and_upstream_guard() -> None:

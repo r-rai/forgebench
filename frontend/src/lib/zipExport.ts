@@ -1,4 +1,5 @@
 import type { TaskPackageDetail } from "./contracts.ts";
+import { SEED_TASK_FILES } from "./seedSnapshot.ts";
 
 export interface ZipEntryInput {
   path: string;
@@ -108,32 +109,28 @@ export function buildZipArchive(entries: ZipEntryInput[]): Uint8Array {
   return archive;
 }
 
+/**
+ * Offline export: the exact files of the verified on-disk `harbor_tasks/<slug>/` package,
+ * embedded by scripts/sync_frontend_seed.py. Never synthesize a partial package from
+ * task metadata: tests/test.sh needs grade.py, integrity.json, p2p_checksums.json, etc.
+ */
 export function taskToHarborEntries(
   task: TaskPackageDetail,
   prefix = task.slug
 ): ZipEntryInput[] {
+  const files = SEED_TASK_FILES[task.slug];
+  if (!files || files.length === 0) {
+    throw new Error(
+      `No verified Harbor package for "${task.slug}" is bundled for offline export; ` +
+        "start the backend to export it."
+    );
+  }
   const root = prefix.replace(/\/+$/, "");
-  const p2pJson = JSON.stringify(
-    {
-      repo: "pallets/click",
-      base_commit: task.baseCommit,
-      pass_to_pass_count: task.passToPassCount,
-      sha256_verified: task.validation.p2pSha256Verified,
-    },
-    null,
-    2
-  );
-  return [
-    { path: `${root}/task.toml`, content: task.taskToml },
-    { path: `${root}/instruction.md`, content: task.instructionMd },
-    { path: `${root}/environment/Dockerfile`, content: task.dockerfile },
-    { path: `${root}/solution/solve.sh`, content: task.solveSh, executable: true },
-    { path: `${root}/solution/feature.patch`, content: task.featurePatch },
-    { path: `${root}/tests/test.sh`, content: task.testSh, executable: true },
-    { path: `${root}/tests/test_feature.py`, content: task.testFeaturePy },
-    { path: `${root}/tests/fail_to_pass.json`, content: JSON.stringify(task.failToPass, null, 2) },
-    { path: `${root}/tests/pass_to_pass.json`, content: p2pJson },
-  ];
+  return files.map((file) => ({
+    path: `${root}/${file.path}`,
+    content: file.content,
+    executable: file.executable,
+  }));
 }
 
 export function toZipBlob(bytes: Uint8Array): Blob {
@@ -147,9 +144,8 @@ export function buildTaskZipBytes(task: TaskPackageDetail): Uint8Array {
 }
 
 export function buildSuiteZipBytes(tasks: TaskPackageDetail[]): Uint8Array {
-  const entries = tasks.flatMap((task) =>
-    taskToHarborEntries(task, `harbor_tasks/${task.slug}`)
-  );
+  // Same `<slug>/...` layout as the backend /api/tasks/export-suite archive.
+  const entries = tasks.flatMap((task) => taskToHarborEntries(task, task.slug));
   return buildZipArchive(entries);
 }
 
