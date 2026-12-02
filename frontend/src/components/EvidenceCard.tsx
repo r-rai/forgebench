@@ -1,0 +1,154 @@
+import { ExternalLink, Gauge, ScanSearch } from "lucide-react";
+import { CONTAMINATION, DIFFICULTY } from "../lib/evidenceSnapshot.ts";
+
+interface EvidenceCardProps {
+  slug: string;
+  taskTitle: string;
+}
+
+const LABEL_TONE: Record<string, string> = {
+  hard: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+  medium: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+  easy: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+  reject: "border-slate-500/40 bg-slate-500/15 text-slate-200",
+};
+
+export function EvidenceCard({ slug, taskTitle }: EvidenceCardProps) {
+  const diff = DIFFICULTY?.bySlug[slug] ?? null;
+  const cont = CONTAMINATION?.bySlug[slug] ?? null;
+
+  const bySymbol = new Map<string, { issue: number; pr: number; urls: string[] }>();
+  for (const q of cont?.queries ?? []) {
+    const entry = bySymbol.get(q.symbol) ?? { issue: 0, pr: 0, urls: [] };
+    entry[q.kind] = q.totalCount;
+    entry.urls.push(...q.hits.map((h) => h.url));
+    bySymbol.set(q.symbol, entry);
+  }
+
+  return (
+    <section
+      aria-label="Task Evidence Card"
+      className="flex flex-col rounded-2xl border border-slate-800/90 bg-[#0b111d] p-4 sm:p-5"
+    >
+      <div className="border-b border-slate-800/80 pb-3">
+        <h2 className="text-sm font-bold text-slate-100">Evidence Card</h2>
+        <p className="mt-0.5 truncate text-xs text-slate-400">{taskTitle}</p>
+      </div>
+
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-slate-400">
+            <Gauge className="h-3.5 w-3.5 text-amber-400" /> Eval-derived difficulty
+          </span>
+          {diff?.label ? (
+            <span className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${LABEL_TONE[diff.label]}`}>
+              {diff.label}
+            </span>
+          ) : (
+            <span className="font-mono text-[11px] text-slate-500">unlabelled</span>
+          )}
+        </div>
+        {!diff ? (
+          <p className="text-xs text-slate-500">Not recorded for this task.</p>
+        ) : (
+          <div className="rounded-xl border border-slate-800/90 bg-[#080d16] p-3 text-xs text-slate-300">
+            <div>
+              Solved at{" "}
+              <span className="font-mono text-slate-100">
+                {diff.solvedAt.length}/{diff.levelsEvaluated.length}
+              </span>{" "}
+              reasoning levels
+              {diff.solvedAt.length > 0 && (
+                <span className="font-mono text-slate-400"> ({diff.solvedAt.join(", ")})</span>
+              )}
+              {diff.meanReward !== null && (
+                <span className="text-slate-400"> · mean reward {diff.meanReward.toFixed(2)}</span>
+              )}
+            </div>
+            <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[11px] text-slate-400">
+              {Object.entries(diff.outcomes).map(([outcome, n]) => (
+                <span key={outcome} className="rounded border border-slate-800 px-1.5 py-0.5">
+                  {outcome} ×{n}
+                </span>
+              ))}
+            </div>
+            {diff.formatLimited && (
+              <p className="mt-1.5 text-[11px] text-amber-300/90">
+                Every unsolved level failed with "patch did not apply": the label reflects diff-format
+                failures, not failed reasoning.
+              </p>
+            )}
+            {diff.reason && <p className="mt-1.5 text-[11px] text-slate-500">{diff.reason}</p>}
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {DIFFICULTY?.caveat} · {diff.evalModel ?? "model n/a"} · task.toml today:{" "}
+              {diff.currentTaskTomlDifficulty ?? "n/a"}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-slate-400">
+            <ScanSearch className="h-3.5 w-3.5 text-cyan-400" /> Upstream contamination search
+          </span>
+          {cont && (
+            <span
+              className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-bold ${
+                cont.totalHits === 0
+                  ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                  : "border-amber-500/40 bg-amber-500/15 text-amber-200"
+              }`}
+            >
+              {cont.totalHits} {cont.totalHits === 1 ? "hit" : "hits"}
+            </span>
+          )}
+        </div>
+        {!cont || !CONTAMINATION ? (
+          <p className="text-xs text-slate-500">Not searched for this task yet.</p>
+        ) : (
+          <div className="rounded-xl border border-slate-800/90 bg-[#080d16] p-3 text-xs">
+            <table className="w-full text-left">
+              <thead className="text-[11px] text-slate-500">
+                <tr>
+                  <th className="pb-1 font-medium">Symbol</th>
+                  <th className="pb-1 text-right font-medium">Issues</th>
+                  <th className="pb-1 text-right font-medium">PRs</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-slate-200">
+                {[...bySymbol.entries()].map(([symbol, e]) => (
+                  <tr key={symbol}>
+                    <td className="py-0.5 text-cyan-300/90">{symbol}</td>
+                    <td className="py-0.5 text-right tabular-nums">{e.issue}</td>
+                    <td className="py-0.5 text-right tabular-nums">{e.pr}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {[...bySymbol.values()].some((e) => e.urls.length > 0) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {[...new Set([...bySymbol.values()].flatMap((e) => e.urls))].map((url) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[11px] text-slate-300 hover:border-cyan-500/50"
+                  >
+                    #{url.split("/").pop()} <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 text-[11px] text-slate-500">
+              Exact-phrase GitHub search of {CONTAMINATION.repo} issues + PRs on{" "}
+              {CONTAMINATION.searchedAt.slice(0, 10)}. A hit is prior upstream discussion, not proof
+              of training-data leakage.
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BeforeAfterInspector } from "./components/BeforeAfterInspector.tsx";
 import { EvalArena } from "./components/EvalArena.tsx";
+import { EvidenceCard } from "./components/EvidenceCard.tsx";
 import { HeroHeader } from "./components/HeroHeader.tsx";
 import { KpiStrip } from "./components/KpiStrip.tsx";
+import { OrthogonalityGrid } from "./components/OrthogonalityGrid.tsx";
 import { PipelineStageBar } from "./components/PipelineStageBar.tsx";
+import { ReviewQueue } from "./components/ReviewQueue.tsx";
 import { ValidationEvidencePanel } from "./components/ValidationEvidencePanel.tsx";
 import { VariationMatrix } from "./components/VariationMatrix.tsx";
 import {
@@ -351,6 +354,24 @@ export function App() {
           metrics={metrics}
           onSelectTask={handleSelectMatrixTask}
           onExportTaskById={(id) => void handleExportTaskById(id)}
+        />
+
+        {/* Add-on evidence (seed/evidence/ via evidenceSnapshot.ts) + human review queue */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <EvidenceCard slug={selectedTask.slug} taskTitle={selectedTask.title} />
+          <OrthogonalityGrid
+            selectedSlug={selectedTask.slug}
+            onSelectSlug={(slug) => {
+              const match = tasks.find((t) => t.slug === slug);
+              if (match) handleSelectMatrixTask(match);
+            }}
+          />
+        </div>
+        <ReviewQueue
+          tasks={tasks}
+          baseCommit={health.baseCommit}
+          selectedTaskId={selectedTask.taskId}
+          onSelectTask={handleSelectMatrixTask}
         />
 
         <footer className="flex flex-col items-start justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center">
