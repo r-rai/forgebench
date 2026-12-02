@@ -38,10 +38,11 @@ export function ValidationEvidencePanel({
     {
       label: "AST Mutants Killed",
       value: `${validation.mutantsKilled}/${validation.mutantsTotal}`,
-      ok:
-        validation.mutantsTotal > 0 &&
-        validation.mutantsKilled === validation.mutantsTotal,
-      sub: "All < 1.0 reward",
+      // Gate matches the CLI: >= 3 mutants of the oracle patch must be killed.
+      ok: validation.mutantsKilled >= 3,
+      sub: `Mutation score ${Math.round(
+        (validation.mutantsKilled / Math.max(validation.mutantsTotal, 1)) * 100
+      )}%`,
     },
     {
       label: "Novelty Gate",
@@ -53,14 +54,14 @@ export function ValidationEvidencePanel({
 
   return (
     <section
-      aria-label="5-Gate Validation and 3x AST Mutant Evidence"
+      aria-label="5-Gate Validation and AST Mutation Evidence"
       className="flex flex-col rounded-2xl border border-slate-800/90 bg-[#0b111d] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span>5-Gate Validation &amp; 3x AST Mutant Evidence</span>
+            <span>5-Gate Validation &amp; AST Mutation Evidence</span>
           </h2>
           <p className="mt-0.5 truncate text-xs text-slate-400">{taskTitle}</p>
         </div>
@@ -98,11 +99,11 @@ export function ValidationEvidencePanel({
         ))}
       </div>
 
-      {/* 3x AST Mutant Evidence */}
+      {/* AST mutation evidence: every evaluated mutant, killed or survived */}
       <div className="mt-4 space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold uppercase tracking-wider text-slate-400">
-            Git Worktree AST Mutant Kill Proof
+            Git Worktree AST Mutation Score
           </span>
           <span className="font-mono text-emerald-300 tabular-nums">
             {validation.mutantsKilled}/{validation.mutantsTotal} KILLED

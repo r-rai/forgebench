@@ -7,12 +7,13 @@ import json
 import os
 import pathlib
 import sys
+from datetime import datetime, timezone
 
 from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, ClickCartographer
-from backend.factory.packager import HarborPackager
-from backend.factory.synthesizer import BlindDualHeadSynthesizer
+from backend.factory.packager import HarborPackager, build_integrity_manifest
+from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
 from backend.factory.verifier import WorktreeVerifier
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +31,28 @@ def _load_dotenv_if_present() -> None:
         os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 
+_RECORDED_EVAL_KEYS = (
+    "minimaxReward",
+    "candidatePatch",
+    "evalFallbackUsed",
+    "evalModel",
+    "evalF2pPassed",
+    "evalLatencyMs",
+    "evalRecordedAt",
+)
+
+
+def _recorded_eval_fields(prior: dict) -> dict:
+    """Return a prior seed record's eval fields only if they come from a real live run."""
+    if (
+        prior.get("candidatePatch")
+        and prior.get("evalFallbackUsed") is False
+        and prior.get("minimaxReward") is not None
+    ):
+        return {k: prior[k] for k in _RECORDED_EVAL_KEYS if k in prior}
+    return {}
+
+
 def _cmd_generate(args: argparse.Namespace) -> int:
     output_dir = pathlib.Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -44,6 +67,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     print(f"    Parsed {len(codebase)} click modules at {BASE_COMMIT[:12]}.")
     p2p_files, p2p_checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=3)
     print(f"    3x stable P2P: {len(p2p_files)} files ({p2p_count} test cases), SHA-256 locked.")
+    integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
 
     selected_dims = list(DIMENSIONS[: args.count])
     peers: list[dict] = []
@@ -71,6 +95,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             fail_to_pass=synth.fail_to_pass,
             p2p_files=p2p_files,
             p2p_checksums=p2p_checksums,
+            integrity=integrity,
         )
         lint_ok, lint_out = packager.run_harbor_lint(task_dir)
         ev, _, _ = verifier.verify_task_package(
@@ -138,8 +163,28 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     stable_files, stable_checksums, _ = verifier.filter_stable_p2p_3x(runs=3)
 
     exported_records: list[dict] = []
-    peers: list[dict] = []
     failures = 0
+
+    # Pairwise novelty compares each task against ALL other tasks in the suite (not only
+    # earlier ones), so no task gets a peerless, uncomparable score.
+    all_peers: dict[str, dict] = {}
+    for d in task_dirs:
+        peer_dim = packager.infer_dimension_from_task_toml(d)
+        patch_file = d / "solution" / "feature.patch"
+        if peer_dim in BLUEPRINTS and patch_file.is_file():
+            all_peers[d.name] = {
+                "featurePatch": patch_file.read_text(encoding="utf-8"),
+                "targetModules": BLUEPRINTS[peer_dim].contract.target_modules,
+                "dimension": peer_dim,
+            }
+
+    existing_seed: dict[str, dict] = {}
+    if args.export_seed and pathlib.Path(args.export_seed).is_file():
+        try:
+            prior = json.loads(pathlib.Path(args.export_seed).read_text(encoding="utf-8"))
+            existing_seed = {t.get("slug"): t for t in prior.get("tasks", [])}
+        except (OSError, ValueError):
+            existing_seed = {}
 
     for task_dir in task_dirs:
         dim = packager.infer_dimension_from_task_toml(task_dir)
@@ -161,6 +206,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             task_dir / "tests" / "fail_to_pass.json",
             task_dir / "tests" / "pass_to_pass.json",
             task_dir / "tests" / "p2p_checksums.json",
+            task_dir / "tests" / "integrity.json",
+            task_dir / "tests" / "grade.py",
         ]
         missing = [str(p.relative_to(task_dir)) for p in required_paths if not p.is_file()]
         if missing:
@@ -188,14 +235,10 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             bp.contract.target_modules, bp.contract.proposed_symbols, ref="main"
         )
         novelty = cartographer.pairwise_novelty(
-            feature_patch, bp.contract.target_modules, dim, peers
-        )
-        peers.append(
-            {
-                "featurePatch": feature_patch,
-                "targetModules": bp.contract.target_modules,
-                "dimension": dim,
-            }
+            feature_patch,
+            bp.contract.target_modules,
+            dim,
+            [p for name, p in all_peers.items() if name != task_dir.name],
         )
 
         lint_ok, lint_out = packager.run_harbor_lint(task_dir)
@@ -225,8 +268,17 @@ def _cmd_validate(args: argparse.Namespace) -> int:
                 f"| oracle={ev.oracleReward} (rc={ora_docker['returncode']})"
             )
 
+        integrity = json.loads((task_dir / "tests" / "integrity.json").read_text(encoding="utf-8"))
+        integrity_ok = integrity.get("p2p_expected_passed") == ev.p2pPassed
+        if not integrity_ok:
+            print(
+                f"ERROR: {task_dir.name} integrity.json expects {integrity.get('p2p_expected_passed')} "
+                f"P2P passes but the oracle run passed {ev.p2pPassed}",
+                file=sys.stderr,
+            )
         ok = (
             upstream.passed
+            and integrity_ok
             and lint_ok
             and ev.nopReward == 0.0
             and ev.oracleReward == 1.0
@@ -246,32 +298,47 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             failures += 1
 
         detail: TaskPackageDetail = packager.load_package_detail(task_dir, bp, ev)
-        if args.eval:
-            eval_res = synthesizer.run_candidate_eval(
-                detail,
-                candidate_model=os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash"),
-                demo_mode=False,
-                p2p_files=p2p_files,
-                p2p_checksums=p2p_checksums,
-            )
-            minimax_reward = eval_res.reward
-            candidate_patch = eval_res.patchDiff
-            eval_fallback = eval_res.fallbackUsed
-            print(
-                f"    MiniMax Eval [{task_dir.name}]: reward={minimax_reward} "
-                f"({eval_res.f2pPassed}/{eval_res.f2pTotal}) | model={eval_res.modelUsed} "
-                f"| fallback={eval_fallback} | {eval_res.latencyMs}ms"
-            )
-        else:
-            minimax_reward = bp.fallback_minimax_reward
-            candidate_patch = bp.fallback_candidate_patch
-            eval_fallback = True
-
         record = detail.model_dump()
-        record["minimaxReward"] = minimax_reward
-        if not eval_fallback:
-            record["candidatePatch"] = candidate_patch
-            record["evalFallbackUsed"] = eval_fallback
+        prior = existing_seed.get(detail.slug) or {}
+        recorded_eval = _recorded_eval_fields(prior)
+
+        if args.eval:
+            try:
+                eval_res = synthesizer.run_candidate_eval(
+                    detail,
+                    candidate_model=os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash"),
+                    demo_mode=False,
+                    p2p_files=p2p_files,
+                    p2p_checksums=p2p_checksums,
+                )
+            except NoRecordedEvalError as exc:
+                eval_res = None
+                print(f"    MiniMax Eval [{task_dir.name}]: UNAVAILABLE ({exc})", file=sys.stderr)
+            if eval_res is not None and not eval_res.fallbackUsed:
+                recorded_eval = {
+                    "minimaxReward": eval_res.reward,
+                    "candidatePatch": eval_res.patchDiff,
+                    "evalFallbackUsed": False,
+                    "evalModel": eval_res.modelUsed,
+                    "evalF2pPassed": eval_res.f2pPassed,
+                    "evalLatencyMs": eval_res.latencyMs,
+                    "evalRecordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                }
+                print(
+                    f"    MiniMax Eval [{task_dir.name}]: reward={eval_res.reward} "
+                    f"({eval_res.f2pPassed}/{eval_res.f2pTotal}) | model={eval_res.modelUsed} "
+                    f"| {eval_res.latencyMs}ms"
+                )
+            elif eval_res is not None:
+                print(
+                    f"    MiniMax Eval [{task_dir.name}]: live call failed; "
+                    f"{'kept prior recorded run' if recorded_eval else 'no score recorded'}",
+                    file=sys.stderr,
+                )
+
+        # Only a REAL recorded MiniMax run is ever published; otherwise minimaxReward is null.
+        record["minimaxReward"] = None
+        record.update(recorded_eval)
         exported_records.append(record)
 
     if args.export_seed:

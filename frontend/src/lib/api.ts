@@ -363,7 +363,8 @@ export async function streamGenerateTask(
   }
 }
 
-export async function runEval(req: EvalRunRequest): Promise<EvalRunResponse> {
+/** Resolves to null when neither a live run nor a recorded real run is available. */
+export async function runEval(req: EvalRunRequest): Promise<EvalRunResponse | null> {
   try {
     return await fetchJsonWithTimeout<EvalRunResponse>("/api/eval/run", {
       method: "POST",

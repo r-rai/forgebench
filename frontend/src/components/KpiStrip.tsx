@@ -46,7 +46,7 @@ export function KpiStrip({ metrics, tasks }: KpiStripProps) {
     {
       label: "Mutants Killed",
       value: `${mutantsKilled}/${mutantsTotal}`,
-      sub: `${Math.round(metrics.avgMutantKillRate * 100)}% AST kill proof`,
+      sub: `${Math.round(metrics.avgMutantKillRate * 100)}% avg mutation score`,
       icon: ShieldCheck,
       accent: "text-emerald-300",
       border: "border-emerald-500/30",

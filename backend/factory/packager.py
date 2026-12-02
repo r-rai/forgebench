@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -72,112 +73,52 @@ node_modules/
 dist.tar.gz
 """
 
+# All grading logic lives in tests/grade.py (backend/factory/templates/grade.py) so it can be
+# read, linted, and hardened; `python3 -I` keeps PYTHONPATH and the script dir off sys.path.
 TEST_SH = """#!/usr/bin/env bash
 set -uo pipefail
 
 mkdir -p /logs/verifier
-
-APP_DIR="/logs/artifacts/app"
-if [ ! -d "$APP_DIR" ]; then
-  APP_DIR="/app"
-fi
-cd "$APP_DIR"
-
-pip install --no-cache-dir --no-deps --no-build-isolation -e "$APP_DIR" >/dev/null 2>&1 || true
-
-python3 - <<'PY'
-import hashlib
-import json
-import os
-import pathlib
-import re
-import subprocess
-
-app_dir = pathlib.Path(os.getcwd())
-tests_dir = pathlib.Path("/tests")
-logs_dir = pathlib.Path("/logs/verifier")
-f2p_nodes = json.loads((tests_dir / "fail_to_pass.json").read_text())
-p2p_files = json.loads((tests_dir / "pass_to_pass.json").read_text())
-checksums_file = tests_dir / "p2p_checksums.json"
-expected_checksums = json.loads(checksums_file.read_text()) if checksums_file.is_file() else {}
-
-# 1. Verify SHA-256 checksum integrity of baseline pass_to_pass tests
-sha256_ok = bool(expected_checksums)
-mismatched_files = []
-for rel_path, expected_hash in expected_checksums.items():
-    target = app_dir / rel_path
-    if not target.is_file():
-        sha256_ok = False
-        mismatched_files.append(f"{rel_path}:missing")
-        continue
-    actual_hash = hashlib.sha256(target.read_bytes()).hexdigest()
-    if actual_hash != expected_hash:
-        sha256_ok = False
-        mismatched_files.append(f"{rel_path}:modified")
-
-env = os.environ.copy()
-env["PYTHONPATH"] = str(app_dir / "src")
-
-# 2. Run regression suite (pass_to_pass) only if checksums match
-p2p_ok = False
-p2p_passed_count = 0
-p2p_proc_out = ""
-p2p_proc_err = ""
-if sha256_ok:
-    p2p_proc = subprocess.run(
-        ["pytest", "-q", *p2p_files],
-        cwd=app_dir,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    p2p_proc_out = p2p_proc.stdout
-    p2p_proc_err = p2p_proc.stderr
-    p2p_ok = p2p_proc.returncode == 0
-    m = re.search(r"(\\d+)\\s+passed", p2p_proc.stdout)
-    p2p_passed_count = int(m.group(1)) if m else (len(p2p_files) if p2p_ok else 0)
-
-# 3. Run each F2P node individually to compute exact fractional reward
-f2p_passed = 0
-f2p_results = {}
-for node in f2p_nodes:
-    target = str(tests_dir / node.removeprefix("tests/"))
-    proc = subprocess.run(["pytest", "-q", target], cwd=app_dir, env=env, capture_output=True, text=True)
-    passed = proc.returncode == 0
-    f2p_results[node] = passed
-    if passed:
-        f2p_passed += 1
-
-f2p_total = len(f2p_nodes)
-reward = 0.0 if not (sha256_ok and p2p_ok) else round(f2p_passed / max(f2p_total, 1), 4)
-
-(logs_dir / "reward.txt").write_text(f"{reward}\\n")
-(logs_dir / "details.json").write_text(
-    json.dumps(
-        {
-            "reward": reward,
-            "p2p_sha256_verified": sha256_ok,
-            "mismatched_p2p_files": mismatched_files,
-            "p2p_passed": p2p_ok,
-            "p2p_passed_count": p2p_passed_count,
-            "f2p_passed": f2p_passed,
-            "f2p_total": f2p_total,
-            "f2p_results": f2p_results,
-        },
-        indent=2,
-    )
-    + "\\n"
-)
-print(
-    f"SHA256={'OK' if sha256_ok else 'FAIL'} | P2P={'PASS' if p2p_ok else 'FAIL'} "
-    f"| F2P={f2p_passed}/{f2p_total} | reward={reward}"
-)
-if not sha256_ok:
-    print("SHA256 mismatch:", mismatched_files)
-if sha256_ok and not p2p_ok:
-    print("P2P tail:", p2p_proc_out[-500:], p2p_proc_err[-300:])
-PY
+cd /tests
+python3 -I /tests/grade.py
 """
+
+GRADE_PY = (pathlib.Path(__file__).resolve().parent / "templates" / "grade.py").read_text(
+    encoding="utf-8"
+)
+
+PROTECTED_ROOT_CONFIGS = ("pyproject.toml", "setup.cfg", "tox.ini", "pytest.ini", "setup.py", "conftest.py")
+
+
+def build_integrity_manifest(
+    repo_path: pathlib.Path, base_commit: str, p2p_expected_passed: int
+) -> dict:
+    """Describe the untouched base checkout so tests/grade.py can reject tampering."""
+
+    def _git(*args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", str(repo_path), *args], capture_output=True, timeout=30
+        )
+
+    listing = _git("ls-tree", "-r", "--name-only", base_commit)
+    if listing.returncode != 0:
+        raise RuntimeError(f"cannot list {base_commit} in {repo_path}: {listing.stderr!r}")
+    files = listing.stdout.decode().splitlines()
+
+    protected: dict[str, str] = {}
+    for rel in files:
+        if rel in PROTECTED_ROOT_CONFIGS or rel.endswith("/conftest.py"):
+            blob = _git("show", f"{base_commit}:{rel}")
+            if blob.returncode == 0:
+                protected[rel] = hashlib.sha256(blob.stdout).hexdigest()
+
+    return {
+        "base_commit": base_commit,
+        "p2p_expected_passed": p2p_expected_passed,
+        "protected_files": dict(sorted(protected.items())),
+        "tests_py_files": sorted(f for f in files if f.startswith("tests/") and f.endswith(".py")),
+        "src_entries": sorted({f.split("/")[1] for f in files if f.startswith("src/") and f.count("/") >= 1}),
+    }
 
 
 def render_task_toml(difficulty: str, tags: list[str]) -> str:
@@ -240,6 +181,7 @@ class HarborPackager:
         fail_to_pass: list[str],
         p2p_files: list[str],
         p2p_checksums: dict[str, str],
+        integrity: dict,
     ) -> pathlib.Path:
         contract = blueprint.contract
         task_dir = output_dir / contract.slug
@@ -281,6 +223,10 @@ class HarborPackager:
         (tests_dir / "p2p_checksums.json").write_text(
             json.dumps(p2p_checksums, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
+        (tests_dir / "integrity.json").write_text(
+            json.dumps(integrity, indent=2) + "\n", encoding="utf-8"
+        )
+        (tests_dir / "grade.py").write_text(GRADE_PY, encoding="utf-8")
         test_sh_path = tests_dir / "test.sh"
         test_sh_path.write_text(TEST_SH, encoding="utf-8")
         os.chmod(test_sh_path, 0o755)

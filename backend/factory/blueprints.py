@@ -32,8 +32,6 @@ class TaskBlueprint:
     feature_patch: str
     test_feature_py: str
     fail_to_pass: list[str]
-    fallback_candidate_patch: str
-    fallback_minimax_reward: float
 
 
 _CONSTRAINTS_PATCH = '''diff --git a/src/click/__init__.py b/src/click/__init__.py
@@ -1112,10 +1110,16 @@ Implement support for mutually exclusive CLI option constraint groups in `pallet
 2. Add `constraint_groups: list[tuple[tuple[str, ...], bool]]` attribute on `click.Command` in `src/click/core.py` (defaulting to an empty list `[]`).
 3. When a `click.Command` is invoked via `Command.make_context()` / `parse_args()`:
    - Determine which parameter names in each group were **explicitly provided** on the command line (using `ctx.get_parameter_source(name) == click.core.ParameterSource.COMMANDLINE`). Default values must **not** count as provided.
-   - If **2 or more** parameters in a group are provided on the command line, raise `click.UsageError` with a message containing `"mutually exclusive"` and the conflicting option names (e.g. `"Options 'json_out' and 'csv_out' are mutually exclusive."`).
-   - If `required=True` and **0** parameters in the group are provided on the command line, raise `click.UsageError` with a message containing `"At least one of"` and the parameter names.
-   - If `mutually_exclusive` is called with fewer than 2 parameter names, raise `ValueError`.
-4. Existing `click` behavior and `--help` output must remain unchanged.
+   - Names in error messages are the Python **parameter names** (e.g. `json_out`), not the option flags (`--json-out`), each formatted with `repr()` and joined by `", "`.
+   - If **2 or more** parameters in a group are provided on the command line, raise `click.UsageError` with exactly `f"Options {joined} are mutually exclusive."` where `joined` lists the provided names in group order (e.g. `"Options 'json_out', 'csv_out' are mutually exclusive."`).
+   - If `required=True` and **0** parameters in the group are provided on the command line, raise `click.UsageError` with exactly `f"At least one of {joined} must be provided."` where `joined` lists all names in the group.
+   - If `mutually_exclusive` is called with fewer than 2 parameter names, raise `ValueError` immediately (when the decorator is created, before it is applied).
+4. `@click.mutually_exclusive(...)` must work both **below** `@click.command()` (applied to the callback function) and **above** it (applied to the resulting `click.Command`, appending to its `constraint_groups`).
+5. Existing `click` behavior and `--help` output must remain unchanged (eager `--help` still exits before constraints are checked).
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 """,
             non_goals=[
                 "Do not alter --help formatting or Option.to_info_dict keys.",
@@ -1134,8 +1138,6 @@ Implement support for mutually exclusive CLI option constraint groups in `pallet
             "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names",
             "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required",
         ],
-        fallback_candidate_patch=_CONSTRAINTS_PATCH,
-        fallback_minimax_reward=0.67,
     ),
     "param_types": TaskBlueprint(
         contract=FeatureContract(
@@ -1165,8 +1167,13 @@ Implement `click.Duration` in `pallets/click` (`8.5.1`) to parse human-readable 
    - Accept single or composite duration tokens using case-insensitive units `ms`, `s`, `m`, `h`, `d`, `w` with integer or decimal magnitudes and optional whitespace (e.g., `"1h30m"`, `"2d 250ms"`, `"1w"`), returning `datetime.timedelta`.
    - Pass through non-negative `datetime.timedelta` objects after bounds validation.
    - Reject empty strings, negative durations, invalid syntax, or values outside `[min_seconds, max_seconds]` via `self.fail(...)` (including `"minimum"` or `"maximum"` in bounds messages).
-4. Implement `get_metavar()` returning `"[DURATION]"`, `to_info_dict()` including `min_seconds` and `max_seconds`, and `shell_complete()` returning `CompletionItem` suggestions from the ordered presets `("100ms", "5s", "30s", "1m", "5m", "15m", "1h", "6h", "1d")` filtered by case-insensitive `incomplete` prefix and configured `[min_seconds, max_seconds]` bounds (preserving preset order).
-5. Preserve light import guarantees (`tests/test_imports.py`) and existing `click` behavior.
+4. Implement `get_metavar(param, ctx)` returning `"[DURATION]"` and `to_info_dict()` including `min_seconds` and `max_seconds`.
+5. Implement `shell_complete(ctx, param, incomplete)` returning a list of `click.shell_completion.CompletionItem` drawn from this exact ordered preset list: `("100ms", "5s", "30s", "1m", "5m", "15m", "1h", "6h", "1d")`. Keep a preset only if it starts with `incomplete` (case-insensitive) **and** its duration lies within `[min_seconds, max_seconds]` (inclusive; an unset bound is unbounded). Preserve preset order. For example, with `min_seconds=30, max_seconds=3600` and `incomplete="1"`, the values are `["1m", "15m", "1h"]`.
+6. Preserve light import guarantees (`tests/test_imports.py`) and existing `click` behavior.
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 """,
             non_goals=[
                 "Do not import non-whitelisted stdlib modules at click package import time.",
@@ -1184,8 +1191,6 @@ Implement `click.Duration` in `pallets/click` (`8.5.1`) to parse human-readable 
             "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds",
             "tests/test_feature.py::test_duration_metavar_and_info_dict",
         ],
-        fallback_candidate_patch=_PARAM_TYPES_PATCH,
-        fallback_minimax_reward=0.83,
     ),
     "formatting": TaskBlueprint(
         contract=FeatureContract(
@@ -1214,6 +1219,10 @@ Add support for grouping CLI options into named help sections in `pallets/click`
 3. Update `Command.format_options(self, ctx, formatter)` to render ungrouped visible options under `"Options"` first (if any), followed by each named `help_group` section in first-seen insertion order via `formatter.write_grouped_dl(...)`.
 4. Options with `hidden=True` must not produce an empty group section.
 5. `Option.to_info_dict()` must include `"help_group": self.help_group` only when `self.help_group is not None`.
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 """,
             non_goals=[
                 "Do not alter default --help output when help_group is unused.",
@@ -1231,8 +1240,6 @@ Add support for grouping CLI options into named help sections in `pallets/click`
             "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set",
             "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups",
         ],
-        fallback_candidate_patch=_FORMATTING_PATCH,
-        fallback_minimax_reward=0.83,
     ),
     "lifecycle": TaskBlueprint(
         contract=FeatureContract(
@@ -1271,6 +1278,10 @@ Implement composable pre- and post-invocation lifecycle hooks for `click.Command
    - Call each hook in `before_invoke_hooks` with `(ctx)` before calling `self.callback`.
    - If a `before_invoke` hook raises an exception, stop immediately without calling `self.callback` or `after_invoke_hooks`.
    - Execute `self.callback`: on success pass `(ctx, result, None)` to each hook in `after_invoke_hooks` and return `result`; on exception `exc`, pass `(ctx, None, exc)` to each hook in `after_invoke_hooks` and re-raise `exc`.
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 """,
             non_goals=[
                 "Do not modify Command.to_info_dict() keys.",
@@ -1288,8 +1299,6 @@ Implement composable pre- and post-invocation lifecycle hooks for `click.Command
             "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command",
             "tests/test_feature.py::test_command_method_decorators_register_hooks",
         ],
-        fallback_candidate_patch=_LIFECYCLE_PATCH,
-        fallback_minimax_reward=0.67,
     ),
     "testing": TaskBlueprint(
         contract=FeatureContract(
@@ -1321,12 +1330,16 @@ Extend `click.testing.Result` and `click.testing.CliRunner` in `pallets/click` (
 ## Public API Contract
 1. On `click.testing.Result` in `src/click/testing.py`:
    - Add `stdout_lines` and `stderr_lines` properties returning `self.stdout.splitlines()` and `self.stderr.splitlines()`.
-   - Add `json(self)` parsing `self.stdout` as JSON (lazily importing `json`); raise `ValueError` if stdout is empty or invalid JSON (including `"empty stdout"` in the message when stdout is empty or whitespace-only).
-   - Add `assert_ok(self)` raising `AssertionError` with message including `"Expected exit code 0, got {self.exit_code}"` and captured output context when `self.exit_code != 0`, and returning `self` otherwise.
+   - Add `json(self)` parsing `self.stdout` as JSON (lazily importing `json` inside the method). If `self.stdout` is empty or whitespace-only, raise `ValueError` with exactly `"Cannot parse JSON from empty stdout."`; invalid JSON raises `ValueError` (a `json.JSONDecodeError` is acceptable).
+   - Add `assert_ok(self)` returning `self` when `self.exit_code == 0`; otherwise raise `AssertionError` whose message starts with `f"Expected exit code 0, got {self.exit_code}."` followed by the captured `self.output`.
 2. On `click.testing.CliRunner` in `src/click/testing.py`:
-   - Initialize `self.history: list[dict[str, Any]] = []` in `__init__` and append `{"prog_name": prog_name, "args": list(args or ()), "exit_code": exit_code}` on every `invoke()` call.
+   - Initialize `self.history: list[dict[str, Any]] = []` in `__init__`. At the end of every `invoke()` call (after the command has run and `exit_code` is final), append `{"prog_name": ..., "args": ..., "exit_code": ...}` where `prog_name` is the **resolved** program name `invoke()` actually used (the `prog_name` keyword if given, else `self.get_default_prog_name(cli)`, e.g. the command's name) and `args` is a `list[str]` of the **resolved** arguments (a string `args` is `shlex.split` the same way `invoke()` already does, so `"--help"` is recorded as `["--help"]`; `None` is recorded as `[]`).
    - Add `invoke_json(self, cli, args=None, **extra)` invoking `cli`, calling `.assert_ok()`, and returning `.json()`.
    - Add `clear_history(self)` clearing `self.history`.
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 """,
             non_goals=[
                 "Do not import json at module top level in click/testing.py or affect click import-time stdlib imports.",
@@ -1344,7 +1357,5 @@ Extend `click.testing.Result` and `click.testing.CliRunner` in `pallets/click` (
             "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises",
             "tests/test_feature.py::test_clirunner_history_records_and_clears",
         ],
-        fallback_candidate_patch=_TESTING_PATCH,
-        fallback_minimax_reward=1.0,
     ),
 }

@@ -62,7 +62,7 @@ export function HeroHeader({
                 <span className="font-mono text-emerald-300">
                   {health.repo}@{PINNED_RELEASE}
                 </span>{" "}
-                · Contamination-Free RLVR Coding Task Factory &amp; 3x AST Mutant Verifier
+                · Contamination-Free RLVR Coding Task Factory &amp; AST Mutation Verifier
               </p>
             </div>
           </div>

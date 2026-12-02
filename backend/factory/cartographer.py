@@ -393,7 +393,7 @@ class ClickCartographer:
             sim = 0.55 * _jaccard(cand_ast, baseline_ast) + 0.45 * _jaccard(
                 cand_tokens, baseline_tokens
             )
-            return round(max(0.75, min(0.96, 1.0 - sim)), 2)
+            return round(max(0.0, min(1.0, 1.0 - sim)), 2)
 
         max_sim = 0.0
         for peer in peer_tasks:
