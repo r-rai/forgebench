@@ -1,0 +1,46 @@
+# Harbor CI (add-on #2): every task under harbor_tasks/ must lint clean, score exactly 0.0
+# with the nop agent and exactly 1.0 with the oracle agent in Docker. The matrix is built at
+# run time from the directories that hold a task.toml, so generated tasks are covered too.
+name: harbor
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  list-tasks:
+    runs-on: ubuntu-latest
+    outputs:
+      tasks: ${{ steps.ls.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ls
+        name: List Harbor task packages
+        run: |
+          tasks="$(python3 -c 'import json, pathlib; print(json.dumps(sorted(p.name for p in pathlib.Path("harbor_tasks").iterdir() if (p / "task.toml").is_file())))')"
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          echo "Harbor tasks: $tasks"
+
+  harbor:
+    needs: list-tasks
+    if: needs.list-tasks.outputs.tasks != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.list-tasks.outputs.tasks) }}
+    name: ${{ matrix.task }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Harbor
+        run: python -m pip install --quiet "harbor==0.25.0"
+      - name: harbor lint
+        run: harbor lint "harbor_tasks/${{ matrix.task }}"
+      - name: nop agent scores 0.0
+        run: bash scripts/harbor_ci_check.sh "harbor_tasks/${{ matrix.task }}" nop 0.0
+      - name: oracle agent scores 1.0
+        run: bash scripts/harbor_ci_check.sh "harbor_tasks/${{ matrix.task }}" oracle 1.0
