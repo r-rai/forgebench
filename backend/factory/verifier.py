@@ -41,6 +41,7 @@ class WorktreeEvalResult:
     reward: float
     stdout: str = ""
     stderr: str = ""
+    patch_applied: bool = True
 
 
 def parse_patch_added_lines(patch_text: str) -> dict[str, set[int]]:
@@ -494,6 +495,7 @@ class WorktreeVerifier:
                         f2p_results={n: False for n in fail_to_pass_nodes},
                         reward=0.0,
                         stderr=patch_proc.stderr,
+                        patch_applied=False,
                     )
 
             sha_ok = self.verify_p2p_checksums(wt_dir, p2p_checksums)

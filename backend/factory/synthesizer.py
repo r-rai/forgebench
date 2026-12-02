@@ -75,6 +75,36 @@ def _eval_max_tokens(effort: str = "low") -> int:
     return _EFFORT_MAX_TOKENS.get(effort, 8000)
 
 
+# Format-only instruction for the candidate eval (same for every reasoning level). Added after
+# run 1 (old prompt): 0/20, mostly because replies mixed `git diff` with apply_patch syntax
+# (`*** Update File:` + bare `@@`), which `git apply` cannot parse.
+_DIFF_FORMAT_RULES = (
+    "Patch format rules (a patch that does not apply scores 0):\n"
+    "- Use ONLY standard unified diff: for each file `diff --git a/<path> b/<path>`, "
+    "`--- a/<path>`, `+++ b/<path>`.\n"
+    "- Every hunk header must be numeric: `@@ -<start>,<count> +<start>,<count> @@`. "
+    "Never write a bare `@@`.\n"
+    "- Do NOT use apply_patch syntax: no `*** Begin Patch`, `*** Update File:`, `*** End Patch`.\n"
+    "- Context and `-` lines must match the original source exactly. The excerpts are "
+    "prefixed `N: ` with line numbers; do NOT copy that prefix into the patch, only use N "
+    "for hunk start lines.\n"
+    "- Include 3 unchanged context lines around each change."
+)
+
+
+def _classify_eval_outcome(res) -> tuple[str, str | None]:
+    """(outcome, first apply error line) for a scored WorktreeEvalResult."""
+    if not getattr(res, "patch_applied", True):
+        err = next((ln.strip() for ln in (res.stderr or "").splitlines() if ln.strip()), None)
+        return "patch did not apply", err
+    if res.reward >= 1.0:
+        return "solved", None
+    if not res.p2p_ok:
+        return "applied; existing tests broke", None
+    if res.reward > 0:
+        return "applied; partial", None
+    return "applied; new tests failed", None
+
 def estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
     """List-price estimate; completion_tokens includes reasoning tokens (billed as output)."""
 
@@ -499,7 +529,7 @@ class BlindDualHeadSynthesizer:
                             f"(commit {task_detail.baseCommit}). Do NOT attempt tool calls, shell commands, "
                             "or file reads—all required line-numbered source excerpts are already provided. "
                             "Output ONLY a valid unified `git diff` implementing the specification. "
-                            "Do not edit test files."
+                            "Do not edit test files.\n\n" + _DIFF_FORMAT_RULES
                         ),
                     },
                     {
@@ -507,7 +537,8 @@ class BlindDualHeadSynthesizer:
                         "content": (
                             f"{task_detail.instructionMd}\n\n"
                             f"Line-numbered target module excerpts:\n{excerpts}\n\n"
-                            "Return ONLY the unified `git diff` inside a ```diff fenced block."
+                            "Return ONLY the unified `git diff` inside a ```diff fenced block, "
+                            "following the patch format rules."
                         ),
                     },
                 ],
@@ -552,6 +583,9 @@ class BlindDualHeadSynthesizer:
                 run_p2p=True,
                 fuzzy_apply=True,
             )
+            if usage_out is not None:
+                outcome, apply_error = _classify_eval_outcome(res)
+                usage_out.update(outcome=outcome, applyError=apply_error)
             return EvalRunResponse(
                 taskId=task_detail.taskId,
                 reward=res.reward,

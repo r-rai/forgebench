@@ -33,6 +33,7 @@ from backend.factory.synthesizer import (  # noqa: E402
     _eval_max_tokens,
     _eval_reasoning_effort,
     _strip_code_fence,
+    _classify_eval_outcome,
     estimate_cost_usd,
 )
 from backend.factory.verifier import (  # noqa: E402
@@ -545,4 +546,27 @@ def test_live_eval_records_effort_usage_and_cost(monkeypatch) -> None:
            "costUsd": usage["costUsd"], "error": "no diff"}
     report = _render_eval_report([{"slug": "click-x", "evalMatrix": [row]}])
     assert "| `click-x` | no score (no diff) |" in report
-    assert f"| `medium` | 0.00 | 0/1 | 3,000 | 5,000 (4,200) | 1s | ${usage['costUsd']:.4f} |" in report
+    assert f"| `medium` | 0.00 | 0/1 | 0/1 | 3,000 | 5,000 (4,200) | 1s | ${usage['costUsd']:.4f} |" in report
+
+
+def test_eval_outcome_classification() -> None:
+    from backend.factory.verifier import WorktreeEvalResult
+
+    def res(**kw):
+        base = dict(p2p_ok=True, p2p_passed=10, p2p_total=10, p2p_sha256_verified=True,
+                    f2p_passed=0, f2p_total=6, f2p_results={}, reward=0.0)
+        base.update(kw)
+        return WorktreeEvalResult(**base)
+
+    assert _classify_eval_outcome(res(patch_applied=False, stderr="error: patch failed: x.py:3\nmore")) == (
+        "patch did not apply", "error: patch failed: x.py:3")
+    assert _classify_eval_outcome(res(reward=1.0, f2p_passed=6))[0] == "solved"
+    assert _classify_eval_outcome(res(p2p_ok=False))[0] == "applied; existing tests broke"
+    assert _classify_eval_outcome(res(reward=0.5, f2p_passed=3))[0] == "applied; partial"
+    assert _classify_eval_outcome(res())[0] == "applied; new tests failed"
+    row = {"reasoningEffort": "low", "reward": 0.0, "f2pPassed": 0, "f2pTotal": 6, "p2pPassed": 0,
+           "latencyMs": 1000, "promptTokens": 1, "completionTokens": 1, "reasoningTokens": 0,
+           "costUsd": 0.0, "outcome": "patch did not apply", "error": None}
+    report = _render_eval_report([{"slug": "click-x", "evalMatrix": [row]}])
+    assert "| `click-x` | 0.00 (0/6) — patch did not apply |" in report
+    assert "| `low` | 0.00 | 0/1 | 0/1 |" in report

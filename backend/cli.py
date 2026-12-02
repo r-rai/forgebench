@@ -106,6 +106,8 @@ def _eval_one_effort(synthesizer, detail, model, effort, p2p_files, p2p_checksum
         "completionTokens": usage.get("completionTokens", 0),
         "reasoningTokens": usage.get("reasoningTokens", 0),
         "costUsd": usage.get("costUsd", 0.0),
+        "outcome": usage.get("outcome") or ("no score" if res is None else None),
+        "applyError": usage.get("applyError"),
         "error": error,
     }
     return row, res
@@ -126,7 +128,9 @@ def _render_eval_report(records: list[dict]) -> str:
             return "—"
         if row["reward"] is None:
             return f"no score ({row.get('error') or 'failed'})"
-        return f"{row['reward']:.2f} ({row['f2pPassed']}/{row['f2pTotal']})"
+        cell_text = f"{row['reward']:.2f} ({row['f2pPassed']}/{row['f2pTotal']})"
+        outcome = row.get("outcome")
+        return f"{cell_text} — {outcome}" if outcome and outcome != "solved" else cell_text
 
     lines = [
         f"# MiniMax Candidate Eval — Reward × Reasoning Effort ({model})",
@@ -147,8 +151,8 @@ def _render_eval_report(records: list[dict]) -> str:
         "",
         "## Totals per reasoning effort",
         "",
-        "| Effort | Mean reward | Solved (1.0) | Input tok | Output tok (reasoning) | Mean latency | Est. cost (USD) |",
-        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Effort | Mean reward | Solved (1.0) | Patch applied | Input tok | Output tok (reasoning) | Mean latency | Est. cost (USD) |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for e in efforts:
         rows = [row for m in matrices.values() for row in m if row["reasoningEffort"] == e]
@@ -160,8 +164,9 @@ def _render_eval_report(records: list[dict]) -> str:
         treason = sum(row["reasoningTokens"] for row in rows)
         lat = sum(row["latencyMs"] for row in rows) / len(rows) / 1000 if rows else 0.0
         cost = sum(row["costUsd"] for row in rows)
+        applied = sum(1 for row in rows if (row.get("outcome") or "").startswith(("applied", "solved")))
         lines.append(
-            f"| `{e}` | {mean:.2f} | {solved}/{len(rows)} | {tin:,} | {tout:,} ({treason:,}) "
+            f"| `{e}` | {mean:.2f} | {solved}/{len(rows)} | {applied}/{len(rows)} | {tin:,} | {tout:,} ({treason:,}) "
             f"| {lat:.0f}s | ${cost:.4f} |"
         )
     lines += [
@@ -170,6 +175,12 @@ def _render_eval_report(records: list[dict]) -> str:
         "tokens (reasoning tokens bill as output); set `MINIMAX_PRICE_INPUT_PER_MTOK` / "
         "`MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. "
         "Mean reward counts a failed call as `0.0`.",
+        "",
+        "Method note: the candidate prompt carries format-only patch rules (standard unified diff, "
+        "numeric hunk headers, no apply_patch syntax), identical for every level. They were added "
+        "once, after a first run without them scored 0/20, mostly because replies mixed `git diff` "
+        "with apply_patch syntax that `git apply` cannot parse. No other change to the harness or "
+        "the model's patches is made; only `*** Begin/End Patch` envelope lines are stripped.",
         "",
     ]
     return "\n".join(lines)
@@ -447,6 +458,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
                     print(
                         f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
                         f"reward={row['reward']} ({row['f2pPassed']}/{row['f2pTotal']}) "
+                        f"[{row.get('outcome')}{': ' + row['applyError'] if row.get('applyError') else ''}] "
                         f"| {row.get('completionTokens', 0)} out tok "
                         f"({row.get('reasoningTokens', 0)} reasoning) "
                         f"| ${row.get('costUsd', 0):.4f} | {row['latencyMs']}ms"
