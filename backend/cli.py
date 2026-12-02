@@ -7,13 +7,19 @@ import json
 import os
 import pathlib
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, ClickCartographer
 from backend.factory.packager import HarborPackager, build_integrity_manifest
-from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
+from backend.factory.synthesizer import (
+    REASONING_EFFORTS,
+    BlindDualHeadSynthesizer,
+    NoRecordedEvalError,
+    _eval_reasoning_effort,
+)
 from backend.factory.verifier import WorktreeVerifier
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -39,6 +45,8 @@ _RECORDED_EVAL_KEYS = (
     "evalF2pPassed",
     "evalLatencyMs",
     "evalRecordedAt",
+    "evalReasoningEffort",
+    "evalMatrix",
 )
 
 
@@ -51,6 +59,120 @@ def _recorded_eval_fields(prior: dict) -> dict:
     ):
         return {k: prior[k] for k in _RECORDED_EVAL_KEYS if k in prior}
     return {}
+
+
+def _parse_efforts(raw: str) -> list[str]:
+    """`--efforts low,medium` -> validated, de-duplicated list; empty -> the configured default."""
+    out: list[str] = []
+    for part in (raw or "").split(","):
+        eff = part.strip().lower()
+        if not eff:
+            continue
+        if eff not in REASONING_EFFORTS:
+            raise SystemExit(f"--efforts: unknown level {eff!r} (choose from {', '.join(REASONING_EFFORTS)})")
+        if eff not in out:
+            out.append(eff)
+    return out or [_eval_reasoning_effort()]
+
+
+def _eval_one_effort(synthesizer, detail, model, effort, p2p_files, p2p_checksums):
+    """One live eval at one reasoning level -> (matrix row, EvalRunResponse | None)."""
+    usage: dict = {}
+    try:
+        res = synthesizer.run_candidate_eval(
+            detail,
+            candidate_model=model,
+            demo_mode=False,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+            reasoning_effort=effort,
+            usage_out=usage,
+        )
+    except NoRecordedEvalError as exc:
+        res, error = None, str(exc).split(" (live call: ", 1)[-1].split(");", 1)[0]
+    else:
+        error = None
+    if res is not None and res.fallbackUsed:
+        res, error = None, "live call failed; replayed recording not counted"
+    row = {
+        "reasoningEffort": usage.get("reasoningEffort", effort),
+        "reward": res.reward if res else None,
+        "f2pPassed": res.f2pPassed if res else 0,
+        "f2pTotal": res.f2pTotal if res else detail.validation.f2pTotal,
+        "p2pPassed": res.p2pPassed if res else 0,
+        "latencyMs": res.latencyMs if res else usage.get("apiLatencyMs", 0),
+        "finishReason": usage.get("finishReason"),
+        "promptTokens": usage.get("promptTokens", 0),
+        "completionTokens": usage.get("completionTokens", 0),
+        "reasoningTokens": usage.get("reasoningTokens", 0),
+        "costUsd": usage.get("costUsd", 0.0),
+        "error": error,
+    }
+    return row, res
+
+
+def _render_eval_report(records: list[dict]) -> str:
+    """Markdown task x reasoning-effort matrix with tokens and estimated cost."""
+    matrices = {r["slug"]: r.get("evalMatrix") or [] for r in records}
+    efforts = [e for e in REASONING_EFFORTS if any(row["reasoningEffort"] == e for m in matrices.values() for row in m)]
+    model = next((r.get("evalModel") for r in records if r.get("evalModel")), "MiniMax-M3.1-Flash")
+    model = model.split(" (reasoning:")[0]
+    recorded = next((r.get("evalRecordedAt") for r in records if r.get("evalRecordedAt")), "")
+    per_in = os.environ.get("MINIMAX_PRICE_INPUT_PER_MTOK", "0.15")
+    per_out = os.environ.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", "0.60")
+
+    def cell(row: dict | None) -> str:
+        if row is None:
+            return "—"
+        if row["reward"] is None:
+            return f"no score ({row.get('error') or 'failed'})"
+        return f"{row['reward']:.2f} ({row['f2pPassed']}/{row['f2pTotal']})"
+
+    lines = [
+        f"# MiniMax Candidate Eval — Reward × Reasoning Effort ({model})",
+        "",
+        f"Recorded {recorded} by `python -m backend.cli validate --eval --efforts {','.join(efforts)}` "
+        "on the 5 verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 "
+        "P2P tests fails, else passed F2P / total F2P. A patch that does not apply scores `0.0`.",
+        "",
+        "## Reward (F2P passed) per task",
+        "",
+        "| Task | " + " | ".join(efforts) + " |",
+        "| :--- | " + " | ".join(":---:" for _ in efforts) + " |",
+    ]
+    for slug, matrix in matrices.items():
+        by = {row["reasoningEffort"]: row for row in matrix}
+        lines.append(f"| `{slug}` | " + " | ".join(cell(by.get(e)) for e in efforts) + " |")
+    lines += [
+        "",
+        "## Totals per reasoning effort",
+        "",
+        "| Effort | Mean reward | Solved (1.0) | Input tok | Output tok (reasoning) | Mean latency | Est. cost (USD) |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for e in efforts:
+        rows = [row for m in matrices.values() for row in m if row["reasoningEffort"] == e]
+        scored = [row["reward"] for row in rows if row["reward"] is not None]
+        mean = sum(scored) / len(rows) if rows else 0.0
+        solved = sum(1 for x in scored if x >= 1.0)
+        tin = sum(row["promptTokens"] for row in rows)
+        tout = sum(row["completionTokens"] for row in rows)
+        treason = sum(row["reasoningTokens"] for row in rows)
+        lat = sum(row["latencyMs"] for row in rows) / len(rows) / 1000 if rows else 0.0
+        cost = sum(row["costUsd"] for row in rows)
+        lines.append(
+            f"| `{e}` | {mean:.2f} | {solved}/{len(rows)} | {tin:,} | {tout:,} ({treason:,}) "
+            f"| {lat:.0f}s | ${cost:.4f} |"
+        )
+    lines += [
+        "",
+        f"Cost is an estimate at MiniMax list price ${per_in} / 1M input and ${per_out} / 1M output "
+        "tokens (reasoning tokens bill as output); set `MINIMAX_PRICE_INPUT_PER_MTOK` / "
+        "`MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. "
+        "Mean reward counts a failed call as `0.0`.",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def _cmd_generate(args: argparse.Namespace) -> int:
@@ -303,38 +425,50 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         recorded_eval = _recorded_eval_fields(prior)
 
         if args.eval:
-            try:
-                eval_res = synthesizer.run_candidate_eval(
-                    detail,
-                    candidate_model=os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash"),
-                    demo_mode=False,
-                    p2p_files=p2p_files,
-                    p2p_checksums=p2p_checksums,
+            model = os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash")
+            efforts = _parse_efforts(args.efforts)
+            with ThreadPoolExecutor(max_workers=len(efforts)) as pool:
+                rows = list(
+                    pool.map(
+                        lambda eff: _eval_one_effort(
+                            synthesizer, detail, model, eff, p2p_files, p2p_checksums
+                        ),
+                        efforts,
+                    )
                 )
-            except NoRecordedEvalError as exc:
-                eval_res = None
-                print(f"    MiniMax Eval [{task_dir.name}]: UNAVAILABLE ({exc})", file=sys.stderr)
-            if eval_res is not None and not eval_res.fallbackUsed:
+            for row, res in rows:
+                if res is None:
+                    print(
+                        f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
+                        f"UNAVAILABLE ({row.get('error')})",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
+                        f"reward={row['reward']} ({row['f2pPassed']}/{row['f2pTotal']}) "
+                        f"| {row.get('completionTokens', 0)} out tok "
+                        f"({row.get('reasoningTokens', 0)} reasoning) "
+                        f"| ${row.get('costUsd', 0):.4f} | {row['latencyMs']}ms"
+                    )
+            live = {row["reasoningEffort"]: (row, res) for row, res in rows if res is not None}
+            primary = _eval_reasoning_effort()
+            headline = primary if primary in live else next((e for e in efforts if e in live), None)
+            if headline is not None:
+                row, res = live[headline]
                 recorded_eval = {
-                    "minimaxReward": eval_res.reward,
-                    "candidatePatch": eval_res.patchDiff,
+                    "minimaxReward": res.reward,
+                    "candidatePatch": res.patchDiff,
                     "evalFallbackUsed": False,
-                    "evalModel": eval_res.modelUsed,
-                    "evalF2pPassed": eval_res.f2pPassed,
-                    "evalLatencyMs": eval_res.latencyMs,
+                    "evalModel": f"{res.modelUsed} (reasoning: {headline})",
+                    "evalF2pPassed": res.f2pPassed,
+                    "evalLatencyMs": res.latencyMs,
                     "evalRecordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "evalReasoningEffort": headline,
+                    "evalMatrix": [r for r, _ in rows],
                 }
-                print(
-                    f"    MiniMax Eval [{task_dir.name}]: reward={eval_res.reward} "
-                    f"({eval_res.f2pPassed}/{eval_res.f2pTotal}) | model={eval_res.modelUsed} "
-                    f"| {eval_res.latencyMs}ms"
-                )
-            elif eval_res is not None:
-                print(
-                    f"    MiniMax Eval [{task_dir.name}]: live call failed; "
-                    f"{'kept prior recorded run' if recorded_eval else 'no score recorded'}",
-                    file=sys.stderr,
-                )
+            elif recorded_eval:
+                print(f"    MiniMax Eval [{task_dir.name}]: kept prior recorded run", file=sys.stderr)
 
         # Only a REAL recorded MiniMax run is ever published; otherwise minimaxReward is null.
         record["minimaxReward"] = None
@@ -352,6 +486,12 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         }
         seed_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"==> Exported {len(exported_records)} verified task(s) to {seed_out}")
+
+    if args.eval_report:
+        report = pathlib.Path(args.eval_report).resolve()
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(_render_eval_report(exported_records), encoding="utf-8")
+        print(f"==> Wrote MiniMax reasoning-effort matrix to {report}")
 
     return 1 if failures else 0
 
@@ -392,6 +532,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--export-seed",
         default="",
         help="Export verified tasks and validation evidence to JSON (e.g. seed/demo-data.json)",
+    )
+    val.add_argument(
+        "--efforts",
+        default="",
+        help="With --eval: comma-separated reasoning levels to evaluate, e.g. low,medium,high,xhigh "
+        "(default: MINIMAX_REASONING_EFFORT or low)",
+    )
+    val.add_argument(
+        "--eval-report",
+        default="",
+        help="With --eval: write a Markdown reward x reasoning-effort matrix with tokens and cost",
     )
     return parser
 

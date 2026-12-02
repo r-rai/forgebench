@@ -46,19 +46,47 @@ def _timeout_seconds() -> float:
     return ms / 1000.0
 
 
-def _eval_max_tokens() -> int:
-    # MiniMax-M3.1-Flash always reasons first (thinking cannot be disabled), so the budget
-    # must cover reasoning + the diff; 3200 left `content` empty (finish_reason=length).
-    try:
-        return max(1024, int(os.environ.get("MINIMAX_EVAL_MAX_TOKENS", "8000")))
-    except ValueError:
-        return 8000
+# Reasoning levels MiniMax-M3.1-Flash accepts; "none" is rejected (API error 2013, adaptive thinking).
+REASONING_EFFORTS = ("minimal", "low", "medium", "high", "xhigh", "max")
+# Output ceiling per level: reasoning tokens count as output, so higher effort needs more room.
+# 3200 left `content` empty at "low" (finish_reason=length). Ceilings are billed only when used.
+_EFFORT_MAX_TOKENS = {
+    "minimal": 8000,
+    "low": 8000,
+    "medium": 16000,
+    "high": 32000,
+    "xhigh": 64000,
+    "max": 64000,
+}
 
 
-def _eval_reasoning_effort() -> str:
-    # "low" keeps a real eval to ~30s; "none" is rejected by M3.1-Flash (API error 2013).
-    effort = os.environ.get("MINIMAX_REASONING_EFFORT", "low").strip().lower()
-    return effort if effort in {"low", "medium", "high"} else "low"
+def _eval_reasoning_effort(value: str | None = None) -> str:
+    effort = (value or os.environ.get("MINIMAX_REASONING_EFFORT", "low")).strip().lower()
+    return effort if effort in REASONING_EFFORTS else "low"
+
+
+def _eval_max_tokens(effort: str = "low") -> int:
+    raw = os.environ.get("MINIMAX_EVAL_MAX_TOKENS", "").strip()
+    if raw:
+        try:
+            return max(1024, int(raw))
+        except ValueError:
+            pass
+    return _EFFORT_MAX_TOKENS.get(effort, 8000)
+
+
+def estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
+    """List-price estimate; completion_tokens includes reasoning tokens (billed as output)."""
+
+    def _price(name: str, default: float) -> float:
+        try:
+            return float(os.environ.get(name, default))
+        except ValueError:
+            return default
+
+    per_in = _price("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15)
+    per_out = _price("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60)
+    return round((prompt_tokens * per_in + completion_tokens * per_out) / 1_000_000, 6)
 
 
 def _strip_code_fence(text: str, lang_hint: str = "") -> str:
@@ -401,9 +429,18 @@ class BlindDualHeadSynthesizer:
         seed_record: dict | None = None,
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
+        reasoning_effort: str | None = None,
+        usage_out: dict | None = None,
     ) -> EvalRunResponse:
-        """Evaluate a candidate coding model against a Harbor task (10s timeout + honest fallback)."""
+        """Evaluate a candidate coding model against a Harbor task (10s timeout + honest fallback).
+
+        `usage_out`, if given, is filled with the reasoning effort, token usage and estimated
+        cost of the live call (left with only the effort when no live call was made).
+        """
         t0 = time.monotonic()
+        effort = _eval_reasoning_effort(reasoning_effort)
+        if usage_out is not None:
+            usage_out["reasoningEffort"] = effort
 
         def _fallback_response(
             patch_diff: str | None = None, reason: str | None = None
@@ -475,15 +512,29 @@ class BlindDualHeadSynthesizer:
                     },
                 ],
                 temperature=0.1,
-                max_tokens=_eval_max_tokens(),
-                reasoning_effort=_eval_reasoning_effort(),
+                max_tokens=_eval_max_tokens(effort),
+                reasoning_effort=effort,
             )
+            finish = getattr(resp.choices[0], "finish_reason", None)
+            if usage_out is not None:
+                usage = getattr(resp, "usage", None)
+                prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
+                completion_toks = int(getattr(usage, "completion_tokens", 0) or 0)
+                details = getattr(usage, "completion_tokens_details", None)
+                usage_out.update(
+                    finishReason=finish,
+                    maxTokens=_eval_max_tokens(effort),
+                    promptTokens=prompt_toks,
+                    completionTokens=completion_toks,
+                    reasoningTokens=int(getattr(details, "reasoning_tokens", 0) or 0),
+                    apiLatencyMs=max(1, int((time.monotonic() - t0) * 1000)),
+                    costUsd=estimate_cost_usd(prompt_toks, completion_toks),
+                )
             raw = resp.choices[0].message.content or ""
             cand_patch = _strip_code_fence(raw, "diff")
             if "diff --git" not in cand_patch and not (
                 "--- " in cand_patch and "+++ " in cand_patch
             ):
-                finish = getattr(resp.choices[0], "finish_reason", None)
                 return _fallback_response(reason=f"no diff in reply (finish_reason={finish})")
 
             if p2p_files is None or p2p_checksums is None:

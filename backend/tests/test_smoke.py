@@ -23,7 +23,7 @@ from backend.app.schemas import (  # noqa: E402
     TaskPackageDetail,
     TasksListResponse,
 )
-from backend.cli import build_parser  # noqa: E402
+from backend.cli import _parse_efforts, _render_eval_report, build_parser  # noqa: E402
 from backend.factory.blueprints import BLUEPRINTS  # noqa: E402
 from backend.factory.cartographer import ClickCartographer  # noqa: E402
 from backend.factory.packager import HarborPackager  # noqa: E402
@@ -33,6 +33,7 @@ from backend.factory.synthesizer import (  # noqa: E402
     _eval_max_tokens,
     _eval_reasoning_effort,
     _strip_code_fence,
+    estimate_cost_usd,
 )
 from backend.factory.verifier import (  # noqa: E402
     AstMutationEngine,
@@ -481,6 +482,67 @@ def test_candidate_patch_extraction_and_eval_budget(monkeypatch) -> None:
     monkeypatch.delenv("MINIMAX_EVAL_MAX_TOKENS", raising=False)
     monkeypatch.delenv("MINIMAX_REASONING_EFFORT", raising=False)
     assert _eval_max_tokens() == 8000
+    assert _eval_max_tokens("xhigh") == 64000
     assert _eval_reasoning_effort() == "low"
+    assert _eval_reasoning_effort("HIGH") == "high"
     monkeypatch.setenv("MINIMAX_REASONING_EFFORT", "none")  # rejected by M3.1-Flash (API error 2013)
     assert _eval_reasoning_effort() == "low"
+    assert _parse_efforts("low, medium,low,xhigh") == ["low", "medium", "xhigh"]
+    assert _parse_efforts("") == ["low"]
+    with pytest.raises(SystemExit):
+        _parse_efforts("turbo")
+
+    monkeypatch.delenv("MINIMAX_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_PRICE_OUTPUT_PER_MTOK", raising=False)
+    assert estimate_cost_usd(1_000_000, 1_000_000) == 0.75  # $0.15 in + $0.60 out list price
+
+
+def test_live_eval_records_effort_usage_and_cost(monkeypatch) -> None:
+    class _Usage:
+        prompt_tokens = 3000
+        completion_tokens = 5000
+
+        class completion_tokens_details:
+            reasoning_tokens = 4200
+
+    seen: dict = {}
+
+    class _NoDiffClient:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    seen.update(kwargs)
+
+                    class _Choice:
+                        finish_reason = "stop"
+
+                        class message:
+                            content = "I could not produce a patch."
+
+                    class _Resp:
+                        choices = [_Choice()]
+                        usage = _Usage()
+
+                    return _Resp()
+
+    synth = BlindDualHeadSynthesizer()
+    monkeypatch.setattr(synth, "_build_client", lambda: _NoDiffClient())
+    monkeypatch.delenv("MINIMAX_EVAL_MAX_TOKENS", raising=False)
+    client = TestClient(app)
+    first_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
+    task = TaskPackageDetail(**client.get(f"/api/tasks/{first_id}").json())
+    usage: dict = {}
+    with pytest.raises(NoRecordedEvalError, match="no diff in reply"):
+        synth.run_candidate_eval(task, demo_mode=False, seed_record={}, reasoning_effort="medium", usage_out=usage)
+    assert seen["reasoning_effort"] == "medium" and seen["max_tokens"] == 16000
+    assert usage["reasoningEffort"] == "medium"
+    assert usage["reasoningTokens"] == 4200
+    assert usage["costUsd"] == estimate_cost_usd(3000, 5000)  # a failed call still costs money
+
+    row = {"reasoningEffort": "medium", "reward": None, "f2pPassed": 0, "f2pTotal": 6, "p2pPassed": 0,
+           "latencyMs": 1000, "promptTokens": 3000, "completionTokens": 5000, "reasoningTokens": 4200,
+           "costUsd": usage["costUsd"], "error": "no diff"}
+    report = _render_eval_report([{"slug": "click-x", "evalMatrix": [row]}])
+    assert "| `click-x` | no score (no diff) |" in report
+    assert f"| `medium` | 0.00 | 0/1 | 3,000 | 5,000 (4,200) | 1s | ${usage['costUsd']:.4f} |" in report
