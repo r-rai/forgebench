@@ -18,6 +18,7 @@ from backend.factory.synthesizer import (
     REASONING_EFFORTS,
     BlindDualHeadSynthesizer,
     NoRecordedEvalError,
+    _cli_synth_timeout_seconds,
     _eval_reasoning_effort,
 )
 from backend.factory.verifier import WorktreeVerifier
@@ -193,13 +194,39 @@ def _render_eval_report(records: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _parse_dimensions(raw: str, count: int) -> list:
+    if not (raw or "").strip():
+        return list(DIMENSIONS[:count])
+    selected = []
+    for part in raw.split(","):
+        dim = part.strip()
+        if not dim:
+            continue
+        if dim not in DIMENSIONS:
+            raise SystemExit(
+                f"--dimensions: unknown dimension {dim!r} (choose from {', '.join(DIMENSIONS)})"
+            )
+        if dim not in selected:
+            selected.append(dim)
+    return selected
+
+
 def _cmd_generate(args: argparse.Namespace) -> int:
     output_dir = pathlib.Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     cartographer = ClickCartographer()
     verifier = WorktreeVerifier()
-    synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier)
+    timeout_sec = (
+        args.timeout_sec
+        if args.live and args.timeout_sec is not None
+        else (_cli_synth_timeout_seconds() if args.live else None)
+    )
+    synthesizer = BlindDualHeadSynthesizer(
+        cartographer=cartographer,
+        verifier=verifier,
+        timeout_seconds=timeout_sec,
+    )
     packager = HarborPackager()
 
     print("==> [1/4] Scanning pallets/click@8.5.1 AST & filtering 3x baseline P2P tests...")
@@ -209,21 +236,72 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     print(f"    3x stable P2P: {len(p2p_files)} files ({p2p_count} test cases), SHA-256 locked.")
     integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
 
-    selected_dims = list(DIMENSIONS[: args.count])
+    selected_dims = _parse_dimensions(getattr(args, "dimensions", ""), args.count)
     peers: list[dict] = []
+    ledger_entries: list[dict] = []
     failures = 0
 
     for idx, dim in enumerate(selected_dims, 1):
         print(f"==> [{idx}/{len(selected_dims)}] Synthesizing dimension '{dim}'...")
-        synth = synthesizer.synthesize(dim, demo_mode=not args.live, peer_tasks=peers)
+        synth = synthesizer.synthesize(
+            dim,
+            demo_mode=not args.live,
+            peer_tasks=peers,
+            model_override=getattr(args, "model", "") or None,
+            reasoning_effort=getattr(args, "reasoning_effort", "") or None,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+        )
         bp = synth.blueprint
         up = synth.upstream_check
         print(
             f"    Contract: {bp.contract.slug} | upstream({up.checkedRef})={'PASS' if up.passed else 'FAIL'} "
             f"| novelty={synth.novelty_score} | fallback={synth.fallback_used}"
         )
+        if args.live:
+            for rnd in synth.live_rounds:
+                ha = rnd["headA"]
+                hb = rnd["headB"]
+                print(
+                    f"    Round {rnd['round']} (temp={rnd['temperature']}, effort={rnd['reasoningEffort']}): "
+                    f"HeadA applied={ha['applied']} (rep={ha['repairs']}, tok={ha['promptTokens']}/{ha['completionTokens']}, "
+                    f"err={ha.get('lastError')!r}) | "
+                    f"HeadB valid={hb['valid']} (nodes={hb['nodeCount']}, rep={hb['repairs']}, "
+                    f"tok={hb['promptTokens']}/{hb['completionTokens']}, err={hb.get('lastError')!r}) | "
+                    f"nop={rnd['nopReward']} | oracle={rnd['oracleReward']} | "
+                    f"F2P={rnd['f2pPassed']}/{rnd['f2pTotal']} | p2p_ok={rnd['p2pOk']}"
+                )
+            print(
+                f"    Tokens: in={synth.total_prompt_tokens:,} out={synth.total_completion_tokens:,} "
+                f"(reasoning={synth.total_reasoning_tokens:,}) | est_cost=${synth.estimated_cost_usd:.4f} "
+                f"| latency={synth.latency_ms}ms"
+            )
+
         if not up.passed:
             print(f"    ERROR: Upstream collision: {up.collidingSymbols}", file=sys.stderr)
+            failures += 1
+            continue
+
+        if args.live and synth.fallback_used:
+            print(f"    REJECTED (no package written): {synth.rejection_reason or synth.note}")
+            ledger_entries.append(
+                {
+                    "slug": bp.contract.slug,
+                    "dimension": dim,
+                    "modelUsed": synth.model_used,
+                    "fallbackUsed": True,
+                    "accepted": False,
+                    "headAApplied": synth.head_a_applied,
+                    "headBValid": synth.head_b_valid,
+                    "rejectionReason": synth.rejection_reason or synth.note,
+                    "rounds": synth.live_rounds,
+                    "promptTokens": synth.total_prompt_tokens,
+                    "completionTokens": synth.total_completion_tokens,
+                    "reasoningTokens": synth.total_reasoning_tokens,
+                    "estimatedCostUsd": synth.estimated_cost_usd,
+                    "latencyMs": synth.latency_ms,
+                }
+            )
             failures += 1
             continue
 
@@ -236,6 +314,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             p2p_files=p2p_files,
             p2p_checksums=p2p_checksums,
             integrity=integrity,
+            extra_tags=["generated"] if args.live and not synth.fallback_used else None,
         )
         lint_ok, lint_out = packager.run_harbor_lint(task_dir)
         ev, _, _ = verifier.verify_task_package(
@@ -269,8 +348,58 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         )
         if not lint_ok and lint_out:
             print(f"    Lint output: {lint_out}", file=sys.stderr)
+        if args.live:
+            ledger_entries.append(
+                {
+                    "slug": bp.contract.slug,
+                    "dimension": dim,
+                    "modelUsed": synth.model_used,
+                    "fallbackUsed": False,
+                    "accepted": ok,
+                    "headAApplied": synth.head_a_applied,
+                    "headBValid": synth.head_b_valid,
+                    "rejectionReason": None if ok else "failed post-synthesis verification gate",
+                    "rounds": synth.live_rounds,
+                    "validation": ev.model_dump(),
+                    "promptTokens": synth.total_prompt_tokens,
+                    "completionTokens": synth.total_completion_tokens,
+                    "reasoningTokens": synth.total_reasoning_tokens,
+                    "estimatedCostUsd": synth.estimated_cost_usd,
+                    "latencyMs": synth.latency_ms,
+                }
+            )
         if not ok:
             failures += 1
+
+    if args.live:
+        accepted_cnt = sum(1 for e in ledger_entries if e["accepted"])
+        applied_cnt = sum(1 for e in ledger_entries if e["headAApplied"])
+        total_cost = round(sum(e["estimatedCostUsd"] for e in ledger_entries), 6)
+        if accepted_cnt >= 1:
+            gate = "A (heads agree on >= 1 contract -> proceed to Step 1)"
+        elif applied_cnt >= 1:
+            gate = "B (patches apply, heads disagree -> live loop + rejection ledger)"
+        else:
+            gate = "C (nothing applies -> stop pivot)"
+        print(
+            f"==> Live Summary: accepted={accepted_cnt}/{len(ledger_entries)} | "
+            f"head_a_applied={applied_cnt}/{len(ledger_entries)} | total_cost=${total_cost:.4f} | Gate={gate}"
+        )
+        ledger_out = getattr(args, "ledger_out", "").strip()
+        if ledger_out:
+            ledger_path = pathlib.Path(ledger_out).resolve()
+            ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "gateOutcome": gate[0],
+                "acceptedCount": accepted_cnt,
+                "headAAppliedCount": applied_cnt,
+                "totalContracts": len(ledger_entries),
+                "totalCostUsd": total_cost,
+                "entries": ledger_entries,
+            }
+            ledger_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            print(f"==> Wrote live ledger to {ledger_path}")
 
     return 1 if failures else 0
 
@@ -525,12 +654,38 @@ def build_parser() -> argparse.ArgumentParser:
     gen = sub.add_parser("generate", help="Generate Harbor 0.25.0 task packages")
     gen.add_argument("--count", type=int, default=5, help="Number of orthogonal tasks (1-5)")
     gen.add_argument(
+        "--dimensions",
+        default="",
+        help="Optional comma-separated variation dimensions (overrides --count)",
+    )
+    gen.add_argument(
         "--output-dir", default="harbor_tasks", help="Target directory for Harbor packages"
     )
     gen.add_argument(
         "--live",
         action="store_true",
-        help="Attempt live MiniMax-M3 Blind Dual-Head synthesis (falls back if offline/timeout)",
+        help="Attempt live MiniMax-M3 Blind Dual-Head synthesis (rejects on failure instead of writing blueprint)",
+    )
+    gen.add_argument(
+        "--reasoning-effort",
+        default="",
+        help="With --live: reasoning effort level (minimal,low,medium,high,xhigh,max)",
+    )
+    gen.add_argument(
+        "--timeout-sec",
+        type=float,
+        default=None,
+        help="With --live: CLI-only HTTP timeout in seconds (default: MINIMAX_SYNTH_TIMEOUT_SEC or 240)",
+    )
+    gen.add_argument(
+        "--model",
+        default="",
+        help="With --live: override MINIMAX_SYNTH_MODEL",
+    )
+    gen.add_argument(
+        "--ledger-out",
+        default="",
+        help="With --live: write structured synthesis ledger JSON to this path",
     )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")

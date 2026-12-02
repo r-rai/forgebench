@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import ast
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 import os
 import pathlib
 import re
+import shutil
 import subprocess
+import tempfile
 import time
-from dataclasses import dataclass
 
 from backend.app.schemas import EvalRunResponse, TaskPackageDetail, VariationDimension
 
@@ -19,6 +22,13 @@ from .verifier import WorktreeVerifier
 
 class NoRecordedEvalError(RuntimeError):
     """Raised when no live MiniMax eval is possible and no real recorded eval exists."""
+
+
+@dataclass(frozen=True)
+class SearchReplaceEdit:
+    path: str
+    search: str
+    replace: str
 
 
 @dataclass
@@ -35,6 +45,15 @@ class SynthesisResult:
     latency_ms: int
     repair_attempts: int = 0
     note: str = ""
+    accepted: bool = False
+    head_a_applied: bool = False
+    head_b_valid: bool = False
+    rejection_reason: str | None = None
+    live_rounds: list[dict] = field(default_factory=list)
+    total_prompt_tokens: int = 0
+    total_completion_tokens: int = 0
+    total_reasoning_tokens: int = 0
+    estimated_cost_usd: float = 0.0
 
 
 def _timeout_seconds() -> float:
@@ -73,6 +92,38 @@ def _eval_max_tokens(effort: str = "low") -> int:
         except ValueError:
             pass
     return _EFFORT_MAX_TOKENS.get(effort, 8000)
+
+
+def _synth_reasoning_effort(value: str | None = None) -> str:
+    effort = (value or os.environ.get("MINIMAX_SYNTH_REASONING_EFFORT", "medium")).strip().lower()
+    return effort if effort in REASONING_EFFORTS else "medium"
+
+
+def _synth_max_tokens(effort: str = "medium") -> int:
+    raw = os.environ.get("MINIMAX_SYNTH_MAX_TOKENS", "").strip()
+    if raw:
+        try:
+            return max(8000, int(raw))
+        except ValueError:
+            pass
+    return max(8000, _EFFORT_MAX_TOKENS.get(effort, 16000))
+
+
+def _synth_context_chars() -> int:
+    try:
+        return max(1000, int(os.environ.get("MINIMAX_SYNTH_CONTEXT_CHARS", "2000000")))
+    except ValueError:
+        return 2_000_000
+
+
+def _cli_synth_timeout_seconds() -> float:
+    raw = os.environ.get("MINIMAX_SYNTH_TIMEOUT_SEC", "").strip()
+    if raw:
+        try:
+            return max(10.0, float(raw))
+        except ValueError:
+            pass
+    return 240.0
 
 
 # Format-only instruction for the candidate eval (same for every reasoning level). Added after
@@ -117,6 +168,7 @@ def _classify_eval_outcome(res) -> tuple[str, str | None]:
         return "applied; partial", None
     return "applied; new tests failed", None
 
+
 def estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
     """List-price estimate; completion_tokens includes reasoning tokens (billed as output)."""
 
@@ -131,9 +183,108 @@ def estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
     return round((prompt_tokens * per_in + completion_tokens * per_out) / 1_000_000, 6)
 
 
-def _strip_code_fence(text: str, lang_hint: str = "") -> str:
+def estimate_synth_cost_usd(
+    prompt_tokens: int, completion_tokens: int, model: str = ""
+) -> float:
+    """Cost estimate for synthesis models (M3 promo $0.30/$1.20 or Flash $0.15/$0.60 per 1M)."""
+
+    def _price(name: str, default: float) -> float:
+        try:
+            return float(os.environ.get(name, default))
+        except ValueError:
+            return default
+
+    if "flash" in model.lower():
+        per_in = _price("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15)
+        per_out = _price("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60)
+    else:
+        per_in = _price("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.30)
+        per_out = _price("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 1.20)
+    return round((prompt_tokens * per_in + completion_tokens * per_out) / 1_000_000, 6)
+
+
+def _strip_think_tags(text: str) -> str:
     cleaned = re.sub(r"<(?:mm:)?think>.*?</(?:mm:)?think>", "", text, flags=re.DOTALL)
     cleaned = re.sub(r"^.*?</(?:mm:)?think>", "", cleaned, flags=re.DOTALL)
+    return cleaned.replace("\r\n", "\n").replace("\r", "\n")
+
+
+_FILE_HEADER_RE = re.compile(
+    r"^\s*(?:#{1,4}\s*)?(?:FILE|File|file)\s*:\s*`?([^\s`]+)`?\s*$"
+)
+_SEARCH_START_RE = re.compile(r"^<{5,}\s*SEARCH\s*$")
+_SEP_RE = re.compile(r"^={5,}\s*$")
+_REPLACE_END_RE = re.compile(r"^>{5,}\s*REPLACE\s*$")
+_FENCE_RE = re.compile(r"^\s*```")
+
+
+def parse_search_replace_blocks(raw: str) -> tuple[list[SearchReplaceEdit], str | None]:
+    """Parse `FILE: <path>` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks."""
+    cleaned = _strip_think_tags(raw)
+    edits: list[SearchReplaceEdit] = []
+    current_file: str | None = None
+    state = "idle"
+    search_lines: list[str] = []
+    replace_lines: list[str] = []
+
+    for line in cleaned.split("\n"):
+        if state == "idle":
+            if _FENCE_RE.match(line):
+                continue
+            header_m = _FILE_HEADER_RE.match(line)
+            if header_m:
+                rel = header_m.group(1).strip().strip("\"'")
+                for prefix in ("a/", "b/", "./"):
+                    if rel.startswith(prefix):
+                        rel = rel[len(prefix):]
+                current_file = rel
+                continue
+            if _SEARCH_START_RE.match(line):
+                if current_file is None:
+                    return [], "Found '<<<<<<< SEARCH' without a preceding 'FILE: <path>' header."
+                state = "search"
+                search_lines = []
+                replace_lines = []
+        elif state == "search":
+            if _SEP_RE.match(line):
+                state = "replace"
+            elif _SEARCH_START_RE.match(line):
+                return [], f"Unexpected '<<<<<<< SEARCH' inside open SEARCH block for {current_file}."
+            else:
+                search_lines.append(line)
+        elif state == "replace":
+            if _REPLACE_END_RE.match(line):
+                assert current_file is not None
+                edits.append(
+                    SearchReplaceEdit(
+                        path=current_file,
+                        search="\n".join(search_lines),
+                        replace="\n".join(replace_lines),
+                    )
+                )
+                state = "idle"
+                search_lines = []
+                replace_lines = []
+            else:
+                replace_lines.append(line)
+
+    if state != "idle":
+        return (
+            [],
+            f"Unterminated edit block for {current_file or '<unknown>'} "
+            "(missing '=======' or '>>>>>>> REPLACE').",
+        )
+    if not edits:
+        return (
+            [],
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by "
+            "<<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+        )
+    return edits, None
+
+
+def _strip_code_fence(text: str, lang_hint: str = "") -> str:
+    cleaned = _strip_think_tags(text)
     pattern = rf"```(?:{lang_hint}|diff|patch|python)?\s*\n(.*?)```"
     m = re.search(pattern, cleaned, re.DOTALL | re.IGNORECASE)
     body = m.group(1) if m else cleaned
@@ -161,9 +312,15 @@ class BlindDualHeadSynthesizer:
         self,
         cartographer: ClickCartographer | None = None,
         verifier: WorktreeVerifier | None = None,
+        timeout_seconds: float | None = None,
+        repo_name: str = "pallets/click",
+        release_label: str = "8.5.1",
     ) -> None:
         self.cartographer = cartographer or ClickCartographer()
         self.verifier = verifier or WorktreeVerifier()
+        self.timeout_seconds = timeout_seconds
+        self.repo_name = repo_name
+        self.release_label = release_label
 
     def _build_client(self):
         from openai import OpenAI  # noqa: PLC0415
@@ -172,10 +329,11 @@ class BlindDualHeadSynthesizer:
         if not api_key:
             return None
         base_url = os.environ.get("MINIMAX_BASE_URL", "https://api.minimax.io/v1").strip()
+        timeout = self.timeout_seconds if self.timeout_seconds is not None else _timeout_seconds()
         return OpenAI(
             api_key=api_key,
             base_url=base_url,
-            timeout=_timeout_seconds(),
+            timeout=timeout,
             max_retries=0,
         )
 
@@ -260,52 +418,265 @@ class BlindDualHeadSynthesizer:
             chunks.append(f"### {rel}\n```python\n" + "\n...\n".join(parts) + "\n```")
         return "\n\n".join(chunks)
 
-    def _check_patch_applies(self, patch_text: str) -> tuple[bool, str]:
-        if not patch_text.strip() or "diff --git" not in patch_text:
-            return False, "Missing unified git diff header."
-        wt = None
+    def _apply_edit_blocks_in_worktree(
+        self,
+        edits: list[SearchReplaceEdit],
+        allowed_modules: list[str],
+        p2p_files: list[str] | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Apply Head A search/replace blocks in a clean worktree, verify syntax/imports/P2P, return git diff."""
+        wt: pathlib.Path | None = None
         try:
-            wt = self.verifier._create_worktree(prefix="forgebench-wt-chk-")
-            proc = subprocess.run(
-                ["git", "apply", "--check", "--whitespace=nowarn", "-"],
+            wt = self.verifier._create_worktree(prefix="forgebench-wt-heada-")
+            modified_files: set[str] = set()
+            allowed_set = set(allowed_modules)
+
+            for idx, edit in enumerate(edits, 1):
+                rel = edit.path.strip()
+                pure = pathlib.PurePosixPath(rel)
+                if (
+                    not rel
+                    or pure.is_absolute()
+                    or ".." in pure.parts
+                    or rel == "tests"
+                    or rel.startswith("tests/")
+                ):
+                    return None, f"Block #{idx} ({rel!r}): invalid or forbidden target path."
+                if rel not in allowed_set:
+                    return (
+                        None,
+                        f"Block #{idx} ({rel}): path is outside allowed target modules {allowed_modules}.",
+                    )
+                target_file = wt / rel
+                if not target_file.is_file():
+                    return None, f"Block #{idx} ({rel}): target file does not exist in worktree."
+                if not edit.search:
+                    return None, f"Block #{idx} ({rel}): SEARCH block is empty."
+
+                text = target_file.read_text(encoding="utf-8")
+                count = text.count(edit.search)
+                if count == 0:
+                    stripped_lines = [
+                        re.sub(r"^\d+: ?", "", ln) for ln in edit.search.splitlines()
+                    ]
+                    stripped_search = "\n".join(stripped_lines)
+                    if stripped_search != edit.search and text.count(stripped_search) >= 1:
+                        return (
+                            None,
+                            f"Block #{idx} ({rel}): search text contains line-number prefixes "
+                            "(e.g. '123: '). Omit all 'N: ' prefixes and emit exact source lines.",
+                        )
+                    first_anchor = next(
+                        (ln.strip() for ln in edit.search.splitlines() if ln.strip()), ""
+                    )
+                    hint = ""
+                    if first_anchor:
+                        cand_lines = [
+                            str(ln_no)
+                            for ln_no, src_ln in enumerate(text.splitlines(), 1)
+                            if first_anchor in src_ln
+                        ][:3]
+                        if cand_lines:
+                            hint = f" First non-empty search line matches near line(s): {', '.join(cand_lines)}."
+                    return (
+                        None,
+                        f"Block #{idx} ({rel}): search text not found.{hint} "
+                        "Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+                    )
+                if count > 1:
+                    match_lines: list[int] = []
+                    pos = 0
+                    while True:
+                        found = text.find(edit.search, pos)
+                        if found == -1:
+                            break
+                        match_lines.append(text[:found].count("\n") + 1)
+                        pos = found + 1
+                    return (
+                        None,
+                        f"Block #{idx} ({rel}): search text is ambiguous (matched {count} locations "
+                        f"at lines {', '.join(map(str, match_lines[:5]))}); include more surrounding context lines.",
+                    )
+
+                updated = text.replace(edit.search, edit.replace, 1)
+                target_file.write_text(updated, encoding="utf-8")
+                modified_files.add(rel)
+
+            for rel in sorted(modified_files):
+                if rel.endswith(".py"):
+                    updated = (wt / rel).read_text(encoding="utf-8")
+                    try:
+                        ast.parse(updated, filename=rel)
+                    except SyntaxError as exc:
+                        return None, f"SyntaxError in {rel}:{exc.lineno}: {exc.msg}"
+
+            mod_names: list[str] = []
+            for rel in sorted(modified_files):
+                if rel.startswith("src/") and rel.endswith(".py"):
+                    mod = rel[len("src/") : -3].replace("/", ".")
+                    if mod.endswith(".__init__"):
+                        mod = mod[: -len(".__init__")]
+                    if mod and mod not in mod_names:
+                        mod_names.append(mod)
+            if mod_names:
+                imp_proc = subprocess.run(
+                    [
+                        self.verifier.python_executable,
+                        "-c",
+                        "import importlib, sys; [importlib.import_module(m) for m in sys.argv[1:]]",
+                        *mod_names,
+                    ],
+                    cwd=wt,
+                    env=self.verifier._pytest_env(wt),
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                )
+                if imp_proc.returncode != 0:
+                    err_tail = ((imp_proc.stderr or "") + "\n" + (imp_proc.stdout or "")).strip()[-2000:]
+                    return None, f"Import error after applying edits:\n{err_tail}"
+
+            diff_proc = subprocess.run(
+                ["git", "diff", "--no-ext-diff"],
                 cwd=wt,
-                input=patch_text,
                 capture_output=True,
                 text=True,
                 timeout=15,
             )
-            if proc.returncode != 0:
-                return False, proc.stderr.strip() or "git apply --check failed"
-            return True, "ok"
+            if diff_proc.returncode != 0:
+                return None, diff_proc.stderr.strip() or "git diff failed"
+            patch_text = diff_proc.stdout
+            if not patch_text.strip():
+                return None, "Edits produced an empty git diff."
+
+            if p2p_files:
+                p2p_proc = self.verifier._run_pytest(wt, p2p_files)
+                if p2p_proc.returncode != 0:
+                    out_tail = ((p2p_proc.stdout or "") + "\n" + (p2p_proc.stderr or "")).strip()[-2500:]
+                    return None, f"P2P regression — existing baseline tests failed:\n{out_tail}"
+
+            return patch_text, None
         except Exception as exc:
-            return False, str(exc)
+            return None, f"{type(exc).__name__}: {exc}"
         finally:
             self.verifier._cleanup_worktree(wt)
 
+    def _validate_head_b_on_base(
+        self, test_py: str, nodes: list[str]
+    ) -> tuple[bool, str | None]:
+        """Verify Head B tests collect cleanly and fail on the untouched base commit."""
+        wt: pathlib.Path | None = None
+        tmp_tests_dir: pathlib.Path | None = None
+        try:
+            wt = self.verifier._create_worktree(prefix="forgebench-wt-headb-")
+            tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-btests-", dir="/tmp"))
+            test_file = tmp_tests_dir / "test_feature.py"
+            test_file.write_text(test_py, encoding="utf-8")
+
+            collect_proc = self.verifier._run_pytest(
+                wt, ["--collect-only", str(test_file)], timeout=30
+            )
+            if collect_proc.returncode != 0:
+                err_tail = ((collect_proc.stdout or "") + "\n" + (collect_proc.stderr or "")).strip()[-2000:]
+                return (
+                    False,
+                    f"pytest collection error on base commit:\n{err_tail}\n"
+                    "Import only existing modules at top level and access new symbols inside "
+                    "test functions so tests collect cleanly on the base commit.",
+                )
+
+            passing_on_base: list[str] = []
+            for node in nodes:
+                node_rel = node.removeprefix("tests/")
+                target = str(tmp_tests_dir / node_rel)
+                fproc = self.verifier._run_pytest(wt, [target], timeout=30)
+                if fproc.returncode == 0:
+                    passing_on_base.append(node)
+
+            if passing_on_base:
+                return (
+                    False,
+                    "These tests pass on the base commit (every test must fail before the feature "
+                    f"is implemented): {', '.join(passing_on_base)}. Rewrite them so they fail on the base commit.",
+                )
+            return True, None
+        finally:
+            if tmp_tests_dir is not None:
+                shutil.rmtree(tmp_tests_dir, ignore_errors=True)
+            self.verifier._cleanup_worktree(wt)
+
+    @staticmethod
+    def _record_completion_telemetry(resp, model: str, tel: dict | None) -> None:
+        if tel is None:
+            return
+        choice = resp.choices[0]
+        finish = getattr(choice, "finish_reason", None)
+        usage = getattr(resp, "usage", None)
+        prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
+        completion_toks = int(getattr(usage, "completion_tokens", 0) or 0)
+        details = getattr(usage, "completion_tokens_details", None)
+        reasoning_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
+        tel["attempts"] = tel.get("attempts", 0) + 1
+        tel["finishReason"] = finish
+        tel["promptTokens"] = tel.get("promptTokens", 0) + prompt_toks
+        tel["completionTokens"] = tel.get("completionTokens", 0) + completion_toks
+        tel["reasoningTokens"] = tel.get("reasoningTokens", 0) + reasoning_toks
+        tel["costUsd"] = round(
+            tel.get("costUsd", 0.0)
+            + estimate_synth_cost_usd(prompt_toks, completion_toks, model),
+            6,
+        )
+
     def _synthesize_head_a(
-        self, client, model: str, contract: FeatureContract
+        self,
+        client,
+        model: str,
+        contract: FeatureContract,
+        *,
+        reasoning_effort: str | None = None,
+        temperature: float = 0.1,
+        p2p_files: list[str] | None = None,
+        telemetry_out: dict | None = None,
     ) -> tuple[str | None, int]:
         """Head A: sees ONLY FeatureContract + base source, never tests."""
+        effort = _synth_reasoning_effort(reasoning_effort)
+        max_toks = _synth_max_tokens(effort)
         excerpts = self._read_module_excerpts(
             contract.target_modules,
-            max_chars=9000,
+            max_chars=_synth_context_chars(),
             hint_text=contract.instruction_md,
         )
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are an expert Python maintainer of pallets/click 8.5.1. "
-                    "Do NOT attempt tool calls or shell commands. Output ONLY a valid unified "
-                    f"`git diff` patch applicable to commit {BASE_COMMIT}. Do not modify tests/."
+                    f"You are an expert Python maintainer of {self.repo_name} ({self.release_label}, "
+                    f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands. "
+                    "Do NOT emit a unified git diff or apply_patch syntax. Do NOT modify tests/.\n\n"
+                    "Output ONLY search/replace edit blocks using this exact format:\n"
+                    "FILE: <relative/path.py>\n"
+                    "<<<<<<< SEARCH\n"
+                    "<exact unmodified source lines with exact indentation>\n"
+                    "=======\n"
+                    "<replacement source lines>\n"
+                    ">>>>>>> REPLACE\n\n"
+                    "Rules:\n"
+                    "- Only edit files listed in the target modules.\n"
+                    "- The source excerpts below are prefixed `N: ` with line numbers; NEVER include "
+                    "the `N: ` prefix inside SEARCH or REPLACE blocks.\n"
+                    "- Include at least 3 unchanged context lines in each SEARCH block so every match is unique.\n"
+                    "- Multiple edit blocks per file are allowed (repeat the `<<<<<<< SEARCH ... >>>>>>> REPLACE` block "
+                    "or repeat `FILE: <path>`)."
                 ),
             },
             {
                 "role": "user",
                 "content": (
                     f"{contract.instruction_md}\n\n"
-                    f"Target modules:\n{excerpts}\n\n"
-                    "Return only the unified git diff inside a ```diff fenced block."
+                    f"Allowed target modules: {', '.join(contract.target_modules)}\n\n"
+                    f"Line-numbered target module sources:\n{excerpts}\n\n"
+                    "Return ONLY `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+                    "implementing the full specification."
                 ),
             },
         ]
@@ -314,75 +685,132 @@ class BlindDualHeadSynthesizer:
             resp = client.chat.completions.create(
                 model=model,
                 messages=messages,
-                temperature=0.1,
-                max_tokens=2200,
+                temperature=temperature,
+                max_tokens=max_toks,
+                reasoning_effort=effort,
             )
+            self._record_completion_telemetry(resp, model, telemetry_out)
             raw = resp.choices[0].message.content or ""
-            candidate_patch = _strip_code_fence(raw, "diff")
-            ok, err = self._check_patch_applies(candidate_patch)
-            if ok:
-                return candidate_patch, repairs
+            edits, parse_err = parse_search_replace_blocks(raw)
+            if parse_err:
+                err = parse_err
+                patch_text = None
+            else:
+                patch_text, err = self._apply_edit_blocks_in_worktree(
+                    edits, contract.target_modules, p2p_files=p2p_files
+                )
+            if patch_text is not None:
+                if telemetry_out is not None:
+                    telemetry_out["lastError"] = None
+                return patch_text, repairs
+            if telemetry_out is not None:
+                telemetry_out["lastError"] = err
+            if attempt >= 2:
+                break
             repairs += 1
             messages.append({"role": "assistant", "content": raw})
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        f"Your patch failed `git apply --check`: {err}\n"
-                        "Repair line offsets and context lines so it applies cleanly."
+                        f"Your edit blocks failed validation:\n{err}\n\n"
+                        "Return the COMPLETE corrected set of `FILE:` + "
+                        "`<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks against the base commit."
                     ),
                 }
             )
-            if attempt >= 2:
-                break
         return None, repairs
 
     def _synthesize_head_b(
-        self, client, model: str, contract: FeatureContract
+        self,
+        client,
+        model: str,
+        contract: FeatureContract,
+        *,
+        reasoning_effort: str | None = None,
+        temperature: float = 0.1,
+        telemetry_out: dict | None = None,
     ) -> tuple[str | None, list[str], int]:
-        """Head B: sees ONLY FeatureContract + instruction_md, never Head A patch."""
+        """Head B: sees ONLY FeatureContract + base source, never Head A patch or edits."""
+        effort = _synth_reasoning_effort(reasoning_effort)
+        max_toks = _synth_max_tokens(effort)
+        excerpts = self._read_module_excerpts(
+            contract.target_modules,
+            max_chars=_synth_context_chars(),
+            hint_text=contract.instruction_md,
+        )
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a test engineer writing isolated pytest behavioral tests for pallets/click 8.5.1. "
-                    "Write 4 to 8 deterministic pytest test functions in one file without network calls."
+                    f"You are a test engineer writing isolated pytest behavioral tests for {self.repo_name} "
+                    f"({self.release_label}, commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
+                    "Rules:\n"
+                    "- Write 4 to 8 deterministic, independent top-level `def test_*():` functions in one Python file.\n"
+                    "- No network calls or flaky timing dependencies.\n"
+                    "- Import only existing modules at top level so pytest collects the file cleanly on the base commit; "
+                    "access new feature symbols inside each test function.\n"
+                    "- Keep test helper usage simple and standard (avoid deprecated keyword arguments not shown in the specification).\n"
+                    "- Every test MUST fail on the untouched base commit and pass on any compliant implementation of the specification."
                 ),
             },
             {
                 "role": "user",
                 "content": (
                     f"{contract.instruction_md}\n\n"
+                    f"Line-numbered target module sources at base commit:\n{excerpts}\n\n"
                     "Write 5 to 6 independent pytest tests covering every requirement and error contract. "
                     "Return only Python code in a ```python fenced block."
                 ),
             },
         ]
         repairs = 0
+        has_git_repo = (self.verifier.repo_path / ".git").exists()
         for attempt in range(3):
             resp = client.chat.completions.create(
                 model=model,
                 messages=messages,
-                temperature=0.1,
-                max_tokens=1800,
+                temperature=temperature,
+                max_tokens=max_toks,
+                reasoning_effort=effort,
             )
+            self._record_completion_telemetry(resp, model, telemetry_out)
             raw = resp.choices[0].message.content or ""
             test_py = _strip_code_fence(raw, "python")
-            nodes = _extract_test_nodes(test_py)
-            if 4 <= len(nodes) <= 8:
+            err: str | None = None
+            nodes: list[str] = []
+            try:
+                ast.parse(test_py)
+            except SyntaxError as exc:
+                err = f"SyntaxError at line {exc.lineno}: {exc.msg}"
+            else:
+                nodes = _extract_test_nodes(test_py)
+                if not (4 <= len(nodes) <= 8):
+                    err = f"Parsed {len(nodes)} top-level test_* functions; must be 4 to 8 test_* functions."
+                elif has_git_repo:
+                    ok_base, base_err = self._validate_head_b_on_base(test_py, nodes)
+                    if not ok_base:
+                        err = base_err
+
+            if err is None:
+                if telemetry_out is not None:
+                    telemetry_out["lastError"] = None
                 return test_py, nodes, repairs
+            if telemetry_out is not None:
+                telemetry_out["lastError"] = err
+            if attempt >= 2:
+                break
             repairs += 1
             messages.append({"role": "assistant", "content": raw})
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        f"Parsed {len(nodes)} test_* functions; must be valid Python with 4 to 8 test_* functions. Repair."
+                        f"Your test suite failed validation:\n{err}\n\n"
+                        "Return the COMPLETE corrected Python test file inside a ```python fenced block."
                     ),
                 }
             )
-            if attempt >= 2:
-                break
         return None, [], repairs
 
     def synthesize(
@@ -390,6 +818,11 @@ class BlindDualHeadSynthesizer:
         dimension: VariationDimension,
         demo_mode: bool = True,
         peer_tasks: list[dict] | None = None,
+        *,
+        model_override: str | None = None,
+        reasoning_effort: str | None = None,
+        p2p_files: list[str] | None = None,
+        p2p_checksums: dict[str, str] | None = None,
     ) -> SynthesisResult:
         t0 = time.monotonic()
         bp = BLUEPRINTS[dimension]
@@ -400,12 +833,24 @@ class BlindDualHeadSynthesizer:
         upstream = self.cartographer.check_upstream_non_existence(
             contract.target_modules, contract.proposed_symbols, ref="main"
         )
-        synth_model = os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+        synth_model = (
+            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+        ).strip()
+        effort = _synth_reasoning_effort(reasoning_effort)
 
         feature_patch = bp.feature_patch
         test_feature_py = bp.test_feature_py
         fail_to_pass = list(bp.fail_to_pass)
         fallback_used = True
+        accepted = False
+        head_a_applied = False
+        head_b_valid = False
+        rejection_reason: str | None = None
+        live_rounds: list[dict] = []
+        total_prompt_tokens = 0
+        total_completion_tokens = 0
+        total_reasoning_tokens = 0
+        estimated_cost_usd = 0.0
         repairs = 0
         note = "Verified deterministic contract synthesis"
 
@@ -413,32 +858,135 @@ class BlindDualHeadSynthesizer:
             client = self._build_client()
             if client is not None:
                 try:
-                    patch_a, rep_a = self._synthesize_head_a(client, synth_model, contract)
-                    tests_b, nodes_b, rep_b = self._synthesize_head_b(client, synth_model, contract)
-                    repairs = rep_a + rep_b
-                    if patch_a and tests_b and 4 <= len(nodes_b) <= 8:
-                        # Quick nop/oracle check before accepting live synthesis
-                        p2p_files, p2p_checksums, _ = self.verifier.filter_stable_p2p_3x(runs=1)
-                        nop_r = self.verifier.evaluate_patch_in_worktree(
-                            None, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=False
-                        )
-                        ora_r = self.verifier.evaluate_patch_in_worktree(
-                            patch_a, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=True
-                        )
-                        if nop_r.reward == 0.0 and ora_r.reward == 1.0:
-                            feature_patch = patch_a
-                            test_feature_py = tests_b
-                            fail_to_pass = nodes_b
-                            fallback_used = False
-                            note = "Live Blind Dual-Head MiniMax-M3 synthesis verified"
+                    if p2p_files is None or p2p_checksums is None:
+                        if (self.verifier.repo_path / ".git").exists():
+                            p2p_files, p2p_checksums, _ = self.verifier.filter_stable_p2p_3x(runs=1)
                         else:
-                            note = (
-                                f"Live dual-head convergence fell back to verified blueprint "
-                                f"(nop={nop_r.reward}, oracle={ora_r.reward})"
+                            p2p_files = p2p_files or []
+                            p2p_checksums = p2p_checksums or {}
+
+                    for round_idx, temp in ((1, 0.1), (2, 0.2)):
+                        tel_a: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
+                        tel_b: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
+                        with ThreadPoolExecutor(max_workers=2) as pool:
+                            fut_a = pool.submit(
+                                self._synthesize_head_a,
+                                client,
+                                synth_model,
+                                contract,
+                                reasoning_effort=effort,
+                                temperature=temp,
+                                p2p_files=p2p_files,
+                                telemetry_out=tel_a,
                             )
-                    else:
-                        note = "Live dual-head repair budget exceeded; using verified blueprint"
+                            fut_b = pool.submit(
+                                self._synthesize_head_b,
+                                client,
+                                synth_model,
+                                contract,
+                                reasoning_effort=effort,
+                                temperature=temp,
+                                telemetry_out=tel_b,
+                            )
+                            patch_a, rep_a = fut_a.result()
+                            tests_b, nodes_b, rep_b = fut_b.result()
+
+                        repairs += rep_a + rep_b
+                        total_prompt_tokens += tel_a["promptTokens"] + tel_b["promptTokens"]
+                        total_completion_tokens += tel_a["completionTokens"] + tel_b["completionTokens"]
+                        total_reasoning_tokens += tel_a["reasoningTokens"] + tel_b["reasoningTokens"]
+                        estimated_cost_usd = round(
+                            estimated_cost_usd + tel_a["costUsd"] + tel_b["costUsd"], 6
+                        )
+
+                        a_ok = patch_a is not None
+                        b_ok = tests_b is not None and 4 <= len(nodes_b) <= 8
+                        head_a_applied = head_a_applied or a_ok
+                        head_b_valid = head_b_valid or b_ok
+
+                        round_rec: dict = {
+                            "round": round_idx,
+                            "temperature": temp,
+                            "reasoningEffort": effort,
+                            "headA": {
+                                "applied": a_ok,
+                                "repairs": rep_a,
+                                **tel_a,
+                            },
+                            "headB": {
+                                "valid": b_ok,
+                                "nodeCount": len(nodes_b),
+                                "repairs": rep_b,
+                                **tel_b,
+                            },
+                            "nopReward": None,
+                            "oracleReward": None,
+                            "f2pPassed": 0,
+                            "f2pTotal": len(nodes_b),
+                            "p2pOk": None,
+                            "accepted": False,
+                            "rejectionReason": None,
+                        }
+
+                        if a_ok and b_ok:
+                            assert patch_a is not None and tests_b is not None
+                            nop_r = self.verifier.evaluate_patch_in_worktree(
+                                None, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=False
+                            )
+                            ora_r = self.verifier.evaluate_patch_in_worktree(
+                                patch_a, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=True
+                            )
+                            round_rec["nopReward"] = nop_r.reward
+                            round_rec["oracleReward"] = ora_r.reward
+                            round_rec["f2pPassed"] = ora_r.f2p_passed
+                            round_rec["f2pTotal"] = ora_r.f2p_total
+                            round_rec["p2pOk"] = ora_r.p2p_ok
+                            round_rec["f2pResults"] = ora_r.f2p_results
+
+                            if nop_r.reward == 0.0 and ora_r.reward == 1.0:
+                                round_rec["accepted"] = True
+                                live_rounds.append(round_rec)
+                                feature_patch = patch_a
+                                test_feature_py = tests_b
+                                fail_to_pass = nodes_b
+                                fallback_used = False
+                                accepted = True
+                                rejection_reason = None
+                                note = (
+                                    f"Live Blind Dual-Head synthesis verified on round {round_idx} "
+                                    f"({synth_model}, reasoning={effort}, nop=0.0, oracle=1.0, "
+                                    f"F2P={ora_r.f2p_passed}/{ora_r.f2p_total})"
+                                )
+                                break
+
+                            rejection_reason = (
+                                f"round {round_idx} heads disagreed "
+                                f"(nop={nop_r.reward}, oracle={ora_r.reward}, "
+                                f"F2P={ora_r.f2p_passed}/{ora_r.f2p_total}, p2p_ok={ora_r.p2p_ok})"
+                            )
+                            round_rec["rejectionReason"] = rejection_reason
+                            live_rounds.append(round_rec)
+                            if round_idx == 2:
+                                note = (
+                                    "Live synthesis rejected after resample; fallback to verified blueprint "
+                                    f"({rejection_reason})"
+                                )
+                        else:
+                            parts: list[str] = []
+                            if not a_ok:
+                                parts.append(f"Head A failed: {tel_a.get('lastError') or 'unknown error'}")
+                            if not b_ok:
+                                parts.append(f"Head B failed: {tel_b.get('lastError') or 'unknown error'}")
+                            rejection_reason = f"round {round_idx}: " + " | ".join(parts)
+                            round_rec["rejectionReason"] = rejection_reason
+                            live_rounds.append(round_rec)
+                            note = (
+                                "Live synthesis rejected; fallback to verified blueprint "
+                                f"({rejection_reason})"
+                            )
+                            break
                 except Exception as exc:
+                    rejection_reason = f"{type(exc).__name__}: {exc}"
                     note = f"MiniMax synthesis fallback ({type(exc).__name__}: {exc})"
 
         novelty = self.cartographer.pairwise_novelty(
@@ -461,6 +1009,15 @@ class BlindDualHeadSynthesizer:
             latency_ms=latency_ms,
             repair_attempts=repairs,
             note=note,
+            accepted=accepted,
+            head_a_applied=head_a_applied,
+            head_b_valid=head_b_valid,
+            rejection_reason=rejection_reason,
+            live_rounds=live_rounds,
+            total_prompt_tokens=total_prompt_tokens,
+            total_completion_tokens=total_completion_tokens,
+            total_reasoning_tokens=total_reasoning_tokens,
+            estimated_cost_usd=estimated_cost_usd,
         )
 
     def run_candidate_eval(

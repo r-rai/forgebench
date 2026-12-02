@@ -30,12 +30,16 @@ from backend.factory.packager import HarborPackager  # noqa: E402
 from backend.factory.synthesizer import (  # noqa: E402
     BlindDualHeadSynthesizer,
     NoRecordedEvalError,
+    SearchReplaceEdit,
+    _classify_eval_outcome,
+    _eval_context_chars,
     _eval_max_tokens,
     _eval_reasoning_effort,
     _strip_code_fence,
-    _classify_eval_outcome,
-    _eval_context_chars,
+    _synth_max_tokens,
+    _synth_reasoning_effort,
     estimate_cost_usd,
+    parse_search_replace_blocks,
 )
 from backend.factory.verifier import (  # noqa: E402
     AstMutationEngine,
@@ -582,3 +586,228 @@ def test_eval_context_defaults_to_full_target_files(monkeypatch) -> None:
     assert f"{len(src.splitlines())}: " in full  # last line is present
     monkeypatch.setenv("MINIMAX_EVAL_CONTEXT_CHARS", "9000")
     assert "# Lines " in synth._read_module_excerpts(["src/click/core.py"], max_chars=_eval_context_chars())
+
+
+def test_parse_search_replace_blocks_and_worktree_apply() -> None:
+    raw = (
+        "<think>planning edits</think>\n"
+        "FILE: src/click/__init__.py\n"
+        "```python\n"
+        "<<<<<<< SEARCH\n"
+        "from .decorators import option as option\n"
+        "=======\n"
+        "from .decorators import option as option\n"
+        "__forgebench_probe__ = 1\n"
+        ">>>>>>> REPLACE\n"
+        "```\n"
+    )
+    edits, parse_err = parse_search_replace_blocks(raw)
+    assert parse_err is None
+    assert len(edits) == 1
+    assert edits[0].path == "src/click/__init__.py"
+    assert "__forgebench_probe__" in edits[0].replace
+
+    _, no_header_err = parse_search_replace_blocks("<<<<<<< SEARCH\na\n=======\nb\n>>>>>>> REPLACE\n")
+    assert no_header_err is not None and "FILE:" in no_header_err
+
+    _, unterm_err = parse_search_replace_blocks("FILE: src/click/__init__.py\n<<<<<<< SEARCH\na\n")
+    assert unterm_err is not None and "Unterminated" in unterm_err
+
+    synth = BlindDualHeadSynthesizer()
+    patch_text, apply_err = synth._apply_edit_blocks_in_worktree(
+        edits, allowed_modules=["src/click/__init__.py"]
+    )
+    assert apply_err is None
+    assert patch_text is not None and "diff --git a/src/click/__init__.py" in patch_text
+
+    # Missing search text
+    _, miss_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/__init__.py", "nonexistent_line_xyz", "pass")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert miss_err is not None and "search text not found" in miss_err.lower()
+
+    # Line-number prefix detection
+    _, ln_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/__init__.py", "46: from .decorators import option as option", "pass")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert ln_err is not None and "line-number" in ln_err.lower()
+
+    # Ambiguous search text
+    _, amb_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/__init__.py", "from .", "from .")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert amb_err is not None and "ambiguous" in amb_err.lower()
+
+    # Forbidden tests/ and traversal paths
+    _, tests_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("tests/test_basic.py", "a", "b")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert tests_err is not None and "forbidden" in tests_err.lower()
+
+    _, trav_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("../secret.py", "a", "b")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert trav_err is not None and "invalid" in trav_err.lower()
+
+    # SyntaxError detection
+    _, syn_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/__init__.py", "from .decorators import option as option", "def broken(:")],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert syn_err is not None and "SyntaxError" in syn_err
+
+
+def test_blind_dual_head_repair_resample_and_timeout_separation(monkeypatch) -> None:
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    monkeypatch.setenv("EXTERNAL_TIMEOUT_MS", "10000")
+    http_synth = BlindDualHeadSynthesizer()
+    cli_synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    assert http_synth._build_client().timeout == 10.0
+    assert cli_synth._build_client().timeout == 240.0
+    assert _synth_reasoning_effort() == "medium"
+    assert _synth_max_tokens("low") >= 8000
+
+    recorded_calls: list[dict] = []
+    head_b_calls = 0
+
+    class _Completions:
+        @staticmethod
+        def create(**kwargs):
+            nonlocal head_b_calls
+            recorded_calls.append(kwargs)
+            sys_msg = kwargs["messages"][0]["content"]
+
+            class _Usage:
+                prompt_tokens = 1000
+                completion_tokens = 500
+
+                class completion_tokens_details:
+                    reasoning_tokens = 200
+
+            class _Choice:
+                finish_reason = "stop"
+
+                class message:
+                    content = ""
+
+            resp_choice = _Choice()
+            if "search/replace edit blocks" in sys_msg:
+                resp_choice.message.content = (
+                    "FILE: src/click/testing.py\n"
+                    "<<<<<<< SEARCH\n"
+                    "class CliRunner:\n"
+                    '    """The CLI runner provides functionality to invoke a Click command line\n'
+                    "=======\n"
+                    "class CliRunner:\n"
+                    '    """The CLI runner provides functionality to invoke a Click command line\n'
+                    "    # no-op marker for blind disagreement test\n"
+                    ">>>>>>> REPLACE\n"
+                )
+            else:
+                head_b_calls += 1
+                if head_b_calls == 1:
+                    # First attempt passes on base commit -> must trigger base-commit repair feedback
+                    resp_choice.message.content = (
+                        "```python\n"
+                        "def test_one(): assert True\n"
+                        "def test_two(): assert True\n"
+                        "def test_three(): assert True\n"
+                        "def test_four(): assert True\n"
+                        "```\n"
+                    )
+                else:
+                    # Fails on base commit (and also fails on Head A's no-op patch -> triggers resample)
+                    resp_choice.message.content = (
+                        "```python\n"
+                        "import click\n"
+                        "def test_one(): assert hasattr(click.testing.CliRunner, 'record_transcript_missing')\n"
+                        "def test_two(): assert hasattr(click.testing.CliRunner, 'record_transcript_missing')\n"
+                        "def test_three(): assert hasattr(click.testing.CliRunner, 'record_transcript_missing')\n"
+                        "def test_four(): assert hasattr(click.testing.CliRunner, 'record_transcript_missing')\n"
+                        "```\n"
+                    )
+
+            class _Resp:
+                choices = [resp_choice]
+                usage = _Usage()
+
+            return _Resp()
+
+    class _MockClient:
+        class chat:
+            completions = _Completions
+
+    monkeypatch.setattr(cli_synth, "_build_client", lambda: _MockClient())
+    res = cli_synth.synthesize(
+        "testing",
+        demo_mode=False,
+        p2p_files=[],
+        p2p_checksums={},
+    )
+    assert res.fallback_used is True
+    assert res.accepted is False
+    assert res.head_a_applied is True
+    assert res.head_b_valid is True
+    assert len(res.live_rounds) == 2
+    assert res.rejection_reason is not None and "disagreed" in res.rejection_reason
+
+    # Verify both heads got reasoning_effort, max_tokens >= 8000, full line-numbered files, and stayed blind
+    testing_src = cli_synth.cartographer._read_repo_file("src/click/testing.py") or ""
+    last_line_prefix = f"{len(testing_src.splitlines())}: "
+    for call in recorded_calls:
+        assert call["reasoning_effort"] == "medium"
+        assert call["max_tokens"] >= 8000
+        user_blob = "\n".join(m["content"] for m in call["messages"] if m["role"] == "user")
+        sys_blob = call["messages"][0]["content"]
+        if "search/replace edit blocks" in sys_blob:
+            assert last_line_prefix in user_blob
+            assert "test_one" not in user_blob
+            assert "record_transcript_missing" not in user_blob
+        else:
+            assert last_line_prefix in user_blob
+            assert "no-op marker for blind disagreement test" not in user_blob
+            assert "<<<<<<< SEARCH" not in user_blob
+
+    # Verify Head B received the base-commit passing feedback on repair
+    head_b_repair_msgs = [
+        call["messages"][-1]["content"]
+        for call in recorded_calls
+        if "test engineer" in call["messages"][0]["content"] and len(call["messages"]) > 2
+    ]
+    assert any("pass on the base commit" in msg for msg in head_b_repair_msgs)
+
+
+def test_packager_extra_tags_generated(tmp_path: pathlib.Path) -> None:
+    packager = HarborPackager()
+    bp = BLUEPRINTS["param_types"]
+    checksums = {"tests/test_basic.py": "0" * 64}
+    integrity = {"p2p_expected_passed": 1, "protected_files": {}, "tests_py_files": [], "src_entries": ["click"]}
+
+    plain_dir = packager.write_package(
+        output_dir=tmp_path / "plain",
+        blueprint=bp,
+        feature_patch=bp.feature_patch,
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums=checksums,
+        integrity=integrity,
+    )
+    gen_dir = packager.write_package(
+        output_dir=tmp_path / "gen",
+        blueprint=bp,
+        feature_patch=bp.feature_patch,
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums=checksums,
+        integrity=integrity,
+        extra_tags=["generated"],
+    )
+    assert '"generated"' not in (plain_dir / "task.toml").read_text(encoding="utf-8")
+    assert '"generated"' in (gen_dir / "task.toml").read_text(encoding="utf-8")

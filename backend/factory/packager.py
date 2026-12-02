@@ -182,6 +182,7 @@ class HarborPackager:
         p2p_files: list[str],
         p2p_checksums: dict[str, str],
         integrity: dict,
+        extra_tags: list[str] | None = None,
     ) -> pathlib.Path:
         contract = blueprint.contract
         task_dir = output_dir / contract.slug
@@ -195,8 +196,12 @@ class HarborPackager:
         (task_dir / "README.md").write_text(
             f"# harbor_tasks/{contract.slug}\n", encoding="utf-8"
         )
+        tags = list(blueprint.tags)
+        for tag in extra_tags or ():
+            if tag not in tags:
+                tags.append(tag)
         (task_dir / "task.toml").write_text(
-            render_task_toml(blueprint.difficulty, blueprint.tags), encoding="utf-8"
+            render_task_toml(blueprint.difficulty, tags), encoding="utf-8"
         )
         (task_dir / "instruction.md").write_text(
             contract.instruction_md.rstrip() + "\n", encoding="utf-8"
