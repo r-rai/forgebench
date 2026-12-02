@@ -8,3 +8,7 @@ Add support for grouping CLI options into named help sections in `pallets/click`
 3. Update `Command.format_options(self, ctx, formatter)` to render ungrouped visible options under `"Options"` first (if any), followed by each named `help_group` section in first-seen insertion order via `formatter.write_grouped_dl(...)`.
 4. Options with `hidden=True` must not produce an empty group section.
 5. `Option.to_info_dict()` must include `"help_group": self.help_group` only when `self.help_group is not None`.
+
+## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.

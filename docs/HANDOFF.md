@@ -16,7 +16,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner (needs `MINIMAX_API_KEY`):** record REAL MiniMax scores: `.venv/bin/python -m backend.cli validate --eval --export-seed seed/demo-data.json && python3 scripts/sync_frontend_seed.py`. Until then the Studio shows MiniMax as "not evaluated" and `/api/eval/run` returns `409`. Run it in a checkout with `.env` (CLI reads `<repo root>/.env`; the Claude worktree has none), i.e. after merging branch `claude/init-9dc6ec` into `main`. Required for the demo video: the Eval Arena always sends `demoMode: true`, so it only replays recorded runs.
 - **Owner:** re-capture `docs/assets/01-03*.png` after the real eval is recorded (current shots show the old `3/3` mutants + invented MiniMax scores). `docs/SPEC.md` still says "3x/3/3 mutants" (frozen; `architect` to amend).
-- **Open P1 (Claude review):** spec↔test gaps make some F2P unsolvable from `instruction.md` alone (duration completion presets; transcript exact error strings + `history` args/prog_name; mutex message example). Also harden `tests/test.sh` against reward hacking (assert P2P count == 2434; checksum `pyproject.toml`/conftests; block `src/pytest.py` shadowing).
 - None. Note: Node 22 (`npm`) lives at `/home/ravi/.nvm/versions/node/v22.23.5/bin`; non-interactive hook shells without nvm on `PATH` fail step 3 of `scripts/verify.sh` unless Node is added to system `PATH`.
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
@@ -27,6 +26,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | :--- | :--- | :--- | :--- | :--- |
 | H0 | W1 | `sonnet` | Kickoff check (`/hooks`, `/usage`) | S |
 | Slice+ | W? | `opus` | Full review + P0 honesty fixes (mutation score, novelty, MiniMax scores, README) | L |
+| Slice+ | W? | `opus` | P1: spec-to-test gaps + grader hardening, Docker hack probes | L |
 
 ## Recent Decisions & Verified Outcomes
 - **[H1-H4 Baseline `31d405b`]:** Locked `pallets/click@8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), Harbor `0.25.0` (`schema_version="1.4"`, `network_mode="no-network"`), frozen schemas, and `MiniMax` `10s` guard.
@@ -36,5 +36,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - `click-grouped-help-sections` (`formatting`): `nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`, `mutants=9/10`, `novelty=0.95`, MiniMax: not yet recorded
   - `click-command-lifecycle-hooks` (`lifecycle`): `nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`, `mutants=10/12`, `novelty=0.83`, MiniMax: not yet recorded
   - `click-runner-transcript-json` (`testing`): `nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`, `mutants=10/10`, `novelty=0.96`, MiniMax: not yet recorded
+- **[P1 Validity Fixes (Claude review)]:** `instruction.md` for mutex, duration and transcript now states every behavior the F2P tests assert (exact messages, completion presets, resolved `history` args/prog_name), plus a shared Grading Rules footer. `tests/test.sh` now runs the hardened `tests/grade.py` with `tests/integrity.json`. Re-verified in Docker: all 5 tasks `nop=0.0` / `oracle=1.0`. Two "implement nothing" hacks scored `1.0` on the old grader and `0.0` on the new one (`scripts/probe_reward_hacks.sh`).
 - **[P0 Honesty Fixes (Claude review)]:** Mutation check now evaluates up to 12 mutants and reports killed/total (survivors listed; gate `>=3` killed). Novelty is unclamped and pairwise against all other tasks. Removed hardcoded `fallback_minimax_reward`; only real recorded `validate --eval` runs are shown (seed `candidatePatch` + `evalFallbackUsed: false`). The demo upstream guard checks the contract's real symbols. The frontend fallback is generated from the seed (`scripts/sync_frontend_seed.py`). README discloses the 5 curated blueprints.
 - **[Synthesis & Dockerfile Hardening]:** Enforced `max_retries=0`, AST-prioritized line-numbered excerpts, and `fuzzy_apply=True` only for noisy MiniMax candidate patches; updated `Dockerfile` to clone `pallets/click@cf19179` cleanly without `.cache/` in build context.

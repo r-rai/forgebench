@@ -21,6 +21,7 @@ Write verifiable end states backed by an executable command or host-verified bro
   - `harbor run -p <task_dir> -a oracle -k 1 -o <out_dir> --no-delete -y` writes `1.0` to `reward.txt` (`100%` F2P + P2P pass).
   - Automated AST mutation testing evaluates up to 12 mutants of `feature.patch`, reports the honest killed/total score (survivors listed), and kills `>= 3`.
   - Pairwise novelty & upstream non-existence check confirms 5 substantively distinct behavioral tasks across `pallets/click` modules.
+  - `bash scripts/probe_reward_hacks.sh` scores every known reward hack (`src/pytest.py` shadow, `pytest11` plugin) at `0.0` in Docker.
 
 ## Tier 3 — Visual Studio & Demo Gate (Workers 2 & 3)
 - [x] Studio landing view renders above the fold at `1440x900` with realistic `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` Harbor task data in `<3s` and zero login wall.

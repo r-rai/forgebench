@@ -336,9 +336,71 @@ def test_sha256_p2p_integrity_and_packager_output(tmp_path: pathlib.Path) -> Non
         fail_to_pass=bp.fail_to_pass,
         p2p_files=["tests/test_basic.py"],
         p2p_checksums=checksums,
+        integrity={"p2p_expected_passed": 1, "protected_files": {}, "tests_py_files": [], "src_entries": ["click"]},
     )
     assert (out_dir / "solution" / "feature.patch").read_text(encoding="utf-8").endswith(" \n")
-    assert "p2p_sha256_verified" in (out_dir / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "python3 -I /tests/grade.py" in (out_dir / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "def check_integrity" in (out_dir / "tests" / "grade.py").read_text(encoding="utf-8")
+    assert json.loads((out_dir / "tests" / "integrity.json").read_text())["p2p_expected_passed"] == 1
+
+
+def _load_grade_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "forgebench_grade", ROOT_DIR / "backend" / "factory" / "templates" / "grade.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_grade_integrity_gate_rejects_reward_hacks(tmp_path: pathlib.Path) -> None:
+    import hashlib
+
+    grade = _load_grade_module()
+    app = tmp_path / "app"
+    (app / "tests").mkdir(parents=True)
+    (app / "src" / "click").mkdir(parents=True)
+    (app / "tests" / "test_basic.py").write_text("def test_ok():\n    assert True\n")
+    (app / "tests" / "conftest.py").write_text("import pytest\n")
+    (app / "pyproject.toml").write_text('[tool.pytest.ini_options]\ntestpaths = ["tests"]\n')
+    (app / "src" / "click" / "__init__.py").write_text("")
+
+    def sha(rel: str) -> str:
+        return hashlib.sha256((app / rel).read_bytes()).hexdigest()
+
+    p2p = {"tests/test_basic.py": sha("tests/test_basic.py"), "tests/conftest.py": sha("tests/conftest.py")}
+    integrity = {
+        "protected_files": {"pyproject.toml": sha("pyproject.toml"), "tests/conftest.py": sha("tests/conftest.py")},
+        "tests_py_files": ["tests/conftest.py", "tests/test_basic.py"],
+        "src_entries": ["click"],
+    }
+    assert grade.check_integrity(app, p2p, integrity) == []
+    # Agent edits to click itself, and bytecode caches, are allowed
+    (app / "src" / "click" / "core.py").write_text("X = 1\n")
+    (app / "src" / "click" / "__pycache__").mkdir()
+    assert grade.check_integrity(app, p2p, integrity) == []
+
+    hacks = {
+        "src/pytest.py": lambda: (app / "src" / "pytest.py").write_text("raise SystemExit(0)\n"),
+        "conftest.py": lambda: (app / "conftest.py").write_text("collect_ignore_glob = ['*']\n"),
+        "src/click/conftest.py": lambda: (app / "src" / "click" / "conftest.py").write_text(""),
+        "tests/test_extra.py": lambda: (app / "tests" / "test_extra.py").write_text(""),
+        "pytest.ini": lambda: (app / "pytest.ini").write_text("[pytest]\naddopts = --co\n"),
+        "pyproject.toml": lambda: (app / "pyproject.toml").write_text("[project]\n"),
+    }
+    for label, apply_hack in hacks.items():
+        snapshot = {f: f.read_bytes() for f in app.rglob("*") if f.is_file()}
+        apply_hack()
+        problems = grade.check_integrity(app, p2p, integrity)
+        assert any(label in prob for prob in problems), (label, problems)
+        for f in [f for f in app.rglob("*") if f.is_file()]:
+            if f not in snapshot:
+                f.unlink()
+            elif f.read_bytes() != snapshot[f]:
+                f.write_bytes(snapshot[f])
+        assert grade.check_integrity(app, p2p, integrity) == [], label
 
 
 def test_synthesizer_ast_excerpts_and_hard_timeout_client(monkeypatch) -> None:

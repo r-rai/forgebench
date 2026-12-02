@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, ClickCartographer
-from backend.factory.packager import HarborPackager
+from backend.factory.packager import HarborPackager, build_integrity_manifest
 from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
 from backend.factory.verifier import WorktreeVerifier
 
@@ -67,6 +67,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     print(f"    Parsed {len(codebase)} click modules at {BASE_COMMIT[:12]}.")
     p2p_files, p2p_checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=3)
     print(f"    3x stable P2P: {len(p2p_files)} files ({p2p_count} test cases), SHA-256 locked.")
+    integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
 
     selected_dims = list(DIMENSIONS[: args.count])
     peers: list[dict] = []
@@ -94,6 +95,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             fail_to_pass=synth.fail_to_pass,
             p2p_files=p2p_files,
             p2p_checksums=p2p_checksums,
+            integrity=integrity,
         )
         lint_ok, lint_out = packager.run_harbor_lint(task_dir)
         ev, _, _ = verifier.verify_task_package(
@@ -204,6 +206,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             task_dir / "tests" / "fail_to_pass.json",
             task_dir / "tests" / "pass_to_pass.json",
             task_dir / "tests" / "p2p_checksums.json",
+            task_dir / "tests" / "integrity.json",
+            task_dir / "tests" / "grade.py",
         ]
         missing = [str(p.relative_to(task_dir)) for p in required_paths if not p.is_file()]
         if missing:
@@ -264,8 +268,17 @@ def _cmd_validate(args: argparse.Namespace) -> int:
                 f"| oracle={ev.oracleReward} (rc={ora_docker['returncode']})"
             )
 
+        integrity = json.loads((task_dir / "tests" / "integrity.json").read_text(encoding="utf-8"))
+        integrity_ok = integrity.get("p2p_expected_passed") == ev.p2pPassed
+        if not integrity_ok:
+            print(
+                f"ERROR: {task_dir.name} integrity.json expects {integrity.get('p2p_expected_passed')} "
+                f"P2P passes but the oracle run passed {ev.p2pPassed}",
+                file=sys.stderr,
+            )
         ok = (
             upstream.passed
+            and integrity_ok
             and lint_ok
             and ev.nopReward == 0.0
             and ev.oracleReward == 1.0
