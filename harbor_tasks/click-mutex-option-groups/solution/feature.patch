@@ -1,0 +1,92 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..65ac889 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -22,6 +22,7 @@ from .decorators import custom_version_option as custom_version_option
+ from .decorators import group as group
+ from .decorators import help_option as help_option
+ from .decorators import make_pass_decorator as make_pass_decorator
++from .decorators import mutually_exclusive as mutually_exclusive
+ from .decorators import option as option
+ from .decorators import pass_context as pass_context
+ from .decorators import pass_obj as pass_obj
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..ccc40b8 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1076,6 +1076,7 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self.constraint_groups: list[tuple[tuple[str, ...], bool]] = []
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1395,6 +1396,23 @@ class Command:
+ 
+         ctx.args = args
+         ctx._opt_prefixes.update(parser._opt_prefixes)
++        if not ctx.resilient_parsing and self.constraint_groups:
++            for group_names, group_required in self.constraint_groups:
++                provided = [
++                    name
++                    for name in group_names
++                    if ctx.get_parameter_source(name) == ParameterSource.COMMANDLINE
++                ]
++                if len(provided) > 1:
++                    joined = ", ".join(repr(n) for n in provided)
++                    raise UsageError(
++                        f"Options {joined} are mutually exclusive.", ctx=ctx
++                    )
++                if group_required and len(provided) == 0:
++                    joined = ", ".join(repr(n) for n in group_names)
++                    raise UsageError(
++                        f"At least one of {joined} must be provided.", ctx=ctx
++                    )
+         return args
+ 
+     def invoke(self, ctx: Context) -> t.Any:
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..779acac 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -221,6 +221,7 @@ def command(
+         attr_params = attrs.pop("params", None)
+         params = attr_params if attr_params is not None else []
+ 
++        constraint_groups = getattr(f, "__click_constraint_groups__", [])
+         try:
+             decorator_params = f.__click_params__  # type: ignore
+         except AttributeError:
+@@ -247,6 +248,8 @@ def command(
+ 
+         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)
+         cmd.__doc__ = f.__doc__
++        if constraint_groups:
++            cmd.constraint_groups.extend(reversed(constraint_groups))
+         return cmd
+ 
+     if func is not None:
+@@ -623,3 +626,22 @@ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     kwargs.setdefault("callback", show_help)
+ 
+     return option(*param_decls, **kwargs)
++
++
++def mutually_exclusive(
++    *param_names: str, required: bool = False
++) -> t.Callable[[FC], FC]:
++    """Declare a mutually exclusive constraint group on a command."""
++    if len(param_names) < 2:
++        raise ValueError("mutually_exclusive requires at least two parameter names.")
++
++    def decorator(f: FC) -> FC:
++        if isinstance(f, Command):
++            f.constraint_groups.append((param_names, required))
++        else:
++            groups = getattr(f, "__click_constraint_groups__", [])
++            groups.append((param_names, required))
++            f.__click_constraint_groups__ = groups  # type: ignore[attr-defined]
++        return f
++
++    return decorator

@@ -9,12 +9,20 @@ node_modules/
 dist/
 build/
 out/
-.venv/
+.venv
 venv/
 __pycache__/
 *.pyc
 coverage/
+.pytest_cache/
+.cache/
+backend/.cache/
+backend/harbor_tasks/**/tests/__pycache__/
+backend/harbor_tasks/**/tests/.pytest_cache/
 
 # OS / download metadata
 .DS_Store
 *:Zone.Identifier
+
+# Agent worktrees
+.claude/worktrees/

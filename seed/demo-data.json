@@ -1,0 +1,87 @@
+{
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "releaseTag": "8.5.1",
+  "tasks": [
+    {
+      "taskId": "click-mutex-option-groups-01",
+      "slug": "click-mutex-option-groups",
+      "title": "Mutually Exclusive Option Constraint Groups",
+      "dimension": "constraints",
+      "targetModules": ["src/click/core.py", "src/click/decorators.py", "src/click/exceptions.py"],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# Feature: Mutually Exclusive Option Constraint Groups\n\nAdd support for `click.mutually_exclusive(*param_names, required=False)` and `Command.constraint_groups` on `pallets/click` (`8.5.1`).\n\n## Requirements\n1. Users may decorate a `click.Command` with `@click.mutually_exclusive(\"json_out\", \"csv_out\", required=True)`.\n2. When more than one option in the group is explicitly provided on the CLI (not via default), raise `click.UsageError` naming the conflicting flags.\n3. When `required=True` and zero options in the group are provided, raise `click.UsageError` listing the required group options.\n4. Help output must preserve all existing formatting.",
+      "taskToml": "version = \"1.0\"\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntags = [\"python\", \"click\", \"constraints\"]\n\n[verifier]\ntimeout_sec = 120.0\n\n[agent]\ntimeout_sec = 300.0\n\n[environment]\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nallow_internet = false\n",
+      "dockerfile": "FROM python:3.12-slim\nWORKDIR /workspace\nRUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*\nRUN git clone https://github.com/pallets/click.git /workspace && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\nRUN pip install --no-cache-dir -e . pytest\n",
+      "featurePatch": "diff --git a/src/click/decorators.py b/src/click/decorators.py\n--- a/src/click/decorators.py\n+++ b/src/click/decorators.py\n@@ -1,3 +1,4 @@\n+def mutually_exclusive(*param_names: str, required: bool = False):\n+    \"\"\"Register a mutually exclusive constraint group on a Command.\"\"\"\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "from click.testing import CliRunner\nimport click\n\ndef test_mutually_exclusive_rejects_both():\n    @click.command()\n    @click.option(\"--json-out\", is_flag=True)\n    @click.option(\"--csv-out\", is_flag=True)\n    @click.mutually_exclusive(\"json_out\", \"csv_out\")\n    def export(json_out, csv_out):\n        click.echo(f\"{json_out}:{csv_out}\")\n\n    res = CliRunner().invoke(export, [\"--json-out\", \"--csv-out\"])\n    assert res.exit_code == 2\n    assert \"mutually exclusive\" in res.output.lower()\n",
+      "testSh": "#!/usr/bin/env bash\nset -euo pipefail\npytest -q /tests/test_feature.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_mutually_exclusive_rejects_both",
+        "tests/test_feature.py::test_mutually_exclusive_required_group",
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_with_defaults"
+      ],
+      "passToPassCount": 612,
+      "minimaxReward": 0.67,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 3,
+        "f2pTotal": 3,
+        "p2pPassed": 612,
+        "p2pTotal": 612,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 3,
+        "mutantsTotal": 3,
+        "mutants": [
+          {"mutantId": "M1", "mutationType": "drop_conflict_check", "description": "Skip conflict raise when >=2 options set", "reward": 0.33, "killed": true},
+          {"mutantId": "M2", "mutationType": "ignore_required_flag", "description": "Treat required=True as False", "reward": 0.67, "killed": true},
+          {"mutantId": "M3", "mutationType": "wrong_exit_code", "description": "Raise RuntimeError instead of UsageError", "reward": 0.0, "killed": true}
+        ],
+        "noveltyScore": 0.91
+      }
+    },
+    {
+      "taskId": "click-duration-paramtype-02",
+      "slug": "click-duration-paramtype",
+      "title": "Human-Readable Duration ParamType with Shell Completion",
+      "dimension": "param_types",
+      "targetModules": ["src/click/types.py", "src/click/shell_completion.py", "src/click/__init__.py"],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# Feature: Duration ParamType\n\nAdd `click.Duration(min_seconds=None, max_seconds=None)` returning `datetime.timedelta` from strings like `\"30s\"`, `\"5m\"`, `\"2h30m\"`, or `\"1d\"`, with shell completion suggestions.\n\n## Requirements\n1. Parse composite units (`d`, `h`, `m`, `s`, `ms`) into `datetime.timedelta`.\n2. Reject negative, empty, or out-of-bounds values via `self.fail(...)`.\n3. Implement `shell_complete()` returning common duration suggestions matching `incomplete`.",
+      "taskToml": "version = \"1.0\"\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntags = [\"python\", \"click\", \"param-types\"]\n\n[verifier]\ntimeout_sec = 120.0\n\n[agent]\ntimeout_sec = 300.0\n\n[environment]\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nallow_internet = false\n",
+      "dockerfile": "FROM python:3.12-slim\nWORKDIR /workspace\nRUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*\nRUN git clone https://github.com/pallets/click.git /workspace && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\nRUN pip install --no-cache-dir -e . pytest\n",
+      "featurePatch": "diff --git a/src/click/types.py b/src/click/types.py\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -1,3 +1,4 @@\n+class DurationParamType(ParamType):\n+    name = \"duration\"\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "from datetime import timedelta\nfrom click.testing import CliRunner\nimport click\n\ndef test_duration_parses_composite():\n    @click.command()\n    @click.option(\"--ttl\", type=click.Duration())\n    def run(ttl):\n        click.echo(int(ttl.total_seconds()))\n\n    res = CliRunner().invoke(run, [\"--ttl\", \"1h30m\"])\n    assert res.exit_code == 0\n    assert res.output.strip() == \"5400\"\n",
+      "testSh": "#!/usr/bin/env bash\nset -euo pipefail\npytest -q /tests/test_feature.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_duration_parses_composite",
+        "tests/test_feature.py::test_duration_bounds_validation",
+        "tests/test_feature.py::test_duration_shell_completion"
+      ],
+      "passToPassCount": 612,
+      "minimaxReward": 1.0,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 3,
+        "f2pTotal": 3,
+        "p2pPassed": 612,
+        "p2pTotal": 612,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 3,
+        "mutantsTotal": 3,
+        "mutants": [
+          {"mutantId": "M1", "mutationType": "drop_bounds_check", "description": "Ignore min_seconds/max_seconds bounds", "reward": 0.67, "killed": true},
+          {"mutantId": "M2", "mutationType": "single_unit_only", "description": "Break composite 1h30m parsing", "reward": 0.33, "killed": true},
+          {"mutantId": "M3", "mutationType": "empty_completion", "description": "Return empty list in shell_complete", "reward": 0.67, "killed": true}
+        ],
+        "noveltyScore": 0.88
+      }
+    }
+  ]
+}

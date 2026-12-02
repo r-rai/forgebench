@@ -1,43 +1,57 @@
-# Hackathon Specification (copied to docs/SPEC.md at kickoff; Antigravity drafts at H1 -> Claude `architect` freezes at H1–H3)
+# Hackathon Specification — ForgeBench (Innodata AI Hackathon 2026)
 
 ## 1. Event, Track Archetype & Judging Alignment
-- **Hackathon Name & Deadline:** [Event Name] — [Date/Time + Timezone] (internal submit target: deadline − 2h)
-- **Track Archetype:** `[Web App | AI Agent / MCP / CLI | Browser Extension | HF Space / Mobile]`
-- **Format & Demo:** [24h / 48h] · [Online / In-person] · [Video length limit] · [Live demo length, Q&A?]
-- **Rules that constrain us:** [AI-tool policy / disclosure] · [Pre-existing code policy] · [Open-source `LICENSE` required?] · [Team size]
-- **Primary Track:** [Main Prize Track]
-- **Stacked Sponsor Tracks (Max 2 — ping live at H3–H4):**
-  1. [Sponsor API #1 — core integration point — key obtained? Y/N — H3 live ping PASS?]
-  2. [Sponsor API #2 — core integration point — key obtained? Y/N — H3 live ping PASS?]
-- **Judging Criteria (copy exact event wording & weights; `judge-auditor` scores against these):**
-  - [Criterion 1 (weight)]: [How we score 5/5]
-  - [Criterion 2 (weight)]: [How we score 5/5]
-  - [Criterion 3 (weight)]: [How we score 5/5]
+- **Hackathon Name & Deadline:** Innodata AI Hackathon 2026 — **6 December 2026, 11:55 PM IST** (internal submit target: 6 December 2026, 9:55 PM IST)
+- **Track Archetype:** `Web App` + `AI Agent / CLI` (Dual-Surface: reproducible Python `forgebench` CLI factory for automated Docker grading + FastAPI/React Interactive Benchmark Studio)
+- **Format & Demo:** Multi-day hybrid build · Online Prototype Submission + Live Finale Pitch in New Delhi (20 Dec 2026) · 120s Walkthrough Demo Video + PDF Solution Deck (`<= 5 MB`)
+- **Rules that constrain us:**
+  - **Single Foundation Repo:** Must choose **exactly one** of `pallets/click`, `colinhacks/zod`, or `open-source-parsers/jsoncpp` (arbitrary frameworks forbidden). Locked: **`pallets/click`** at stable release tag `8.5.1` (`base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"`).
+  - **Task Scope:** New feature-development tasks or behavioral changes **only**; bug-fix tasks are out of scope; tasks must start from an **unmodified** real commit where all existing tests pass; generated features **must not exist upstream**.
+  - **Harbor `v0.25.x` Standard:** Every generated containerized task package must adhere to `harbor==0.25.*` (`harbor==0.25.0`), include `tests/fail_to_pass.json` + `tests/pass_to_pass.json`, and pass `harbor run -p <task_dir> -a nop -k 1 -o <out_dir> --no-delete -y` (`reward = 0.0`) and `-a oracle` (`reward = 1.0`).
+  - **Variation, Security & Disclosure:** Factory must generate **>= 5 substantively distinct tasks** differing in behavior, rules, or interactions; zero external network calls or real credentials inside task tests; declare all models/tools in technical docs; team size 1–4 (solo allowed).
+- **Primary Track:** **Challenge 01 — Coding Task Factory** (₹10,00,000 Prize Pool: 1st ₹5L · 2nd ₹3L · 3rd ₹2L)
+- **Stacked Model & Ecosystem Integrations (Max 2 — ping live at H3–H4):**
+  1. **MiniMax API (`https://api.minimax.io/v1`, OpenAI-compatible SSE)** — `MiniMax-M3` (strongest tier + `generate -> validate -> repair` loop) powers Contract-First Blind Dual-Head Task Synthesis; `MiniMax-M3.1-Flash` powers precomputed candidate-agent evals (replayed in hosted Studio) — key obtained? Y — H3 live ping: **PASS (`987ms`)**.
+  2. **Harbor Framework (`harbor==0.25.0`)** — official containerized task specification, `harbor lint`, and Docker `-a nop` / `-a oracle` verification harness (committed packages pre-validated locally so grading never depends on a live API) — H3 install & CLI check: in progress.
+- **Judging Criteria (verbatim event dimensions & weights; `judge-auditor` scores against these):**
+  - **Working Implementation / Implementation & Repeatability (25%):** 1-command CLI (`python -m backend.cli generate --count 5 && python -m backend.cli validate`) + live Web Studio cloning unmodified `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` and producing runnable Harbor `v0.25.0` packages reliably in Docker.
+  - **Accuracy & Validation / Validity & Validation Evidence (25%):** 5-gate deterministic proof (`harbor lint` + `nop == 0.0` + `oracle == 1.0` + `100%` P2P regression pass with SHA-256 test-integrity checksums + **3x AST Mutation Testing kill check**).
+  - **Meaningful Variation (20%):** AST Extension-Point Cartographer sampling 5 orthogonal behavioral dimensions across distinct `click` modules (`core`/`decorators`, `types`/`shell_completion`, `formatting`, `parser`/`exceptions`, `testing`) enforced by pairwise AST Jaccard + spec similarity novelty gates.
+  - **Originality & Engineering (15%):** Contamination-free forward synthesis, `FeatureContract` IR, Blind Dual-Head generation (decoupling `solution/feature.patch` from `tests/test_feature.py`), and exact fractional reward scoring (`0.0` if any P2P fails, else `passed_F2P / total_F2P`).
+  - **Practical Impact & Clarity (15%):** Live Candidate Agent Eval Arena benchmarking MiniMax on generated tasks with real fractional Harbor rewards, downloadable Harbor packages + Validation Evidence Certificates, and one-click `Demo Mode`.
 
 ## 2. Core Problem & 120-Second Demo Storyboard (Demo-Driven Scope)
 *Rule: If a screen or control is not shown in these 4 beats, move it to §5 Non-Goals.*
-- **Target User & Pain Point:** [Specific persona — 1-sentence hair-on-fire pain]
-- **`0:00–0:10` Visual Hook:** [Exact "Before -> After" visual transformation shown via one-click `Demo Mode`]
-- **`0:10–0:50` Happy Path:** [User click -> `<300ms` progressive stage feedback -> primary verified result]
-- **`0:50–1:25` Depth & Sponsor Proof:** [10s architecture flash + visible Sponsor API badge/telemetry]
-- **`1:25–2:00` Resilience & Impact:** [Deterministic check / fallback proof + measurable metric delta]
+- **Target User & Pain Point:** Frontier AI post-training & evaluation teams (such as Innodata's RLVR benchmark engineers) need an automated factory that turns real open-source repos into contamination-free, deterministically verified multi-file feature tasks—eliminating memorized GitHub PRs, ambiguous specs, and coupled/vacuous tests.
+- **`0:00–0:10` Visual Hook:** Studio opens above the fold (`1440x900`, zero login wall) showing `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (`PASS_TO_PASS` baseline verified) transformed into a **5-Task Harbor `v0.25.0` Verification Matrix** (`NOP = 0.0` · `ORACLE = 1.0` · `Mutants Killed = 3/3` · `MiniMax Eval Score`); user clicks prominent **`Run Demo Factory` (`Demo Mode`)**.
+- **`0:10–0:50` Happy Path:** Within `<300ms`, live SSE pipeline stage pills progress (`AST Cartography -> Contract & Novelty Lock -> Blind Dual-Head Synthesis -> Worktree + 3x Mutant Proof -> Harbor v0.25 Seal`), rendering the side-by-side **Before (`base_commit`) vs. After (`instruction.md` + `solution/feature.patch` + `tests/test_feature.py` + `fail_to_pass.json`)** inspector.
+- **`0:50–1:25` Depth & Sponsor/Model Proof:** User opens the **Validation & Mutation Evidence Panel** (flashing the 5-gate architecture + exact `nop=0.0` / `oracle=1.0` / 3 killed AST mutants), then clicks **`Evaluate Candidate Agent (MiniMax)`**, streaming live MiniMax solver progress, latency/model telemetry badge, and resulting fractional Harbor reward (`0.0–1.0`).
+- **`1:25–2:00` Resilience & Impact:** User views the **5-Dimension Variation Matrix** (pairwise AST/semantic novelty proof across 5 `click` subsystems), demonstrates graceful seeded fallback (`fallbackUsed` badge), and exports a ready-to-grade `harbor_tasks/<task-id>/` bundle verified by `harbor run -a nop` & `-a oracle`.
 
 ## 3. Anti-Wrapper Technical Depth & Perceived Speed
-- **Mechanism 1:** [e.g., Multi-step tool loop / deterministic verifier / AST or schema check]
-- **Mechanism 2:** [e.g., Domain retrieval / structured scoring / real external action]
-- **`<300ms` Feedback Strategy:** [e.g., SSE token/stage stream | optimistic pipeline status pills]
+- **Mechanism 1 (Contract-First Blind Dual-Head Synthesis + `main`-Branch Non-Existence Guard):** Dynamically parses `pallets/click` AST at `base_commit`, verifies proposed symbols/behaviors do not exist on `pallets/click` `main` (not just `8.5.1`), locks a strict `FeatureContract` JSON (pinning exact public names, signatures, defaults, and exact error classes/messages), renders unambiguous `instruction.md`, synthesizes `solution/feature.patch` (`MiniMax-M3` Head A) and `4–8` F2P tests in `tests/test_feature.py` (`MiniMax-M3` Head B) with bounded `generate -> validate -> repair`, and runs an independent solver solvability check.
+- **Mechanism 2 (Two-Tier Deterministic Verifier + 3x AST Mutation Engine + Harbor `0.25.0` Container Seal):** Runs baseline `pytest` **3x** inside the container to filter out any flaky tests from `pass_to_pass.json`, enforces `nop == 0.0`, `oracle == 1.0`, SHA-256 checksum integrity on P2P tests, and 3 automated AST mutants (`reward < 1.0`) in fast git worktrees (`~2s`), then seals all 5+ committed packages with official Docker `harbor==0.25.0`.
+- **`<300ms` Feedback Strategy:** FastAPI SSE streaming (`text/event-stream`) emits immediate `<150ms` pipeline stage transitions. Because Docker-in-Docker cannot run inside Hugging Face Spaces, the hosted Studio serves precomputed, CLI-verified Harbor outputs from `seed/demo-data.json` honestly labeled `"Recorded Run (Pre-Verified Harbor Output)"` alongside live MiniMax synthesis when local Docker/API keys are active.
 
 ## 4. Architecture, Contracts & Swarm Boundaries
-- **Tech Stack:** [Frontend] + [Backend] + [DB/Storage] (`npm`/`pnpm`/`bun` · `python3`/`uv`)
-- **Layout:** [Preferred: separate `frontend/` + `backend/` apps | Full-stack Next.js with `app/api/` owned by Worker 1]
-- **Deployment Target & Live URL:** [Vercel / Render / Fly / HF Spaces] — walking skeleton + sponsor ping by **H4 (24h: H3)**.
-- **Contract files (frozen; changes require a `docs/HANDOFF.md` note):** [e.g., `backend/app/schemas.py`, `frontend/src/lib/contracts.ts`]
-- **Worker 1 (`backend/`, `api/`, `lib/`, `server/`, `app/api/`, backend + root manifests, `.env.example`):** `POST /api/...` -> Request `{ ... }` -> Response `{ ..., latencyMs, fallbackUsed }`
-- **Worker 2 (`frontend/` incl. `frontend/package.json` + lockfile, `src/`, `components/`, `app/` except `app/api/`):** Hero + One-Click `Demo Mode` + Visual Proof View
-- **Worker 3 (`seed/`, `tests/`, `docs/assets/`, `README.md`):** 5–8 realistic domain records + cross-cutting tests + Browser E2E + README draft
-- **Seed stub:** `architect` writes 2–3 realistic records to `seed/demo-data.json` at H3 so Worker 2 starts immediately.
-- **Secret patterns:** append any custom sponsor key regexes (POSIX ERE) to `scripts/secret-patterns.txt`.
+- **Tech Stack:** `frontend/` (React 19 + TypeScript + Vite + Tailwind CSS v4 + Lucide, `npm`) + `backend/` (Python 3.12 + FastAPI + Pydantic v2 + `harbor==0.25.0` + `openai` SDK for MiniMax + `pytest`, `.venv`/`pip`) + JSON/Filesystem task store (`backend/harbor_tasks/` & `seed/demo-data.json`).
+- **Layout:** Separate `frontend/` + `backend/` apps; root `Dockerfile` builds static `frontend/dist` and serves it from FastAPI on port `7860` for single-URL Hugging Face Spaces deployment while keeping `python -m backend.cli` cleanly runnable for local Docker/Harbor grading.
+- **Deployment Target & Live URL:** Hugging Face Spaces (`Docker` SDK, port `7860`) — walking skeleton + live MiniMax API ping by **H4**.
+- **Contract files (frozen; changes require a `docs/HANDOFF.md` note):** `backend/app/schemas.py`, `frontend/src/lib/contracts.ts`.
+- **Worker 1 (`backend/`, `api/`, `lib/`, `server/`, backend + root manifests/Dockerfile, `.env.example`):**
+  - CLI: `python -m backend.cli generate --count 5 --output-dir backend/harbor_tasks` & `python -m backend.cli validate --harbor`
+  - `GET /api/health` -> `{ status: "ok", repo: "pallets/click", baseCommit: string, minimaxConfigured: boolean, harborVersion: string }`
+  - `GET /api/tasks` -> `{ tasks: TaskPackageSummary[], variationMatrix: VariationMetrics, fallbackUsed: boolean, latencyMs: number }`
+  - `POST /api/factory/generate` (JSON + SSE `/api/factory/generate/stream`) -> Request `{ dimension: "constraints" | "param_types" | "formatting" | "lifecycle" | "testing", demoMode?: boolean }` -> Response `{ task: TaskPackageDetail, validation: ValidationEvidence, latencyMs: number, modelUsed: string, fallbackUsed: boolean }`
+  - `POST /api/eval/run` -> Request `{ taskId: string, candidateModel?: string, demoMode?: boolean }` -> Response `{ taskId: string, reward: number, f2pPassed: number, f2pTotal: number, p2pPassed: number, p2pTotal: number, patchDiff: string, latencyMs: number, modelUsed: string, fallbackUsed: boolean }`
+  - `GET /api/tasks/{taskId}/export` -> ZIP archive of the complete Harbor `0.25.0` task directory (`task.toml`, `instruction.md`, `environment/Dockerfile`, `solution/`, `tests/`).
+- **Worker 2 (`frontend/` incl. `frontend/package.json` + lockfile, `src/`, `components/`):** Hero header (`pallets/click@8.5.1` commit badge) + One-Click `Run Demo Factory` (`Demo Mode`) + `<300ms` SSE Pipeline Stage Bar + Before/After Task Package Code/Diff Tabs + Validation & 3x AST Mutant Proof Card + Live MiniMax Eval Arena + 5-Dimension Variation Matrix.
+- **Worker 3 (`seed/`, `tests/`, `docs/assets/`, `README.md`):** 5 complete, realistic `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` Harbor feature records in `seed/demo-data.json` + cross-cutting contract & Harbor package schema tests in `tests/` + Browser E2E (`1440x900` & `390x844`) + screenshot copy to `docs/assets/` + judge-ready `README.md`.
+- **Seed stub:** `architect` writes 2–3 realistic `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` task records to `seed/demo-data.json` at H1–H3 so Worker 2 starts immediately.
+- **Secret patterns:** MiniMax `sk-api-...` and `sk-cp-...` keys are covered by `sk-[A-Za-z0-9_-]{20,}` in `scripts/secret-patterns.txt` (verify during H1 freeze).
 
 ## 5. Explicit Non-Goals (Cut Before Building)
-- [ ] No custom auth/OAuth wall unless explicitly required by a sponsor track
-- [ ] No admin dashboards, billing pages, or settings views outside §2 Storyboard
+- [x] No bug-fix task generation, historical PR scraping, or modified starting repositories (strictly prohibited by Track 1 rules).
+- [x] No multi-repository sprawl (`colinhacks/zod`, `jsoncpp`, or arbitrary web frameworks)—100% depth on `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`.
+- [x] No user authentication, OAuth login walls, billing, or database-backed multi-tenant accounts.
+- [x] No LLM-as-a-judge grading—100% of rewards come from deterministic `pytest` execution (`fail_to_pass.json` + `pass_to_pass.json`).

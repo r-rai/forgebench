@@ -1,26 +1,36 @@
-# Machine-Checkable Hackathon Goals (copied to docs/GOALS.md at kickoff; frozen by `architect` at H1–H3)
+# Machine-Checkable Hackathon Goals — ForgeBench (Innodata AI Hackathon 2026)
 
 Write verifiable end states backed by an executable command or host-verified browser artifact—never vague process prompts.
 
-## Tier 1 — Code & Compliance Gate (0 Tokens, Enforced by Stop Hooks & Pre-Commit)
-- [ ] `./scripts/verify.sh` exits `0` (zero leaked secrets, zero `"asdf"`/`Lorem ipsum`/`John Doe`, clean typecheck & production build).
-- [ ] At H44 pre-submit: `VERIFY_SUBMIT=1 ./scripts/verify.sh` exits `0` (zero leftover `[bracket]` template tokens in `README.md` / `docs/DEVPOST-SUBMISSION.md`, and all local `docs/assets/*.png` images exist and are non-empty).
+## Tier 1 — Code, Harbor Schema & Compliance Gate (0 Tokens, Enforced by Stop Hooks & Pre-Commit)
+- [ ] `./scripts/verify.sh` exits `0` (zero leaked secrets incl. MiniMax `sk-api-`/`sk-cp-` keys, zero placeholder tokens, clean frontend `typecheck` & `build`, clean Python `compileall` & `pytest -q`).
+- [ ] Every generated Harbor package under `backend/harbor_tasks/<task-slug>/` contains all 5 mandatory components (`task.toml` with `base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"`, leak-free `instruction.md`, `environment/Dockerfile`, `solution/solve.sh` + `solution/feature.patch`, and `tests/test.sh` + `tests/test_feature.py` + `tests/fail_to_pass.json` + `tests/pass_to_pass.json`).
+- [ ] Pre-submit (`VERIFY_SUBMIT=1 ./scripts/verify.sh`): exits `0` with zero leftover `[bracket]` template tokens in `README.md` / submission docs, and all local `docs/assets/*.png` images exist and are non-empty.
+- [ ] Submission Deliverables Ready: 120s walkthrough demo video recorded & uploaded, solution deck PDF exported (`<= 5 MB`), `README.md` declares all models & tools (`MiniMax-M3` / `MiniMax-M3.1-Flash`, `harbor==0.25.0`, Antigravity + Claude Code), and downloadable `.zip` of all 5+ verified Harbor packages works (`GET /api/tasks/export-suite`).
 
-## Tier 2 — Contract, Sponsor Ping & Backend Gate (Worker 1)
-- [ ] By H4 (24h: H3): Live Sponsor API Ping succeeds with real keys (or pivot recorded in `docs/HANDOFF.md`), and walking skeleton URL returns HTTP `200`.
-- [ ] Primary endpoint `POST /api/[core-route]` returns HTTP `200` with schema-valid JSON in `<10s` and emits `<300ms` progressive stage/stream feedback.
-- [ ] Missing external API key triggers deterministic seeded fallback without crashing (`fallbackUsed: true`).
-- [ ] `npm run test:smoke` / `pnpm test:smoke` (or `pytest -q`) passes with 0 failures and 0 skipped tests in-process with **no running server, no network, and no API keys**.
+## Tier 2 — Contract, MiniMax Ping, 5-Gate Verifier & Harbor Docker Gate (Worker 1)
+- [ ] By H4: Live MiniMax API Ping (`https://api.minimax.io/v1`) succeeds with real `.env` key, `harbor==0.25.0` CLI is verified in `.venv`, and Hugging Face Space (`Docker`, port `7860`) walking skeleton URL returns HTTP `200`.
+- [ ] Primary endpoints `POST /api/factory/generate` and `POST /api/eval/run` return HTTP `200` with schema-valid JSON in `<10s`, and `/api/factory/generate/stream` emits `<300ms` progressive SSE stage feedback.
+- [ ] Missing `MINIMAX_API_KEY` or hosted Space without Docker triggers honest `"Recorded Run (Pre-Verified Harbor Output)"` replay from CLI-generated `seed/demo-data.json` (`fallbackUsed: true`)—never fabricated metrics.
+- [ ] Baseline `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` regression suite is run **3x** inside Docker to filter out any flaky tests before locking `tests/pass_to_pass.json`.
+- [ ] Each generated task includes **4–8 F2P tests** in `tests/fail_to_pass.json` (for meaningful fractional reward granularity) and passes an independent solver solvability check.
+- [ ] `pytest -q` (and `npm run test:smoke` in `frontend/`) passes with `0` failures and `0` skipped tests in-process with **no running server, no network, and no API keys**.
+- [ ] All **>= 5 generated `pallets/click` Harbor task packages** pass the full validation matrix:
+  - `harbor lint` passes with `0` errors.
+  - `harbor run -p <task_dir> -a nop -k 1 -o <out_dir> --no-delete -y` writes `0.0` to `reward.txt` (`100%` P2P pass, `0%` F2P pass).
+  - `harbor run -p <task_dir> -a oracle -k 1 -o <out_dir> --no-delete -y` writes `1.0` to `reward.txt` (`100%` F2P + P2P pass).
+  - Automated 3x AST mutation testing confirms every deliberate mutant of `feature.patch` scores `< 1.0`.
+  - Pairwise novelty & upstream non-existence check confirms 5 substantively distinct behavioral tasks across `pallets/click` modules.
 
-## Tier 3 — Visual & Demo Gate (Workers 2 & 3 — Adapt to `SPEC.md` Track Archetype)
-- [ ] *Web / Extension / Space:* Landing view renders above the fold at `1440x900` with realistic seeded data in `<3s` (*CLI / MCP:* interactive terminal demo or inspector workflow completes cleanly in `<3s`).
-- [ ] Clicking `Demo Mode` completes the end-to-end happy path with `<300ms` initial UI feedback, visible "Before -> After" proof, 0 console errors, and 0 failed `4xx/5xx` requests.
-- [ ] Mobile viewport (`390x844`) renders with 0 horizontal overflow (for web/mobile archetypes).
-- [ ] 3 host-verified screenshots copied from `<Artifact Directory Path>` into `docs/assets/01-hero.png`, `02-workflow.png`, `03-result.png`.
+## Tier 3 — Visual Studio & Demo Gate (Workers 2 & 3)
+- [ ] Studio landing view renders above the fold at `1440x900` with realistic `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` Harbor task data in `<3s` and zero login wall.
+- [ ] Clicking `Run Demo Factory` (`Demo Mode`) completes the end-to-end happy path with `<300ms` initial SSE stage feedback, visible "Before (`base_commit`) -> After (`Verified Harbor Package + 3/3 Mutants Killed + MiniMax Eval Score`)" proof, `0` console errors, and `0` failed `4xx/5xx` requests.
+- [ ] Mobile viewport (`390x844`) renders with `0` horizontal overflow.
+- [ ] 3 host-verified screenshots copied from `<Artifact Directory Path>` into `docs/assets/01-hero.png`, `docs/assets/02-workflow.png`, `docs/assets/03-result.png`.
 
 ## Bounded `/goal` Recipes
-- **Antigravity (`/goal`)**: Use for multi-step build + browser QA slices on Gemini Ultra 5x (`./scripts/verify.sh` + `browser` subagent verification).
+- **Antigravity (`/goal`)**: Use for multi-step build, Harbor container verification, and browser QA slices on Gemini Ultra 5x (`./scripts/verify.sh` + `browser` subagent verification).
 - **Claude Code (`/goal` — use sparingly on Claude Pro; never `/loop`)**:
   ```text
-  /goal VERIFY_FAST=1 ./scripts/verify.sh and npm run test:smoke both exit 0 with 0 failures. If not met after 5 fix attempts, stop and write the blocker to docs/HANDOFF.md.
+  /goal VERIFY_FAST=1 ./scripts/verify.sh and pytest -q both exit 0 with 0 failures. If not met after 5 fix attempts, stop and write the blocker to docs/HANDOFF.md.
   ```
