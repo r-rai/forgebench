@@ -9,6 +9,7 @@ import pathlib
 import sys
 import zipfile
 
+import pytest
 from fastapi.testclient import TestClient
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
@@ -26,7 +27,7 @@ from backend.cli import build_parser  # noqa: E402
 from backend.factory.blueprints import BLUEPRINTS  # noqa: E402
 from backend.factory.cartographer import ClickCartographer  # noqa: E402
 from backend.factory.packager import HarborPackager  # noqa: E402
-from backend.factory.synthesizer import BlindDualHeadSynthesizer  # noqa: E402
+from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError  # noqa: E402
 from backend.factory.verifier import (  # noqa: E402
     AstMutationEngine,
     WorktreeVerifier,
@@ -126,24 +127,31 @@ def test_eval_run_and_offline_fallback(monkeypatch) -> None:
     tasks = client.get("/api/tasks").json()["tasks"]
     first_id = tasks[0]["taskId"]
 
-    demo_eval = client.post(
-        "/api/eval/run",
-        json={"taskId": first_id, "candidateModel": "MiniMax-M3.1-Flash", "demoMode": True},
+    seed_task = next(
+        t
+        for t in json.loads((ROOT_DIR / "seed" / "demo-data.json").read_text(encoding="utf-8"))["tasks"]
+        if t["taskId"] == first_id
     )
-    assert demo_eval.status_code == 200
-    demo_model = EvalRunResponse(**demo_eval.json())
-    assert demo_model.fallbackUsed is True
-    assert 0.0 <= demo_model.reward <= 1.0
+    has_recorded_eval = bool(
+        seed_task.get("candidatePatch") and seed_task.get("evalFallbackUsed") is False
+    )
 
-    # Even with demoMode=False and no API key, endpoint must cleanly fall back without network
+    # Demo mode and no-key mode replay ONLY a real recorded run; with none, 409 (never a made-up score)
     monkeypatch.delenv("MINIMAX_API_KEY", raising=False)
-    no_key_eval = client.post(
-        "/api/eval/run",
-        json={"taskId": first_id, "candidateModel": "MiniMax-M3.1-Flash", "demoMode": False},
-    )
-    assert no_key_eval.status_code == 200
-    no_key_model = EvalRunResponse(**no_key_eval.json())
-    assert no_key_model.fallbackUsed is True
+    for demo_flag in (True, False):
+        resp = client.post(
+            "/api/eval/run",
+            json={"taskId": first_id, "candidateModel": "MiniMax-M3.1-Flash", "demoMode": demo_flag},
+        )
+        if has_recorded_eval:
+            assert resp.status_code == 200
+            model = EvalRunResponse(**resp.json())
+            assert model.fallbackUsed is True
+            assert model.reward == seed_task["minimaxReward"]
+            assert model.patchDiff == seed_task["candidatePatch"]
+        else:
+            assert resp.status_code == 409
+            assert "No recorded MiniMax eval" in resp.json()["detail"]
 
     missing_eval = client.post(
         "/api/eval/run",
@@ -285,9 +293,23 @@ def test_cli_parser_and_timeout_fallback(monkeypatch) -> None:
     client = TestClient(app)
     first_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
     first_task = TaskPackageDetail(**client.get(f"/api/tasks/{first_id}").json())
-    eval_res = synth.run_candidate_eval(first_task, demo_mode=False)
+    # Live call times out and nothing was recorded -> explicit error, never an invented score
+    with pytest.raises(NoRecordedEvalError):
+        synth.run_candidate_eval(first_task, demo_mode=False, seed_record={})
+
+    # Live call times out but a real run was recorded -> that exact run is replayed
+    recorded = {
+        "minimaxReward": 0.5,
+        "candidatePatch": "diff --git a/src/click/core.py b/src/click/core.py\n",
+        "evalFallbackUsed": False,
+        "evalF2pPassed": 3,
+        "evalModel": "MiniMax-M3.1-Flash",
+    }
+    eval_res = synth.run_candidate_eval(first_task, demo_mode=False, seed_record=recorded)
     assert eval_res.fallbackUsed is True
-    assert 0.0 <= eval_res.reward <= 1.0
+    assert eval_res.reward == 0.5
+    assert eval_res.f2pPassed == 3
+    assert eval_res.patchDiff == recorded["candidatePatch"]
 
 
 def test_sha256_p2p_integrity_and_packager_output(tmp_path: pathlib.Path) -> None:

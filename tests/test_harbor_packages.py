@@ -189,12 +189,17 @@ def test_seed_demo_data_schema_and_validation_invariants() -> None:
         assert evidence.nopReward == 0.0
         assert evidence.oracleReward == 1.0
         assert evidence.p2pSha256Verified is True
-        assert evidence.mutantsTotal >= 3
-        assert evidence.mutantsKilled == evidence.mutantsTotal
+        # Honest mutation score: every evaluated mutant is listed, killed or survived.
         assert len(evidence.mutants) == evidence.mutantsTotal
+        assert evidence.mutantsKilled == sum(1 for m in evidence.mutants if m.killed)
+        assert 3 <= evidence.mutantsKilled <= evidence.mutantsTotal
         for mutant in evidence.mutants:
-            assert mutant.killed is True
-            assert mutant.reward < 1.0
+            assert mutant.killed is (mutant.reward < 1.0)
+
+        # A MiniMax score may only appear alongside the real recorded run that produced it.
+        if raw_task.get("minimaxReward") is not None:
+            assert raw_task.get("evalFallbackUsed") is False
+            assert "diff" in (raw_task.get("candidatePatch") or "")
 
 
 def test_python_typescript_contract_parity() -> None:
@@ -245,3 +250,17 @@ def test_five_task_milestone_gate() -> None:
     )
     assert len({task["taskId"] for task in seed_tasks}) == len(seed_tasks)
     assert len({task["slug"] for task in seed_tasks}) == len(seed_tasks)
+
+
+def test_frontend_seed_snapshot_matches_seed() -> None:
+    """The Studio's offline fallback must be generated from the CLI-verified seed, never hand-edited."""
+    import subprocess
+    import sys
+
+    root = SEED_PATH.parents[1]
+    proc = subprocess.run(
+        [sys.executable, str(root / "scripts" / "sync_frontend_seed.py"), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr

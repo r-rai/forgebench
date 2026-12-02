@@ -17,6 +17,10 @@ from .cartographer import BASE_COMMIT, ClickCartographer, UpstreamCheckResult
 from .verifier import WorktreeVerifier
 
 
+class NoRecordedEvalError(RuntimeError):
+    """Raised when no live MiniMax eval is possible and no real recorded eval exists."""
+
+
 @dataclass
 class SynthesisResult:
     contract: FeatureContract
@@ -386,23 +390,33 @@ class BlindDualHeadSynthesizer:
         t0 = time.monotonic()
 
         def _fallback_response(patch_diff: str | None = None) -> EvalRunResponse:
+            """Replay a RECORDED real MiniMax eval from the seed; never invent a score."""
+            rec = seed_record or {}
+            if not (
+                rec.get("candidatePatch")
+                and rec.get("evalFallbackUsed") is False
+                and rec.get("minimaxReward") is not None
+            ):
+                raise NoRecordedEvalError(
+                    f"No recorded MiniMax eval for {task_detail.taskId}; "
+                    "set MINIMAX_API_KEY and run `python -m backend.cli validate --eval "
+                    "--export-seed seed/demo-data.json` to record one."
+                )
             f2p_total = task_detail.validation.f2pTotal
-            reward = float(
-                (seed_record or {}).get("minimaxReward")
-                if (seed_record or {}).get("minimaxReward") is not None
-                else BLUEPRINTS[task_detail.dimension].fallback_minimax_reward
-            )
-            f2p_passed = min(f2p_total, max(0, round(reward * f2p_total)))
+            reward = float(rec["minimaxReward"])
+            f2p_passed = rec.get("evalF2pPassed")
+            if not isinstance(f2p_passed, int):
+                f2p_passed = min(f2p_total, max(0, round(reward * f2p_total)))
             return EvalRunResponse(
                 taskId=task_detail.taskId,
-                reward=round(f2p_passed / max(f2p_total, 1), 2),
+                reward=reward,
                 f2pPassed=f2p_passed,
                 f2pTotal=f2p_total,
-                p2pPassed=task_detail.validation.p2pPassed,
+                p2pPassed=task_detail.validation.p2pPassed if reward > 0 else 0,
                 p2pTotal=task_detail.validation.p2pTotal,
-                patchDiff=patch_diff or (seed_record or {}).get("candidatePatch") or task_detail.featurePatch,
+                patchDiff=rec["candidatePatch"],
                 latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-                modelUsed=candidate_model,
+                modelUsed=rec.get("evalModel") or candidate_model,
                 fallbackUsed=True,
             )
 

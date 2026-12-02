@@ -22,6 +22,11 @@ def test_health_and_seeded_contracts() -> None:
     assert gen.status_code == 200
     assert gen.json()["validation"]["oracleReward"] == 1.0
 
-    ev = client.post("/api/eval/run", json={"taskId": body["tasks"][0]["taskId"], "demoMode": True})
-    assert ev.status_code == 200
-    assert 0.0 <= ev.json()["reward"] <= 1.0
+    # Eval replays only a real recorded MiniMax run (200); with none it is an explicit 409.
+    first = body["tasks"][0]
+    ev = client.post("/api/eval/run", json={"taskId": first["taskId"], "demoMode": True})
+    if first["minimaxReward"] is None:
+        assert ev.status_code == 409
+    else:
+        assert ev.status_code == 200
+        assert ev.json()["reward"] == first["minimaxReward"]

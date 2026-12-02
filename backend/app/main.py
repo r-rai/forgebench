@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, ClickCartographer
 from backend.factory.packager import (
     ENVIRONMENT_DOCKERFILE,
@@ -26,7 +27,7 @@ from backend.factory.packager import (
     TESTS_DOCKERFILE,
     render_task_toml,
 )
-from backend.factory.synthesizer import BlindDualHeadSynthesizer
+from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
 from backend.factory.verifier import WorktreeVerifier
 
 from .schemas import (
@@ -47,11 +48,14 @@ SEED_PATH = ROOT_DIR / "seed" / "demo-data.json"
 HARBOR_TASKS_DIR = ROOT_DIR / "harbor_tasks"
 FRONTEND_DIST_DIR = ROOT_DIR / "frontend" / "dist"
 
+# modelUsed label when a task comes from a curated blueprint rather than live MiniMax output.
+CURATED_BLUEPRINT_LABEL = "curated-blueprint"
+
 PIPELINE_STAGES: tuple[str, ...] = (
     "AST Cartography",
     "Contract & Novelty Lock",
     "Blind Dual-Head Synthesis",
-    "Worktree + 3x Mutant Proof",
+    "Worktree + Mutation Score",
     "Harbor v0.25 Seal",
 )
 
@@ -125,19 +129,24 @@ def _build_generate_response(
     )
 
     cartographer = ClickCartographer()
-    synth_model = os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
 
     if demo_mode or not os.environ.get("MINIMAX_API_KEY"):
         if seed_match is None:
             raise HTTPException(status_code=404, detail="No seeded tasks available.")
         detail = _to_task_detail(seed_match)
         upstream = cartographer.check_upstream_non_existence(
-            detail.targetModules, [], ref="main"
+            detail.targetModules,
+            BLUEPRINTS[detail.dimension].contract.proposed_symbols,
+            ref="main",
         )
         notes = {
             "stage1": f"Parsed {len(detail.targetModules)} click target module(s) at {BASE_COMMIT[:8]}",
-            "stage2": f"Upstream main guard PASS ({upstream.checkedRef}); novelty={detail.validation.noveltyScore}",
-            "stage3": f"Loaded verified Blind Dual-Head package ({detail.slug}) via recorded seed",
+            "stage2": (
+                f"Upstream main guard {'PASS' if upstream.passed else 'FAIL'} "
+                f"({upstream.checkedRef}, {len(BLUEPRINTS[detail.dimension].contract.proposed_symbols)} symbols); "
+                f"novelty={detail.validation.noveltyScore}"
+            ),
+            "stage3": f"Replayed curated blueprint package ({detail.slug}) from the CLI-verified seed",
             "stage4": (
                 f"nop={detail.validation.nopReward}, oracle={detail.validation.oracleReward}, "
                 f"mutants={detail.validation.mutantsKilled}/{detail.validation.mutantsTotal} killed"
@@ -151,7 +160,7 @@ def _build_generate_response(
             task=detail,
             validation=detail.validation,
             latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-            modelUsed=synth_model,
+            modelUsed=CURATED_BLUEPRINT_LABEL,
             fallbackUsed=True,
         )
         return resp, notes
@@ -220,7 +229,8 @@ def _build_generate_response(
         task=detail,
         validation=detail.validation,
         latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-        modelUsed=synth.model_used,
+        # Credit MiniMax only when its live synthesis was actually accepted.
+        modelUsed=synth.model_used if not synth.fallback_used else CURATED_BLUEPRINT_LABEL,
         fallbackUsed=fallback_used,
     )
     return resp, notes
@@ -459,14 +469,17 @@ def run_eval(req: EvalRunRequest) -> EvalRunResponse:
         p2p_checksums = json.loads(
             (disk_tests / "p2p_checksums.json").read_text(encoding="utf-8")
         )
-    return synthesizer.run_candidate_eval(
-        task_detail=detail,
-        candidate_model=req.candidateModel,
-        demo_mode=req.demoMode,
-        seed_record=match,
-        p2p_files=p2p_files,
-        p2p_checksums=p2p_checksums,
-    )
+    try:
+        return synthesizer.run_candidate_eval(
+            task_detail=detail,
+            candidate_model=req.candidateModel,
+            demo_mode=req.demoMode,
+            seed_record=match,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+        )
+    except NoRecordedEvalError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 # Single-container Studio UI static serving (Hugging Face Spaces / Docker port 7860)

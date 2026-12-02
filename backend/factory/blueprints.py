@@ -32,8 +32,6 @@ class TaskBlueprint:
     feature_patch: str
     test_feature_py: str
     fail_to_pass: list[str]
-    fallback_candidate_patch: str
-    fallback_minimax_reward: float
 
 
 _CONSTRAINTS_PATCH = '''diff --git a/src/click/__init__.py b/src/click/__init__.py
@@ -1134,8 +1132,6 @@ Implement support for mutually exclusive CLI option constraint groups in `pallet
             "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names",
             "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required",
         ],
-        fallback_candidate_patch=_CONSTRAINTS_PATCH,
-        fallback_minimax_reward=0.67,
     ),
     "param_types": TaskBlueprint(
         contract=FeatureContract(
@@ -1184,8 +1180,6 @@ Implement `click.Duration` in `pallets/click` (`8.5.1`) to parse human-readable 
             "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds",
             "tests/test_feature.py::test_duration_metavar_and_info_dict",
         ],
-        fallback_candidate_patch=_PARAM_TYPES_PATCH,
-        fallback_minimax_reward=0.83,
     ),
     "formatting": TaskBlueprint(
         contract=FeatureContract(
@@ -1231,8 +1225,6 @@ Add support for grouping CLI options into named help sections in `pallets/click`
             "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set",
             "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups",
         ],
-        fallback_candidate_patch=_FORMATTING_PATCH,
-        fallback_minimax_reward=0.83,
     ),
     "lifecycle": TaskBlueprint(
         contract=FeatureContract(
@@ -1288,8 +1280,6 @@ Implement composable pre- and post-invocation lifecycle hooks for `click.Command
             "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command",
             "tests/test_feature.py::test_command_method_decorators_register_hooks",
         ],
-        fallback_candidate_patch=_LIFECYCLE_PATCH,
-        fallback_minimax_reward=0.67,
     ),
     "testing": TaskBlueprint(
         contract=FeatureContract(
@@ -1344,7 +1334,5 @@ Extend `click.testing.Result` and `click.testing.CliRunner` in `pallets/click` (
             "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises",
             "tests/test_feature.py::test_clirunner_history_records_and_clears",
         ],
-        fallback_candidate_patch=_TESTING_PATCH,
-        fallback_minimax_reward=1.0,
     ),
 }

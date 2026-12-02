@@ -68,11 +68,11 @@ export function App() {
     createInitialStages(true)
   );
   const [isRunningFactory, setIsRunningFactory] = useState<boolean>(false);
-  const [factoryModelUsed, setFactoryModelUsed] = useState<string | null>("MiniMax-M3");
+  const [factoryModelUsed, setFactoryModelUsed] = useState<string | null>("curated-blueprint");
   const [factoryLatencyMs, setFactoryLatencyMs] = useState<number | null>(225);
   const [factoryFallbackUsed, setFactoryFallbackUsed] = useState<boolean>(true);
 
-  const [evalByTaskId, setEvalByTaskId] = useState<Record<string, EvalRunResponse>>(() => ({
+  const [evalByTaskId, setEvalByTaskId] = useState<Record<string, EvalRunResponse | null>>(() => ({
     [initialTask.taskId]: getFallbackEval(initialTask.taskId),
   }));
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
@@ -239,6 +239,12 @@ export function App() {
         candidateModel: "MiniMax-M3.1-Flash",
         demoMode: true,
       });
+      if (!res) {
+        showNotice(
+          "No recorded MiniMax run for this task. Set MINIMAX_API_KEY and run `validate --eval` to record one."
+        );
+        return;
+      }
       setEvalByTaskId((prev) => ({ ...prev, [taskId]: res }));
       setTasks((prev) => {
         const nextList = prev.map((item) =>
@@ -250,7 +256,7 @@ export function App() {
     } finally {
       setIsEvaluating(false);
     }
-  }, []);
+  }, [showNotice]);
 
   const handleExportTask = useCallback(
     async (task: TaskPackageDetail) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { SEED_RECORDED_EVALS } from "../src/lib/seedSnapshot.ts";
 import {
   ALL_DIMENSIONS,
   FALLBACK_TASK_DETAILS,
@@ -31,8 +32,8 @@ test("fallback suite covers all 5 orthogonal click dimensions with Harbor 0.25.0
     assert.equal(summary.baseCommit, PINNED_BASE_COMMIT);
     assert.equal(summary.nopReward, 0);
     assert.equal(summary.oracleReward, 1);
-    assert.equal(summary.mutantsKilled, 3);
-    assert.equal(summary.mutantsTotal, 3);
+    assert.ok(summary.mutantsKilled >= 3);
+    assert.ok(summary.mutantsTotal >= summary.mutantsKilled);
     assert.ok(summary.noveltyScore >= 0.8);
 
     const detail = FALLBACK_TASK_DETAILS[summary.taskId];
@@ -65,9 +66,15 @@ test("API client enforces 10000ms timeout constant and falls back cleanly offlin
       taskId: "click-mutex-option-groups-01",
       demoMode: true,
     });
-    assert.equal(evalRes.fallbackUsed, true);
-    assert.equal(evalRes.p2pPassed, evalRes.p2pTotal);
-    assert.ok(evalRes.reward > 0 && evalRes.reward <= 1);
+    // Offline: only a real recorded MiniMax run may be replayed; otherwise null (no invented score).
+    const recorded = SEED_RECORDED_EVALS["click-mutex-option-groups-01"];
+    if (recorded) {
+      assert.equal(evalRes.fallbackUsed, true);
+      assert.equal(evalRes.reward, recorded.minimaxReward);
+      assert.equal(evalRes.patchDiff, recorded.candidatePatch);
+    } else {
+      assert.equal(evalRes, null);
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -126,5 +133,9 @@ test("offline Harbor ZIP generator creates valid PKZIP archives for single task 
   }
 
   const evalFallback = getFallbackEval("click-duration-paramtype-02");
-  assert.equal(evalFallback.f2pTotal, 6);
+  if (SEED_RECORDED_EVALS["click-duration-paramtype-02"]) {
+    assert.equal(evalFallback.f2pTotal, 6);
+  } else {
+    assert.equal(evalFallback, null);
+  }
 });

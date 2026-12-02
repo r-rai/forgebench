@@ -1,4 +1,4 @@
-"""Fast isolated git-worktree verifier and 3x Automated AST Mutation Engine."""
+"""Fast isolated git-worktree verifier and automated AST mutation-score engine."""
 
 from __future__ import annotations
 
@@ -545,14 +545,15 @@ class WorktreeVerifier:
                 shutil.rmtree(tmp_tests_dir, ignore_errors=True)
             self._cleanup_worktree(wt_dir)
 
-    def run_3x_ast_mutation_check(
+    def run_ast_mutation_check(
         self,
         feature_patch: str,
         test_feature_py: str,
         fail_to_pass_nodes: list[str],
-        required_kills: int = 3,
+        max_mutants: int = 12,
     ) -> list[MutantCheckResult]:
-        """Generate real AST mutants in a temporary worktree and kill >= 3 via F2P tests."""
+        """Generate up to ``max_mutants`` type-interleaved AST mutants of the oracle patch and
+        run the F2P tests against each one. Returns every evaluated mutant, killed or not."""
         added_lines_by_file = parse_patch_added_lines(feature_patch)
         wt_dir: pathlib.Path | None = None
         tmp_tests_dir: pathlib.Path | None = None
@@ -598,48 +599,46 @@ class WorktreeVerifier:
                     if bucket:
                         ordered.append(bucket.pop(0))
 
-            killed_mutants: list[MutantCheckResult] = []
-            used_types: set[str] = set()
-
-            # Pass 1: prefer distinct mutation types; Pass 2: fill if fewer than 3 distinct types
-            for pass_distinct in (True, False):
-                if len(killed_mutants) >= required_kills:
+            # Evaluate EVERY sampled mutant (killed and surviving) so mutantsKilled/mutantsTotal
+            # is an honest mutation score, not a count of the first N kills.
+            results: list[MutantCheckResult] = []
+            seen_descriptions: set[str] = set()
+            targets = [
+                str(tmp_tests_dir / node.removeprefix("tests/")) for node in fail_to_pass_nodes
+            ]
+            for cand in ordered:
+                if len(results) >= max_mutants:
                     break
-                for cand in ordered:
-                    if len(killed_mutants) >= required_kills:
-                        break
-                    if pass_distinct and cand.mutation_type in used_types:
-                        continue
-                    if any(
-                        m.description == cand.description for m in killed_mutants
-                    ):
-                        continue
+                if cand.description in seen_descriptions:
+                    continue
+                seen_descriptions.add(cand.description)
 
-                    target_file = wt_dir / cand.rel_path
+                target_file = wt_dir / cand.rel_path
+                try:
+                    target_file.write_text(cand.mutated_source, encoding="utf-8")
                     try:
-                        target_file.write_text(cand.mutated_source, encoding="utf-8")
-                        f2p_passed = 0
-                        for node in fail_to_pass_nodes:
-                            target = str(tmp_tests_dir / node.removeprefix("tests/"))
-                            fproc = self._run_pytest(wt_dir, [target], timeout=25)
-                            if fproc.returncode == 0:
-                                f2p_passed += 1
-                        reward = round(f2p_passed / max(len(fail_to_pass_nodes), 1), 2)
-                        if reward < 1.0:
-                            used_types.add(cand.mutation_type)
-                            killed_mutants.append(
-                                MutantCheckResult(
-                                    mutantId=f"M{len(killed_mutants) + 1}",
-                                    mutationType=cand.mutation_type,
-                                    description=cand.description,
-                                    reward=reward,
-                                    killed=True,
-                                )
-                            )
-                    finally:
-                        target_file.write_text(originals[cand.rel_path], encoding="utf-8")
+                        fproc = self._run_pytest(wt_dir, targets, timeout=60)
+                        f2p_passed = (
+                            len(targets)
+                            if fproc.returncode == 0
+                            else min(len(targets), _parse_pytest_passed_count(fproc.stdout, 0))
+                        )
+                    except subprocess.TimeoutExpired:
+                        f2p_passed = 0  # hung mutant: tests did not pass
+                    reward = round(f2p_passed / max(len(targets), 1), 2)
+                    results.append(
+                        MutantCheckResult(
+                            mutantId=f"M{len(results) + 1}",
+                            mutationType=cand.mutation_type,
+                            description=cand.description,
+                            reward=reward,
+                            killed=reward < 1.0,
+                        )
+                    )
+                finally:
+                    target_file.write_text(originals[cand.rel_path], encoding="utf-8")
 
-            return killed_mutants
+            return results
         finally:
             if tmp_tests_dir is not None:
                 shutil.rmtree(tmp_tests_dir, ignore_errors=True)
@@ -678,11 +677,10 @@ class WorktreeVerifier:
             p2p_checksums=checksums,
             run_p2p=True,
         )
-        mutants = self.run_3x_ast_mutation_check(
+        mutants = self.run_ast_mutation_check(
             feature_patch=feature_patch,
             test_feature_py=test_feature_py,
             fail_to_pass_nodes=fail_to_pass_nodes,
-            required_kills=3,
         )
 
         evidence = ValidationEvidence(

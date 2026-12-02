@@ -39,8 +39,8 @@
         "p2pPassed": 2434,
         "p2pTotal": 2434,
         "p2pSha256Verified": true,
-        "mutantsKilled": 3,
-        "mutantsTotal": 3,
+        "mutantsKilled": 11,
+        "mutantsTotal": 12,
         "mutants": [
           {
             "mutantId": "M1",
@@ -58,15 +58,78 @@
           },
           {
             "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in parse_args (src/click/core.py:1399)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M4",
             "mutationType": "boundary_shift",
             "description": "Mutate numeric boundary constant 1 in parse_args (src/click/core.py:1406)",
             "reward": 0.67,
             "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in parse_args (src/click/core.py:1400)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in decorator (src/click/decorators.py:645)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in parse_args (src/click/core.py:1413)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert '>' to '<=' in parse_args (src/click/core.py:1406)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in parse_args (src/click/core.py:1406)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in mutually_exclusive (src/click/decorators.py:635)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in mutually_exclusive (src/click/decorators.py:647)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in mutually_exclusive (src/click/decorators.py:636)",
+            "reward": 0.83,
+            "killed": true
           }
         ],
-        "noveltyScore": 0.96
+        "noveltyScore": 0.83
       },
-      "minimaxReward": 0.67
+      "minimaxReward": null
     },
     {
       "taskId": "click-duration-paramtype-02",
@@ -103,8 +166,8 @@
         "p2pPassed": 2434,
         "p2pTotal": 2434,
         "p2pSha256Verified": true,
-        "mutantsKilled": 3,
-        "mutantsTotal": 3,
+        "mutantsKilled": 11,
+        "mutantsTotal": 12,
         "mutants": [
           {
             "mutantId": "M1",
@@ -126,11 +189,74 @@
             "description": "Return empty/None value early in to_info_dict (src/click/types.py:560)",
             "reward": 0.83,
             "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in __init__ (src/click/types.py:551)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 0.001 in Duration (src/click/types.py:536)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _parse_seconds (src/click/types.py:573)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Bypass self.fail() validation call in convert (src/click/types.py:583)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in __init__ (src/click/types.py:552)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in get_metavar (src/click/types.py:567)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __init__ (src/click/types.py:550)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1.0 in Duration (src/click/types.py:537)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in shell_complete (src/click/types.py:630)",
+            "reward": 0.83,
+            "killed": true
           }
         ],
         "noveltyScore": 0.96
       },
-      "minimaxReward": 0.83
+      "minimaxReward": null
     },
     {
       "taskId": "click-grouped-help-sections-03",
@@ -167,8 +293,8 @@
         "p2pPassed": 2434,
         "p2pTotal": 2434,
         "p2pSha256Verified": true,
-        "mutantsKilled": 3,
-        "mutantsTotal": 3,
+        "mutantsKilled": 9,
+        "mutantsTotal": 10,
         "mutants": [
           {
             "mutantId": "M1",
@@ -190,11 +316,60 @@
             "description": "Skip patched loop execution in format_options (src/click/core.py:1312)",
             "reward": 0.33,
             "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 30 in write_grouped_dl (src/click/formatting.py:276)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in format_options (src/click/core.py:1310)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in write_grouped_dl (src/click/formatting.py:280)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in write_grouped_dl (src/click/formatting.py:277)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in format_options (src/click/core.py:1314)",
+            "reward": 0.33,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in to_info_dict (src/click/core.py:3231)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in write_grouped_dl (src/click/formatting.py:282)",
+            "reward": 0.17,
+            "killed": true
           }
         ],
         "noveltyScore": 0.95
       },
-      "minimaxReward": 0.83
+      "minimaxReward": null
     },
     {
       "taskId": "click-command-lifecycle-hooks-04",
@@ -232,8 +407,8 @@
         "p2pPassed": 2434,
         "p2pTotal": 2434,
         "p2pSha256Verified": true,
-        "mutantsKilled": 3,
-        "mutantsTotal": 3,
+        "mutantsKilled": 10,
+        "mutantsTotal": 12,
         "mutants": [
           {
             "mutantId": "M1",
@@ -255,11 +430,74 @@
             "description": "Skip patched loop execution in invoke (src/click/core.py:1415)",
             "reward": 0.33,
             "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in decorator (src/click/decorators.py:252)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in before_invoke (src/click/core.py:1436)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in invoke (src/click/core.py:1423)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in decorator (src/click/decorators.py:254)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in after_invoke (src/click/core.py:1443)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in invoke (src/click/core.py:1427)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in decorator (src/click/decorators.py:640)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in decorator (src/click/decorators.py:646)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in decorator (src/click/decorators.py:657)",
+            "reward": 0.33,
+            "killed": true
           }
         ],
         "noveltyScore": 0.83
       },
-      "minimaxReward": 0.67
+      "minimaxReward": null
     },
     {
       "taskId": "click-runner-transcript-json-05",
@@ -295,8 +533,8 @@
         "p2pPassed": 2434,
         "p2pTotal": 2434,
         "p2pSha256Verified": true,
-        "mutantsKilled": 3,
-        "mutantsTotal": 3,
+        "mutantsKilled": 10,
+        "mutantsTotal": 10,
         "mutants": [
           {
             "mutantId": "M1",
@@ -318,11 +556,60 @@
             "description": "Return empty/None value early in stdout_lines (src/click/testing.py:315)",
             "reward": 0.83,
             "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in json (src/click/testing.py:327)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_ok (src/click/testing.py:334)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in stderr_lines (src/click/testing.py:320)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_ok (src/click/testing.py:333)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in json (src/click/testing.py:329)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in invoke (src/click/testing.py:760)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in assert_ok (src/click/testing.py:337)",
+            "reward": 0.67,
+            "killed": true
           }
         ],
         "noveltyScore": 0.96
       },
-      "minimaxReward": 1.0
+      "minimaxReward": null
     }
   ]
 }
