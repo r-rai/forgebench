@@ -10,7 +10,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (`1440x900` + `390x844`, 0 console errors, 0 failed HTTP requests)
 
 ## Active Locks (Next Owner Action)
-- **H18 Audit Requests Resolved & Re-Verified:** Fixed both `instruction.md` underspecs (`harbor_tasks/`, `blueprints.py`, `seed/demo-data.json`) and synced `docs/SPEC.md` §4; re-verified `harbor lint`, Docker `nop=0.0`/`oracle=1.0`, and `VERIFY_SUBMIT=1`.
+- **Pending merge → `main`: branch `claude/integrate-review-fixes`** (main `40012d8` + `init-9dc6ec` P0/P1 review fixes + `jovial-payne-262b1b` runnable exports). Re-verified on it: `test-gate` 96/0, `VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` PASS (root 8, frontend 6, backend 12), `sync_frontend_seed.py --check` OK, `harbor lint` 5/5, Docker `nop=0.0`/`oracle=1.0` 5/5, reward-hack probes 2/2 → `0.0`. Old `init`/`jovial` worktrees still hold their uncommitted copies; don't resume work there.
 - **Next Milestone (H32 Feature Freeze):** Create/lock `DEMO-SCRIPT.md` (120s walkthrough) + HF Spaces Docker deploy, then tag `freeze`.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
@@ -30,6 +30,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Slice+ | W? | `opus` | Full review + P0 honesty fixes (mutation score, novelty, MiniMax scores, README) | L |
 | Slice+ | W? | `opus` | P1: spec-to-test gaps + grader hardening, Docker hack probes | L |
 | Slice+ | W? | `opus` | Offline/fallback ZIP exports == on-disk `harbor_tasks/<slug>/` (branch `claude/jovial-payne-262b1b`) | M |
+| Slice+ | — | `opus` | Integrate `init-9dc6ec` + `jovial-payne-262b1b` onto main (6 conflicts) + Docker re-verify | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[H1-H4 Baseline `31d405b`]:** Locked `pallets/click@8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), Harbor `0.25.0` (`schema_version="1.4"`, `network_mode="no-network"`), frozen schemas, and `MiniMax` `10s` guard.
