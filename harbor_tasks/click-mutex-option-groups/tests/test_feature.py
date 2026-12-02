@@ -61,3 +61,21 @@ def test_mutually_exclusive_works_above_command_decorator():
 def test_mutually_exclusive_requires_at_least_two_names():
     with pytest.raises(ValueError):
         click.mutually_exclusive("only_one")
+
+
+def test_mutually_exclusive_allows_single_option_and_help_with_required():
+    @click.command()
+    @click.option("--json-out", is_flag=True, help="Emit JSON output.")
+    @click.option("--csv-out", is_flag=True, help="Emit CSV output.")
+    @click.mutually_exclusive("json_out", "csv_out", required=True)
+    def export(json_out, csv_out):
+        click.echo(f"{json_out}:{csv_out}")
+
+    ok_res = CliRunner().invoke(export, ["--csv-out"])
+    assert ok_res.exit_code == 0
+    assert ok_res.output.strip() == "False:True"
+
+    help_res = CliRunner().invoke(export, ["--help"])
+    assert help_res.exit_code == 0
+    assert "--json-out" in help_res.output
+    assert "--csv-out" in help_res.output

@@ -1,0 +1,126 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ad99b47 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -15,7 +15,9 @@ from .core import Group as Group
+ from .core import Option as Option
+ from .core import Parameter as Parameter
+ from .core import ParameterSource as ParameterSource
++from .decorators import after_invoke as after_invoke
+ from .decorators import argument as argument
++from .decorators import before_invoke as before_invoke
+ from .decorators import command as command
+ from .decorators import confirmation_option as confirmation_option
+ from .decorators import custom_version_option as custom_version_option
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..137a834 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1076,6 +1076,8 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self.before_invoke_hooks: list[t.Callable[[Context], t.Any]] = []
++        self.after_invoke_hooks: list[t.Callable[[Context, t.Any, BaseException | None], t.Any]] = []
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1410,8 +1412,35 @@ class Command:
+             )
+             echo(style(message, fg="red"), err=True)
+ 
++        for hook in self.before_invoke_hooks:
++            hook(ctx)
++
++        result: t.Any = None
+         if self.callback is not None:
+-            return ctx.invoke(self.callback, **ctx.params)
++            try:
++                result = ctx.invoke(self.callback, **ctx.params)
++            except BaseException as exc:
++                for hook in self.after_invoke_hooks:
++                    hook(ctx, None, exc)
++                raise
++
++        for hook in self.after_invoke_hooks:
++            hook(ctx, result, None)
++        return result
++
++    def before_invoke(
++        self, func: t.Callable[[Context], t.Any]
++    ) -> t.Callable[[Context], t.Any]:
++        """Register a hook to execute right before the command callback."""
++        self.before_invoke_hooks.append(func)
++        return func
++
++    def after_invoke(
++        self, func: t.Callable[[Context, t.Any, BaseException | None], t.Any]
++    ) -> t.Callable[[Context, t.Any, BaseException | None], t.Any]:
++        """Register a hook to execute after the command callback completes or raises."""
++        self.after_invoke_hooks.append(func)
++        return func
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
+         """Return a list of completions for the incomplete value. Looks
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..a1c558a 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -220,6 +220,8 @@ def command(
+ 
+         attr_params = attrs.pop("params", None)
+         params = attr_params if attr_params is not None else []
++        before_hooks = getattr(f, "__click_before_invoke__", [])
++        after_hooks = getattr(f, "__click_after_invoke__", [])
+ 
+         try:
+             decorator_params = f.__click_params__  # type: ignore
+@@ -247,6 +249,10 @@ def command(
+ 
+         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)
+         cmd.__doc__ = f.__doc__
++        if before_hooks:
++            cmd.before_invoke_hooks.extend(reversed(before_hooks))
++        if after_hooks:
++            cmd.after_invoke_hooks.extend(reversed(after_hooks))
+         return cmd
+ 
+     if func is not None:
+@@ -623,3 +629,37 @@ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     kwargs.setdefault("callback", show_help)
+ 
+     return option(*param_decls, **kwargs)
++
++
++def before_invoke(
++    hook: t.Callable[[Context], t.Any],
++) -> t.Callable[[FC], FC]:
++    """Attach a pre-invocation lifecycle hook to a :class:`Command`."""
++
++    def decorator(f: FC) -> FC:
++        if isinstance(f, Command):
++            f.before_invoke_hooks.insert(0, hook)
++        else:
++            hooks = getattr(f, "__click_before_invoke__", [])
++            hooks.append(hook)
++            f.__click_before_invoke__ = hooks  # type: ignore[attr-defined]
++        return f
++
++    return decorator
++
++
++def after_invoke(
++    hook: t.Callable[[Context, t.Any, BaseException | None], t.Any],
++) -> t.Callable[[FC], FC]:
++    """Attach a post-invocation lifecycle hook to a :class:`Command`."""
++
++    def decorator(f: FC) -> FC:
++        if isinstance(f, Command):
++            f.after_invoke_hooks.insert(0, hook)
++        else:
++            hooks = getattr(f, "__click_after_invoke__", [])
++            hooks.append(hook)
++            f.__click_after_invoke__ = hooks  # type: ignore[attr-defined]
++        return f
++
++    return decorator

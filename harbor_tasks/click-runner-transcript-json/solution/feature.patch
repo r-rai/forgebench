@@ -1,0 +1,80 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..7e6765c 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,33 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    @property
++    def stdout_lines(self) -> list[str]:
++        """Return captured standard output split into lines."""
++        return self.stdout.splitlines()
++
++    @property
++    def stderr_lines(self) -> list[str]:
++        """Return captured standard error split into lines."""
++        return self.stderr.splitlines()
++
++    def json(self) -> t.Any:
++        """Parse captured ``stdout`` as JSON, raising ``ValueError`` if invalid."""
++        import json
++
++        raw = self.stdout.strip()
++        if not raw:
++            raise ValueError("Cannot parse JSON from empty stdout.")
++        return json.loads(raw)
++
++    def assert_ok(self) -> Result:
++        """Assert ``exit_code == 0`` and return ``self`` for fluent assertions."""
++        if self.exit_code != 0:
++            raise AssertionError(
++                f"Expected exit code 0, got {self.exit_code}. Output:\n{self.output}"
++            )
++        return self
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"
+@@ -377,6 +404,7 @@ class CliRunner:
+         self.echo_stdin = echo_stdin
+         self.catch_exceptions = catch_exceptions
+         self.capture = capture
++        self.history: list[dict[str, t.Any]] = []
+ 
+     def get_default_prog_name(self, cli: Command) -> str:
+         """Given a command object it will return the default program name
+@@ -726,6 +754,13 @@ class CliRunner:
+                 stderr = outstreams[1].getvalue()
+                 output = outstreams[2].getvalue()
+ 
++        self.history.append(
++            {
++                "prog_name": prog_name,
++                "args": list(args or ()),
++                "exit_code": exit_code,
++            }
++        )
+         return Result(
+             runner=self,
+             stdout_bytes=stdout,
+@@ -737,6 +772,19 @@ class CliRunner:
+             exc_info=exc_info,  # type: ignore
+         )
+ 
++    def invoke_json(
++        self,
++        cli: Command,
++        args: str | cabc.Sequence[str] | None = None,
++        **extra: t.Any,
++    ) -> t.Any:
++        """Invoke *cli*, assert exit code 0, and return parsed JSON stdout."""
++        return self.invoke(cli, args=args, **extra).assert_ok().json()
++
++    def clear_history(self) -> None:
++        """Clear recorded invocation history."""
++        self.history.clear()
++
+     @contextlib.contextmanager
+     def isolated_filesystem(
+         self, temp_dir: str | os.PathLike[str] | None = None

@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order",
+  "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section",
+  "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections",
+  "tests/test_feature.py::test_grouped_help_coexists_with_default_options",
+  "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set",
+  "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups"
+]

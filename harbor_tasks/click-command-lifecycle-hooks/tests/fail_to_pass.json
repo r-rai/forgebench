@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context",
+  "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks",
+  "tests/test_feature.py::test_after_invoke_receives_result_on_success",
+  "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure",
+  "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command",
+  "tests/test_feature.py::test_command_method_decorators_register_hooks"
+]

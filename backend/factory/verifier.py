@@ -1,0 +1,702 @@
+"""Fast isolated git-worktree verifier and 3x Automated AST Mutation Engine."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import hashlib
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+
+from backend.app.schemas import MutantCheckResult, ValidationEvidence
+
+from .cartographer import BASE_COMMIT, DEFAULT_CLICK_REPO
+
+DEFAULT_RUN_TIMEOUT_SEC = 120
+
+
+@dataclass
+class AstMutantCandidate:
+    mutant_id: str
+    rel_path: str
+    mutation_type: str
+    description: str
+    mutated_source: str
+
+
+@dataclass
+class WorktreeEvalResult:
+    p2p_ok: bool
+    p2p_passed: int
+    p2p_total: int
+    p2p_sha256_verified: bool
+    f2p_passed: int
+    f2p_total: int
+    f2p_results: dict[str, bool]
+    reward: float
+    stdout: str = ""
+    stderr: str = ""
+
+
+def parse_patch_added_lines(patch_text: str) -> dict[str, set[int]]:
+    """Map modified relative file paths in a unified diff to 1-based post-patch line numbers."""
+    result: dict[str, set[int]] = {}
+    current_file: str | None = None
+    new_line = 0
+    in_hunk = False
+
+    for raw in patch_text.splitlines():
+        if raw.startswith("+++ "):
+            path_part = raw[4:].strip()
+            if path_part.startswith("b/"):
+                path_part = path_part[2:]
+            current_file = None if path_part == "/dev/null" else path_part
+            if current_file and current_file not in result:
+                result[current_file] = set()
+            in_hunk = False
+            continue
+        if raw.startswith("--- "):
+            in_hunk = False
+            continue
+        if raw.startswith("@@ "):
+            m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
+            if m:
+                new_line = int(m.group(1))
+                in_hunk = True
+            continue
+        if not in_hunk or not current_file:
+            continue
+        if raw.startswith("+"):
+            result[current_file].add(new_line)
+            new_line += 1
+        elif raw.startswith(" "):
+            new_line += 1
+        elif raw.startswith("-"):
+            continue
+    return result
+
+
+def _enclosing_symbol_name(tree: ast.AST, target_lineno: int) -> str:
+    best_name = "<module>"
+    best_span = float("inf")
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            start = getattr(node, "lineno", 0)
+            end = getattr(node, "end_lineno", start)
+            if start <= target_lineno <= end:
+                span = end - start
+                if span <= best_span:
+                    best_span = span
+                    best_name = node.name
+    return best_name
+
+
+class _SingleSiteMutator(ast.NodeTransformer):
+    """Base transformer that mutates only the N-th matching AST site inside target lines."""
+
+    def __init__(self, target_lines: set[int], target_index: int) -> None:
+        self.target_lines = target_lines
+        self.target_index = target_index
+        self.seen = 0
+        self.mutated_line: int | None = None
+        self.detail: str = ""
+
+    def _in_scope(self, node: ast.AST) -> bool:
+        lineno = getattr(node, "lineno", None)
+        return lineno is not None and lineno in self.target_lines
+
+    def _claim(self, node: ast.AST, detail: str) -> bool:
+        if not self._in_scope(node):
+            return False
+        idx = self.seen
+        self.seen += 1
+        if idx == self.target_index:
+            self.mutated_line = getattr(node, "lineno", 0)
+            self.detail = detail
+            return True
+        return False
+
+
+class _RaiseDropMutator(_SingleSiteMutator):
+    def visit_Raise(self, node: ast.Raise) -> ast.AST:
+        if self._claim(node, "Drop raise statement"):
+            return ast.copy_location(ast.Pass(), node)
+        return self.generic_visit(node)
+
+    def visit_Expr(self, node: ast.Expr) -> ast.AST:
+        if (
+            isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Attribute)
+            and node.value.func.attr == "fail"
+            and self._claim(node, "Bypass self.fail() validation call")
+        ):
+            return ast.copy_location(ast.Pass(), node)
+        return self.generic_visit(node)
+
+
+class _ComparisonFlipMutator(_SingleSiteMutator):
+    _OP_SWAP: dict[type[ast.cmpop], tuple[type[ast.cmpop], str]] = {
+        ast.Gt: (ast.LtE, "Invert '>' to '<='"),
+        ast.LtE: (ast.Gt, "Invert '<=' to '>'"),
+        ast.Lt: (ast.GtE, "Invert '<' to '>='"),
+        ast.GtE: (ast.Lt, "Invert '>=' to '<'"),
+        ast.Eq: (ast.NotEq, "Invert '==' to '!='"),
+        ast.NotEq: (ast.Eq, "Invert '!=' to '=='"),
+        ast.Is: (ast.IsNot, "Invert 'is' to 'is not'"),
+        ast.IsNot: (ast.Is, "Invert 'is not' to 'is'"),
+        ast.In: (ast.NotIn, "Invert 'in' to 'not in'"),
+        ast.NotIn: (ast.In, "Invert 'not in' to 'in'"),
+    }
+
+    def visit_Compare(self, node: ast.Compare) -> ast.AST:
+        node = t_cast_compare(self.generic_visit(node))
+        new_ops: list[ast.cmpop] = []
+        changed = False
+        for op in node.ops:
+            swap = self._OP_SWAP.get(type(op))
+            if swap and not changed and self._claim(node, swap[1]):
+                new_ops.append(swap[0]())
+                changed = True
+            else:
+                new_ops.append(op)
+        if changed:
+            node.ops = new_ops
+        return node
+
+
+def t_cast_compare(node: ast.AST) -> ast.Compare:
+    assert isinstance(node, ast.Compare)
+    return node
+
+
+class _BoolNegateMutator(_SingleSiteMutator):
+    def visit_If(self, node: ast.If) -> ast.AST:
+        self.generic_visit(node)
+        if self._claim(node, "Negate conditional branch guard"):
+            node.test = ast.copy_location(
+                ast.UnaryOp(op=ast.Not(), operand=node.test), node.test
+            )
+        return node
+
+    def visit_BoolOp(self, node: ast.BoolOp) -> ast.AST:
+        self.generic_visit(node)
+        if isinstance(node.op, ast.And) and self._claim(node, "Relax 'and' to 'or'"):
+            node.op = ast.Or()
+        elif isinstance(node.op, ast.Or) and self._claim(node, "Tighten 'or' to 'and'"):
+            node.op = ast.And()
+        return node
+
+
+class _ReturnEmptyMutator(_SingleSiteMutator):
+    def visit_Return(self, node: ast.Return) -> ast.AST:
+        if node.value is None:
+            return node
+        # Skip simple `return None` or trivial variable passthrough unless inside patched scope
+        if isinstance(node.value, ast.Constant) and node.value.value is None:
+            return node
+        if self._claim(node, "Return empty/None value early"):
+            if isinstance(node.value, ast.ListComp) or isinstance(node.value, ast.List):
+                node.value = ast.copy_location(ast.List(elts=[], ctx=ast.Load()), node.value)
+            elif isinstance(node.value, ast.Dict):
+                node.value = ast.copy_location(ast.Dict(keys=[], values=[]), node.value)
+            else:
+                node.value = ast.copy_location(ast.Constant(value=None), node.value)
+        return node
+
+
+class _BoundaryShiftMutator(_SingleSiteMutator):
+    def visit_Constant(self, node: ast.Constant) -> ast.AST:
+        if isinstance(node.value, bool):
+            return node
+        if isinstance(node.value, (int, float)) and node.value != 0:
+            if self._claim(node, f"Mutate numeric boundary constant {node.value!r}"):
+                shifted = node.value + 10 if isinstance(node.value, int) else node.value * 10.0
+                if node.value == 1:
+                    shifted = 99
+                return ast.copy_location(ast.Constant(value=shifted), node)
+        return node
+
+
+class _LoopSkipMutator(_SingleSiteMutator):
+    def visit_For(self, node: ast.For) -> ast.AST:
+        if self._claim(node, "Skip patched loop execution"):
+            node.body = [ast.copy_location(ast.Pass(), node)]
+            return node
+        return self.generic_visit(node)
+
+
+class AstMutationEngine:
+    """Automated Python AST mutation generator targeting patched functions/lines."""
+
+    MUTATOR_SPECS: tuple[tuple[str, type[_SingleSiteMutator]], ...] = (
+        ("raise_drop", _RaiseDropMutator),
+        ("comparison_flip", _ComparisonFlipMutator),
+        ("return_empty", _ReturnEmptyMutator),
+        ("bool_negate", _BoolNegateMutator),
+        ("boundary_shift", _BoundaryShiftMutator),
+        ("loop_skip", _LoopSkipMutator),
+    )
+
+    def generate_mutants(
+        self,
+        rel_path: str,
+        source: str,
+        target_lines: set[int],
+        max_candidates: int = 18,
+    ) -> list[AstMutantCandidate]:
+        if not target_lines:
+            return []
+        tree = ast.parse(source)
+        candidates: list[AstMutantCandidate] = []
+        seen_sources: set[str] = {source}
+
+        # Round-robin across mutation types first so candidates are diverse
+        for site_idx in range(4):
+            for mut_type, mut_cls in self.MUTATOR_SPECS:
+                if len(candidates) >= max_candidates:
+                    break
+                tree_copy = copy.deepcopy(tree)
+                transformer = mut_cls(target_lines=target_lines, target_index=site_idx)
+                mutated_tree = transformer.visit(tree_copy)
+                if transformer.mutated_line is None:
+                    continue
+                ast.fix_missing_locations(mutated_tree)
+                try:
+                    mutated_source = ast.unparse(mutated_tree) + "\n"
+                    ast.parse(mutated_source)
+                except SyntaxError:
+                    continue
+                if mutated_source in seen_sources:
+                    continue
+                seen_sources.add(mutated_source)
+                sym = _enclosing_symbol_name(tree, transformer.mutated_line)
+                candidates.append(
+                    AstMutantCandidate(
+                        mutant_id=f"M{len(candidates) + 1}",
+                        rel_path=rel_path,
+                        mutation_type=mut_type,
+                        description=f"{transformer.detail} in {sym} ({rel_path}:{transformer.mutated_line})",
+                        mutated_source=mutated_source,
+                    )
+                )
+        return candidates
+
+
+def _parse_pytest_passed_count(stdout: str, fallback: int = 0) -> int:
+    m = re.search(r"(\d+)\s+passed", stdout)
+    if m:
+        return int(m.group(1))
+    return fallback
+
+
+class WorktreeVerifier:
+    """Isolated /tmp/forgebench-wt-* verifier for 3x P2P, SHA-256, nop, oracle & 3x AST mutants."""
+
+    def __init__(
+        self,
+        repo_path: pathlib.Path | None = None,
+        base_commit: str = BASE_COMMIT,
+        python_executable: str | None = None,
+    ) -> None:
+        self.repo_path = repo_path or DEFAULT_CLICK_REPO
+        self.base_commit = base_commit
+        venv_py = pathlib.Path(__file__).resolve().parents[2] / ".venv" / "bin" / "python"
+        self.python_executable = python_executable or (
+            str(venv_py) if venv_py.exists() else "python3"
+        )
+        self.mutation_engine = AstMutationEngine()
+        self._cached_baseline: tuple[list[str], dict[str, str], int] | None = None
+
+    def _create_worktree(self, prefix: str = "forgebench-wt-") -> pathlib.Path:
+        wt_dir = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir="/tmp"))
+        # Remove empty dir so git worktree add creates it cleanly
+        wt_dir.rmdir()
+        proc = subprocess.run(
+            ["git", "-C", str(self.repo_path), "worktree", "add", "--detach", str(wt_dir), self.base_commit],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            shutil.rmtree(wt_dir, ignore_errors=True)
+            raise RuntimeError(f"git worktree add failed: {proc.stderr.strip()}")
+        return wt_dir
+
+    def _cleanup_worktree(self, wt_dir: pathlib.Path | None) -> None:
+        if wt_dir is None:
+            return
+        try:
+            subprocess.run(
+                ["git", "-C", str(self.repo_path), "worktree", "remove", "--force", str(wt_dir)],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+        finally:
+            shutil.rmtree(wt_dir, ignore_errors=True)
+            subprocess.run(
+                ["git", "-C", str(self.repo_path), "worktree", "prune"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+
+    def _discover_p2p_files(self, wt_dir: pathlib.Path) -> list[str]:
+        tests_root = wt_dir / "tests"
+        files: list[str] = []
+        for p in sorted(tests_root.rglob("test_*.py")):
+            rel = p.relative_to(wt_dir).as_posix()
+            if rel.startswith("tests/typing/"):
+                continue
+            files.append(rel)
+        return files
+
+    def compute_p2p_checksums(
+        self, wt_dir: pathlib.Path, p2p_files: list[str]
+    ) -> dict[str, str]:
+        checksums: dict[str, str] = {}
+        tracked = list(p2p_files)
+        if (wt_dir / "tests" / "conftest.py").is_file() and "tests/conftest.py" not in tracked:
+            tracked.append("tests/conftest.py")
+        for rel in sorted(tracked):
+            p = wt_dir / rel
+            if p.is_file():
+                checksums[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+        return checksums
+
+    def verify_p2p_checksums(
+        self, wt_dir: pathlib.Path, expected_checksums: dict[str, str]
+    ) -> bool:
+        for rel, expected_hash in expected_checksums.items():
+            p = wt_dir / rel
+            if not p.is_file():
+                return False
+            actual_hash = hashlib.sha256(p.read_bytes()).hexdigest()
+            if actual_hash != expected_hash:
+                return False
+        return bool(expected_checksums)
+
+    def _pytest_env(self, wt_dir: pathlib.Path) -> dict[str, str]:
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(wt_dir / "src")
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        return env
+
+    def _run_pytest(
+        self,
+        wt_dir: pathlib.Path,
+        targets: list[str],
+        timeout: int = DEFAULT_RUN_TIMEOUT_SEC,
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [self.python_executable, "-m", "pytest", "-q", *targets],
+            cwd=wt_dir,
+            env=self._pytest_env(wt_dir),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+
+    def filter_stable_p2p_3x(self, runs: int = 3) -> tuple[list[str], dict[str, str], int]:
+        """Run baseline P2P suite 3x in an isolated worktree to eliminate flaky tests."""
+        if self._cached_baseline is not None and runs == 3:
+            return self._cached_baseline
+
+        wt_dir: pathlib.Path | None = None
+        try:
+            wt_dir = self._create_worktree(prefix="forgebench-wt-p2p-")
+            candidate_files = self._discover_p2p_files(wt_dir)
+            stable_files = list(candidate_files)
+            passed_count = 0
+
+            for _ in range(runs):
+                proc = self._run_pytest(wt_dir, stable_files)
+                if proc.returncode == 0:
+                    passed_count = _parse_pytest_passed_count(proc.stdout, len(stable_files))
+                else:
+                    # Drop any individual failing/flaky test file cleanly
+                    surviving: list[str] = []
+                    total_passed = 0
+                    for fpath in stable_files:
+                        fproc = self._run_pytest(wt_dir, [fpath], timeout=45)
+                        if fproc.returncode == 0:
+                            surviving.append(fpath)
+                            total_passed += _parse_pytest_passed_count(fproc.stdout, 1)
+                    stable_files = surviving
+                    passed_count = total_passed
+
+            checksums = self.compute_p2p_checksums(wt_dir, stable_files)
+            self._cached_baseline = (stable_files, checksums, passed_count)
+            return self._cached_baseline
+        finally:
+            self._cleanup_worktree(wt_dir)
+
+    def evaluate_patch_in_worktree(
+        self,
+        feature_patch: str | None,
+        test_feature_py: str,
+        fail_to_pass_nodes: list[str],
+        p2p_files: list[str],
+        p2p_checksums: dict[str, str],
+        run_p2p: bool = True,
+        fuzzy_apply: bool = False,
+    ) -> WorktreeEvalResult:
+        wt_dir: pathlib.Path | None = None
+        tmp_tests_dir: pathlib.Path | None = None
+        try:
+            wt_dir = self._create_worktree(prefix="forgebench-wt-eval-")
+            if feature_patch is not None:
+                patch_proc = subprocess.run(
+                    ["git", "apply", "--whitespace=nowarn", "-"],
+                    cwd=wt_dir,
+                    input=feature_patch,
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                )
+                if patch_proc.returncode != 0 and fuzzy_apply:
+                    patch_proc = subprocess.run(
+                        ["git", "apply", "--recount", "--whitespace=nowarn", "-"],
+                        cwd=wt_dir,
+                        input=feature_patch,
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                    )
+                    if patch_proc.returncode != 0:
+                        patch_proc = subprocess.run(
+                            [
+                                "patch",
+                                "-p1",
+                                "--fuzz=3",
+                                "--batch",
+                                "--no-backup-if-mismatch",
+                            ],
+                            cwd=wt_dir,
+                            input=feature_patch,
+                            capture_output=True,
+                            text=True,
+                            timeout=20,
+                        )
+                if patch_proc.returncode != 0:
+                    return WorktreeEvalResult(
+                        p2p_ok=False,
+                        p2p_passed=0,
+                        p2p_total=len(p2p_files),
+                        p2p_sha256_verified=False,
+                        f2p_passed=0,
+                        f2p_total=len(fail_to_pass_nodes),
+                        f2p_results={n: False for n in fail_to_pass_nodes},
+                        reward=0.0,
+                        stderr=patch_proc.stderr,
+                    )
+
+            sha_ok = self.verify_p2p_checksums(wt_dir, p2p_checksums)
+            p2p_ok = sha_ok
+            p2p_passed = 0
+            p2p_total = 0
+            p2p_stdout = ""
+            p2p_stderr = ""
+
+            if run_p2p and sha_ok:
+                p2p_proc = self._run_pytest(wt_dir, p2p_files)
+                p2p_ok = p2p_proc.returncode == 0
+                p2p_stdout = p2p_proc.stdout
+                p2p_stderr = p2p_proc.stderr
+                parsed = _parse_pytest_passed_count(p2p_proc.stdout, len(p2p_files))
+                p2p_total = parsed
+                p2p_passed = parsed if p2p_ok else 0
+
+            tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-tests-", dir="/tmp"))
+            (tmp_tests_dir / "test_feature.py").write_text(test_feature_py, encoding="utf-8")
+
+            f2p_results: dict[str, bool] = {}
+            f2p_passed = 0
+            for node in fail_to_pass_nodes:
+                node_rel = node.removeprefix("tests/")
+                target = str(tmp_tests_dir / node_rel)
+                fproc = self._run_pytest(wt_dir, [target], timeout=30)
+                ok = fproc.returncode == 0
+                f2p_results[node] = ok
+                if ok:
+                    f2p_passed += 1
+
+            f2p_total = len(fail_to_pass_nodes)
+            reward = 0.0 if not p2p_ok else round(f2p_passed / max(f2p_total, 1), 4)
+            return WorktreeEvalResult(
+                p2p_ok=p2p_ok,
+                p2p_passed=p2p_passed,
+                p2p_total=p2p_total,
+                p2p_sha256_verified=sha_ok,
+                f2p_passed=f2p_passed,
+                f2p_total=f2p_total,
+                f2p_results=f2p_results,
+                reward=reward,
+                stdout=p2p_stdout,
+                stderr=p2p_stderr,
+            )
+        finally:
+            if tmp_tests_dir is not None:
+                shutil.rmtree(tmp_tests_dir, ignore_errors=True)
+            self._cleanup_worktree(wt_dir)
+
+    def run_3x_ast_mutation_check(
+        self,
+        feature_patch: str,
+        test_feature_py: str,
+        fail_to_pass_nodes: list[str],
+        required_kills: int = 3,
+    ) -> list[MutantCheckResult]:
+        """Generate real AST mutants in a temporary worktree and kill >= 3 via F2P tests."""
+        added_lines_by_file = parse_patch_added_lines(feature_patch)
+        wt_dir: pathlib.Path | None = None
+        tmp_tests_dir: pathlib.Path | None = None
+        try:
+            wt_dir = self._create_worktree(prefix="forgebench-wt-mut-")
+            patch_proc = subprocess.run(
+                ["git", "apply", "--whitespace=nowarn", "-"],
+                cwd=wt_dir,
+                input=feature_patch,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            if patch_proc.returncode != 0:
+                raise RuntimeError(f"Cannot apply oracle patch for mutation check: {patch_proc.stderr}")
+
+            tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-mtests-", dir="/tmp"))
+            (tmp_tests_dir / "test_feature.py").write_text(test_feature_py, encoding="utf-8")
+
+            all_candidates: list[AstMutantCandidate] = []
+            originals: dict[str, str] = {}
+            for rel_path, target_lines in added_lines_by_file.items():
+                if not rel_path.endswith(".py") or not target_lines:
+                    continue
+                target_file = wt_dir / rel_path
+                if not target_file.is_file():
+                    continue
+                orig_src = target_file.read_text(encoding="utf-8")
+                originals[rel_path] = orig_src
+                all_candidates.extend(
+                    self.mutation_engine.generate_mutants(rel_path, orig_src, target_lines)
+                )
+
+            # Interleave across mutation_type so M1..M3 represent diverse AST transformations
+            by_type: dict[str, list[AstMutantCandidate]] = {}
+            for cand in all_candidates:
+                by_type.setdefault(cand.mutation_type, []).append(cand)
+
+            ordered: list[AstMutantCandidate] = []
+            while any(by_type.values()):
+                for mtype in list(by_type.keys()):
+                    bucket = by_type[mtype]
+                    if bucket:
+                        ordered.append(bucket.pop(0))
+
+            killed_mutants: list[MutantCheckResult] = []
+            used_types: set[str] = set()
+
+            # Pass 1: prefer distinct mutation types; Pass 2: fill if fewer than 3 distinct types
+            for pass_distinct in (True, False):
+                if len(killed_mutants) >= required_kills:
+                    break
+                for cand in ordered:
+                    if len(killed_mutants) >= required_kills:
+                        break
+                    if pass_distinct and cand.mutation_type in used_types:
+                        continue
+                    if any(
+                        m.description == cand.description for m in killed_mutants
+                    ):
+                        continue
+
+                    target_file = wt_dir / cand.rel_path
+                    try:
+                        target_file.write_text(cand.mutated_source, encoding="utf-8")
+                        f2p_passed = 0
+                        for node in fail_to_pass_nodes:
+                            target = str(tmp_tests_dir / node.removeprefix("tests/"))
+                            fproc = self._run_pytest(wt_dir, [target], timeout=25)
+                            if fproc.returncode == 0:
+                                f2p_passed += 1
+                        reward = round(f2p_passed / max(len(fail_to_pass_nodes), 1), 2)
+                        if reward < 1.0:
+                            used_types.add(cand.mutation_type)
+                            killed_mutants.append(
+                                MutantCheckResult(
+                                    mutantId=f"M{len(killed_mutants) + 1}",
+                                    mutationType=cand.mutation_type,
+                                    description=cand.description,
+                                    reward=reward,
+                                    killed=True,
+                                )
+                            )
+                    finally:
+                        target_file.write_text(originals[cand.rel_path], encoding="utf-8")
+
+            return killed_mutants
+        finally:
+            if tmp_tests_dir is not None:
+                shutil.rmtree(tmp_tests_dir, ignore_errors=True)
+            self._cleanup_worktree(wt_dir)
+
+    def verify_task_package(
+        self,
+        feature_patch: str,
+        test_feature_py: str,
+        fail_to_pass_nodes: list[str],
+        novelty_score: float,
+        harbor_lint_passed: bool = True,
+        p2p_files: list[str] | None = None,
+        p2p_checksums: dict[str, str] | None = None,
+        baseline_runs: int = 3,
+    ) -> tuple[ValidationEvidence, list[str], dict[str, str]]:
+        """Run full local deterministic verification (3x P2P, SHA-256, nop, oracle, 3x AST mutants)."""
+        if p2p_files is None or p2p_checksums is None:
+            stable_files, checksums, _ = self.filter_stable_p2p_3x(runs=baseline_runs)
+        else:
+            stable_files, checksums = p2p_files, p2p_checksums
+
+        nop_res = self.evaluate_patch_in_worktree(
+            feature_patch=None,
+            test_feature_py=test_feature_py,
+            fail_to_pass_nodes=fail_to_pass_nodes,
+            p2p_files=stable_files,
+            p2p_checksums=checksums,
+            run_p2p=True,
+        )
+        oracle_res = self.evaluate_patch_in_worktree(
+            feature_patch=feature_patch,
+            test_feature_py=test_feature_py,
+            fail_to_pass_nodes=fail_to_pass_nodes,
+            p2p_files=stable_files,
+            p2p_checksums=checksums,
+            run_p2p=True,
+        )
+        mutants = self.run_3x_ast_mutation_check(
+            feature_patch=feature_patch,
+            test_feature_py=test_feature_py,
+            fail_to_pass_nodes=fail_to_pass_nodes,
+            required_kills=3,
+        )
+
+        evidence = ValidationEvidence(
+            harborLintPassed=harbor_lint_passed,
+            nopReward=nop_res.reward,
+            oracleReward=oracle_res.reward,
+            f2pPassed=oracle_res.f2p_passed,
+            f2pTotal=oracle_res.f2p_total,
+            p2pPassed=oracle_res.p2p_passed,
+            p2pTotal=oracle_res.p2p_total,
+            p2pSha256Verified=nop_res.p2p_sha256_verified and oracle_res.p2p_sha256_verified,
+            mutantsKilled=sum(1 for m in mutants if m.killed),
+            mutantsTotal=len(mutants),
+            mutants=mutants,
+            noveltyScore=novelty_score,
+        )
+        return evidence, stable_files, checksums

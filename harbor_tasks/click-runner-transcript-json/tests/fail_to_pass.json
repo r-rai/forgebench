@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_result_json_parses_valid_stdout",
+  "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid",
+  "tests/test_feature.py::test_result_stdout_and_stderr_lines",
+  "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context",
+  "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises",
+  "tests/test_feature.py::test_clirunner_history_records_and_clears"
+]

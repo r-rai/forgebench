@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_duration_parses_composite_and_single_units",
+  "tests/test_feature.py::test_duration_accepts_timedelta_passthrough",
+  "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax",
+  "tests/test_feature.py::test_duration_enforces_min_and_max_bounds",
+  "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds",
+  "tests/test_feature.py::test_duration_metavar_and_info_dict"
+]

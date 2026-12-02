@@ -1,0 +1,84 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..6601522 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1295,15 +1295,24 @@ class Command:
+ 
+     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all the options into the formatter if they exist."""
+-        opts = []
++        ungrouped: list[tuple[str, str]] = []
++        grouped: dict[str, list[tuple[str, str]]] = {}
+         for param in self.get_params(ctx):
+             rv = param.get_help_record(ctx)
+             if rv is not None and not isinstance(param, Argument):
+-                opts.append(rv)
++                group_name = getattr(param, "help_group", None)
++                if group_name:
++                    grouped.setdefault(group_name, []).append(rv)
++                else:
++                    ungrouped.append(rv)
+ 
+-        if opts:
+-            with formatter.section(_("Options")):
+-                formatter.write_dl(opts)
++        sections: list[tuple[str, list[tuple[str, str]]]] = []
++        if ungrouped:
++            sections.append((_("Options"), ungrouped))
++        for group_name, rows in grouped.items():
++            sections.append((group_name, rows))
++        if sections:
++            formatter.write_grouped_dl(sections)
+ 
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all arguments into the formatter, if at least one is documented.
+@@ -2999,6 +3008,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        help_group: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3027,6 +3037,7 @@ class Option(Parameter):
+         self.prompt_required = prompt_required
+         self.hide_input = hide_input
+         self.hidden = hidden
++        self.help_group: str | None = help_group
+ 
+         # Phase 2: flag-kind inference.
+         self.is_flag, self._flag_needs_value = self._infer_flag_kind(
+@@ -3217,6 +3228,8 @@ class Option(Parameter):
+             count=self.count,
+             hidden=self.hidden,
+         )
++        if self.help_group is not None:
++            info_dict["help_group"] = self.help_group
+         return info_dict
+ 
+     def get_default(
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..87035a7 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -270,6 +270,20 @@ class HelpFormatter:
+             else:
+                 self.write("\n")
+ 
++    def write_grouped_dl(
++        self,
++        groups: cabc.Sequence[tuple[str, cabc.Sequence[tuple[str, str]]]],
++        col_max: int = 30,
++        col_spacing: int = 2,
++    ) -> None:
++        """Write named definition-list sections, omitting empty groups."""
++        for heading, rows in groups:
++            row_list = list(rows)
++            if not row_list:
++                continue
++            with self.section(heading):
++                self.write_dl(row_list, col_max=col_max, col_spacing=col_spacing)
++
+     @contextmanager
+     def section(self, name: str) -> cabc.Generator[None]:
+         """Helpful context manager that writes a paragraph, a heading,

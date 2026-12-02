@@ -1,0 +1,336 @@
+"""Fast offline smoke and unit tests for ForgeBench backend, AST Cartographer, and Mutation Engine."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import pathlib
+import sys
+import zipfile
+
+from fastapi.testclient import TestClient
+
+ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from backend.app.main import PIPELINE_STAGES, app  # noqa: E402
+from backend.app.schemas import (  # noqa: E402
+    EvalRunResponse,
+    GenerateTaskResponse,
+    TaskPackageDetail,
+    TasksListResponse,
+)
+from backend.cli import build_parser  # noqa: E402
+from backend.factory.blueprints import BLUEPRINTS  # noqa: E402
+from backend.factory.cartographer import ClickCartographer  # noqa: E402
+from backend.factory.packager import HarborPackager  # noqa: E402
+from backend.factory.synthesizer import BlindDualHeadSynthesizer  # noqa: E402
+from backend.factory.verifier import (  # noqa: E402
+    AstMutationEngine,
+    WorktreeVerifier,
+    parse_patch_added_lines,
+)
+
+
+def _parse_sse_events(body: str) -> list[tuple[str, dict]]:
+    events: list[tuple[str, dict]] = []
+    for block in body.strip().split("\n\n"):
+        if not block.strip():
+            continue
+        event_name = "message"
+        data_lines: list[str] = []
+        for line in block.splitlines():
+            if line.startswith("event:"):
+                event_name = line.split(":", 1)[1].strip()
+            elif line.startswith("data:"):
+                data_lines.append(line.split(":", 1)[1].strip())
+        if data_lines:
+            events.append((event_name, json.loads("\n".join(data_lines))))
+    return events
+
+
+def test_health_tasks_and_detail_endpoints() -> None:
+    client = TestClient(app)
+
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    h_json = health.json()
+    assert h_json["status"] == "ok"
+    assert h_json["repo"] == "pallets/click"
+    assert h_json["harborVersion"]
+
+    tasks_resp = client.get("/api/tasks")
+    assert tasks_resp.status_code == 200
+    parsed_list = TasksListResponse(**tasks_resp.json())
+    assert len(parsed_list.tasks) >= 2
+    assert parsed_list.variationMatrix.totalTasks == len(parsed_list.tasks)
+
+    first_id = parsed_list.tasks[0].taskId
+    detail_resp = client.get(f"/api/tasks/{first_id}")
+    assert detail_resp.status_code == 200
+    detail = TaskPackageDetail(**detail_resp.json())
+    assert detail.taskId == first_id
+    assert detail.validation.oracleReward == 1.0
+    assert detail.validation.nopReward == 0.0
+
+    missing_resp = client.get("/api/tasks/nonexistent-task-slug")
+    assert missing_resp.status_code == 404
+
+
+def test_generate_and_sse_streaming_endpoints() -> None:
+    client = TestClient(app)
+
+    gen = client.post(
+        "/api/factory/generate",
+        json={"dimension": "constraints", "demoMode": True},
+    )
+    assert gen.status_code == 200
+    gen_model = GenerateTaskResponse(**gen.json())
+    assert gen_model.fallbackUsed is True
+    assert gen_model.validation.oracleReward == 1.0
+
+    for method in ("GET", "POST"):
+        if method == "GET":
+            stream_resp = client.get(
+                "/api/factory/generate/stream?dimension=param_types&demoMode=true"
+            )
+        else:
+            stream_resp = client.post(
+                "/api/factory/generate/stream",
+                json={"dimension": "param_types", "demoMode": True},
+            )
+        assert stream_resp.status_code == 200
+        assert "text/event-stream" in stream_resp.headers["content-type"]
+
+        events = _parse_sse_events(stream_resp.text)
+        stage_events = [payload for name, payload in events if name == "stage"]
+        result_events = [payload for name, payload in events if name == "result"]
+
+        completed_events = [
+            ev for ev in stage_events if ev.get("status") == "completed"
+        ]
+        assert stage_events[0]["status"] == "active"
+        assert stage_events[0]["elapsedMs"] < 300
+        assert [ev["name"] for ev in completed_events] == list(PIPELINE_STAGES)
+        assert [ev["index"] for ev in completed_events] == [1, 2, 3, 4, 5]
+        assert all(isinstance(ev.get("stageId"), str) and ev["stageId"] for ev in completed_events)
+        assert len(result_events) == 1
+        streamed_result = GenerateTaskResponse(**result_events[0])
+        assert streamed_result.task.validation.oracleReward == 1.0
+
+
+def test_eval_run_and_offline_fallback(monkeypatch) -> None:
+    client = TestClient(app)
+    tasks = client.get("/api/tasks").json()["tasks"]
+    first_id = tasks[0]["taskId"]
+
+    demo_eval = client.post(
+        "/api/eval/run",
+        json={"taskId": first_id, "candidateModel": "MiniMax-M3.1-Flash", "demoMode": True},
+    )
+    assert demo_eval.status_code == 200
+    demo_model = EvalRunResponse(**demo_eval.json())
+    assert demo_model.fallbackUsed is True
+    assert 0.0 <= demo_model.reward <= 1.0
+
+    # Even with demoMode=False and no API key, endpoint must cleanly fall back without network
+    monkeypatch.delenv("MINIMAX_API_KEY", raising=False)
+    no_key_eval = client.post(
+        "/api/eval/run",
+        json={"taskId": first_id, "candidateModel": "MiniMax-M3.1-Flash", "demoMode": False},
+    )
+    assert no_key_eval.status_code == 200
+    no_key_model = EvalRunResponse(**no_key_eval.json())
+    assert no_key_model.fallbackUsed is True
+
+    missing_eval = client.post(
+        "/api/eval/run",
+        json={"taskId": "unknown-task-999", "demoMode": True},
+    )
+    assert missing_eval.status_code == 404
+
+
+def test_task_export_and_suite_export_zip() -> None:
+    client = TestClient(app)
+    tasks = client.get("/api/tasks").json()["tasks"]
+    first = tasks[0]
+
+    single_resp = client.get(f"/api/tasks/{first['taskId']}/export")
+    assert single_resp.status_code == 200
+    assert single_resp.headers["content-type"] == "application/zip"
+    with zipfile.ZipFile(io.BytesIO(single_resp.content)) as zf:
+        names = zf.namelist()
+        assert any(n.endswith("/task.toml") for n in names)
+        assert any(n.endswith("/instruction.md") for n in names)
+        assert any(n.endswith("/solution/feature.patch") for n in names)
+        assert any(n.endswith("/tests/test_feature.py") for n in names)
+        assert any(n.endswith("/tests/fail_to_pass.json") for n in names)
+        assert any(n.endswith("/tests/test.sh") for n in names)
+
+    suite_resp = client.get("/api/tasks/export-suite")
+    assert suite_resp.status_code == 200
+    assert suite_resp.headers["content-type"] == "application/zip"
+    with zipfile.ZipFile(io.BytesIO(suite_resp.content)) as zf:
+        names = zf.namelist()
+        toml_entries = [n for n in names if n.endswith("/task.toml")]
+        assert len(toml_entries) >= 1
+
+
+def test_cartographer_ast_and_upstream_guard() -> None:
+    carto = ClickCartographer()
+    summary = carto.summarize_module("src/click/decorators.py")
+    assert "command" in summary.functions
+    assert summary.astNodeCount > 50
+
+    # Existing upstream symbol must be caught
+    collision = carto.check_upstream_non_existence(
+        ["src/click/decorators.py"], ["confirmation_option"], ref="main"
+    )
+    assert collision.passed is False
+    assert "confirmation_option" in collision.collidingSymbols
+
+    # Novel symbol must pass
+    novel = carto.check_upstream_non_existence(
+        ["src/click/decorators.py"], ["mutually_exclusive_nonexistent_xyz"], ref="main"
+    )
+    assert novel.passed is True
+    assert novel.collidingSymbols == []
+
+    score = carto.pairwise_novelty(
+        "+def unique_helper_fn(x):\n+    return x + 1\n",
+        ["src/click/types.py"],
+        "param_types",
+        [
+            {
+                "featurePatch": "+class CompletelyDifferent:\n+    pass\n",
+                "targetModules": ["src/click/testing.py"],
+                "dimension": "testing",
+            }
+        ],
+    )
+    assert 0.0 < score <= 1.0
+
+
+def test_ast_mutation_engine_generates_diverse_valid_mutants() -> None:
+    sample_patch = (
+        "diff --git a/sample.py b/sample.py\n"
+        "--- a/sample.py\n"
+        "+++ b/sample.py\n"
+        "@@ -1,2 +1,11 @@\n"
+        " def base():\n"
+        "     return 1\n"
+        "+def validate_limit(items, limit=2):\n"
+        "+    if len(items) > limit:\n"
+        "+        raise ValueError('too many items')\n"
+        "+    out = []\n"
+        "+    for x in items:\n"
+        "+        if x:\n"
+        "+            out.append(x)\n"
+        "+    return out\n"
+    )
+    sample_source = (
+        "def base():\n"
+        "    return 1\n"
+        "def validate_limit(items, limit=2):\n"
+        "    if len(items) > limit:\n"
+        "        raise ValueError('too many items')\n"
+        "    out = []\n"
+        "    for x in items:\n"
+        "        if x:\n"
+        "            out.append(x)\n"
+        "    return out\n"
+    )
+    added = parse_patch_added_lines(sample_patch)["sample.py"]
+    engine = AstMutationEngine()
+    mutants = engine.generate_mutants("sample.py", sample_source, added)
+
+    mutation_types = {m.mutation_type for m in mutants}
+    assert len(mutants) >= 3
+    assert {"raise_drop", "comparison_flip", "bool_negate"} <= mutation_types
+    for m in mutants:
+        assert m.mutated_source != sample_source
+        assert "validate_limit" in m.description
+
+
+def test_cli_parser_and_timeout_fallback(monkeypatch) -> None:
+    parser = build_parser()
+    gen_args = parser.parse_args(["generate", "--count", "5", "--output-dir", "harbor_tasks"])
+    assert gen_args.command == "generate"
+    assert gen_args.count == 5
+
+    val_args = parser.parse_args(
+        ["validate", "--tasks-dir", "harbor_tasks", "--harbor", "--eval", "--export-seed", "seed/demo-data.json"]
+    )
+    assert val_args.command == "validate"
+    assert val_args.harbor is True
+    assert val_args.eval is True
+
+    # Simulate timeout on live MiniMax client to verify 10000ms fallback guard
+    class _TimeoutClient:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    raise TimeoutError("Simulated 10000ms timeout")
+
+    synth = BlindDualHeadSynthesizer()
+    monkeypatch.setattr(synth, "_build_client", lambda: _TimeoutClient())
+    res = synth.synthesize("formatting", demo_mode=False)
+    assert res.fallback_used is True
+    assert res.upstream_check.passed is True
+    assert "fallback" in res.note.lower()
+
+    client = TestClient(app)
+    first_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
+    first_task = TaskPackageDetail(**client.get(f"/api/tasks/{first_id}").json())
+    eval_res = synth.run_candidate_eval(first_task, demo_mode=False)
+    assert eval_res.fallbackUsed is True
+    assert 0.0 <= eval_res.reward <= 1.0
+
+
+def test_sha256_p2p_integrity_and_packager_output(tmp_path: pathlib.Path) -> None:
+    verifier = WorktreeVerifier()
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir(parents=True)
+    p2p_file = tests_dir / "test_basic.py"
+    p2p_file.write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+
+    checksums = verifier.compute_p2p_checksums(tmp_path, ["tests/test_basic.py"])
+    assert verifier.verify_p2p_checksums(tmp_path, checksums) is True
+
+    # Tampering with P2P test must fail SHA-256 verification immediately
+    p2p_file.write_text("def test_ok():\n    assert False\n", encoding="utf-8")
+    assert verifier.verify_p2p_checksums(tmp_path, checksums) is False
+
+    packager = HarborPackager()
+    bp = BLUEPRINTS["param_types"]
+    out_dir = packager.write_package(
+        output_dir=tmp_path / "out",
+        blueprint=bp,
+        feature_patch=bp.feature_patch,
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums=checksums,
+    )
+    assert (out_dir / "solution" / "feature.patch").read_text(encoding="utf-8").endswith(" \n")
+    assert "p2p_sha256_verified" in (out_dir / "tests" / "test.sh").read_text(encoding="utf-8")
+
+
+def test_synthesizer_ast_excerpts_and_hard_timeout_client(monkeypatch) -> None:
+    synth = BlindDualHeadSynthesizer()
+    excerpts = synth._read_module_excerpts(
+        ["src/click/core.py"],
+        max_chars=6000,
+        hint_text="Update Command.parse_args and Option.to_info_dict",
+    )
+    assert "def parse_args(" in excerpts
+    assert "# Lines " in excerpts
+
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    monkeypatch.setenv("EXTERNAL_TIMEOUT_MS", "10000")
+    client = synth._build_client()
+    assert client is not None
+    assert client.max_retries == 0

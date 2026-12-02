@@ -3,5 +3,6 @@
   "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options",
   "tests/test_feature.py::test_mutually_exclusive_ignores_default_values",
   "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator",
-  "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names"
+  "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names",
+  "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required"
 ]

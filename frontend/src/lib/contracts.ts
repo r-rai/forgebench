@@ -62,11 +62,11 @@ export interface TaskPackageDetail {
   baseCommit: string;
   instructionMd: string;
   taskToml: string;
-  dockerfile: str;
-  featurePatch: str;
-  solveSh: str;
-  testFeaturePy: str;
-  testSh: str;
+  dockerfile: string;
+  featurePatch: string;
+  solveSh: string;
+  testFeaturePy: string;
+  testSh: string;
   failToPass: string[];
   passToPassCount: number;
   validation: ValidationEvidence;
@@ -113,7 +113,7 @@ export interface EvalRunResponse {
   f2pTotal: number;
   p2pPassed: number;
   p2pTotal: number;
-  patchDiff: str;
+  patchDiff: string;
   latencyMs: number;
   modelUsed: string;
   fallbackUsed: boolean;
