@@ -46,14 +46,30 @@ def _timeout_seconds() -> float:
     return ms / 1000.0
 
 
+def _eval_max_tokens() -> int:
+    # MiniMax-M3.1-Flash always reasons first (thinking cannot be disabled), so the budget
+    # must cover reasoning + the diff; 3200 left `content` empty (finish_reason=length).
+    try:
+        return max(1024, int(os.environ.get("MINIMAX_EVAL_MAX_TOKENS", "8000")))
+    except ValueError:
+        return 8000
+
+
+def _eval_reasoning_effort() -> str:
+    # "low" keeps a real eval to ~30s; "none" is rejected by M3.1-Flash (API error 2013).
+    effort = os.environ.get("MINIMAX_REASONING_EFFORT", "low").strip().lower()
+    return effort if effort in {"low", "medium", "high"} else "low"
+
+
 def _strip_code_fence(text: str, lang_hint: str = "") -> str:
     cleaned = re.sub(r"<(?:mm:)?think>.*?</(?:mm:)?think>", "", text, flags=re.DOTALL)
     cleaned = re.sub(r"^.*?</(?:mm:)?think>", "", cleaned, flags=re.DOTALL)
     pattern = rf"```(?:{lang_hint}|diff|patch|python)?\s*\n(.*?)```"
     m = re.search(pattern, cleaned, re.DOTALL | re.IGNORECASE)
-    if m:
-        return m.group(1).strip("\r\n") + "\n"
-    return cleaned.strip("\r\n") + "\n"
+    body = m.group(1) if m else cleaned
+    # Models sometimes wrap a git diff in apply_patch envelope lines, which corrupt `git apply`.
+    body = re.sub(r"^\*\*\* (?:Begin|End) Patch[ \t]*\r?\n?", "", body, flags=re.MULTILINE)
+    return body.strip("\r\n") + "\n"
 
 
 def _extract_test_nodes(test_source: str) -> list[str]:
@@ -389,7 +405,9 @@ class BlindDualHeadSynthesizer:
         """Evaluate a candidate coding model against a Harbor task (10s timeout + honest fallback)."""
         t0 = time.monotonic()
 
-        def _fallback_response(patch_diff: str | None = None) -> EvalRunResponse:
+        def _fallback_response(
+            patch_diff: str | None = None, reason: str | None = None
+        ) -> EvalRunResponse:
             """Replay a RECORDED real MiniMax eval from the seed; never invent a score."""
             rec = seed_record or {}
             if not (
@@ -398,8 +416,9 @@ class BlindDualHeadSynthesizer:
                 and rec.get("minimaxReward") is not None
             ):
                 raise NoRecordedEvalError(
-                    f"No recorded MiniMax eval for {task_detail.taskId}; "
-                    "set MINIMAX_API_KEY and run `python -m backend.cli validate --eval "
+                    f"No recorded MiniMax eval for {task_detail.taskId}"
+                    + (f" (live call: {reason})" if reason else "")
+                    + "; set MINIMAX_API_KEY and run `python -m backend.cli validate --eval "
                     "--export-seed seed/demo-data.json` to record one."
                 )
             f2p_total = task_detail.validation.f2pTotal
@@ -425,7 +444,7 @@ class BlindDualHeadSynthesizer:
 
         client = self._build_client()
         if client is None:
-            return _fallback_response()
+            return _fallback_response(reason="MINIMAX_API_KEY not set")
 
         try:
             excerpts = self._read_module_excerpts(
@@ -456,14 +475,16 @@ class BlindDualHeadSynthesizer:
                     },
                 ],
                 temperature=0.1,
-                max_tokens=3200,
+                max_tokens=_eval_max_tokens(),
+                reasoning_effort=_eval_reasoning_effort(),
             )
             raw = resp.choices[0].message.content or ""
             cand_patch = _strip_code_fence(raw, "diff")
             if "diff --git" not in cand_patch and not (
                 "--- " in cand_patch and "+++ " in cand_patch
             ):
-                return _fallback_response()
+                finish = getattr(resp.choices[0], "finish_reason", None)
+                return _fallback_response(reason=f"no diff in reply (finish_reason={finish})")
 
             if p2p_files is None or p2p_checksums is None:
                 if (self.verifier.repo_path / ".git").exists():
@@ -492,5 +513,7 @@ class BlindDualHeadSynthesizer:
                 modelUsed=candidate_model,
                 fallbackUsed=False,
             )
-        except Exception:
-            return _fallback_response()
+        except NoRecordedEvalError:
+            raise
+        except Exception as exc:  # timeout, HTTP error, bad reply: replay a recorded run or refuse
+            return _fallback_response(reason=type(exc).__name__)

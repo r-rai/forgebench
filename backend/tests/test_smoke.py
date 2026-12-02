@@ -27,7 +27,13 @@ from backend.cli import build_parser  # noqa: E402
 from backend.factory.blueprints import BLUEPRINTS  # noqa: E402
 from backend.factory.cartographer import ClickCartographer  # noqa: E402
 from backend.factory.packager import HarborPackager  # noqa: E402
-from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError  # noqa: E402
+from backend.factory.synthesizer import (  # noqa: E402
+    BlindDualHeadSynthesizer,
+    NoRecordedEvalError,
+    _eval_max_tokens,
+    _eval_reasoning_effort,
+    _strip_code_fence,
+)
 from backend.factory.verifier import (  # noqa: E402
     AstMutationEngine,
     WorktreeVerifier,
@@ -465,3 +471,16 @@ def test_synthesizer_ast_excerpts_and_hard_timeout_client(monkeypatch) -> None:
     client = synth._build_client()
     assert client is not None
     assert client.max_retries == 0
+
+
+def test_candidate_patch_extraction_and_eval_budget(monkeypatch) -> None:
+    diff = "diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+    wrapped = "<think>plan</think>\n```diff\n*** Begin Patch\n" + diff + "*** End Patch\n```\n"
+    assert _strip_code_fence(wrapped, "diff") == diff
+
+    monkeypatch.delenv("MINIMAX_EVAL_MAX_TOKENS", raising=False)
+    monkeypatch.delenv("MINIMAX_REASONING_EFFORT", raising=False)
+    assert _eval_max_tokens() == 8000
+    assert _eval_reasoning_effort() == "low"
+    monkeypatch.setenv("MINIMAX_REASONING_EFFORT", "none")  # rejected by M3.1-Flash (API error 2013)
+    assert _eval_reasoning_effort() == "low"
