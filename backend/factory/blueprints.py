@@ -1148,7 +1148,7 @@ Implement support for mutually exclusive CLI option constraint groups in `pallet
             public_api_contract=[
                 "Add click.Duration(min_seconds: float | None = None, max_seconds: float | None = None) subclassing ParamType[timedelta] with name = 'duration' in src/click/types.py and export Duration in src/click/__init__.py.",
                 "Parse single and composite duration strings with units ms, s, m, h, d, w (e.g., '30s', '1h30m', '2d 250ms', '1w') and pass through non-negative datetime.timedelta values.",
-                "Implement get_metavar() -> '[DURATION]', to_info_dict() including min_seconds and max_seconds, and shell_complete() filtering common duration presets by prefix and configured bounds.",
+                "Implement get_metavar() -> '[DURATION]', to_info_dict() including min_seconds and max_seconds, and shell_complete() filtering the ordered presets ('100ms', '5s', '30s', '1m', '5m', '15m', '1h', '6h', '1d') by case-insensitive prefix and configured bounds.",
             ],
             error_contracts=[
                 "Raise ValueError in Duration.__init__ if min_seconds > max_seconds.",
@@ -1165,7 +1165,7 @@ Implement `click.Duration` in `pallets/click` (`8.5.1`) to parse human-readable 
    - Accept single or composite duration tokens using case-insensitive units `ms`, `s`, `m`, `h`, `d`, `w` with integer or decimal magnitudes and optional whitespace (e.g., `"1h30m"`, `"2d 250ms"`, `"1w"`), returning `datetime.timedelta`.
    - Pass through non-negative `datetime.timedelta` objects after bounds validation.
    - Reject empty strings, negative durations, invalid syntax, or values outside `[min_seconds, max_seconds]` via `self.fail(...)` (including `"minimum"` or `"maximum"` in bounds messages).
-4. Implement `get_metavar()` returning `"[DURATION]"`, `to_info_dict()` including `min_seconds` and `max_seconds`, and `shell_complete()` returning `CompletionItem` suggestions filtered by `incomplete` and configured bounds.
+4. Implement `get_metavar()` returning `"[DURATION]"`, `to_info_dict()` including `min_seconds` and `max_seconds`, and `shell_complete()` returning `CompletionItem` suggestions from the ordered presets `("100ms", "5s", "30s", "1m", "5m", "15m", "1h", "6h", "1d")` filtered by case-insensitive `incomplete` prefix and configured `[min_seconds, max_seconds]` bounds (preserving preset order).
 5. Preserve light import guarantees (`tests/test_imports.py`) and existing `click` behavior.
 """,
             non_goals=[
@@ -1311,8 +1311,8 @@ Implement composable pre- and post-invocation lifecycle hooks for `click.Command
                 "Add CliRunner.history transcript recording {'prog_name', 'args', 'exit_code'} per invoke(), CliRunner.invoke_json(), and CliRunner.clear_history().",
             ],
             error_contracts=[
-                "Result.json() must raise ValueError when stdout is empty or invalid JSON.",
-                "Result.assert_ok() and CliRunner.invoke_json() must raise AssertionError including exit_code and output when exit_code != 0.",
+                "Result.json() must raise ValueError when stdout is empty or invalid JSON (including 'empty stdout' in the message when stdout is empty or whitespace-only).",
+                "Result.assert_ok() and CliRunner.invoke_json() must raise AssertionError including 'Expected exit code 0, got {exit_code}' and output when exit_code != 0.",
             ],
             instruction_md="""# Feature: CliRunner JSON Invocation & Execution Transcript Helpers
 
@@ -1321,8 +1321,8 @@ Extend `click.testing.Result` and `click.testing.CliRunner` in `pallets/click` (
 ## Public API Contract
 1. On `click.testing.Result` in `src/click/testing.py`:
    - Add `stdout_lines` and `stderr_lines` properties returning `self.stdout.splitlines()` and `self.stderr.splitlines()`.
-   - Add `json(self)` parsing `self.stdout` as JSON (lazily importing `json`); raise `ValueError` if stdout is empty or invalid JSON.
-   - Add `assert_ok(self)` raising `AssertionError` with exit code and captured output context when `self.exit_code != 0`, and returning `self` otherwise.
+   - Add `json(self)` parsing `self.stdout` as JSON (lazily importing `json`); raise `ValueError` if stdout is empty or invalid JSON (including `"empty stdout"` in the message when stdout is empty or whitespace-only).
+   - Add `assert_ok(self)` raising `AssertionError` with message including `"Expected exit code 0, got {self.exit_code}"` and captured output context when `self.exit_code != 0`, and returning `self` otherwise.
 2. On `click.testing.CliRunner` in `src/click/testing.py`:
    - Initialize `self.history: list[dict[str, Any]] = []` in `__init__` and append `{"prog_name": prog_name, "args": list(args or ()), "exit_code": exit_code}` on every `invoke()` call.
    - Add `invoke_json(self, cli, args=None, **extra)` invoking `cli`, calling `.assert_ok()`, and returning `.json()`.
