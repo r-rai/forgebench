@@ -31,6 +31,10 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Owner (re-record only if tasks change):** `EXTERNAL_TIMEOUT_MS=1200000 .venv/bin/python -m backend.cli validate --eval --efforts low,medium,high,xhigh --export-seed seed/demo-data.json --eval-report docs/EVAL-MATRIX.md && python3 scripts/sync_frontend_seed.py` from the main checkout (needs `.env`). About 12 min and ~$0.22. The Studio headline score is the `low` row (`MINIMAX_REASONING_EFFORT`); the Eval Arena replays these recorded runs (`demoMode: true`).
 - **Owner:** re-capture `docs/assets/01-03*.png`: current shots show the old `3/3` mutants + invented MiniMax scores. Real MiniMax scores are now recorded; see `docs/EVAL-MATRIX.md`. `docs/SPEC.md` still says "3x/3/3 mutants" (frozen; `architect` to amend).
 
+## Add-ons Track (`claude/factory-addons`, not merged) — details: `docs/ADDONS-STATUS.md`
+- **Done (A1–A8, gates green, $0 MiniMax):** #1 orthogonality, #3 SWE-bench JSONL, #4 difficulty (evidence only), #10 contamination, #8 review UI + evidence panels, #2 `harbor.yml`, Step 4 profile module (not wired in).
+- **Real numbers:** orthogonality diagonal 5/5, off-diagonal 0/120 F2P, base control 0/30. Contamination (2 Dec 19:56Z): 10 hits on 34 queries (`Duration` 7, `help_group` 2, `mutually_exclusive` 1); lifecycle and transcript 0. Difficulty: 2 hard (format-limited), 3 medium, 0 rejected.
+- **Merge (after M5):** rebase onto main → re-run the 4 evidence scripts + seed sync → write #4 labels into `task.toml` + Docker re-verify → `--ff-only` main → wire the profile (M6). Needs the user: GitHub repo + push for `harbor.yml`, README badge.
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -48,6 +52,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Slice+ | — | `opus` | MiniMax eval fix: reasoning budget + `reasoning_effort`, real error reasons | M |
 | Slice+ | — | `opus` | Reasoning-effort eval matrix + token cost; 2 recording runs (~$0.13) | M |
 | Slice+ | — | `opus` | State check, explainer-video review, factory-pivot scope (`docs/FACTORY-PIVOT.md`) | M |
+| Pivot | — | `opus` | Add-ons track A1–A8 on `claude/factory-addons` (orthogonality, export, difficulty, contamination, Studio panels, Harbor CI, profile) | L |
 
 ## Recent Decisions & Verified Outcomes
 - **[H1-H4 Baseline `31d405b`]:** Locked `pallets/click@8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`), Harbor `0.25.0` (`schema_version="1.4"`, `network_mode="no-network"`), frozen schemas, and `MiniMax` `10s` guard.
