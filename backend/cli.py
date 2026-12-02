@@ -176,6 +176,10 @@ def _render_eval_report(records: list[dict]) -> str:
         "`MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. "
         "Mean reward counts a failed call as `0.0`.",
         "",
+        "Each cell is a single sample at temperature 0.1, so repeated runs vary (a task solved at one "
+        "level can fail at another, or in a rerun). Read the per-level totals as indicative, not as "
+        "a ranking of reasoning levels.",
+        "",
         "Method note: the candidate sees the full line-numbered source of every target module and "
         "a prompt with format-only patch rules (standard unified diff, numeric hunk headers, no "
         "apply_patch syntax), identical for every level. Two harness revisions were made, each "
