@@ -1,12 +1,62 @@
 # ForgeBench Orchestration Plan: Router → Specialists → Gates → Judge → Human
 
-**Owner:** Antigravity. This is an **amendment to `docs/TASK-TYPES-PLAN.md`**, not a second pipeline. It adds sections 8.10, 9.6–9.8 and 12.x to the existing workstreams and replaces that plan's cut order and "Done when". Build one loop only: the orchestrator below **drives** the workers TASK-TYPES-PLAN already defines.
+**Status: FINAL v1.0 (3 Dec 2026, 22:30 IST).** Change this plan only through a request line in `docs/HANDOFF.md` that the owner approves. If any other doc contradicts this one, this one wins for W8–W12.
 
-**Budget:** inside the approved **$12** cap, split into sub-caps (see "Budget" below). Judge and router calls are charged to the run that triggers them.
+**Owner:** Antigravity, as the 3 swarm workers. This is an **amendment to `docs/TASK-TYPES-PLAN.md`**, not a second pipeline. It adds sections 8.10, 9.6–9.8, 12.x and Parts G and H to the existing workstreams, and it replaces that plan's cut order and "Done when". Build one loop only: the orchestrator below **drives** the workers TASK-TYPES-PLAN already defines.
+
+**Budget:** inside the approved **$12** cap, split into sub-caps (see "Budget" below). Judge and router calls are charged to the run that triggers them. Groq (H7) is free-tier and approved.
+
+## Executive summary (read this first)
+
+**What we're building:** a business request (or a mining-mode slot) goes to a **Router**, then to a **specialist** (feature, bug fix or refactor). Its output has to pass the **deterministic gates**, which have the final say, then a calibrated **Judge**. A **pure policy table** decides what happens next: accept, revise, a panel of extra Judge opinions, or **human** review. Every agent works inside written **boundaries**: an agent card, a context broker, a blindness check and write scopes. Every step is **visible**: trace spans, a journey line, decision explanations and a scorecard. And it is **governed**: enforcement modes, `GOVERNANCE.md` and a hash-chained ledger.
+
+**Protect what works:** the orchestrated path is **behind a `--orchestrated` flag**. Today's `generate --propose` path stays the default, and stays untouched, until one live orchestrated proposal has passed end to end and its ledger replays exactly. Only then switch the default. Keep the old path, as `--legacy`, until the feature freeze.
+
+### Schedule (IST, fixed; each checkpoint is a go/no-go)
+
+| When | Checkpoint | If it's missed |
+| :--- | :--- | :--- |
+| **4 Dec 12:00** | **CP1:** SCORE-PLAN W3–W6 done; W7 *prep* done (deck outline, storyboard, README skeleton); W0 owner P0s pushed | Cut SCORE-PLAN items in their own cut order; start W8 anyway at 12:00 |
+| 4 Dec 12:00 → 5 Dec 00:00 | Offline build, in parallel: W8 framework and the smoke go/no-go, plus the Tier 0 offline items below | — |
+| **5 Dec 00:00** | **CP2:** Tier 0 offline items green (policy and replay tests, broker and blindness check, cards, Router/Judge schemas, scorecard skeleton). Smoke packages pass Docker. | Drop **all of Tier 2**. If the bug-fix smoke failed, drop W10 too. |
+| 5 Dec 00:00 → 12:00 | Live: Judge calibration, Router route-only calibration, W9 business run, 1 request-mode feature run end to end (runs overnight) | — |
+| **5 Dec 12:00** | **CP3:** Judge calibrated (enforce or advisory, recorded); ≥3 business tasks; 1 request-mode task sealed | Cut W11 and request-mode bug fix (Tier 2) if they aren't already cut. Keep W10 procedural bugs. |
+| 5 Dec 12:00 → 6 Dec 06:00 | W10 bug-fix run; Tier 1 items; Studio panels; `GOVERNANCE.md`; W11 only if CP3 was met on time | — |
+| **6 Dec 08:00** | **FEATURE FREEZE.** From here: only evidence regeneration, `sync_frontend_seed.py`, README numbers, deck. No new features. | Anything unfinished is cut and disclosed. |
+| **6 Dec 12:00** | **Record the video, whatever state the work is in.** Use the `--simulate` replay or recorded runs. | Not optional; record with what exists. |
+| 6 Dec 16:00 | `VERIFY_SUBMIT=1 ./scripts/verify.sh`; Claude `judge-auditor` pass (read-only); P0 fixes only | — |
+| **6 Dec 20:00** | Submit (about 2h of buffer before 21:55) | — |
+
+**Live runs are slow.** W2's MiniMax time per proposal was 4–21.5 min (median about 10 min), before Docker sealing. That means about 11h of live runs for W9–W11 and request mode. Run them overnight, with 2 items in parallel for model calls (H6), and never wait idle on a run: build offline items meanwhile.
+
+### Tiers (these replace the old "never cut" list)
+
+| Tier | Meaning | Items |
+| :--- | :--- | :--- |
+| **Tier 0** | Ship these, or the plan has failed | W8 smoke go/no-go; 8.10 orchestrator, `policy.py`, replay test and journey line (behind `--orchestrated`); P1 gate veto and the human-accept re-check; Judge with citation check, rubric definitions and **feature** calibration (9.6, 9.7); G1 broker and G2 blindness check; G3 write scopes; G7 cards (at least the fields G1/G3 read); H3 output models for Router and Judge; Router, request set and route-only calibration (9.8); **1 request-mode feature task end to end**; W9 business run (≥3 tasks); H1 scorecard; G10 `GOVERNANCE.md`; README disclosure |
+| **Tier 1** | Strongly wanted; cut only after a missed checkpoint | W10 procedural bug fixes (≥4); grounding map; H2 trusted facts and contradiction check; G9 modes; G11 hash chain, status and `quarantine`; G4 input guard; G5 limits; G8 explanations; H4 retrieval routing; H6 parallel calls; `review.json` escalations and `resume`; Studio "Needs decision" and agent timeline; `--simulate` and hosted Demo Mode; H7 Groq panel |
+| **Tier 2** | Cut first, in this order | H8 MCP server → G6 OTLP export → factory-level agent card → Studio Agents panel → W11 refactor → request-mode bug fix and refactor execution → W10 LLM-rewrite bugs → H5 memory → W9 refine loop → Studio filters |
+
+**Safety rules inside a feature that ships are never cut** (if the feature ships, these ship with it):
+- H5: memory bound to the repo in code;
+- H6: slot-ordered results;
+- G9: modes that can't be configured;
+- request-mode bug fixes: human approval before publishing.
+
+### Owners (by the CLAUDE.md swarm write locks)
+
+| Worker | Owns |
+| :--- | :--- |
+| **Worker 1, backend** | `backend/` (orchestrator, `policy.py`, `agents/`, `governance/`, `retrieval.py`, `memory.py`, `mcp_server.py`, the `cli.py` subcommands, synthesizer/verifier/packager plumbing, `backend/tests/`), `.env.example` |
+| **Worker 2, frontend** | `frontend/` (Needs decision, agent timeline, Why card, scorecard and evidence cards, Agents panel, Demo Mode `--simulate` replay view) |
+| **Worker 3, QA and docs** | `tests/` (fixture ledgers, replay, blindness, guards, cards, ledger integrity, scorecard), `seed/` (`requests.json`, `memory/`, evidence), `scripts/` that write evidence (`judge_calibration.py`, `audit_blindness.py`, `factory_scorecard.py`, `render_agent_cards.py`, `export_traces.py`), `docs/GOVERNANCE.md`, `docs/AGENT-CARDS.md`, `README.md` |
+
+Shared files (`docs/HANDOFF.md`, `docs/FACTORY-RUN*.md`) are edited by whoever ran the step. Request any edit across these locks in HANDOFF.
 
 ## Why
 - Today the factory runs on a fixed proposal schedule. A company would use it the other way round: **someone files a request in business language, and the factory decides what kind of task it is, builds it, checks it and hands it on or asks a person.**
 - This plan adds that front door (**request mode**) and a quality reviewer (**Judge**), while keeping the existing **mining mode** (`generate --propose N`).
+- **Part H** adds a factory scorecard, trusted facts, one output model per agent, retrieval-grounded routing, memory bound to each repo, parallel calls, a Judge from a second model family (Groq) and an optional MCP server.
 - **Part G** gives every agent clear boundaries (what it may see and change), makes every step visible (trace spans, agent cards, decision explanations), and adds governance (enforcement modes, a risk register, an incident runbook and a tamper-evident ledger). It's modelled on the scaler multi-agent governance material.
 - **The design rule doesn't change:** AI agents are workers, and code decides. Every LLM output is validated against a schema and evidence. Deterministic gates have the final say on correctness. The orchestrator is a written policy table, so the same agent outputs always lead to the same decision.
 
@@ -24,7 +74,7 @@
                   └──────────┬───────────┘                          │
                              ▼                                      ▼
    ┌───────────────────────────────────────────────────────────────────────────┐
-   │ ORCHESTRATOR (deterministic Python state machine + policy table P1–P12)  │
+   │ ORCHESTRATOR (deterministic Python state machine + policy table P1–P15)  │
    │ owns: state, retries, budget, ledger events, every accept/reject/escalate │
    └──┬───────────────────┬────────────────────┬───────────────────────────┬───┘
       ▼                   ▼                    ▼                           │
@@ -58,7 +108,7 @@
 | Decider | **Router agent** (LLM), validated by code, then confirmed by a deterministic misroute probe | An LLM reads business language well; code checks the label is true for the repo. |
 | Feature / bug fix / refactor agents | The **existing workers** from TASK-TYPES-PLAN behind one interface | No duplicate pipeline. |
 | Judge | **Judge agent** (LLM) that rates what tests can't measure, with every critique cited | Its claims are checked, and its accuracy is measured (calibration). |
-| "Judge consults orchestrator" | Policy rules P9–P10: convene a judge panel, majority decides | A written rule instead of a second opinion from another LLM. |
+| "Judge consults orchestrator" | Policy rules P10 and P15: convene a judge panel, majority decides | A written rule instead of a second opinion from another LLM. |
 | Human in the loop | Studio Review Queue + `review.json` + `resume` | Reuses what already exists. |
 
 **Hard rule:** gates veto. **Neither the Judge nor a human can accept a task that failed a deterministic gate.** `resume` re-checks the gate report before packaging a human-accepted task.
@@ -77,7 +127,8 @@
 - `backend/factory/policy.py`: the policy table below as data plus a pure function `decide(state, events) -> Decision`. **No I/O, no LLM calls, no clock.**
 
 ### Mining mode keeps working
-- `generate --propose N` becomes a loop that feeds proposal slots to the orchestrator with the type already set, so the Router is skipped. The Judge runs on every gate-passing candidate.
+- `generate --propose N --orchestrated` feeds proposal slots to the orchestrator with the type already set, so the Router is skipped. The Judge runs on every gate-passing candidate.
+- **Default stays legacy:** without `--orchestrated`, today's path runs unchanged. Flip the default only after one live orchestrated proposal has passed end to end and its ledger replays exactly. Record the flip in HANDOFF. Keep `--legacy` until the feature freeze.
 - **The non-live `generate --count 5` path must not touch the orchestrator.** The byte-identity guard stays green.
 
 ### Ledger events: one timeline per item (this replaces the HANDOFF Worker 1 per-attempt trace request)
@@ -111,9 +162,18 @@
 | P9 | Judge says `reject`, all citations valid, and at least one criterion ≤ 2 | **reject** (`judge_<criterion>`) |
 | P10 | Judge says `uncertain`; citations still invalid after one resample; revision rounds used up; or mean score between 3.0 and 3.5 | **panel**: 2 more independent Judge samples. ≥ 2 of 3 accept → **accept** (`panel`); ≥ 2 of 3 reject → **reject**; otherwise → **human** (`judge_split`) |
 | P11 | The next call would exceed the active sub-cap | stop; mark open items **deferred** |
-| P12 | The Judge rule's enforcement mode (G9) is `advisory`, which is its starting mode until calibration (9.7) meets its targets | P9 rejects go to **human** instead of auto-reject. Disclose the mode in the README. |
+| P12 | The Judge's enforcement mode (G9) **for this task type** is `advisory`. Every type starts there and only moves to `enforce` once calibration (9.7) for that type meets its targets. | P9 rejects go to **human** instead of auto-reject. Disclose the mode for each type in the README. |
+| P13 | Round-2 Judge feedback repeats a round-1 item (same `criterion` and same `quote` or `test`) | stop revising and go straight to the **panel** (P10); log `revision_loop` |
 | P14 | H4 retrieval and the Router disagree about scope (see H4) | both say out of scope → **reject**; they disagree → **human** (`retrieval_disagrees`) |
-| P13 | **Checked before P8.** Round-2 Judge feedback repeats a round-1 item (same `criterion` and same `quote` or `test`) | stop revising and go straight to the **panel** (P10); log `revision_loop` |
+| P15 | The Judge's verdict contradicts its own scores after code checks: `accept` with any criterion ≤ 2 (including a `traceability` cap from the grounding map), or `reject` with every criterion ≥ 3 | If the cap came from the grounding map and revision rounds remain, treat it as `revise` with code-written feedback: ungrounded test → Head B, untested requirement → Head B (add the test) or Head 0 (drop it). Otherwise resample once; still inconsistent → **panel** (P10). |
+
+**Evaluation order (first match wins; `decide()` checks the rules in exactly this order):**
+
+```
+P11/G5 limits → P2 → P14 → P4 → P3 → P5 → P6 → P1 → P13 → P15 → P7 → P8 → P9 (modified by P12) → P10
+```
+
+There is a test for each adjacent pair in this order.
 
 ### Offline tests (fixtures and stub agents only)
 - Every policy rule has a test.
@@ -131,7 +191,13 @@
 - the instruction, the test files, the reference patch, the gate report, the task type and style, and the Router brief in request mode;
 - **never** the authors' prompts or reasoning.
 
-**Model:** MiniMax-M3 at `reasoning_effort=medium`, temperature 0. Panel samples (P10) use `MiniMax-M3.1-Flash` plus an M3 sample at temperature 0.7. If Flash is unavailable, use two M3 samples at temperatures 0.4 and 0.7.
+**Models:**
+- **Primary Judge:** MiniMax-M3 at `reasoning_effort=medium`, temperature 0.
+- **Panel samples (P10) when the Groq key is present (H7):** Groq `openai/gpt-oss-120b` plus `MiniMax-M3.1-Flash`.
+- **Without the Groq key:** `MiniMax-M3.1-Flash` plus an M3 sample at temperature 0.7.
+- **If Flash is also unavailable:** two M3 samples at temperatures 0.4 and 0.7.
+
+The panel actually used is recorded in each event.
 
 **Rubric (1–5 per criterion):** it only covers what tests can't measure.
 
@@ -184,15 +250,19 @@
 | Drop one acceptance criterion or spec line that a test still asserts | `traceability` or `clarity` ≤ 2 |
 | Paste one line of the reference patch into the instruction | `leakage` ≤ 2 |
 | Relabel a feature task as `refactor` | `type_fit` ≤ 2 |
-| Replace the F2P tests with tests that already pass on base | `traceability` ≤ 2 |
+| Rewrite one precise requirement as vague wording (e.g. "raises `UsageError` naming the option" → "handles it appropriately") | `clarity` ≤ 2 |
 
-- Use up to 4 accepted tasks × 4 corruptions (16 items), plus the same 4 tasks clean.
+- **Use up to 4 accepted tasks × 4 corruptions (16 items), plus the same 4 tasks clean.** Every corruption must be detectable from the text alone, never something only the gates can see. The Judge is given the original gate report as trusted facts (H2).
+- **Calibration is per task type:**
+  - Feature calibration runs first, in W9.
+  - Bug-fix and refactor calibration run after W10 and W11, once ≥ 2 tasks of that type are accepted. Use the same corruptions; for bug fixes, "drop a step" means a reproduction step. The cost (≤ $0.30 each) comes from that run's sub-cap.
+  - A type that is never calibrated stays `advisory` (P12).
 - Write `seed/evidence/judge-calibration.json` with:
   - the per-corruption detection rate;
   - the clean accept rate;
   - precision and recall of "flagged";
   - agreement with any existing human decisions in the Review Queue.
-- **Targets:** recall ≥ 0.75 on corrupted items and clean accept rate ≥ 0.75. If either is missed, P12 applies.
+- **Targets:** recall ≥ 0.75 on corrupted items and clean accept rate ≥ 0.75, per type. If either is missed, P12 keeps that type `advisory`. With 20 items the sample is small; say so next to the numbers.
 
 ## 9.8 Router agent and request mode (W9, ≤ $1 including calibration)
 
@@ -216,9 +286,11 @@
 ### Request-mode bug fixes (closes a gap in TASK-TYPES-PLAN)
 - **Mining mode injects bugs** (Bug Smith and `base.patch`). **Request mode fixes real bugs** at the pinned commit, so **no `base.patch` is used**:
   1. Head B writes reproduction tests from the report.
-  2. The probe runs: they must fail on base.
-  3. Head A writes the fix blind.
-  4. The usual gates run.
+  2. The probe runs: they must fail on base **with an assertion failure** (`AssertionError` or `pytest.raises` not raised). An `ImportError`, `TypeError`, `AttributeError` or a collection error means Head B misused the API. That goes back to Head B as repair feedback, and doesn't count as proof of a bug.
+  3. Each failing assertion's expected value must be stated in the report's **Expected** section (checked with the grounding map).
+  4. Head A writes the fix blind.
+  5. The usual gates run.
+  6. **Even if the Judge accepts, a request-mode bug fix stops at `judged` and needs a human `accept` before it is `published`.** Code can't fully prove that the reported behaviour really is a bug and not intended. This rule is never cut while request-mode bug fixes ship.
 - If the repro tests also fail on upstream `main`, the bug is still open upstream. If they pass on `main`, it was fixed upstream: record `upstreamFixed: true` and disclose it, the way SWE-bench does.
 
 ### CLI
@@ -300,7 +372,8 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
   | Task text | `instruction`, `interface`, `acceptance_criteria` |
   | Tests and solutions | `tests`, `reference_patch`, `headA_output` |
   | Bug material | `bug_diff`, `bug_notes`, `failing_test_output` |
-  | Reports and feedback | `gate_report`, `router_brief`, `judge_feedback_names`, `judge_feedback_full` |
+  | Reports and feedback | `gate_report`, `router_brief`, `judge_feedback_names`, `judge_feedback_full`, `failing_criteria_names` |
+  | Computed context (Part H) | `trusted_facts` (H2), `retrieval_scores` (H4), `memory_lessons` (H5) |
   | Authors | `author_prompts` |
 
 - **`ContextBroker.build(agent, artifacts)`** is the **only** way a prompt context is assembled. A kind the agent's card (G7) doesn't permit raises `AccessDenied`, and a kind on its forbid list always does. Every existing prompt builder must go through it:
@@ -314,19 +387,27 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
 
   | Agent | Permitted | Forbidden (forbid wins) |
   | :--- | :--- | :--- |
-  | Router | `request_text`, `symbol_summary` | all source, tests and patches |
-  | Head 0 | `symbol_summary`, `source_excerpt`, `router_brief`, `judge_feedback_full` addressed to Head 0 | `tests`, `reference_patch`, `bug_notes` |
-  | Head A (solver) | `instruction`, `interface`, `source_excerpt`, `buggy_source`, `judge_feedback_names` | `tests`, `reference_patch`, `bug_diff`, `bug_notes`, `judge_feedback_full` |
-  | Head B (tests) | `instruction`, `interface`, `acceptance_criteria`, `symbol_summary`, `judge_feedback_full` addressed to Head B | `reference_patch`, `headA_output`, `bug_diff`, `bug_notes` |
-  | Head R (reporter) | `bug_diff`, `bug_notes`, `failing_test_output` | `tests`, `reference_patch` |
+  | Router | `request_text`, `symbol_summary`, `retrieval_scores`, `memory_lessons` | all source, tests and patches |
+  | Head 0 | `symbol_summary`, `source_excerpt`, `router_brief`, `retrieval_scores`, `memory_lessons`, `failing_criteria_names`, `judge_feedback_full` addressed to Head 0 | `tests`, `reference_patch`, `bug_notes` |
+  | Head A (solver) | `instruction`, `interface`, `source_excerpt`, `buggy_source`, `judge_feedback_names` | `tests`, `reference_patch`, `bug_diff`, `bug_notes`, `judge_feedback_full`, `memory_lessons` |
+  | Head B (tests) | `instruction`, `interface`, `acceptance_criteria`, `symbol_summary`, `judge_feedback_full` addressed to Head B | `reference_patch`, `headA_output`, `bug_diff`, `bug_notes`, `memory_lessons` |
+  | Head R (reporter) | `bug_diff`, `bug_notes`, `failing_test_output`, `trusted_facts` | `tests`, `reference_patch` |
   | Bug Smith | `source_excerpt` of the target function | `tests` |
-  | Judge | `instruction`, `tests`, `reference_patch`, `gate_report`, `router_brief` | `author_prompts` |
-  | Candidate (eval) | `instruction`, `source_excerpt` | everything else |
+  | Judge | `instruction`, `tests`, `reference_patch`, `gate_report`, `trusted_facts`, `router_brief` | `author_prompts`, `memory_lessons` |
+  | Candidate (eval) | `instruction`, `source_excerpt`, `buggy_source` (bug fixes) | everything else |
 
 - Each agent event records `artifactsShown: [{kind, sha256}]`.
 
 #### G2. Blindness check (proof that the solver never saw the tests)
-- **At runtime:** before a prompt is sent, the broker checks it against the text of every artifact the agent is *forbidden* to see. Any shared 120-character window raises `AccessDenied` (`blindness_violation`) and the call is not made. This catches leaks through feedback text, not only through artifact kinds. Each event records `blindnessCheck: pass`.
+- **At runtime:** before a prompt is sent, the broker compares it with the **secret text** the agent is forbidden to see:
+  - the **function bodies** in the test files;
+  - the **added (`+`) lines** of the reference patch, the bug diff and Head A's output;
+  - `bug_notes`.
+
+  It normalises whitespace and looks for any shared 120-character window.
+- **Exemptions, to avoid false alarms:** a window doesn't count if it also appears in an artifact the agent *may* see (e.g. an Interface signature quoted in both the instruction and a test), or anywhere in the base source at `base_commit` (unchanged context lines are public code).
+- A remaining match raises `AccessDenied` (`blindness_violation`) and the call is not made. This catches leaks through feedback text, not only through artifact kinds. Each event records `blindnessCheck: pass`.
+- **An extra fixture:** an instruction and a test that legitimately share an Interface example must **pass**.
 - **Evidence:** `scripts/audit_blindness.py` reads every committed ledger and writes `seed/evidence/blindness-audit.json`, with checks, violations and agents covered for each run.
 - **Tests:** `tests/test_blindness.py`, with fixtures for:
   - a Head A prompt that contains a test body (must be refused);
@@ -365,8 +446,9 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
   - at most 30 agent calls;
   - at most 2 revision rounds and 1 reroute;
   - at most $0.60;
-  - at most 20 minutes of wall-clock time;
+  - at most **60 minutes** of wall-clock time, excluding Docker sealing. W2's model time per proposal was 4–21.5 min (median about 10), and request mode adds ambiguity samples, the Judge and the panel;
   - the existing timeout on each model call.
+- After the first orchestrated run, set the wall-clock limit to twice the observed p90 of the measured timings and record that in HANDOFF.
 - Hitting any limit marks the item `deferred` with the name of the limit; this extends P11. Revision loops are caught by P13.
 
 ### Visibility: "show me everything the factory did for task X"
@@ -407,7 +489,7 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
 ### Governance
 
 #### G9. Enforcement modes: log-only, then advisory, then enforce
-- `backend/factory/governance/modes.json` gives every policy rule (P1–P13) and every guard (G2, G4) one of three modes:
+- `backend/factory/governance/modes.json` gives every policy rule (P1–P15) and every guard (G2, G4) one of three modes:
 
   | Mode | Effect |
   | :--- | :--- |
@@ -435,6 +517,8 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
   | Prompt injection through requests | G4, plus G3 (agents have no tools) | `test_guards` results |
   | Budget overrun | P11, G5 | ledger totals |
   | Tampered evidence | G11 hash chain | `test_ledger_integrity` |
+  | Unauthorised spend through the hosted API (the scaler checklist: no unauthenticated endpoint outside a demo) | Live model calls are opt-in through `FORGEBENCH_ALLOW_LIVE_HTTP`, off on the HF Space; the MCP `build_task` needs `--allow-live` | Space config, plus a test that live endpoints refuse without the opt-in |
+  | A real-bug request whose "bug" is intended behaviour | assertion-only probe, the Expected-section check, human approval before publishing | the request-mode ledger |
 
 - **Incident runbook**, for the worst case: a published task turns out to be gameable or leaks its answer.
 
@@ -455,8 +539,12 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
   - `governance/ledger.py` provides `append` and `verify`. `tests/test_ledger_integrity.py` verifies every committed v2 ledger in `seed/evidence/`, so any hand edit fails the check.
   - Existing v1 ledgers are left as they are; don't rewrite history. The README says hashing starts at v2.
 - **Task lifecycle:**
-  - Each task in the seed and in the API summary gets a `status`: `draft → gated → judged → accepted → published → quarantined`. Changes are made only by orchestrator events, `resume` or `quarantine`.
-  - Exports (SWE-bench JSONL, ZIPs) include `published` tasks only. Existing tasks migrate to `published`, with a migration event.
+  - Each task in the seed and in the API summary gets a `status`: `draft → gated → judged → accepted → published → quarantined`.
+    - The orchestrator sets `accepted` (P7, the panel, or a human `accept` through `resume`).
+    - **`published` is set automatically** once the package is written to `harbor_tasks/<slug>/`, Docker-sealed (nop 0.0 / oracle 1.0) and synced with `sync_frontend_seed.py`.
+    - `quarantine` is the only way out of `published`.
+  - Exports (SWE-bench JSONL, ZIPs) include `published` tasks only. All existing tasks migrate to `published` with one migration event.
+  - **Update the existing count tests** (`tests/test_swebench_export.py`, `tests/test_harbor_packages.py`, the orthogonality and contamination coverage tests) to count published tasks instead of task folders, in the same commit.
 - **Human decisions** record `reviewer` (from `--reviewer`, default `git config user.name`) and `decidedAt`, and are appended to the chain like any other event.
 
 ---
@@ -484,7 +572,8 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
   | `gateRejectRate` by gate | which gates do the most work |
   | `escalationRate` by reason | `needs_clarification`, `misroute`, `judge_split`, … |
   | `humanOverrideRate` | human decisions that contradict the Judge / human decisions |
-  | `judgeGateAgreement` | Judge `accept` on gate-passing items, and Judge criticisms on items a later gate failed after a revision |
+  | `revisionSuccessRate` | items the Judge sent back for revision that then passed the gates again and were accepted / items sent back |
+  | `judgeCalibration` | recall and clean accept rate per type, copied from `judge-calibration.json` |
   | `judgeHumanAgreement` | Judge verdict vs. human decision on the same item |
   | `routerAccuracy` | from `router-calibration.json` |
   | `repeatFailureRate` | the share of rejections whose (module, reason) already appeared in an earlier batch of the same repo (H5's learning signal) |
@@ -514,7 +603,7 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 
 #### H4. Retrieval-grounded routing (the RAG project's `NOT_FOUND_IN_DOCUMENT` fallback and day-3 retrieval)
 - **Index:** `backend/factory/retrieval.py` is a stdlib BM25 index, built per profile (about 80 lines, no new dependencies). Documents are each module's public names, signatures, docstrings, and the names and docstrings of its existing tests. It's cached in `.cache/index/<profile>.json`, keyed by `base_commit`.
-- **Router input:** the Router gets the top 8 modules with their scores as trusted facts (H2). **`targetModules` must come from that top 8** (schema-checked), or P2 resamples.
+- **Router input:** the Router gets the top 5 modules with their scores as trusted facts (H2). **`targetModules` must come from that top 5** (schema-checked), or P2 resamples.
 - **Code-based out-of-scope signal:** if the top score is below `outOfScopeThreshold` (set from `seed/requests.json`), that is a deterministic `no_match`. It combines with the Router's label:
 
   | Router says | Retrieval says | Decision |
@@ -525,7 +614,8 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 
   These are added as **P14** in the policy table and the `modes.json` (G9).
 - **Head 0 context:** in request mode, Head 0's `source_excerpt` is the top-ranked functions of the target modules (G1 still applies), instead of whole-module summaries.
-- **Evidence:** `router-calibration.json` gains retrieval recall@8 (the expected module is in the top 8) and the out-of-scope precision of the combined signal.
+- **Evidence:** `router-calibration.json` gains retrieval recall@5 (the expected module is in the top 5) and the out-of-scope precision of the combined signal.
+- **Honesty:** the threshold is tuned on the same 12 requests it is reported on, so mark it as **in-sample** in the README.
 
 #### H5. Factory memory bound to the repo in code (section 3: memory bound to one user in code)
 - **Store:** `backend/factory/memory.py`, one file per repo at `seed/memory/<profile>.json`. Each lesson is `{lessonId, kind, module, reason, evidence: {runId, eventHash}, createdAt}`. The kinds are:
@@ -538,7 +628,10 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 - **Binding:**
   - The orchestrator opens the store with the **run's `profile` from configuration**, never from model output or request text. There is no API to read another repo's memory.
   - G1 treats memory as an artifact kind (`memory_lessons`). It is permitted only for Head 0 and the Router (the top 10 by module match), and forbidden for Head A, Head B and the Judge, so the solver isn't steered and the Judge stays independent.
-  - Every lesson must point at a ledger event hash (G11) that exists, so lessons can't be made up. A test checks this.
+  - Every lesson must point at real evidence, so lessons can't be made up. A test checks this.
+    - For v2 ledgers, that's an event hash (G11).
+    - For v1 ledgers (W1–W3 and earlier), it's `{runFile, entryIndex}`, which must exist.
+  - **The only reader across repos is the read-only H1 scorecard** (the course's "explicit cross-user admin tool").
 - **Evidence:** H1's `repeatFailureRate` per batch. The README reports the trend and discloses that it isn't a controlled experiment.
 
 #### H6. Run independent calls in parallel (section 2, notebook 3: async tools)
@@ -552,12 +645,19 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 
 #### H7. A Judge from a different model family (the course's Groq and Ollama editions; **owner approval required**)
 - **Why:** the authors and the Judge are all MiniMax, so the Judge may favour its own model's style. One of the 2 extra panel opinions (P10) and one extra calibration pass (9.7) come from a different family: **Groq `openai/gpt-oss-120b`** (free tier), or a local **Ollama** model with the same OpenAI-compatible interface.
-- **Gate:** `docs/HANDOFF.md` must say `H7 Groq judge: APPROVED`, and the owner must set `GROQ_API_KEY` in `.env` (read only, never printed). Add `GROQ_API_KEY=` and `GROQ_MODEL_ID=openai/gpt-oss-120b` to `.env.example` with a comment, and add Groq to the README attributions.
-- **If it isn't approved, or the key is missing, the panel falls back to MiniMax samples and the README says so.**
-- **Limits:**
-  - Groq's free tier rejects any single request over about 8,000 tokens. Judge input over 7,000 tokens is trimmed in this order: patch context lines, then test docstrings. If it's still too large, skip the Groq sample and log `provider_skip`.
+- **Status:** approved (HANDOFF). The owner reports that `GROQ_API_KEY` was added to `.env` on 3 Dec. Code reads it from the environment only and never prints or logs it. **No agent reads or probes `.env` directly.**
+- Add `GROQ_API_KEY=` and `GROQ_MODEL_ID=openai/gpt-oss-120b` to `.env.example` with a comment, and add Groq to the README attributions.
+- **Fallback:** if the key is missing or Groq fails, the panel falls back to MiniMax samples (9.6). The README says which panel was actually used. A test runs the panel with the key absent and checks the fallback.
+- **Client:** Groq's OpenAI-compatible endpoint (`https://api.groq.com/openai/v1`), with JSON-object response mode, `reasoning_effort: "low"` (gpt-oss reasoning tokens count toward the limits), a 60s timeout and 1 retry on rate limiting.
+- **Free-tier limits (documented in the scaler course):**
+  - about **8,000 tokens per minute**, so a single request over that is rejected;
+  - about **200,000 tokens per day per model**.
+
+  So: **at most 1 Groq call every 60 seconds and at most 25 calls a day**, enforced by the H6 per-provider limiter and recorded in the ledger.
+  - Judge input over 7,000 tokens is trimmed in this order: patch context lines, then test docstrings. If it's still too large, skip the Groq sample and log `provider_skip`.
+  - If the daily cap is reached, fall back to MiniMax for the rest of the day and log `provider_cap`.
   - Only public open-source repo content and generated task text are sent. Request text passes the G4 input guard first.
-- **Evidence:** `judge-calibration.json` reports each provider separately, plus how often the two agree (Cohen's κ, an agreement score that corrects for chance). A Groq Judge card (G7) records the model and its limits.
+- **Evidence:** `judge-calibration.json` reports each provider separately, plus how often the two agree (Cohen's κ, an agreement score that corrects for chance). A Groq Judge card (G7) records the model and its limits. Groq's calibration pass is 20 calls, so it fits one day's cap. Run it the day before the panel needs Groq.
 
 #### H8. ForgeBench as an MCP server (section 5 MCP basics and the section 6 gateway; stretch, cut first)
 - **File:** `backend/mcp_server.py`, using the official `mcp` Python SDK as an **optional** dependency (`pip install .[mcp]`). The core runtime doesn't need it.
@@ -587,46 +687,17 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 | W11 refactor run, including Judge calls | $2.00 |
 | Request-mode demo (3 requests end to end) | $1.00 |
 | Buffer (owner approval required in HANDOFF before use) | $1.50 |
+| Groq Judge (H7): free tier, at most 25 calls a day | $0.00 |
 | **Total** | **$12.00** |
 
 The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`. Part G and Part H are $0, apart from the H4 Router context, which is counted in the calibration and demo lines above. H7 uses Groq's free tier, which costs nothing but needs approval.
 
-## Minimum demoable slice (build in this order; stop wherever time runs out)
-1. 8.10 orchestrator, policy table, events and replay test (offline).
-1b. Part G offline core: agent cards (G7) that feed the access policy and context broker (G1), the runtime blindness check (G2), write scopes (G3), limits (G5), modes (G9), the hash-chained ledger and task status (G11), and decision explanations (G8), plus one output model per agent (H3), the repo-bound memory store (H5) and parallel calls with deterministic order (H6).
-2. 9.6 Judge with the citation check, trusted facts and the contradiction check (H2), plus 9.7 calibration.
-3. 9.8 Router with retrieval grounding (H4), the labelled request set and route-only calibration; Head 0 reads memory lessons (H5).
-4. `review.json` escalations and `resume` (CLI first; Studio "Needs decision" after), G4 input guard, `docs/GOVERNANCE.md` (G10), `quarantine` and the factory scorecard (H1).
-5. The request-mode end-to-end demo for the feature type.
-6. Everything else: request-mode bug fix and refactor, the agent timeline UI and Agents panel, `--simulate` in the hosted Demo Mode, the second-model panel, the OTLP export, the factory-level agent card, the Groq Judge (H7, if approved) and the MCP server (H8).
-
-## Cut order (replaces TASK-TYPES-PLAN's; first cut → last cut)
-1. W11 refactor (the Router keeps classifying refactors; P5 sends them to a human as `type_unsupported`)
-2. Request-mode bug fix execution (the Router and probe still run; bug-fix tasks come from mining mode only)
-3. W10 LLM-rewrite bug source (keep procedural bugs)
-4. Second-model Judge panel (fall back to same-model resamples)
-5. W9 refine-once loop (keep the ambiguity gate)
-6. Studio agent timeline and filters (keep the "Needs decision" list)
-
-Cut before any of the above (none of them affect correctness), first to last: the MCP server (H8), the Groq Judge (H7; the panel falls back to MiniMax), the factory-level `/.well-known/agent-card.json` (G7), `export_traces.py --otlp-json` (G6), and the Studio Agents panel (keep `docs/AGENT-CARDS.md`).
-
-**Never cut:**
-- the W8 smoke go/no-go;
-- the leak and black-box gates;
-- `base.patch` support in `validate`;
-- the gate veto (P1) and the human-accept gate re-check;
-- the Judge citation check and calibration (if the Judge ships);
-- the replay test;
-- the context broker with forbid rules and the runtime blindness check (G1, G2);
-- write scopes (G3) and the non-configurable `enforce` modes (G9);
-- the hash-chain verify test (G11);
-- the factory scorecard (H1) and the trusted-facts contradiction check (H2);
-- memory bound to the repo in code (H5), if memory ships;
-- slot-ordered results for parallel calls (H6), if parallelism ships;
-- `docs/GOVERNANCE.md` with the risk register (G10);
-- README disclosure.
+## Build order, cut order and must-ship items
+These are defined **once**, in the Executive summary: the **Schedule** (build order and checkpoints) and the **Tiers** (what is cut first and what must ship). Neither TASK-TYPES-PLAN's cut order nor SCORE-PLAN's applies to W8–W12.
 
 ## Done when (replaces TASK-TYPES-PLAN's, which still applies for task counts)
+**Every Tier 0 box must be ticked.** A Tier 1 or Tier 2 box is either ticked or listed as cut in the README disclosure.
+
 - [ ] Policy tests and the replay test are green; nothing reaches `accepted` with a failed gate.
 - [ ] Every candidate in the W9–W11 runs has Judge events; `judge-calibration.json` exists, and P12 is disclosed if the targets were missed.
 - [ ] `router-calibration.json` has the 12-request confusion matrix; at least 1 request shows `needs_clarification` and 1 shows `misroute`.
@@ -641,10 +712,12 @@ Cut before any of the above (none of them affect correctness), first to last: th
 - [ ] Every item prints a journey line, and `request --simulate` reproduces a recorded run's decisions without an API key.
 - [ ] `factory-scorecard.json` exists, is recomputed by its test, and drives the README headline numbers and the Studio KPI strip (H1).
 - [ ] Judge prompts carry a trusted-facts block, and the contradiction-check fixtures pass (H2). Every card's `outputSchema` equals its Pydantic model's schema (H3).
-- [ ] `router-calibration.json` reports retrieval recall@8 and the P14 out-of-scope precision (H4).
+- [ ] `router-calibration.json` reports retrieval recall@5 and the P14 out-of-scope precision, marked in-sample (H4).
 - [ ] Memory lessons are per repo, every one points at a real ledger event, a test proves click lessons never reach a marshmallow prompt, and `repeatFailureRate` is reported (H5).
 - [ ] The parallel-call ledger is identical across 5 runs with random stub delays (H6).
-- [ ] H7: either per-provider calibration and κ are reported, or the fallback to MiniMax is disclosed. H8: either `test_mcp_server.py` passes, or the cut is disclosed.
+- [ ] H7: either per-provider calibration and κ are reported, or the fallback to MiniMax is disclosed; the key-absent fallback test passes. H8: either `test_mcp_server.py` passes, or the cut is disclosed.
+- [ ] `--orchestrated` passed one live proposal end to end with an exact replay before it became the default; `--legacy` still worked until the freeze.
+- [ ] Checks for the fixes in this final version: P15 and the rule evaluation order are tested; the G2 shared-Interface fixture passes; the Judge mode is recorded per type; request-mode bug fixes wait for a human `accept`; the count tests use `published`.
 - [ ] `VERIFY_SUBMIT=1 ./scripts/verify.sh` passes, and the byte-identity guard is green.
 
 ## Guardrails (in addition to TASK-TYPES-PLAN's)

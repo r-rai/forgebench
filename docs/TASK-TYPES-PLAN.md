@@ -1,9 +1,9 @@
 # ForgeBench Task-Types Plan: Bug Fix, Refactor, Business-Language Requirements (W8–W12)
 
 **Owner:** Antigravity, starting after `docs/SCORE-PLAN.md` W7.
-**Amended by `docs/ORCHESTRATION-PLAN.md`:** a deterministic orchestrator drives these workers, with a Router (request mode), a Judge and a human review queue. It adds sections 8.10, 9.6–9.8 and 12.x, splits the $12 into sub-caps, and **replaces the cut order and "Done when" below**. Read it before starting W8.
+**Amended by `docs/ORCHESTRATION-PLAN.md` (FINAL v1.0), which wins wherever the two conflict:** a deterministic orchestrator drives these workers, with a Router (request mode), a Judge and a human review queue. It adds sections 8.10, 9.6–9.8, 12.x and Parts G (boundaries, visibility, governance) and H (scorecard, grounding, memory, interfaces). It splits the $12 into sub-caps, and it sets the **dated schedule, tiers and owners**, which **replace the cut order and "Done when" below**. Read its Executive summary before starting W8.
 **Ordering:**
-- Do W7's deck and video **prep** now, but **record the video and finalise the README numbers after W12**, so both show the new task types.
+- Do W7's deck and video **prep** now. **Record the video at 6 Dec 12:00 IST whatever state W12 is in**, and finalise the README numbers after the 6 Dec 08:00 feature freeze (ORCHESTRATION-PLAN schedule).
 - If time runs out, W7 ships as is and this plan is cut in the order given at the bottom.
 
 **MiniMax budget:**

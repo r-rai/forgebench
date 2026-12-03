@@ -19,7 +19,8 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
   - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance (agent cards, context broker + blindness check, write scopes, trace spans, enforcement modes, hash-chained ledger, `GOVERNANCE.md`; all offline, $0) + **Part H** (factory scorecard, trusted facts, Pydantic output models, retrieval-grounded routing, repo-bound memory, parallel calls, Groq Judge, MCP server); `$12` split into sub-caps; replaces the cut order and "Done when".
-  - **H7 Groq judge: APPROVED (3 Dec); key PENDING.** The owner will add `GROQ_API_KEY` to `.env` later. Build H7 behind the key check; until the key exists, the panel uses MiniMax only and no Groq calls are made.
+  - **H7 Groq judge: APPROVED (3 Dec).** The owner reports `GROQ_API_KEY` was added to `.env` on 3 Dec (not verified by Claude: `.env` reads are denied). Code must fall back to MiniMax if it's absent.
+  - **ORCHESTRATION-PLAN is FINAL v1.0 (3 Dec 22:30 IST):** follow its Executive summary schedule (CP1 4 Dec 12:00 → freeze 6 Dec 08:00 → video 6 Dec 12:00 → submit 6 Dec 20:00), its tiers and its worker owners. Change it only through an owner-approved request here.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
@@ -59,6 +60,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Multi-agent orchestration design: Router → specialists → gates (veto) → Judge → policy → human (`docs/ORCHESTRATION-PLAN.md`); absorbs the per-attempt trace request | M |
 | Pivot | — | `opus` | Scaler multi-agent review → ORCHESTRATION-PLAN Part G (boundaries, visibility, governance) + Judge rubric definitions, grounding map, P13, journey line, `--simulate` | M |
 | Pivot | — | `opus` | Rest of the scaler course → ORCHESTRATION-PLAN Part H (H1–H8) + P14 | M |
+| Pivot | — | `opus` | Final review → ORCHESTRATION-PLAN FINAL v1.0: schedule, tiers, owners, `--orchestrated` flag, P15 + rule order, G2/G1/G5/G11/H1/H4/H5/H7 fixes | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[9-Task Multi-Repo Suite (`5` Curated Click + `2` Gen Click + `2` Gen Marshmallow)]:** Added `marshmallow-validation-error-json-pointer` (`formatting`, `10/10` mutants) & `marshmallow-exact-type-validator` (`constraints`, `12/12` mutants). All 9 pass `validate` (`nop=0.0`, `oracle=1.0`, `2434`/`1192` P2P) and sync to `seed/demo-data.json` + Studio snapshots.
