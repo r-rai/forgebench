@@ -35,7 +35,7 @@ export function PipelineStageBar({
       <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            1. Orthogonal Click Subsystem Selector
+            1. Orthogonal Variation Dimension Selector
           </h2>
           <p className="mt-0.5 text-sm text-slate-300">
             {DIMENSION_META[selectedDimension].subsystem}:{" "}

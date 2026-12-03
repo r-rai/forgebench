@@ -165,11 +165,21 @@ def _orthogonality_view(data: dict | None) -> dict | None:
     if data is None:
         return None
     keep = ("testsOf", "patchOf", "patchApplied", "f2pPassed", "f2pTotal")
+    repos_raw = data.get("repos") or {}
+    repos = {
+        repo_slug: {
+            "baseCommit": r.get("baseCommit"),
+            "tasks": r.get("tasks", []),
+            "summary": r.get("summary"),
+        }
+        for repo_slug, r in repos_raw.items()
+    }
     return {
         "recordedAt": data["recordedAt"],
         "baseCommit": data["baseCommit"],
         "method": data["method"],
         "tasks": data["tasks"],
+        "repos": repos,
         "summary": data["summary"],
         "cells": [{k: c[k] for k in keep} for c in data["cells"]],
     }
@@ -178,7 +188,26 @@ def _orthogonality_view(data: dict | None) -> dict | None:
 def _difficulty_view(data: dict | None) -> dict | None:
     if data is None:
         return None
-    return {"caveat": data["caveat"], "rule": data["rule"], "bySlug": {t["slug"]: t for t in data["tasks"]}}
+    tasks = data["tasks"]
+    harnesses = sorted({t.get("evalHarness") for t in tasks if t.get("evalHarness")})
+    return {
+        "caveat": data["caveat"],
+        "rule": data["rule"],
+        "summary": {
+            "total": len(tasks),
+            "reject": sum(1 for t in tasks if t.get("label") == "reject"),
+            "easy": sum(1 for t in tasks if t.get("label") == "easy"),
+            "medium": sum(1 for t in tasks if t.get("label") == "medium"),
+            "hard": sum(1 for t in tasks if t.get("label") == "hard"),
+            "unlabelled": sum(1 for t in tasks if t.get("label") is None),
+            "formatLimited": sum(1 for t in tasks if t.get("formatLimited")),
+            "hardFormatLimited": sum(
+                1 for t in tasks if t.get("label") == "hard" and t.get("formatLimited")
+            ),
+            "evalHarness": harnesses[0] if len(harnesses) == 1 else (", ".join(harnesses) or None),
+        },
+        "bySlug": {t["slug"]: t for t in tasks},
+    }
 
 
 def _contamination_view(data: dict | None) -> dict | None:
@@ -187,6 +216,7 @@ def _contamination_view(data: dict | None) -> dict | None:
     by_slug = {}
     for t in data["tasks"]:
         by_slug[t["slug"]] = {
+            "repo": t.get("repo") or data["repo"],
             "symbols": t["symbols"],
             "excludedAsExistingAtBase": t["excludedAsExistingAtBase"],
             "excludedAsGeneric": t.get("excludedAsGeneric", []),
@@ -196,8 +226,36 @@ def _contamination_view(data: dict | None) -> dict | None:
     return {
         "searchedAt": data["searchedAt"],
         "repo": data["repo"],
+        "repos": data.get("repos") or [data["repo"]],
         "interpretation": data["interpretation"],
         "bySlug": by_slug,
+    }
+
+
+def _repeatability_view(data: dict | None) -> dict | None:
+    if data is None:
+        return None
+    grader = data.get("grader") or {}
+    pkg = data.get("packaging") or {}
+    return {
+        "recordedAt": data["recordedAt"],
+        "durationSec": data.get("durationSec"),
+        "summary": data["summary"],
+        "grader": {
+            "summary": grader["summary"],
+            "bySlug": {t["slug"]: t for t in grader.get("tasks", [])},
+        },
+        "packaging": {
+            "command": pkg.get("command"),
+            "profile": pkg.get("profile"),
+            "packageCount": pkg.get("packageCount", 0),
+            "fileCount": pkg.get("fileCount", 0),
+            "run1Sha256": pkg.get("run1Sha256"),
+            "run2Sha256": pkg.get("run2Sha256"),
+            "treesIdentical": bool(pkg.get("treesIdentical")),
+            "matchesCommittedCurated": bool(pkg.get("matchesCommittedCurated")),
+            "packages": pkg.get("packages", []),
+        },
     }
 
 
@@ -249,6 +307,10 @@ def _factory_run_view(data: dict | None) -> dict | None:
         })
     return {
         "recordedAt": data["recordedAt"],
+        "profile": data.get("profile") or "click",
+        "repo": data.get("repo") or "pallets/click",
+        "releaseTag": data.get("releaseTag") or "8.5.1",
+        "baseCommit": data.get("baseCommit") or "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
         "modelUsed": data.get("modelUsed"),
         "reasoningEffort": data.get("reasoningEffort"),
         "proposedCount": data.get("proposedCount", len(entries)),
@@ -260,15 +322,23 @@ def _factory_run_view(data: dict | None) -> dict | None:
 
 
 def render_evidence() -> str:
+    seed = json.loads(SEED.read_text(encoding="utf-8"))
     ortho = _orthogonality_view(_evidence("orthogonality.json"))
     diff = _difficulty_view(_evidence("difficulty.json"))
     cont = _contamination_view(_evidence("contamination.json"))
-    run = _factory_run_view(json.loads(SEED.read_text(encoding="utf-8")).get("factoryRun"))
+    rep = _repeatability_view(_evidence("repeatability.json"))
+    run = _factory_run_view(seed.get("factoryRun"))
+    raw_runs = seed.get("factoryRuns")
+    runs = (
+        [v for r in raw_runs if (v := _factory_run_view(r)) is not None]
+        if raw_runs
+        else ([run] if run is not None else [])
+    )
     dump = lambda v: json.dumps(v, indent=2)  # noqa: E731
     return (
         "// AUTO-GENERATED by scripts/sync_frontend_seed.py from seed/evidence/*.json.\n"
-        "// (+ the `factoryRun` ledger in seed/demo-data.json). Do not edit by hand: re-run\n"
-        "// scripts/{orthogonality,difficulty_from_eval,contamination_search}.py,\n"
+        "// (+ the `factoryRun` / `factoryRuns` ledgers in seed/demo-data.json). Do not edit by hand:\n"
+        "// re-run scripts/{orthogonality,difficulty_from_eval,contamination_search,repeatability}.py,\n"
         "// then scripts/sync_frontend_seed.py. `null` = evidence not recorded yet.\n\n"
         "export interface OrthogonalityCell {\n"
         "  testsOf: string;\n"
@@ -278,23 +348,30 @@ def render_evidence() -> str:
         "  f2pPassed: number;\n"
         "  f2pTotal: number;\n"
         "}\n\n"
+        "export interface OrthogonalitySummary {\n"
+        "  taskCount: number;\n"
+        "  diagonalFullPass: number;\n"
+        "  diagonalCells: number;\n"
+        "  offDiagonalCells: number;\n"
+        "  offDiagonalCellsWithAnyPass: number;\n"
+        "  offDiagonalTestsPassed: number;\n"
+        "  offDiagonalTestsTotal: number;\n"
+        "  offDiagonalF2pPassRate: number;\n"
+        "  controlTestsPassed: number;\n"
+        "  controlTestsTotal: number;\n"
+        "}\n\n"
+        "export interface OrthogonalityRepoGroup {\n"
+        "  baseCommit: string;\n"
+        "  tasks: string[];\n"
+        "  summary: OrthogonalitySummary;\n"
+        "}\n\n"
         "export interface OrthogonalityEvidence {\n"
         "  recordedAt: string;\n"
         "  baseCommit: string;\n"
         "  method: string;\n"
         "  tasks: string[];\n"
-        "  summary: {\n"
-        "    taskCount: number;\n"
-        "    diagonalFullPass: number;\n"
-        "    diagonalCells: number;\n"
-        "    offDiagonalCells: number;\n"
-        "    offDiagonalCellsWithAnyPass: number;\n"
-        "    offDiagonalTestsPassed: number;\n"
-        "    offDiagonalTestsTotal: number;\n"
-        "    offDiagonalF2pPassRate: number;\n"
-        "    controlTestsPassed: number;\n"
-        "    controlTestsTotal: number;\n"
-        "  };\n"
+        "  repos?: Record<string, OrthogonalityRepoGroup>;\n"
+        "  summary: OrthogonalitySummary;\n"
         "  cells: OrthogonalityCell[];\n"
         "}\n\n"
         "export interface DifficultyRow {\n"
@@ -313,9 +390,21 @@ def render_evidence() -> str:
         "  evalHarness?: string | null;\n"
         "  evalRecordedAt: string | null;\n"
         "}\n\n"
+        "export interface DifficultySummary {\n"
+        "  total: number;\n"
+        "  reject: number;\n"
+        "  easy: number;\n"
+        "  medium: number;\n"
+        "  hard: number;\n"
+        "  unlabelled: number;\n"
+        "  formatLimited: number;\n"
+        "  hardFormatLimited: number;\n"
+        "  evalHarness: string | null;\n"
+        "}\n\n"
         "export interface DifficultyEvidence {\n"
         "  caveat: string;\n"
         "  rule: Record<string, string>;\n"
+        "  summary?: DifficultySummary;\n"
         "  bySlug: Record<string, DifficultyRow>;\n"
         "}\n\n"
         "export interface ContaminationHit {\n"
@@ -334,6 +423,7 @@ def render_evidence() -> str:
         "  hits: ContaminationHit[];\n"
         "}\n\n"
         "export interface ContaminationTask {\n"
+        "  repo?: string;\n"
         "  symbols: string[];\n"
         "  excludedAsExistingAtBase: string[];\n"
         "  excludedAsGeneric: string[];\n"
@@ -343,8 +433,60 @@ def render_evidence() -> str:
         "export interface ContaminationEvidence {\n"
         "  searchedAt: string;\n"
         "  repo: string;\n"
+        "  repos?: string[];\n"
         "  interpretation: string;\n"
         "  bySlug: Record<string, ContaminationTask>;\n"
+        "}\n\n"
+        "export interface RepeatabilityTaskRow {\n"
+        "  slug: string;\n"
+        "  repo: string;\n"
+        "  nopRewards: number[];\n"
+        "  oracleRewards: number[];\n"
+        "  nopVariance: number | null;\n"
+        "  oracleVariance: number | null;\n"
+        "  zeroVariance: boolean;\n"
+        "}\n\n"
+        "export interface RepeatabilityPackageRow {\n"
+        "  slug: string;\n"
+        "  run1Sha256: string;\n"
+        "  run2Sha256: string;\n"
+        "  committedSha256: string | null;\n"
+        "  identical: boolean;\n"
+        "  matchesCommitted: boolean;\n"
+        "}\n\n"
+        "export interface RepeatabilityEvidence {\n"
+        "  recordedAt: string;\n"
+        "  durationSec: number | null;\n"
+        "  summary: {\n"
+        "    taskCount: number;\n"
+        "    trialsPerAgent: number;\n"
+        "    graderZeroVariance: boolean;\n"
+        "    packagingIdentical: boolean;\n"
+        "    matchesCommittedCurated: boolean;\n"
+        "  };\n"
+        "  grader: {\n"
+        "    summary: {\n"
+        "      taskCount: number;\n"
+        "      trialsPerAgent: number;\n"
+        "      totalRuns: number;\n"
+        "      allNopZero: boolean;\n"
+        "      allOracleOne: boolean;\n"
+        "      zeroVarianceTasks: number;\n"
+        "      maxVariance: number;\n"
+        "    };\n"
+        "    bySlug: Record<string, RepeatabilityTaskRow>;\n"
+        "  };\n"
+        "  packaging: {\n"
+        "    command: string | null;\n"
+        "    profile: string | null;\n"
+        "    packageCount: number;\n"
+        "    fileCount: number;\n"
+        "    run1Sha256: string | null;\n"
+        "    run2Sha256: string | null;\n"
+        "    treesIdentical: boolean;\n"
+        "    matchesCommittedCurated: boolean;\n"
+        "    packages: RepeatabilityPackageRow[];\n"
+        "  };\n"
         "}\n\n"
         "/** Where a proposal stopped in the factory pipeline. */\n"
         "export type FactoryStage = \"contract\" | \"synthesis\" | \"agreement\" | \"seal\" | \"accepted\";\n\n"
@@ -376,6 +518,10 @@ def render_evidence() -> str:
         "}\n\n"
         "export interface FactoryRun {\n"
         "  recordedAt: string;\n"
+        "  profile?: string;\n"
+        "  repo?: string;\n"
+        "  releaseTag?: string;\n"
+        "  baseCommit?: string;\n"
         "  modelUsed: string | null;\n"
         "  reasoningEffort: string | null;\n"
         "  proposedCount: number;\n"
@@ -387,8 +533,11 @@ def render_evidence() -> str:
         f"export const ORTHOGONALITY: OrthogonalityEvidence | null = {dump(ortho)};\n\n"
         f"export const DIFFICULTY: DifficultyEvidence | null = {dump(diff)};\n\n"
         f"export const CONTAMINATION: ContaminationEvidence | null = {dump(cont)};\n\n"
+        f"export const REPEATABILITY: RepeatabilityEvidence | null = {dump(rep)};\n\n"
         "/** Recorded `generate --propose N --live --harbor` run (docs/FACTORY-RUN.md). */\n"
-        f"export const FACTORY_RUN: FactoryRun | null = {dump(run)};\n"
+        f"export const FACTORY_RUN: FactoryRun | null = {dump(run)};\n\n"
+        "/** All recorded factory runs across profiles (click + marshmallow). */\n"
+        f"export const FACTORY_RUNS: FactoryRun[] = {dump(runs)};\n"
     )
 
 

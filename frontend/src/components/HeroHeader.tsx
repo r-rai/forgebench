@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { HealthResponse } from "../lib/contracts.ts";
-import { PINNED_RELEASE, PINNED_SHORT_COMMIT } from "../lib/fallbackData.ts";
+import { PINNED_SHORT_COMMIT, taskReleaseLabel } from "../lib/fallbackData.ts";
 
 interface HeroHeaderProps {
   health: HealthResponse;
@@ -35,6 +35,9 @@ export function HeroHeader({
   const shortCommit = health.baseCommit
     ? health.baseCommit.slice(0, 7)
     : PINNED_SHORT_COMMIT;
+  const repoLabels = (health.repos && health.repos.length > 0 ? health.repos : [health.repo]).map(
+    taskReleaseLabel
+  );
 
   return (
     <header className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0d1422] via-[#0a101b] to-[#080d16] p-4 shadow-2xl shadow-black/40 sm:p-6">
@@ -59,10 +62,8 @@ export function HeroHeader({
                 </span>
               </div>
               <p className="text-sm text-slate-300">
-                <span className="font-mono text-emerald-300">
-                  {health.repo}@{PINNED_RELEASE}
-                </span>{" "}
-                · Contamination-Free RLVR Coding Task Factory &amp; AST Mutation Verifier
+                <span className="font-mono text-emerald-300">{repoLabels.join(" · ")}</span> ·
+                Multi-Repo RLVR Coding Task Factory &amp; AST Mutation Verifier
               </p>
             </div>
           </div>

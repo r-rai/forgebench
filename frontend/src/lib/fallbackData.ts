@@ -16,6 +16,55 @@ export const PINNED_BASE_COMMIT = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1";
 export const PINNED_SHORT_COMMIT = "cf19179";
 export const PINNED_HARBOR_VERSION = "0.25.0";
 
+const REPO_RELEASES: Record<string, string> = {
+  "pallets/click": "8.5.1",
+  "marshmallow-code/marshmallow": "4.4.0",
+};
+
+const BASE_COMMIT_REPOS: Record<string, string> = {
+  "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1": "pallets/click",
+  "a38b7f6842042e65fd1a485ed152ca99f87880c0": "marshmallow-code/marshmallow",
+};
+
+export function taskRepoSlug(
+  taskOrSlug: { slug: string; repo?: string; baseCommit?: string; taskToml?: string } | string
+): string {
+  if (typeof taskOrSlug === "string") {
+    return taskOrSlug.startsWith("marshmallow-") ? "marshmallow-code/marshmallow" : "pallets/click";
+  }
+  if (taskOrSlug.repo) {
+    return taskOrSlug.repo;
+  }
+  if (taskOrSlug.taskToml) {
+    const m = /^repo\s*=\s*"([^"]+)"/m.exec(taskOrSlug.taskToml);
+    if (m?.[1]) {
+      const parts = m[1].replace(/\/+$/, "").replace(/\.git$/, "").split("/");
+      if (parts.length >= 2) {
+        return `${parts[parts.length - 2]}/${parts[parts.length - 1]}`;
+      }
+    }
+  }
+  if (taskOrSlug.baseCommit && BASE_COMMIT_REPOS[taskOrSlug.baseCommit]) {
+    return BASE_COMMIT_REPOS[taskOrSlug.baseCommit];
+  }
+  return taskOrSlug.slug.startsWith("marshmallow-")
+    ? "marshmallow-code/marshmallow"
+    : "pallets/click";
+}
+
+export function taskRepoShort(
+  taskOrSlug: { slug: string; repo?: string; taskToml?: string } | string
+): string {
+  const full = taskRepoSlug(taskOrSlug);
+  const parts = full.split("/");
+  return parts[parts.length - 1] || full;
+}
+
+export function taskReleaseLabel(repoSlug: string): string {
+  const tag = REPO_RELEASES[repoSlug];
+  return tag ? `${repoSlug}@${tag}` : repoSlug;
+}
+
 export interface DimensionMetadata {
   dimension: VariationDimension;
   label: string;
@@ -185,6 +234,7 @@ export const FALLBACK_HEALTH: HealthResponse = {
   baseCommit: PINNED_BASE_COMMIT,
   minimaxConfigured: false,
   harborVersion: PINNED_HARBOR_VERSION,
+  repos: ["pallets/click", "marshmallow-code/marshmallow"],
 };
 
 export function getFallbackTasksResponse(latencyMs = 14): TasksListResponse {

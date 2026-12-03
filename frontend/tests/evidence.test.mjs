@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTAMINATION, DIFFICULTY, FACTORY_RUN, ORTHOGONALITY } from "../src/lib/evidenceSnapshot.ts";
+import {
+  CONTAMINATION,
+  DIFFICULTY,
+  FACTORY_RUN,
+  FACTORY_RUNS,
+  ORTHOGONALITY,
+  REPEATABILITY,
+} from "../src/lib/evidenceSnapshot.ts";
 import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
 import { SEED_TASK_FILES } from "../src/lib/seedFilesSnapshot.ts";
 import {
@@ -114,5 +121,27 @@ test("factory run ledger is consistent and every accepted task ships as a genera
     assert.ok(detail && isGeneratedTask(detail), `${e.slug} is not tagged generated`);
     assert.equal(e.docker?.nopReward, 0);
     assert.equal(e.docker?.oracleReward, 1);
+  }
+});
+
+test("multi-repo factory runs and repeatability snapshots are consistent", () => {
+  assert.ok(FACTORY_RUNS.length >= 2, "expected multi-repo factoryRuns");
+  for (const run of FACTORY_RUNS) {
+    assert.equal(run.entries.length, run.proposedCount);
+    const acc = run.entries.filter((e) => e.accepted);
+    assert.equal(acc.length, run.acceptedCount);
+    for (const e of acc) {
+      assert.ok(SEED_TASK_FILES[e.slug], `accepted ${e.slug} missing from harbor_tasks/`);
+      const detail = Object.values(FALLBACK_TASK_DETAILS).find((t) => t.slug === e.slug);
+      assert.ok(detail && isGeneratedTask(detail), `${e.slug} is not tagged generated`);
+    }
+  }
+
+  assert.ok(REPEATABILITY, "repeatability snapshot missing");
+  assert.equal(REPEATABILITY.summary.graderZeroVariance, true);
+  assert.equal(REPEATABILITY.summary.packagingIdentical, true);
+  assert.equal(REPEATABILITY.summary.matchesCommittedCurated, true);
+  for (const slug of SEED_SLUGS) {
+    assert.ok(REPEATABILITY.grader.bySlug[slug], `repeatability lacks ${slug}`);
   }
 });

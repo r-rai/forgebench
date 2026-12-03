@@ -1,5 +1,12 @@
+import { useMemo, useState } from "react";
 import { CheckCircle2, Factory, XCircle } from "lucide-react";
-import { FACTORY_RUN, type FactoryRunEntry, type FactoryStage } from "../lib/evidenceSnapshot.ts";
+import {
+  FACTORY_RUN,
+  FACTORY_RUNS,
+  type FactoryRun,
+  type FactoryRunEntry,
+  type FactoryStage,
+} from "../lib/evidenceSnapshot.ts";
 
 interface FactoryRunLedgerProps {
   selectedSlug: string;
@@ -20,9 +27,46 @@ const reached = (entries: FactoryRunEntry[], stages: FactoryStage[]) =>
 
 const fmtUsd = (v: number) => `$${v.toFixed(2)}`;
 const fmtMin = (ms: number) => `${Math.round(ms / 60000)} min`;
+const shortRepo = (repo: string) => repo.split("/").pop() || repo;
+
+function summarizeRuns(runs: FactoryRun[]) {
+  const entries = runs.flatMap((r) => r.entries);
+  const proposedCount = runs.reduce((s, r) => s + r.proposedCount, 0);
+  const acceptedCount = runs.reduce((s, r) => s + r.acceptedCount, 0);
+  const totalCostUsd = runs.reduce((s, r) => s + r.totalCostUsd, 0);
+  const totalLatencyMs = runs.reduce((s, r) => s + r.totalLatencyMs, 0);
+  return { entries, proposedCount, acceptedCount, totalCostUsd, totalLatencyMs };
+}
 
 export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerProps) {
-  const run = FACTORY_RUN;
+  const allRuns = useMemo<FactoryRun[]>(
+    () => (FACTORY_RUNS.length > 0 ? FACTORY_RUNS : FACTORY_RUN ? [FACTORY_RUN] : []),
+    []
+  );
+  const [repoFilter, setRepoFilter] = useState<string>("all");
+
+  const groupedRepos = useMemo(() => {
+    const groups = new Map<string, FactoryRun[]>();
+    for (const r of allRuns) {
+      const repo = r.repo ?? "pallets/click";
+      const list = groups.get(repo) ?? [];
+      list.push(r);
+      groups.set(repo, list);
+    }
+    return Array.from(groups.entries());
+  }, [allRuns]);
+
+  const visibleGroups = useMemo(
+    () =>
+      repoFilter === "all"
+        ? groupedRepos
+        : groupedRepos.filter(([repo]) => repo === repoFilter),
+    [groupedRepos, repoFilter]
+  );
+
+  const visibleRuns = useMemo(() => visibleGroups.flatMap(([, runs]) => runs), [visibleGroups]);
+  const agg = useMemo(() => summarizeRuns(allRuns), [allRuns]);
+  const shown = useMemo(() => summarizeRuns(visibleRuns), [visibleRuns]);
 
   return (
     <section
@@ -39,17 +83,24 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
             Head 0 proposes a new feature contract → Head A (patch, never sees tests) ‖ Head B
             (tests, never sees the patch) → nop 0.0 / oracle 1.0 agreement → lint, P2P, mutants,
             novelty → Docker <code className="text-slate-200">harbor run</code>. Every rejection is
-            recorded.
+            recorded across all {allRuns.length} run{allRuns.length === 1 ? "" : "s"}.
           </p>
         </div>
-        {run && (
-          <span className="inline-flex shrink-0 items-center rounded-full border border-violet-500/40 bg-violet-500/15 px-3 py-1 font-mono text-sm font-bold text-violet-200">
-            {run.proposedCount} proposed → {run.acceptedCount} accepted
-          </span>
+        {allRuns.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-violet-500/40 bg-violet-500/15 px-3 py-1 font-mono text-sm font-bold text-violet-200">
+              {agg.proposedCount} proposed → {agg.acceptedCount} accepted
+            </span>
+            {agg.acceptedCount > 0 && (
+              <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-200 tabular-nums">
+                {fmtUsd(agg.totalCostUsd / agg.acceptedCount)} / accepted task
+              </span>
+            )}
+          </div>
         )}
       </div>
 
-      {!run ? (
+      {allRuns.length === 0 ? (
         <p className="mt-4 text-xs text-slate-400">
           Not recorded yet. Run{" "}
           <code className="font-mono">
@@ -59,18 +110,62 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
         </p>
       ) : (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
+              <button
+                type="button"
+                onClick={() => setRepoFilter("all")}
+                className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
+                  repoFilter === "all"
+                    ? "bg-violet-500/20 font-semibold text-violet-200"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                All repos ({allRuns.length} runs)
+              </button>
+              {groupedRepos.map(([repo, runs]) => {
+                const s = summarizeRuns(runs);
+                return (
+                  <button
+                    key={repo}
+                    type="button"
+                    onClick={() => setRepoFilter(repo)}
+                    className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
+                      repoFilter === repo
+                        ? "bg-cyan-500/20 font-semibold text-cyan-200"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {shortRepo(repo)} ({s.proposedCount}→{s.acceptedCount})
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="font-mono text-[11px] text-slate-400">
+              {visibleRuns.length} run{visibleRuns.length === 1 ? "" : "s"} · total{" "}
+              {fmtUsd(shown.totalCostUsd)} · {fmtMin(shown.totalLatencyMs)} model + gate time
+              {shown.acceptedCount > 0 && (
+                <>
+                  {" "}
+                  · {fmtUsd(shown.totalCostUsd / shown.acceptedCount)} per accepted task
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             {[
-              { label: "Proposed by Head 0", value: run.proposedCount },
+              { label: "Proposed by Head 0", value: shown.proposedCount },
               {
                 label: "Passed contract gate",
-                value: run.entries.length - reached(run.entries, ["contract"]),
+                value: shown.entries.length - reached(shown.entries, ["contract"]),
               },
               {
                 label: "Heads cross-checked",
-                value: reached(run.entries, ["agreement", "seal", "accepted"]),
+                value: reached(shown.entries, ["agreement", "seal", "accepted"]),
               },
-              { label: "Accepted + sealed", value: run.acceptedCount },
+              { label: "Accepted + sealed", value: shown.acceptedCount },
             ].map((step) => (
               <div
                 key={step.label}
@@ -84,87 +179,129 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
             ))}
           </div>
 
-          <p className="mt-2 font-mono text-[11px] text-slate-400">
-            {run.modelUsed} (reasoning: {run.reasoningEffort}) · total {fmtUsd(run.totalCostUsd)} ·{" "}
-            {fmtMin(run.totalLatencyMs)} model + gate time
-            {run.acceptedCount > 0 && (
-              <>
-                {" "}
-                · {fmtUsd(run.totalCostUsd / run.acceptedCount)} and{" "}
-                {fmtMin(run.totalLatencyMs / run.acceptedCount)} per accepted task
-              </>
-            )}{" "}
-            · recorded {run.recordedAt.slice(0, 10)}
-          </p>
-
-          <ul className="mt-3 flex flex-col gap-2">
-            {run.entries.map((e) => {
-              const isSelected = e.slug !== null && e.slug === selectedSlug;
+          <div className="mt-4 space-y-4">
+            {visibleGroups.map(([repo, runs]) => {
+              const repoSummary = summarizeRuns(runs);
+              const tag = runs[0]?.releaseTag;
               return (
-                <li
-                  key={e.index}
-                  className={`rounded-lg border px-3 py-2 text-xs ${
-                    isSelected
-                      ? "border-violet-500/50 bg-violet-500/10"
-                      : "border-slate-800 bg-slate-900/40"
-                  }`}
+                <div
+                  key={repo}
+                  className="rounded-xl border border-slate-800/90 bg-[#080d16] p-3 sm:p-4"
                 >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-slate-500">#{e.index}</span>
-                    <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
-                      {e.dimension}
-                    </span>
-                    <span className="font-semibold text-slate-100">{e.title ?? "(no contract)"}</span>
-                    <span
-                      className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-                        e.accepted
-                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                          : "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                      }`}
-                    >
-                      {e.accepted ? (
-                        <CheckCircle2 className="h-3 w-3" />
-                      ) : (
-                        <XCircle className="h-3 w-3" />
-                      )}
-                      {STAGE_LABEL[e.stage]}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400">
-                    {e.slug && <span className="text-cyan-300/90">{e.slug}</span>}
-                    {e.validation && (
-                      <span>
-                        nop {e.validation.nopReward.toFixed(1)} · oracle{" "}
-                        {e.validation.oracleReward.toFixed(1)} · F2P {e.validation.f2pPassed}/
-                        {e.validation.f2pTotal} · mutants {e.validation.mutantsKilled}/
-                        {e.validation.mutantsTotal} · novelty {e.validation.noveltyScore.toFixed(2)}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-cyan-300">
+                        {repo}
+                        {tag ? `@${tag}` : ""}
                       </span>
-                    )}
-                    {e.docker && (
-                      <span>
-                        Docker nop {e.docker.nopReward ?? "—"} / oracle {e.docker.oracleReward ?? "—"}
+                      <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                        {runs.length} run{runs.length === 1 ? "" : "s"}
                       </span>
-                    )}
-                    <span>
-                      {e.rounds} round{e.rounds === 1 ? "" : "s"} · {fmtUsd(e.estimatedCostUsd)}
-                    </span>
-                    {e.accepted && e.slug && onOpenSlug && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenSlug(e.slug as string)}
-                        className="cursor-pointer rounded border border-violet-500/40 px-1.5 py-0.5 text-violet-200 hover:bg-violet-500/15"
-                      >
-                        open task
-                      </button>
-                    )}
+                    </div>
+                    <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      {repoSummary.proposedCount} proposed → {repoSummary.acceptedCount} accepted ·{" "}
+                      {fmtUsd(repoSummary.totalCostUsd)}
+                      {repoSummary.acceptedCount > 0 &&
+                        ` (${fmtUsd(repoSummary.totalCostUsd / repoSummary.acceptedCount)}/task)`}
+                    </div>
                   </div>
-                  {e.rejectionReason && (
-                    <p className="mt-1 break-words text-[11px] text-slate-500">{e.rejectionReason}</p>
-                  )}
-                </li>
+
+                  <div className="mt-3 space-y-3">
+                    {runs.map((run, runIdx) => (
+                      <div key={`${repo}-${run.recordedAt}-${runIdx}`} className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
+                          <span>
+                            Run {runIdx + 1} · {run.modelUsed} (reasoning: {run.reasoningEffort}) ·{" "}
+                            {run.recordedAt.slice(0, 10)}
+                          </span>
+                          <span>
+                            {run.proposedCount} → {run.acceptedCount} · {fmtUsd(run.totalCostUsd)} ·{" "}
+                            {fmtMin(run.totalLatencyMs)}
+                          </span>
+                        </div>
+
+                        <ul className="flex flex-col gap-2">
+                          {run.entries.map((e) => {
+                            const isSelected = e.slug !== null && e.slug === selectedSlug;
+                            return (
+                              <li
+                                key={`${runIdx}-${e.index}`}
+                                className={`rounded-lg border px-3 py-2 text-xs ${
+                                  isSelected
+                                    ? "border-violet-500/50 bg-violet-500/10"
+                                    : "border-slate-800 bg-slate-900/40"
+                                }`}
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-slate-500">#{e.index}</span>
+                                  <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
+                                    {e.dimension}
+                                  </span>
+                                  <span className="font-semibold text-slate-100">
+                                    {e.title ?? "(no contract)"}
+                                  </span>
+                                  <span
+                                    className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                      e.accepted
+                                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                        : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+                                    }`}
+                                  >
+                                    {e.accepted ? (
+                                      <CheckCircle2 className="h-3 w-3" />
+                                    ) : (
+                                      <XCircle className="h-3 w-3" />
+                                    )}
+                                    {STAGE_LABEL[e.stage]}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400">
+                                  {e.slug && <span className="text-cyan-300/90">{e.slug}</span>}
+                                  {e.validation && (
+                                    <span>
+                                      nop {e.validation.nopReward.toFixed(1)} · oracle{" "}
+                                      {e.validation.oracleReward.toFixed(1)} · F2P{" "}
+                                      {e.validation.f2pPassed}/{e.validation.f2pTotal} · mutants{" "}
+                                      {e.validation.mutantsKilled}/{e.validation.mutantsTotal} ·
+                                      novelty {e.validation.noveltyScore.toFixed(2)}
+                                    </span>
+                                  )}
+                                  {e.docker && (
+                                    <span>
+                                      Docker nop {e.docker.nopReward ?? "—"} / oracle{" "}
+                                      {e.docker.oracleReward ?? "—"}
+                                    </span>
+                                  )}
+                                  <span>
+                                    {e.rounds} round{e.rounds === 1 ? "" : "s"} ·{" "}
+                                    {fmtUsd(e.estimatedCostUsd)}
+                                  </span>
+                                  {e.accepted && e.slug && onOpenSlug && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenSlug(e.slug as string)}
+                                      className="cursor-pointer rounded border border-violet-500/40 px-1.5 py-0.5 text-violet-200 hover:bg-violet-500/15"
+                                    >
+                                      open task
+                                    </button>
+                                  )}
+                                </div>
+                                {e.rejectionReason && (
+                                  <p className="mt-1 break-words text-[11px] text-slate-500">
+                                    {e.rejectionReason}
+                                  </p>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </>
       )}
     </section>

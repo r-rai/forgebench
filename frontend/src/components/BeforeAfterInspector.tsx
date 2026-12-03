@@ -12,7 +12,7 @@ import {
   Terminal,
 } from "lucide-react";
 import type { TaskPackageDetail } from "../lib/contracts.ts";
-import { PINNED_RELEASE } from "../lib/fallbackData.ts";
+import { taskReleaseLabel, taskRepoSlug } from "../lib/fallbackData.ts";
 import { DiffCodeView } from "./DiffCodeView.tsx";
 
 type ArtifactTabId =
@@ -139,7 +139,7 @@ export function BeforeAfterInspector({
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 p-3">
               <div className="text-slate-400">Foundation Commit</div>
               <div className="mt-1 font-mono font-semibold text-slate-100">
-                pallets/click@{PINNED_RELEASE}
+                {taskReleaseLabel(taskRepoSlug(task))}
               </div>
               <div className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
                 {task.baseCommit}

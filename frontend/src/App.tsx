@@ -36,6 +36,7 @@ import {
   getFallbackEval,
   getFallbackTaskById,
   isGeneratedTaskId,
+  taskReleaseLabel,
   toTaskSummary,
 } from "./lib/fallbackData.ts";
 
@@ -380,9 +381,11 @@ export function App() {
 
         <footer className="flex flex-col items-start justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center">
           <div>
-            ForgeBench · Foundation:{" "}
+            ForgeBench · Foundations:{" "}
             <span className="font-mono text-slate-400">
-              pallets/click@8.5.1 ({health.baseCommit.slice(0, 7)})
+              {(health.repos && health.repos.length > 0 ? health.repos : [health.repo])
+                .map(taskReleaseLabel)
+                .join(" · ")}
             </span>
           </div>
           <div>

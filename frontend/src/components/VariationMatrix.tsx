@@ -1,6 +1,7 @@
+import { useMemo, useState } from "react";
 import { CheckCircle2, Download, Layers } from "lucide-react";
 import type { TaskPackageSummary, VariationMetrics } from "../lib/contracts.ts";
-import { isGeneratedTaskId } from "../lib/fallbackData.ts";
+import { isGeneratedTaskId, taskRepoShort, taskRepoSlug } from "../lib/fallbackData.ts";
 
 function OriginBadge({ taskId }: { taskId: string }) {
   return isGeneratedTaskId(taskId) ? (
@@ -10,6 +11,21 @@ function OriginBadge({ taskId }: { taskId: string }) {
   ) : (
     <span className="ml-1.5 inline-flex items-center rounded-full border border-slate-600/60 bg-slate-800/60 px-1.5 py-0.5 align-middle font-mono text-[10px] text-slate-300">
       curated
+    </span>
+  );
+}
+
+function RepoBadge({ repoShort }: { repoShort: string }) {
+  const isMarshmallow = repoShort === "marshmallow";
+  return (
+    <span
+      className={`ml-1.5 inline-flex items-center rounded-full border px-1.5 py-0.5 align-middle font-mono text-[10px] font-semibold ${
+        isMarshmallow
+          ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
+          : "border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
+      }`}
+    >
+      {repoShort}
     </span>
   );
 }
@@ -29,21 +45,40 @@ export function VariationMatrix({
   onSelectTask,
   onExportTaskById,
 }: VariationMatrixProps) {
+  const [repoFilter, setRepoFilter] = useState<string>("all");
+
+  const repoCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tasks) {
+      const repo = taskRepoSlug(t);
+      counts.set(repo, (counts.get(repo) ?? 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [tasks]);
+
+  const visibleTasks = useMemo(
+    () =>
+      repoFilter === "all" ? tasks : tasks.filter((t) => taskRepoSlug(t) === repoFilter),
+    [tasks, repoFilter]
+  );
+
   return (
     <section
       aria-label="5-Dimension Variation Matrix"
       className="rounded-2xl border border-slate-800/90 bg-[#0b111d] p-4 sm:p-5"
     >
-      <div className="flex flex-col gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-100">
             <Layers className="h-4 w-4 text-emerald-400" />
-            <span>5-Dimension Variation Matrix</span>
+            <span>5-Dimension Multi-Repo Variation Matrix</span>
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
             Orthogonal AST Extension-Point Cartography across{" "}
-            <code className="text-slate-200">pallets/click@8.5.1</code> ·{" "}
-            {metrics.dimensionsCovered.length}/5 subsystems covered · Avg Novelty{" "}
+            <code className="text-slate-200">
+              {repoCounts.map(([repo]) => repo).join(" & ") || "pallets/click"}
+            </code>{" "}
+            · {metrics.dimensionsCovered.length}/5 dimensions covered · Avg Novelty{" "}
             <span className="font-mono text-cyan-300 tabular-nums">
               {metrics.avgNoveltyScore.toFixed(2)}
             </span>
@@ -51,6 +86,34 @@ export function VariationMatrix({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => setRepoFilter("all")}
+              className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                repoFilter === "all"
+                  ? "bg-emerald-500/20 font-semibold text-emerald-200"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              All ({tasks.length})
+            </button>
+            {repoCounts.map(([repo, count]) => (
+              <button
+                key={repo}
+                type="button"
+                onClick={() => setRepoFilter(repo)}
+                className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                  repoFilter === repo
+                    ? "bg-cyan-500/20 font-semibold text-cyan-200"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {taskRepoShort({ slug: "", repo })} ({count})
+              </button>
+            ))}
+          </div>
+
           <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-emerald-300 tabular-nums">
             Oracle Pass: {Math.round(metrics.oraclePassRate * 100)}%
           </span>
@@ -75,16 +138,15 @@ export function VariationMatrix({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
-            {tasks.map((task) => {
+            {visibleTasks.map((task) => {
               const selected = task.taskId === selectedTaskId;
+              const repoShort = taskRepoShort(task);
               return (
                 <tr
                   key={task.taskId}
                   onClick={() => onSelectTask(task)}
                   className={`cursor-pointer transition ${
-                    selected
-                      ? "bg-emerald-500/10"
-                      : "hover:bg-slate-900/80"
+                    selected ? "bg-emerald-500/10" : "hover:bg-slate-900/80"
                   }`}
                 >
                   <td className="py-3 pr-3 align-middle">
@@ -102,6 +164,7 @@ export function VariationMatrix({
                   <td className="px-3 py-3 align-middle">
                     <div className="font-semibold text-slate-100">
                       {task.title}
+                      <RepoBadge repoShort={repoShort} />
                       <OriginBadge taskId={task.taskId} />
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-1.5 font-mono text-[11px] text-slate-400">
@@ -180,8 +243,9 @@ export function VariationMatrix({
 
       {/* Mobile Card List (Zero Horizontal Overflow at 390x844) */}
       <div className="mt-4 space-y-3 md:hidden">
-        {tasks.map((task) => {
+        {visibleTasks.map((task) => {
           const selected = task.taskId === selectedTaskId;
+          const repoShort = taskRepoShort(task);
           return (
             <div
               key={task.taskId}
@@ -193,9 +257,12 @@ export function VariationMatrix({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
-                  {task.dimension}
-                </span>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+                    {task.dimension}
+                  </span>
+                  <RepoBadge repoShort={repoShort} />
+                </div>
                 <button
                   type="button"
                   onClick={(e) => {
