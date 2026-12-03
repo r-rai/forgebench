@@ -15,6 +15,7 @@ from backend.app.schemas import TaskPackageDetail, ValidationEvidence, Variation
 
 from .blueprints import FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT
+from .profile import RepoProfile, load_profile
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 HARBOR_OUT_ROOT = ROOT_DIR / ".cache" / "harbor-runs"
@@ -117,6 +118,7 @@ def build_integrity_manifest(
         "base_commit": base_commit,
         "p2p_expected_passed": p2p_expected_passed,
         "protected_files": dict(sorted(protected.items())),
+        "root_py_files": sorted(f for f in files if "/" not in f and f.endswith(".py")),
         "tests_py_files": sorted(f for f in files if f.startswith("tests/") and f.endswith(".py")),
         "src_entries": sorted({f.split("/")[1] for f in files if f.startswith("src/") and f.count("/") >= 1}),
     }
@@ -126,7 +128,9 @@ def render_task_toml(
     difficulty: str,
     tags: list[str],
     extra_metadata: dict | None = None,
+    profile: RepoProfile | None = None,
 ) -> str:
+    prof = profile or load_profile("click")
     tags_json = json.dumps(tags)
     extra_lines = ""
     if extra_metadata:
@@ -144,8 +148,8 @@ artifacts = ["/app"]
 author_name = "ForgeBench"
 difficulty = "{difficulty}"
 category = "feature-development"
-repo = "https://github.com/pallets/click"
-base_commit = "{BASE_COMMIT}"{extra_lines}
+repo = "{prof.repo_url}"
+base_commit = "{prof.base_commit}"{extra_lines}
 tags = {tags_json}
 
 [verifier]
@@ -186,6 +190,9 @@ def _find_harbor_bin() -> str:
 class HarborPackager:
     """Emits, lints, and runs Docker verification for Harbor 0.25.0 task packages."""
 
+    def __init__(self, profile: RepoProfile | None = None) -> None:
+        self.profile = profile or load_profile("click")
+
     def write_package(
         self,
         output_dir: pathlib.Path,
@@ -216,14 +223,21 @@ class HarborPackager:
             if tag not in tags:
                 tags.append(tag)
         (task_dir / "task.toml").write_text(
-            render_task_toml(blueprint.difficulty, tags, extra_metadata=extra_metadata),
+            render_task_toml(
+                blueprint.difficulty,
+                tags,
+                extra_metadata=extra_metadata,
+                profile=self.profile,
+            ),
             encoding="utf-8",
         )
         (task_dir / "instruction.md").write_text(
             contract.instruction_md.rstrip() + "\n", encoding="utf-8"
         )
 
-        (env_dir / "Dockerfile").write_text(ENVIRONMENT_DOCKERFILE, encoding="utf-8")
+        (env_dir / "Dockerfile").write_text(
+            self.profile.render_environment_dockerfile(), encoding="utf-8"
+        )
 
         patch_body = feature_patch if feature_patch.endswith("\n") else feature_patch + "\n"
         (sol_dir / "feature.patch").write_text(patch_body, encoding="utf-8")
@@ -343,7 +357,7 @@ class HarborPackager:
             title=contract.title,
             dimension=contract.dimension,
             targetModules=contract.target_modules,
-            baseCommit=BASE_COMMIT,
+            baseCommit=self.profile.base_commit,
             instructionMd=(task_dir / "instruction.md").read_text(encoding="utf-8"),
             taskToml=(task_dir / "task.toml").read_text(encoding="utf-8"),
             dockerfile=(task_dir / "environment" / "Dockerfile").read_text(

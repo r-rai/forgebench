@@ -19,12 +19,21 @@ import {
   getFallbackTaskById,
   getFallbackTasksResponse,
 } from "./fallbackData.ts";
-import {
-  buildSuiteZipBytes,
-  buildTaskZipBytes,
-  toZipBlob,
-  triggerBlobDownload,
-} from "./zipExport.ts";
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -395,6 +404,7 @@ export async function exportTaskPackage(
     triggerBlobDownload(blob, filename);
     return { filename, fallbackUsed: false };
   } catch {
+    const { buildTaskZipBytes, toZipBlob } = await import("./zipExport.ts");
     const bytes = buildTaskZipBytes(task);
     triggerBlobDownload(toZipBlob(bytes), filename);
     return { filename, fallbackUsed: true };
@@ -420,6 +430,7 @@ export async function exportSuitePackages(
     triggerBlobDownload(blob, filename);
     return { filename, fallbackUsed: false };
   } catch {
+    const { buildSuiteZipBytes, toZipBlob } = await import("./zipExport.ts");
     const suiteTasks =
       tasks.length > 0 ? tasks : Object.values(FALLBACK_TASK_DETAILS);
     const bytes = buildSuiteZipBytes(suiteTasks);

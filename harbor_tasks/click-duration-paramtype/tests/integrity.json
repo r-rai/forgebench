@@ -5,6 +5,7 @@
     "pyproject.toml": "065139a409d3a70ebc14d554922e9dbc8a2d0f05ab751b9d7425e1c067aae074",
     "tests/conftest.py": "192be82444d6048fd222e2d73cd5c3bec768d65c6e10c0ffc230f307f363590b"
   },
+  "root_py_files": [],
   "tests_py_files": [
     "tests/conftest.py",
     "tests/test_abort_interrupt.py",

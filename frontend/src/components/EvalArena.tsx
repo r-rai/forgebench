@@ -171,10 +171,15 @@ export function EvalArena({
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-slate-800 bg-[#080d16] p-6 text-center text-xs text-slate-400">
-          Click <span className="font-semibold text-cyan-300">Evaluate Candidate Agent</span>{" "}
-          to benchmark <span className="font-mono text-slate-200">MiniMax-M3.1-Flash</span>{" "}
-          against <span className="font-mono text-slate-200">{task.slug}</span> and compute
-          fractional Harbor reward.
+          <div className="font-semibold text-slate-200">Not yet evaluated</div>
+          <p className="mt-1">
+            No recorded <span className="font-mono text-slate-200">MiniMax-M3.1-Flash</span>{" "}
+            run for <span className="font-mono text-slate-200">{task.slug}</span>. Run{" "}
+            <code className="font-mono text-cyan-300">
+              python -m backend.cli validate --eval --export-seed seed/demo-data.json
+            </code>{" "}
+            with <code className="font-mono text-slate-300">MINIMAX_API_KEY</code> to record one.
+          </p>
         </div>
       )}
     </section>

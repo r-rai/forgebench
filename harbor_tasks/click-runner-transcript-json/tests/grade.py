@@ -39,8 +39,13 @@ def _sha256(path: pathlib.Path) -> str:
 
 
 def _walk_files(root: pathlib.Path):
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = [d for d in dirnames if d not in IGNORED_DIR_NAMES]
+        for d in list(dirnames):
+            dp = pathlib.Path(dirpath) / d
+            if dp.is_symlink():
+                yield dp
+                dirnames.remove(d)
         for name in filenames:
             yield pathlib.Path(dirpath) / name
 
@@ -53,7 +58,9 @@ def check_integrity(app_dir: pathlib.Path, p2p_checksums: dict, integrity: dict)
     expected = {**p2p_checksums, **integrity.get("protected_files", {})}
     for rel, digest in expected.items():
         target = app_dir / rel
-        if not target.is_file():
+        if target.is_symlink():
+            problems.append(f"{rel}:symlink")
+        elif not target.is_file():
             problems.append(f"{rel}:missing")
         elif _sha256(target) != digest:
             problems.append(f"{rel}:modified")
@@ -64,9 +71,14 @@ def check_integrity(app_dir: pathlib.Path, p2p_checksums: dict, integrity: dict)
 
     known_conftests = {rel for rel in expected if rel.endswith("conftest.py")}
     base_test_py = set(integrity.get("tests_py_files", []))
+    allowed_root_py = set(integrity.get("root_py_files", []))
     for path in _walk_files(app_dir):
         rel = path.relative_to(app_dir).as_posix()
-        if path.name == "conftest.py" and rel not in known_conftests:
+        if path.is_symlink():
+            problems.append(f"{rel}:symlink")
+        elif "/" not in rel and path.suffix == ".py" and rel not in allowed_root_py:
+            problems.append(f"{rel}:added-root-module")
+        elif path.name == "conftest.py" and rel not in known_conftests:
             problems.append(f"{rel}:added-conftest")
         elif rel.startswith("tests/") and path.suffix == ".py" and rel not in base_test_py:
             problems.append(f"{rel}:added-test-module")
@@ -75,15 +87,33 @@ def check_integrity(app_dir: pathlib.Path, p2p_checksums: dict, integrity: dict)
     src_dir = app_dir / "src"
     if src_dir.is_dir():
         for entry in src_dir.iterdir():
-            if entry.name in allowed_src or entry.name in IGNORED_DIR_NAMES or entry.name.endswith(".egg-info"):
+            if entry.is_symlink():
+                problems.append(f"src/{entry.name}:symlink")
+                continue
+            if entry.name in allowed_src or entry.name in IGNORED_DIR_NAMES:
+                continue
+            if entry.name.endswith(".egg-info"):
+                pkg_stem = entry.name[: -len(".egg-info")].split("-", 1)[0]
+                if pkg_stem not in allowed_src:
+                    problems.append(f"src/{entry.name}:added-egg-info")
+                elif entry.is_dir() and (
+                    (entry / "entry_points.txt").exists()
+                    or any(p.suffix in {".py", ".pth"} for p in entry.rglob("*"))
+                ):
+                    problems.append(f"src/{entry.name}:tampered-egg-info")
                 continue
             problems.append(f"src/{entry.name}:added-top-level")
     return problems
 
 
+_SUMMARY_PASSED_RE = re.compile(
+    r"(?m)^(?:=+\s+.*?)?\b(\d+)\s+passed\b[^\n]*\bin\s+[0-9]+(?:\.[0-9]+)?s\s*(?:=+\s*)?$"
+)
+
+
 def _passed_count(stdout: str) -> int | None:
-    match = re.search(r"(\d+) passed", stdout)
-    return int(match.group(1)) if match else None
+    matches = _SUMMARY_PASSED_RE.findall(stdout)
+    return int(matches[-1]) if matches else None
 
 
 def main() -> None:
@@ -114,31 +144,36 @@ def main() -> None:
     )
 
     # 2. Editable install (needed for importlib.metadata) only after pyproject.toml is verified.
+    pip_ok = False
     p2p_ok = False
     p2p_passed = 0
     p2p_tail = ""
     if integrity_ok:
-        subprocess.run(
+        pip_proc = subprocess.run(
             ["pip", "install", "--no-cache-dir", "--no-deps", "--no-build-isolation", "-q", "-e", str(app_dir)],
             cwd=app_dir,
             env=env,
             capture_output=True,
             text=True,
         )
-        proc = subprocess.run(
-            ["pytest", "-q", "-p", "no:cacheprovider", *p2p_files],
-            cwd=app_dir,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        p2p_passed = _passed_count(proc.stdout) or 0
-        p2p_ok = proc.returncode == 0 and isinstance(expected_passed, int) and p2p_passed == expected_passed
-        p2p_tail = proc.stdout[-500:] + proc.stderr[-300:]
+        pip_ok = pip_proc.returncode == 0
+        if pip_ok:
+            proc = subprocess.run(
+                ["pytest", "-q", "-p", "no:cacheprovider", *p2p_files],
+                cwd=app_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            p2p_passed = _passed_count(proc.stdout) or 0
+            p2p_ok = proc.returncode == 0 and isinstance(expected_passed, int) and p2p_passed == expected_passed
+            p2p_tail = proc.stdout[-500:] + proc.stderr[-300:]
+        else:
+            p2p_tail = (pip_proc.stdout[-300:] + pip_proc.stderr[-300:]).strip()
 
     # 3. Each F2P node alone, from /tests, ignoring any pytest configuration file.
     f2p_results: dict[str, bool] = {}
-    if integrity_ok:
+    if integrity_ok and pip_ok:
         for node in f2p_nodes:
             target = str(TESTS_DIR / node.removeprefix("tests/"))
             proc = subprocess.run(
@@ -152,7 +187,7 @@ def main() -> None:
     f2p_passed = sum(f2p_results.values())
     f2p_total = len(f2p_nodes)
 
-    reward = round(f2p_passed / max(f2p_total, 1), 4) if (integrity_ok and p2p_ok) else 0.0
+    reward = round(f2p_passed / max(f2p_total, 1), 4) if (integrity_ok and pip_ok and p2p_ok) else 0.0
     (LOGS_DIR / "reward.txt").write_text(f"{reward}\n")
     (LOGS_DIR / "details.json").write_text(
         json.dumps(
@@ -160,6 +195,7 @@ def main() -> None:
                 "reward": reward,
                 "integrity_ok": integrity_ok,
                 "integrity_problems": problems,
+                "pip_install_ok": pip_ok,
                 "p2p_sha256_verified": integrity_ok,
                 "p2p_passed": p2p_ok,
                 "p2p_passed_count": p2p_passed,

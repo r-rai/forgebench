@@ -17,12 +17,14 @@ from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, ClickCartographer
 from backend.factory.packager import HarborPackager, build_integrity_manifest
+from backend.factory.profile import available_profiles, load_profile
 from backend.factory.synthesizer import (
     REASONING_EFFORTS,
     BlindDualHeadSynthesizer,
     NoRecordedEvalError,
     _cli_synth_timeout_seconds,
     _eval_reasoning_effort,
+    load_review_feedback,
 )
 from backend.factory.verifier import WorktreeVerifier
 
@@ -140,7 +142,7 @@ def _render_eval_report(records: list[dict]) -> str:
         f"# MiniMax Candidate Eval — Reward × Reasoning Effort ({model})",
         "",
         f"Recorded {recorded} by `python -m backend.cli validate --eval --efforts {','.join(efforts)}` "
-        "on the 5 verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 "
+        f"on the {len(records)} verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 "
         "P2P tests fails, else passed F2P / total F2P. A patch that does not apply scores `0.0`.",
         "",
         "## Reward (F2P passed) per task",
@@ -338,6 +340,17 @@ def _cmd_generate_propose(
             except Exception:
                 continue
 
+    negative_feedback: list[dict] = []
+    feedback_arg = getattr(args, "feedback", "").strip()
+    if feedback_arg:
+        fb_path = pathlib.Path(feedback_arg)
+        try:
+            negative_feedback.extend(load_review_feedback(fb_path))
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: invalid --feedback file {fb_path}: {exc}", file=sys.stderr)
+            return 1
+        print(f"==> Loaded {len(negative_feedback)} rejected review feedback entry/entries from {fb_path}")
+
     entries: list[dict] = []
     for idx, dim in enumerate(proposal_dims, 1):
         print(f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract...")
@@ -346,6 +359,7 @@ def _cmd_generate_propose(
             existing_contracts=existing_contracts,
             model_override=model_override,
             reasoning_effort=effort_override,
+            negative_feedback=negative_feedback,
         )
         if not prop.passed or prop.contract is None:
             print(
@@ -435,6 +449,9 @@ def _cmd_generate_propose(
 
         if synth.fallback_used or not synth.accepted:
             reason = synth.rejection_reason or synth.note
+            negative_feedback.append(
+                {"slug": contract.slug, "reason": reason, "source": "run_rejection"}
+            )
             print(f"    REJECTED (dual-head): {reason}")
             entries.append(
                 {
@@ -488,6 +505,7 @@ def _cmd_generate_propose(
                 harbor_lint_passed=lint_ok,
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
+                expected_p2p_passed=integrity.get("p2p_expected_passed"),
             )
 
             gate_failures: list[str] = []
@@ -547,7 +565,11 @@ def _cmd_generate_propose(
                     f"novelty={ev.noveltyScore} | cost=${tot_cost:.4f}"
                 )
             else:
-                print(f"    REJECTED (seal gate): {'; '.join(gate_failures)}")
+                reason_str = "; ".join(gate_failures)
+                negative_feedback.append(
+                    {"slug": contract.slug, "reason": reason_str, "source": "seal_gate"}
+                )
+                print(f"    REJECTED (seal gate): {reason_str}")
 
             entries.append(
                 {
@@ -615,8 +637,9 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     output_dir = pathlib.Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    cartographer = ClickCartographer()
-    verifier = WorktreeVerifier()
+    profile = load_profile(getattr(args, "profile", "click"))
+    cartographer = ClickCartographer(profile=profile)
+    verifier = WorktreeVerifier(profile=profile)
     timeout_sec = (
         args.timeout_sec
         if args.live and args.timeout_sec is not None
@@ -626,8 +649,9 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         cartographer=cartographer,
         verifier=verifier,
         timeout_seconds=timeout_sec,
+        profile=profile,
     )
-    packager = HarborPackager()
+    packager = HarborPackager(profile=profile)
 
     if getattr(args, "fetch_upstream", False):
         ok_fetch, fetch_msg = cartographer.fetch_upstream_main()
@@ -640,12 +664,12 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         f"({main_probe.checkedCommitDate or main_probe.details})"
     )
 
-    print("==> [1/4] Scanning pallets/click@8.5.1 AST & filtering 3x baseline P2P tests...")
+    print(f"==> [1/4] Scanning {profile.name}@{profile.release_tag} AST & filtering 3x baseline P2P tests...")
     codebase = cartographer.scan_codebase()
-    print(f"    Parsed {len(codebase)} click modules at {BASE_COMMIT[:12]}.")
+    print(f"    Parsed {len(codebase)} {profile.package} modules at {profile.base_commit[:12]}.")
     p2p_files, p2p_checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=3)
     print(f"    3x stable P2P: {len(p2p_files)} files ({p2p_count} test cases), SHA-256 locked.")
-    integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
+    integrity = build_integrity_manifest(verifier.repo_path, profile.base_commit, p2p_count)
 
     if getattr(args, "propose", 0) > 0:
         return _cmd_generate_propose(
@@ -834,10 +858,11 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         print(f"ERROR: tasks directory not found: {tasks_dir}", file=sys.stderr)
         return 1
 
-    cartographer = ClickCartographer()
-    verifier = WorktreeVerifier()
-    synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier)
-    packager = HarborPackager()
+    profile = load_profile(getattr(args, "profile", "click"))
+    cartographer = ClickCartographer(profile=profile)
+    verifier = WorktreeVerifier(profile=profile)
+    synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier, profile=profile)
+    packager = HarborPackager(profile=profile)
 
     # Order discovered task directories deterministically by dimension, curated before generated
     blueprints_by_slug = {bp.contract.slug: bp for bp in BLUEPRINTS.values()}
@@ -1013,51 +1038,64 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         recorded_eval = _recorded_eval_fields(prior)
 
         if args.eval:
-            model = os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash")
-            efforts = _parse_efforts(args.efforts)
-            with ThreadPoolExecutor(max_workers=len(efforts)) as pool:
-                rows = list(
-                    pool.map(
-                        lambda eff: _eval_one_effort(
-                            synthesizer, detail, model, eff, p2p_files, p2p_checksums
-                        ),
-                        efforts,
+            skip_existing = bool(
+                getattr(args, "eval_missing_only", False)
+                and prior.get("evalMatrix")
+                and prior.get("evalFallbackUsed") is False
+            )
+            if skip_existing:
+                print(f"    MiniMax Eval [{task_dir.name}]: kept existing recorded evalMatrix")
+            else:
+                model = os.environ.get("MINIMAX_MODEL", "MiniMax-M3.1-Flash")
+                efforts = _parse_efforts(args.efforts)
+                with ThreadPoolExecutor(max_workers=len(efforts)) as pool:
+                    rows = list(
+                        pool.map(
+                            lambda eff: _eval_one_effort(
+                                synthesizer, detail, model, eff, p2p_files, p2p_checksums
+                            ),
+                            efforts,
+                        )
                     )
-                )
-            for row, res in rows:
-                if res is None:
-                    print(
-                        f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
-                        f"UNAVAILABLE ({row.get('error')})",
-                        file=sys.stderr,
+                for row, res in rows:
+                    if res is None:
+                        print(
+                            f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
+                            f"UNAVAILABLE ({row.get('error')})",
+                            file=sys.stderr,
+                        )
+                    else:
+                        print(
+                            f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
+                            f"reward={row['reward']} ({row['f2pPassed']}/{row['f2pTotal']}) "
+                            f"[{row.get('outcome')}{': ' + row['applyError'] if row.get('applyError') else ''}] "
+                            f"| {row.get('completionTokens', 0)} out tok "
+                            f"({row.get('reasoningTokens', 0)} reasoning) "
+                            f"| ${row.get('costUsd', 0):.4f} | {row['latencyMs']}ms"
+                        )
+                live = {row["reasoningEffort"]: (row, res) for row, res in rows if res is not None}
+                headline_arg = getattr(args, "headline_effort", "").strip().lower()
+                if headline_arg and headline_arg not in REASONING_EFFORTS:
+                    raise SystemExit(
+                        f"--headline-effort: unknown level {headline_arg!r} (choose from {', '.join(REASONING_EFFORTS)})"
                     )
-                else:
-                    print(
-                        f"    MiniMax Eval [{task_dir.name} @ {row['reasoningEffort']}]: "
-                        f"reward={row['reward']} ({row['f2pPassed']}/{row['f2pTotal']}) "
-                        f"[{row.get('outcome')}{': ' + row['applyError'] if row.get('applyError') else ''}] "
-                        f"| {row.get('completionTokens', 0)} out tok "
-                        f"({row.get('reasoningTokens', 0)} reasoning) "
-                        f"| ${row.get('costUsd', 0):.4f} | {row['latencyMs']}ms"
-                    )
-            live = {row["reasoningEffort"]: (row, res) for row, res in rows if res is not None}
-            primary = _eval_reasoning_effort()
-            headline = primary if primary in live else next((e for e in efforts if e in live), None)
-            if headline is not None:
-                row, res = live[headline]
-                recorded_eval = {
-                    "minimaxReward": res.reward,
-                    "candidatePatch": res.patchDiff,
-                    "evalFallbackUsed": False,
-                    "evalModel": f"{res.modelUsed} (reasoning: {headline})",
-                    "evalF2pPassed": res.f2pPassed,
-                    "evalLatencyMs": res.latencyMs,
-                    "evalRecordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "evalReasoningEffort": headline,
-                    "evalMatrix": [r for r, _ in rows],
-                }
-            elif recorded_eval:
-                print(f"    MiniMax Eval [{task_dir.name}]: kept prior recorded run", file=sys.stderr)
+                primary = headline_arg or _eval_reasoning_effort()
+                headline = primary if primary in live else next((e for e in efforts if e in live), None)
+                if headline is not None:
+                    row, res = live[headline]
+                    recorded_eval = {
+                        "minimaxReward": res.reward,
+                        "candidatePatch": res.patchDiff,
+                        "evalFallbackUsed": False,
+                        "evalModel": f"{res.modelUsed} (reasoning: {headline})",
+                        "evalF2pPassed": res.f2pPassed,
+                        "evalLatencyMs": res.latencyMs,
+                        "evalRecordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                        "evalReasoningEffort": headline,
+                        "evalMatrix": [r for r, _ in rows],
+                    }
+                elif recorded_eval:
+                    print(f"    MiniMax Eval [{task_dir.name}]: kept prior recorded run", file=sys.stderr)
 
         # Only a REAL recorded MiniMax run is ever published; otherwise minimaxReward is null.
         toml_meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
@@ -1111,7 +1149,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    profiles = available_profiles() or ["click"]
+
     gen = sub.add_parser("generate", help="Generate Harbor 0.25.0 task packages")
+    gen.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
     gen.add_argument("--count", type=int, default=5, help="Number of orthogonal tasks (1-5)")
     gen.add_argument(
         "--dimensions",
@@ -1168,8 +1209,14 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="With --propose --live: write Markdown factory run ledger to this path",
     )
+    gen.add_argument(
+        "--feedback",
+        default="",
+        help="With --propose --live: path to forgebench.review/v1 JSON exported from the Studio Review Queue",
+    )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")
+    val.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
     val.add_argument(
         "--tasks-dir", default="harbor_tasks", help="Directory containing Harbor task packages"
     )
@@ -1203,6 +1250,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--eval-report",
         default="",
         help="With --eval: write a Markdown reward x reasoning-effort matrix with tokens and cost",
+    )
+    val.add_argument(
+        "--eval-missing-only",
+        action="store_true",
+        help="With --eval --export-seed: only run MiniMax eval for tasks lacking a recorded evalMatrix",
+    )
+    val.add_argument(
+        "--headline-effort",
+        default="",
+        help="With --eval: reasoning effort level to record as headline minimaxReward/candidatePatch",
     )
     return parser
 

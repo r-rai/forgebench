@@ -3,19 +3,19 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** Vertical Slice Verified (5x Harbor `0.25.0` Docker Tasks + Studio UI + Browser QA) -> Tag `slice`
-- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1` with Node 22 on `PATH`) · **Tag:** `slice`
-- **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` updated for clean git clone of `click@cf19179`, pending remote deploy)
-- **Sponsor / Model API Ping:** PASS (`MiniMax-M3.1-Flash` at `https://api.minimax.io/v1`; `max_retries=0` hard `10000ms` timeout + seeded fallback verified in `backend/cli.py`)
+- **Phase:** 7x Harbor `0.25.0` Docker Tasks + Wired `RepoProfile` + Hardened Grader + 7/7 MiniMax Evals + Code-Split Studio
+- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1`) · **Tag:** `slice`
+- **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, pending remote push/deploy)
+- **Sponsor / Model API Ping:** PASS (`MiniMax-M3` factory + `MiniMax-M3.1-Flash` evals recorded for all 7 tasks)
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (`1440x900` + `390x844`, 0 console errors, 0 failed HTTP requests)
 
 ## Active Locks (Next Owner Action)
-- **`main` = `c874354` + `claude/factory-addons` (`7613e9b`) merged.** No git remote yet.
-- **FACTORY PIVOT (P0):** Steps 0–3 DONE on `main` (`c874354`: Head 0 + blind dual-head edit blocks + `--propose N --live --harbor` ledger, **5 proposed → 2 accepted**, Docker-sealed, `$0.8392`); `claude/factory-addons` merged onto `main` (add-ons #1/#2/#3/#4/#8/#10 + `profile.py`).
-  - **Next (M6–M9):** wire `backend/factory/profile.py` (`profiles/click.json`) behind byte-identity guard (non-live `generate` already reproduces the 5 curated packages byte for byte, checked 3 Dec), re-capture screenshots, create GitHub remote + HF deploy. Studio/README/SPEC pivot copy: done (merged from `claude/review-fixes`).
-  - The deck must use the official Innodata template.
-- **Claude (on request only):** H30-style contract-diff gate on the pivot, `architect` SPEC amendment, and `surgical-debugger` after 2 failed strikes.
-- **Next Milestone (H32 Feature Freeze):** create/lock `DEMO-SCRIPT.md` (120s walkthrough) + HF Spaces Docker deploy, then tag `freeze`.
+- **All P0/P1/P2 review fixes landed on `main`:**
+  - `RepoProfile` (`--profile click`) wired across `cartographer.py`, `verifier.py`, `packager.py`, `synthesizer.py`, `cli.py` behind a byte-identity guard (`tests/test_profile.py`).
+  - Factory reliability: Round 2 resample on single-head failures, trailing-whitespace unique edit matching, bounded repair history, `_WORKTREE_LOCK`, closed-loop `--feedback review.json`, real live-HTTP `harbor lint` + CORS + SSE streaming.
+  - Grader hardened (`grade.py`): rejects symlinks, root `*.py` shadows, tampered `.egg-info`, unchecked `pip install`, and spoofed stdout counts (`3/3` Docker reward-hack probes -> `0.0`); all 7 tasks Docker-verified (`nop=0.0`, `oracle=1.0`).
+  - All 7 tasks evaluated across `low,medium,high,xhigh` (`docs/EVAL-MATRIX.md`) + Studio ZIP assets code-split (`seedFilesSnapshot.ts`).
+- **Remaining external step (owner):** Push to GitHub remote (`harbor.yml` CI) + deploy Hugging Face Space + build official Innodata PDF deck.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.

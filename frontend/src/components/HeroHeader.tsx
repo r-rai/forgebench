@@ -80,16 +80,16 @@ export function HeroHeader({
 
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-medium ${
-                health.minimaxConfigured
+                health.minimaxConfigured && !fallbackUsed
                   ? "border-cyan-500/35 bg-cyan-500/10 text-cyan-300"
                   : "border-slate-700 bg-slate-800/80 text-slate-300"
               }`}
             >
               <Cpu className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {health.minimaxConfigured
+                {health.minimaxConfigured && !fallbackUsed
                   ? "MiniMax-M3 Live Connected"
-                  : "MiniMax-M3 / M3.1-Flash Replay"}
+                  : "MiniMax-M3 / M3.1-Flash (Replay)"}
               </span>
             </span>
 

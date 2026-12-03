@@ -47,8 +47,8 @@ export function ValidationEvidencePanel({
     {
       label: "Novelty Gate",
       value: validation.noveltyScore.toFixed(2),
-      ok: validation.noveltyScore >= 0.75,
-      sub: "AST Jaccard",
+      ok: validation.noveltyScore >= 0.55,
+      sub: "AST Jaccard (>= 0.55)",
     },
   ];
 

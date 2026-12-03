@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CONTAMINATION, DIFFICULTY, FACTORY_RUN, ORTHOGONALITY } from "../src/lib/evidenceSnapshot.ts";
 import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
-import { SEED_TASK_FILES } from "../src/lib/seedSnapshot.ts";
+import { SEED_TASK_FILES } from "../src/lib/seedFilesSnapshot.ts";
 import {
   REVIEW_SCHEMA,
   REVIEW_STORAGE_KEY,

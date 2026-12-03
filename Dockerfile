@@ -20,6 +20,7 @@ COPY pyproject.toml ./
 COPY backend/ ./backend/
 COPY harbor_tasks/ ./harbor_tasks/
 COPY seed/ ./seed/
+COPY exports/ ./exports/
 RUN git clone https://github.com/pallets/click.git /app/.cache/click \
     && git -C /app/.cache/click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist

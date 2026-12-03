@@ -8,9 +8,10 @@ import io
 import json
 import os
 import pathlib
+import tempfile
 import time
 import zipfile
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Callable
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +24,8 @@ from backend.factory.packager import (
     ENVIRONMENT_DOCKERFILE,
     SOLVE_SH,
     TEST_SH,
+    HarborPackager,
+    build_integrity_manifest,
     render_task_toml,
 )
 from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
@@ -80,14 +83,6 @@ def _load_dotenv_if_present() -> None:
 
 _load_dotenv_if_present()
 
-app = FastAPI(title="ForgeBench API", version="0.2.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 def _live_http_enabled() -> bool:
     """Live model calls over HTTP are opt-in.
@@ -97,6 +92,29 @@ def _live_http_enabled() -> bool:
     Off by default; the CLI (`generate --live`, `validate --eval`) is the live path.
     """
     return os.environ.get("FORGEBENCH_ALLOW_LIVE_HTTP", "").strip().lower() in ("1", "true", "yes")
+
+
+def _cors_origins() -> list[str]:
+    if not _live_http_enabled():
+        return ["*"]
+    raw = os.environ.get("FORGEBENCH_CORS_ORIGINS", "").strip()
+    if raw:
+        return [o.strip() for o in raw.split(",") if o.strip()]
+    return [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+
+
+app = FastAPI(title="ForgeBench API", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def _harbor_version() -> str:
@@ -144,7 +162,9 @@ def _pick_replay_task(raw_tasks: list[dict], dimension: VariationDimension) -> d
 
 
 def _build_generate_response(
-    dimension: VariationDimension, demo_mode: bool
+    dimension: VariationDimension,
+    demo_mode: bool,
+    on_stage: Callable[[int, str, str], None] | None = None,
 ) -> tuple[GenerateTaskResponse, dict[str, str]]:
     t0 = time.monotonic()
     data = _load_seed()
@@ -157,7 +177,11 @@ def _build_generate_response(
         if seed_match is None:
             raise HTTPException(status_code=404, detail="No seeded tasks available.")
         detail = _to_task_detail(seed_match)
-        symbols = seed_match.get("proposedSymbols") or BLUEPRINTS[detail.dimension].contract.proposed_symbols
+        symbols = seed_match.get("proposedSymbols") or (
+            []
+            if _is_generated_record(seed_match)
+            else BLUEPRINTS[detail.dimension].contract.proposed_symbols
+        )
         upstream = cartographer.check_upstream_non_existence(
             detail.targetModules,
             symbols,
@@ -195,8 +219,15 @@ def _build_generate_response(
         return resp, notes
 
     # Live path: attempt real Blind Dual-Head synthesis + worktree verification with 10s fallback
+    def _notify(idx: int, status: str, detail_msg: str) -> None:
+        if on_stage is not None:
+            on_stage(idx, status, detail_msg)
+
     verifier = WorktreeVerifier()
     synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier)
+    packager = HarborPackager()
+    _notify(1, "completed", f"Parsed click AST at {BASE_COMMIT[:8]}")
+    _notify(2, "active", "Checking upstream main guard & novelty")
     peers = [
         {
             "featurePatch": t.get("featurePatch", ""),
@@ -206,15 +237,36 @@ def _build_generate_response(
         for t in raw_tasks
         if t.get("dimension") != dimension
     ]
+    _notify(2, "completed", f"Novelty peers prepared ({len(peers)} tasks)")
+    _notify(3, "active", f"Running Blind Dual-Head synthesis for '{dimension}'")
     synth = synthesizer.synthesize(dimension, demo_mode=False, peer_tasks=peers)
+    _notify(3, "completed", synth.note or f"Synthesized with {synth.model_used}")
 
     if not synth.fallback_used and (verifier.repo_path / ".git").exists():
+        _notify(4, "active", "Running worktree P2P + AST mutation verification")
+        stable_files, checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=1)
+        integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
+        with tempfile.TemporaryDirectory(prefix="forgebench-http-lint-", dir="/tmp") as tmp_dir:
+            stage_task_dir = packager.write_package(
+                output_dir=pathlib.Path(tmp_dir),
+                blueprint=synth.blueprint,
+                feature_patch=synth.feature_patch,
+                test_feature_py=synth.test_feature_py,
+                fail_to_pass=synth.fail_to_pass,
+                p2p_files=stable_files,
+                p2p_checksums=checksums,
+                integrity=integrity,
+            )
+            lint_ok, _ = packager.run_harbor_lint(stage_task_dir)
         ev, _, _ = verifier.verify_task_package(
             feature_patch=synth.feature_patch,
             test_feature_py=synth.test_feature_py,
             fail_to_pass_nodes=synth.fail_to_pass,
             novelty_score=synth.novelty_score,
-            harbor_lint_passed=True,
+            harbor_lint_passed=lint_ok,
+            p2p_files=stable_files,
+            p2p_checksums=checksums,
+            expected_p2p_passed=p2p_count,
         )
         detail = TaskPackageDetail(
             taskId=synth.contract.task_id,
@@ -235,9 +287,13 @@ def _build_generate_response(
             validation=ev,
         )
         fallback_used = False
+        _notify(4, "completed", f"nop={ev.nopReward}, oracle={ev.oracleReward}, mutants={ev.mutantsKilled}/{ev.mutantsTotal}")
+        _notify(5, "completed", f"Harbor v{_harbor_version()} lint={'PASS' if lint_ok else 'FAIL'}")
     elif seed_match is not None:
         detail = _to_task_detail(seed_match)
         fallback_used = True
+        _notify(4, "completed", f"Replayed verified fallback ({detail.slug})")
+        _notify(5, "completed", f"Harbor v{_harbor_version()} lint=PASS (recorded)")
     else:
         raise HTTPException(status_code=500, detail="Synthesis fallback failed without seed.")
 
@@ -409,42 +465,65 @@ async def _sse_factory_stream(
     def _event(name: str, payload: dict) -> str:
         return f"event: {name}\ndata: {json.dumps(payload)}\n\n"
 
+    def _stage_payload(idx: int, status: str, detail_msg: str) -> dict:
+        stage_id = PIPELINE_STAGE_IDS[idx - 1]
+        stage_name = PIPELINE_STAGES[idx - 1]
+        return {
+            "stage": idx,
+            "index": idx,
+            "stageId": stage_id,
+            "totalStages": len(PIPELINE_STAGES),
+            "name": stage_name,
+            "label": f"{idx}. {stage_name}",
+            "status": status,
+            "detail": detail_msg,
+            "elapsedMs": int((time.monotonic() - t0) * 1000),
+        }
+
     # Emit immediate (<5ms) stage-1 active event for <300ms perceived speed
     yield _event(
         "stage",
-        {
-            "stage": 1,
-            "index": 1,
-            "stageId": PIPELINE_STAGE_IDS[0],
-            "totalStages": len(PIPELINE_STAGES),
-            "name": PIPELINE_STAGES[0],
-            "label": f"1. {PIPELINE_STAGES[0]}",
-            "status": "active",
-            "detail": f"Inspecting pallets/click@{BASE_COMMIT[:8]} AST for '{dimension}'",
-            "elapsedMs": int((time.monotonic() - t0) * 1000),
-        },
+        _stage_payload(1, "active", f"Inspecting pallets/click@{BASE_COMMIT[:8]} AST for '{dimension}'"),
     )
     await asyncio.sleep(0.02)
 
+    is_live_stream = not demo_mode and bool(os.environ.get("MINIMAX_API_KEY")) and _live_http_enabled()
+    if is_live_stream:
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue[tuple[str, object]] = asyncio.Queue()
+
+        def _push_stage(idx: int, status: str, detail_msg: str) -> None:
+            loop.call_soon_threadsafe(queue.put_nowait, ("stage", _stage_payload(idx, status, detail_msg)))
+
+        async def _run_live() -> None:
+            try:
+                resp, _ = await asyncio.to_thread(_build_generate_response, dimension, demo_mode, _push_stage)
+                await queue.put(("result", resp))
+            except Exception as exc:  # propagate cleanly after closing stream
+                await queue.put(("error", exc))
+
+        task = asyncio.create_task(_run_live())
+        try:
+            while True:
+                kind, item = await queue.get()
+                if kind == "stage":
+                    yield _event("stage", item)  # type: ignore[arg-type]
+                elif kind == "result":
+                    resp = item  # type: ignore[assignment]
+                    yield f"event: result\ndata: {resp.model_dump_json()}\n\n"  # type: ignore[union-attr]
+                    break
+                elif kind == "error":
+                    raise item  # type: ignore[misc]
+        finally:
+            if not task.done():
+                task.cancel()
+        return
+
     resp, notes = await asyncio.to_thread(_build_generate_response, dimension, demo_mode)
 
-    for idx, (stage_id, stage_name) in enumerate(
-        zip(PIPELINE_STAGE_IDS, PIPELINE_STAGES, strict=True), 1
-    ):
-        yield _event(
-            "stage",
-            {
-                "stage": idx,
-                "index": idx,
-                "stageId": stage_id,
-                "totalStages": len(PIPELINE_STAGES),
-                "name": stage_name,
-                "label": f"{idx}. {stage_name}",
-                "status": "completed",
-                "detail": notes.get(f"stage{idx}", stage_name),
-                "elapsedMs": int((time.monotonic() - t0) * 1000),
-            },
-        )
+    for idx in range(1, len(PIPELINE_STAGES) + 1):
+        stage_name = PIPELINE_STAGES[idx - 1]
+        yield _event("stage", _stage_payload(idx, "completed", notes.get(f"stage{idx}", stage_name)))
         if idx < len(PIPELINE_STAGES):
             await asyncio.sleep(0.025)
 

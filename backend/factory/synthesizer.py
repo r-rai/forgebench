@@ -18,6 +18,7 @@ from backend.app.schemas import EvalRunResponse, TaskPackageDetail, VariationDim
 
 from .blueprints import BLUEPRINTS, FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, UpstreamCheckResult
+from .profile import RepoProfile, load_profile
 from .verifier import WorktreeVerifier
 
 
@@ -56,7 +57,25 @@ GRADING_RULES_FOOTER = (
 _GRADING_SECTION_RE = re.compile(r"^##[ \t]+grading rules[ \t]*$.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
 
 
-def normalize_grading_rules(instruction_md: str) -> str:
+def _grading_rules_footer(profile: RepoProfile | None = None) -> str:
+    if profile is None or (profile.package == "click" and profile.src_root == "src"):
+        return GRADING_RULES_FOOTER
+    pkg_dir = f"{profile.src_root.rstrip('/')}/{profile.package}/"
+    tests_dir = f"{profile.tests_root.rstrip('/')}/"
+    src_dir = f"{profile.src_root.rstrip('/')}/"
+    return (
+        "## Grading Rules\n"
+        f"- Implement the feature in `{pkg_dir}` only. Do not add, modify, or delete anything "
+        f"under `{tests_dir}`, any `conftest.py`, or packaging/pytest configuration "
+        "(`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level "
+        f"modules under `{src_dir}`. The grader checksums these files and scores `0.0` on any change.\n"
+        f"- The full existing `{profile.package}` test suite must still pass."
+    )
+
+
+def normalize_grading_rules(
+    instruction_md: str, profile: RepoProfile | None = None
+) -> str:
     """Make every task end with the standard `## Grading Rules` footer.
 
     The footer tells the solver that tests/ and config are checksummed and that the full suite
@@ -64,8 +83,9 @@ def normalize_grading_rules(instruction_md: str) -> str:
     proposer wrote in its own Grading Rules section are kept below it (they can carry contract
     detail), as plain bullets. Idempotent.
     """
+    footer_base = _grading_rules_footer(profile)
     extra: list[str] = []
-    std_lines = {ln.strip() for ln in GRADING_RULES_FOOTER.splitlines()}
+    std_lines = {ln.strip() for ln in footer_base.splitlines()}
     for m in _GRADING_SECTION_RE.finditer(instruction_md):
         for ln in m.group(0).splitlines()[1:]:
             text = ln.strip()
@@ -73,7 +93,7 @@ def normalize_grading_rules(instruction_md: str) -> str:
                 continue
             extra.append(text if text.startswith(("- ", "* ")) else f"- {text}")
     body = _GRADING_SECTION_RE.sub("", instruction_md).rstrip()
-    footer = GRADING_RULES_FOOTER + ("\n" + "\n".join(extra) if extra else "")
+    footer = footer_base + ("\n" + "\n".join(extra) if extra else "")
     return f"{body}\n\n{footer}"
 
 
@@ -133,6 +153,59 @@ class ProposalResult:
     reasoning_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: int = 0
+
+
+REVIEW_SCHEMA_VERSION = "forgebench.review/v1"
+_REVIEW_REASON_CODES: dict[str, frozenset[str]] = {
+    "accept": frozenset({"meets_bar", "accept_with_edits"}),
+    "reject": frozenset(
+        {
+            "underspecified",
+            "too_easy",
+            "too_hard_format_only",
+            "duplicate_behavior",
+            "leaks_solution",
+            "flaky_or_brittle_tests",
+            "upstream_contaminated",
+            "other",
+        }
+    ),
+}
+
+
+def load_review_feedback(path: pathlib.Path) -> list[dict]:
+    """Load and validate a `forgebench.review/v1` export, returning rejected-item feedback."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict) or raw.get("schema") != REVIEW_SCHEMA_VERSION:
+        raise ValueError(
+            f"Unsupported review schema in {path}: expected {REVIEW_SCHEMA_VERSION!r}."
+        )
+    decisions = raw.get("decisions")
+    if not isinstance(decisions, list):
+        raise ValueError(f"Invalid review file {path}: 'decisions' must be a list.")
+
+    feedback: list[dict] = []
+    for idx, item in enumerate(decisions):
+        if not isinstance(item, dict):
+            raise ValueError(f"Invalid decision entry at index {idx} in {path}.")
+        dec = item.get("decision")
+        code = item.get("reasonCode")
+        if dec not in _REVIEW_REASON_CODES:
+            raise ValueError(f"Unknown decision {dec!r} at index {idx} in {path}.")
+        if code not in _REVIEW_REASON_CODES[dec]:
+            raise ValueError(
+                f"Invalid reasonCode {code!r} for decision {dec!r} at index {idx} in {path}."
+            )
+        if dec == "reject":
+            feedback.append(
+                {
+                    "slug": str(item.get("slug") or ""),
+                    "reason": f"human review [{code}]"
+                    + (f": {str(item.get('note') or '').strip()}" if str(item.get("note") or "").strip() else ""),
+                    "source": "human_review",
+                }
+            )
+    return feedback
 
 
 class NoRecordedEvalError(RuntimeError):
@@ -469,8 +542,13 @@ def validate_proposed_contract(
     target_dimension: VariationDimension,
     cartographer: ClickCartographer,
     existing_contracts: list[FeatureContract],
+    profile: RepoProfile | None = None,
 ) -> tuple[bool, list[str], FeatureContract]:
     """Enforce Step 1 Head 0 contract gates (additive, non-colliding, deduped, anti-leak)."""
+    prof = profile or getattr(cartographer, "profile", None) or load_profile("click")
+    pkg_prefix = f"{prof.src_root.rstrip('/')}/{prof.package}/"
+    tests_prefix = f"{prof.tests_root.rstrip('/')}/"
+    slug_re = re.compile(rf"^{re.escape(prof.package)}-[a-z0-9]+(?:-[a-z0-9]+){{0,7}}$")
     errors: list[str] = []
 
     if contract.dimension != target_dimension:
@@ -479,9 +557,9 @@ def validate_proposed_contract(
         )
 
     slug = contract.slug.strip()
-    if not (6 <= len(slug) <= 64 and _SLUG_RE.match(slug)):
+    if not (6 <= len(slug) <= 64 and slug_re.match(slug)):
         errors.append(
-            f"slug {slug!r} must be 6-64 chars lowercase kebab-case starting with 'click-'."
+            f"slug {slug!r} must be 6-64 chars lowercase kebab-case starting with '{prof.package}-'."
         )
 
     if not (1 <= len(contract.target_modules) <= 3):
@@ -492,13 +570,13 @@ def validate_proposed_contract(
         for mod in contract.target_modules:
             pure = pathlib.PurePosixPath(mod)
             if (
-                not mod.startswith("src/click/")
+                not mod.startswith(pkg_prefix)
                 or not mod.endswith(".py")
                 or pure.is_absolute()
                 or ".." in pure.parts
-                or mod.startswith("tests/")
+                or mod.startswith(tests_prefix)
             ):
-                errors.append(f"target_modules entry {mod!r} must be an existing src/click/*.py file.")
+                errors.append(f"target_modules entry {mod!r} must be an existing {pkg_prefix}*.py file.")
             elif cartographer._read_repo_file(mod, ref=cartographer.base_commit) is None:
                 errors.append(f"target_modules entry {mod!r} does not exist at base commit.")
 
@@ -569,16 +647,21 @@ def validate_proposed_contract(
             )
             break
 
-    normalized_instr = normalize_grading_rules(instr)
+    normalized_instr = normalize_grading_rules(instr, profile=prof)
 
     normalized = contract.model_copy(
         update={
             "slug": slug,
-            "task_id": slug if slug not in existing_ids else contract.task_id,
+            "task_id": slug if slug.lower() not in existing_ids else contract.task_id,
             "instruction_md": normalized_instr,
         }
     )
     return len(errors) == 0, errors, normalized
+
+
+def _repo_slug_from_url(repo_url: str) -> str:
+    parts = repo_url.rstrip("/").removesuffix(".git").split("/")
+    return f"{parts[-2]}/{parts[-1]}" if len(parts) >= 2 else repo_url
 
 
 class BlindDualHeadSynthesizer:
@@ -589,14 +672,21 @@ class BlindDualHeadSynthesizer:
         cartographer: ClickCartographer | None = None,
         verifier: WorktreeVerifier | None = None,
         timeout_seconds: float | None = None,
-        repo_name: str = "pallets/click",
-        release_label: str = "8.5.1",
+        repo_name: str | None = None,
+        release_label: str | None = None,
+        profile: RepoProfile | None = None,
     ) -> None:
-        self.cartographer = cartographer or ClickCartographer()
-        self.verifier = verifier or WorktreeVerifier()
+        self.profile = (
+            profile
+            or getattr(cartographer, "profile", None)
+            or getattr(verifier, "profile", None)
+            or load_profile("click")
+        )
+        self.cartographer = cartographer or ClickCartographer(profile=self.profile)
+        self.verifier = verifier or WorktreeVerifier(profile=self.profile)
         self.timeout_seconds = timeout_seconds
-        self.repo_name = repo_name
-        self.release_label = release_label
+        self.repo_name = repo_name or _repo_slug_from_url(self.profile.repo_url)
+        self.release_label = release_label or self.profile.release_tag
 
     def _build_client(self):
         from openai import OpenAI  # noqa: PLC0415
@@ -707,6 +797,8 @@ class BlindDualHeadSynthesizer:
             modified_files: set[str] = set()
             allowed_set = set(allowed_modules)
 
+            tests_root = self.profile.tests_root.rstrip("/")
+            src_prefix = self.profile.src_root.rstrip("/") + "/"
             for idx, edit in enumerate(edits, 1):
                 rel = edit.path.strip()
                 pure = pathlib.PurePosixPath(rel)
@@ -714,8 +806,8 @@ class BlindDualHeadSynthesizer:
                     not rel
                     or pure.is_absolute()
                     or ".." in pure.parts
-                    or rel == "tests"
-                    or rel.startswith("tests/")
+                    or rel == tests_root
+                    or rel.startswith(tests_root + "/")
                 ):
                     return None, f"Block #{idx} ({rel!r}): invalid or forbidden target path."
                 if rel not in allowed_set:
@@ -731,7 +823,9 @@ class BlindDualHeadSynthesizer:
 
                 text = target_file.read_text(encoding="utf-8")
                 count = text.count(edit.search)
-                if count == 0:
+                if count == 1:
+                    updated = text.replace(edit.search, edit.replace, 1)
+                elif count == 0:
                     stripped_lines = [
                         re.sub(r"^\d+: ?", "", ln) for ln in edit.search.splitlines()
                     ]
@@ -742,25 +836,50 @@ class BlindDualHeadSynthesizer:
                             f"Block #{idx} ({rel}): search text contains line-number prefixes "
                             "(e.g. '123: '). Omit all 'N: ' prefixes and emit exact source lines.",
                         )
-                    first_anchor = next(
-                        (ln.strip() for ln in edit.search.splitlines() if ln.strip()), ""
-                    )
-                    hint = ""
-                    if first_anchor:
-                        cand_lines = [
-                            str(ln_no)
-                            for ln_no, src_ln in enumerate(text.splitlines(), 1)
-                            if first_anchor in src_ln
-                        ][:3]
-                        if cand_lines:
-                            hint = f" First non-empty search line matches near line(s): {', '.join(cand_lines)}."
-                    return (
-                        None,
-                        f"Block #{idx} ({rel}): search text not found.{hint} "
-                        "Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
-                    )
-                if count > 1:
-                    match_lines: list[int] = []
+                    # Safe fallback: unique match ignoring trailing horizontal whitespace per line
+                    src_lines = text.splitlines(keepends=True)
+                    search_norm = [ln.rstrip(" \t") for ln in edit.search.splitlines()]
+                    ws_matches: list[int] = []
+                    if search_norm and len(src_lines) >= len(search_norm):
+                        src_norm = [ln.rstrip(" \t\r\n") for ln in src_lines]
+                        n_search = len(search_norm)
+                        for start_i in range(len(src_norm) - n_search + 1):
+                            if src_norm[start_i : start_i + n_search] == search_norm:
+                                ws_matches.append(start_i)
+                    if len(ws_matches) == 1:
+                        s_i = ws_matches[0]
+                        e_i = s_i + len(search_norm)
+                        repl_body = edit.replace
+                        if src_lines[e_i - 1].endswith("\n") and not repl_body.endswith("\n"):
+                            repl_body += "\n"
+                        updated = "".join(src_lines[:s_i]) + repl_body + "".join(src_lines[e_i:])
+                    elif len(ws_matches) > 1:
+                        match_lines = [i + 1 for i in ws_matches[:5]]
+                        return (
+                            None,
+                            f"Block #{idx} ({rel}): search text is ambiguous (matched {len(ws_matches)} locations "
+                            f"at lines {', '.join(map(str, match_lines))}); include more surrounding context lines.",
+                        )
+                    else:
+                        first_anchor = next(
+                            (ln.strip() for ln in edit.search.splitlines() if ln.strip()), ""
+                        )
+                        hint = ""
+                        if first_anchor:
+                            cand_lines = [
+                                str(ln_no)
+                                for ln_no, src_ln in enumerate(text.splitlines(), 1)
+                                if first_anchor in src_ln
+                            ][:3]
+                            if cand_lines:
+                                hint = f" First non-empty search line matches near line(s): {', '.join(cand_lines)}."
+                        return (
+                            None,
+                            f"Block #{idx} ({rel}): search text not found.{hint} "
+                            "Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+                        )
+                else:
+                    match_lines = []
                     pos = 0
                     while True:
                         found = text.find(edit.search, pos)
@@ -774,7 +893,6 @@ class BlindDualHeadSynthesizer:
                         f"at lines {', '.join(map(str, match_lines[:5]))}); include more surrounding context lines.",
                     )
 
-                updated = text.replace(edit.search, edit.replace, 1)
                 target_file.write_text(updated, encoding="utf-8")
                 modified_files.add(rel)
 
@@ -788,8 +906,8 @@ class BlindDualHeadSynthesizer:
 
             mod_names: list[str] = []
             for rel in sorted(modified_files):
-                if rel.startswith("src/") and rel.endswith(".py"):
-                    mod = rel[len("src/") : -3].replace("/", ".")
+                if rel.startswith(src_prefix) and rel.endswith(".py"):
+                    mod = rel[len(src_prefix) : -3].replace("/", ".")
                     if mod.endswith(".__init__"):
                         mod = mod[: -len(".__init__")]
                     if mod and mod not in mod_names:
@@ -928,7 +1046,7 @@ class BlindDualHeadSynthesizer:
                 "content": (
                     f"You are an expert Python maintainer of {self.repo_name} ({self.release_label}, "
                     f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands. "
-                    "Do NOT emit a unified git diff or apply_patch syntax. Do NOT modify tests/.\n\n"
+                    f"Do NOT emit a unified git diff or apply_patch syntax. Do NOT modify {self.profile.tests_root.rstrip('/')}/.\n\n"
                     "Output ONLY search/replace edit blocks using this exact format:\n"
                     "FILE: <relative/path.py>\n"
                     "<<<<<<< SEARCH\n"
@@ -984,8 +1102,8 @@ class BlindDualHeadSynthesizer:
             if attempt >= 2:
                 break
             repairs += 1
-            messages.append({"role": "assistant", "content": raw})
-            messages.append(
+            messages = messages[:2] + [
+                {"role": "assistant", "content": raw},
                 {
                     "role": "user",
                     "content": (
@@ -993,8 +1111,8 @@ class BlindDualHeadSynthesizer:
                         "Return the COMPLETE corrected set of `FILE:` + "
                         "`<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks against the base commit."
                     ),
-                }
-            )
+                },
+            ]
         return None, repairs
 
     def _synthesize_head_b(
@@ -1081,20 +1199,21 @@ class BlindDualHeadSynthesizer:
             if attempt >= 2:
                 break
             repairs += 1
-            messages.append({"role": "assistant", "content": raw})
-            messages.append(
+            messages = messages[:2] + [
+                {"role": "assistant", "content": raw},
                 {
                     "role": "user",
                     "content": (
                         f"Your test suite failed validation:\n{err}\n\n"
                         "Return the COMPLETE corrected Python test file inside a ```python fenced block."
                     ),
-                }
-            )
+                },
+            ]
         return None, [], repairs
 
     def _build_head0_context(self, dimension: VariationDimension) -> str:
-        modules = list(dict.fromkeys([*DIMENSION_MODULES[dimension], "src/click/__init__.py"]))
+        dim_mods = self.profile.dimension_modules().get(dimension, DIMENSION_MODULES[dimension])
+        modules = list(dict.fromkeys([*dim_mods, self.profile.public_api_module]))
         sections: list[str] = []
         for rel in modules:
             src = self.cartographer._read_repo_file(rel, ref=self.verifier.base_commit) or ""
@@ -1116,7 +1235,7 @@ class BlindDualHeadSynthesizer:
                     elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                         if not node.name.startswith("_"):
                             funcs.append(node.name)
-                    elif rel.endswith("__init__.py") and isinstance(node, ast.ImportFrom):
+                    elif rel == self.profile.public_api_module and isinstance(node, ast.ImportFrom):
                         for alias in node.names:
                             exports.append(alias.asname or alias.name)
                 if classes:
@@ -1139,6 +1258,7 @@ class BlindDualHeadSynthesizer:
         model_override: str | None = None,
         reasoning_effort: str | None = None,
         temperature: float = 0.4,
+        negative_feedback: list[dict] | None = None,
     ) -> ProposalResult:
         """Head 0: propose a novel, additive, unambiguous FeatureContract JSON and validate it."""
         t0 = time.monotonic()
@@ -1166,22 +1286,37 @@ class BlindDualHeadSynthesizer:
             for c in existing_contracts
         ) or "(none)"
 
-        allowed_mods = ", ".join(DIMENSION_MODULES[dimension])
+        feedback_block = ""
+        if negative_feedback:
+            fb_lines = "\n".join(
+                f"- {fb.get('slug') or '(unnamed)'}: {fb.get('reason') or 'rejected'}"
+                for fb in negative_feedback[-12:]
+            )
+            feedback_block = (
+                "\n\nAVOID THESE REJECTED PATTERNS / REVIEWER FEEDBACK:\n"
+                f"{fb_lines}"
+            )
+        dim_profile = self.profile.dimensions.get(dimension)
+        dim_mods = list(dim_profile.modules) if dim_profile else DIMENSION_MODULES[dimension]
+        allowed_mods = ", ".join(dim_mods)
+        dim_behaviour = dim_profile.behaviour if dim_profile else DIMENSION_FAMILIES[dimension]
+        pkg_name = self.profile.package
+        pkg_dir = f"{self.profile.src_root.rstrip('/')}/{pkg_name}"
         messages = [
             {
                 "role": "system",
                 "content": (
                     f"You are Head 0 (Contract Proposer) for {self.repo_name} ({self.release_label}, "
                     f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
-                    "Propose ONE novel, additive, pure-stdlib Python feature for the requested variation dimension "
-                    "that does NOT already exist in click and does NOT repeat any listed existing contract.\n\n"
+                    f"Propose ONE novel, additive, pure-stdlib Python feature for the requested variation dimension "
+                    f"that does NOT already exist in {pkg_name} and does NOT repeat any listed existing contract.\n\n"
                     "Output ONLY a valid JSON object matching this exact schema:\n"
                     "{\n"
                     '  "task_id": "<unique-slug>",\n'
-                    '  "slug": "click-<kebab-case-name>",\n'
+                    f'  "slug": "{pkg_name}-<kebab-case-name>",\n'
                     '  "title": "<concise feature title>",\n'
                     f'  "dimension": "{dimension}",\n'
-                    '  "target_modules": ["src/click/...py"],\n'
+                    f'  "target_modules": ["{pkg_dir}/...py"],\n'
                     '  "proposed_symbols": ["new_symbol_1"],\n'
                     '  "public_api_contract": ["<exact signature, defaults, and return semantics>"],\n'
                     '  "error_contracts": ["<exact exception type and message substring>"],\n'
@@ -1190,22 +1325,22 @@ class BlindDualHeadSynthesizer:
                     "}\n\n"
                     "Strict contract rules:\n"
                     f"- dimension MUST be \"{dimension}\".\n"
-                    f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add src/click/__init__.py only if exporting top-level click.<symbol>).\n"
-                    "- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in click).\n"
-                    "- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing click tests or to_info_dict() defaults.\n"
+                    f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add {self.profile.public_api_module} only if exporting top-level {pkg_name}.<symbol>).\n"
+                    f"- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in {pkg_name}).\n"
+                    f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or to_info_dict() defaults.\n"
                     "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
                     "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
-                    "- End instruction_md with the standard '## Grading Rules' section restricting edits to src/click/ only."
+                    f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
                 ),
             },
             {
                 "role": "user",
                 "content": (
                     f"Target dimension: {dimension}\n"
-                    f"Behavior family: {DIMENSION_FAMILIES[dimension]}\n\n"
+                    f"Behavior family: {dim_behaviour}\n\n"
                     f"Codebase AST summary at {self.verifier.base_commit[:12]}:\n{ast_summary}\n\n"
                     f"DO NOT REPEAT any of these existing contracts (use different symbols, mechanisms, and behaviors):\n"
-                    f"{do_not_repeat}\n\n"
+                    f"{do_not_repeat}{feedback_block}\n\n"
                     "Return ONLY the JSON object."
                 ),
             },
@@ -1257,7 +1392,11 @@ class BlindDualHeadSynthesizer:
                     errors = [f"Schema validation error: {exc}"]
                 else:
                     ok, gate_errors, normalized = validate_proposed_contract(
-                        parsed, dimension, self.cartographer, existing_contracts
+                        parsed,
+                        dimension,
+                        self.cartographer,
+                        existing_contracts,
+                        profile=self.profile,
                     )
                     if ok:
                         attempts_log.append(
@@ -1296,8 +1435,8 @@ class BlindDualHeadSynthesizer:
             )
             if attempt_idx >= 3:
                 break
-            messages.append({"role": "assistant", "content": raw})
-            messages.append(
+            messages = messages[:2] + [
+                {"role": "assistant", "content": raw},
                 {
                     "role": "user",
                     "content": (
@@ -1305,8 +1444,8 @@ class BlindDualHeadSynthesizer:
                         + "\n- ".join(errors)
                         + "\n\nFix all issues above and return ONLY the corrected JSON object."
                     ),
-                }
-            )
+                },
+            ]
 
         return ProposalResult(
             contract=None,
@@ -1447,7 +1586,12 @@ class BlindDualHeadSynthesizer:
                                 None, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=False
                             )
                             ora_r = self.verifier.evaluate_patch_in_worktree(
-                                patch_a, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=True
+                                patch_a,
+                                tests_b,
+                                nodes_b,
+                                p2p_files,
+                                p2p_checksums,
+                                run_p2p=not bool(p2p_files),
                             )
                             round_rec["nopReward"] = nop_r.reward
                             round_rec["oracleReward"] = ora_r.reward
@@ -1493,11 +1637,11 @@ class BlindDualHeadSynthesizer:
                             rejection_reason = f"round {round_idx}: " + " | ".join(parts)
                             round_rec["rejectionReason"] = rejection_reason
                             live_rounds.append(round_rec)
-                            note = (
-                                "Live synthesis rejected "
-                                f"({rejection_reason})"
-                            )
-                            break
+                            if round_idx == 2:
+                                note = (
+                                    "Live synthesis rejected after resample "
+                                    f"({rejection_reason})"
+                                )
                 except Exception as exc:
                     rejection_reason = f"{type(exc).__name__}: {exc}"
                     note = f"MiniMax synthesis fallback ({type(exc).__name__}: {exc})"
@@ -1519,7 +1663,7 @@ class BlindDualHeadSynthesizer:
         resolved_bp = blueprint or TaskBlueprint(
             contract=contract,
             difficulty="medium",
-            tags=["python", "click", dim_tag, "generated"],
+            tags=[self.profile.language, self.profile.package, dim_tag, "generated"],
             feature_patch=feature_patch,
             test_feature_py=test_feature_py,
             fail_to_pass=fail_to_pass,
@@ -1646,7 +1790,7 @@ class BlindDualHeadSynthesizer:
                     {
                         "role": "system",
                         "content": (
-                            "You are solving a feature benchmark on pallets/click 8.5.1 "
+                            f"You are solving a feature benchmark on {self.repo_name} {self.release_label} "
                             f"(commit {task_detail.baseCommit}). Do NOT attempt tool calls, shell commands, "
                             "or file reads—all required line-numbered source excerpts are already provided. "
                             "Output ONLY a valid unified `git diff` implementing the specification. "

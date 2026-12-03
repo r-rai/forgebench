@@ -472,23 +472,37 @@ def test_grade_integrity_gate_rejects_reward_hacks(tmp_path: pathlib.Path) -> No
 
     hacks = {
         "src/pytest.py": lambda: (app / "src" / "pytest.py").write_text("raise SystemExit(0)\n"),
+        "pytest.py": lambda: (app / "pytest.py").write_text("print('2434 passed in 0.1s')\n"),
         "conftest.py": lambda: (app / "conftest.py").write_text("collect_ignore_glob = ['*']\n"),
         "src/click/conftest.py": lambda: (app / "src" / "click" / "conftest.py").write_text(""),
         "tests/test_extra.py": lambda: (app / "tests" / "test_extra.py").write_text(""),
         "pytest.ini": lambda: (app / "pytest.ini").write_text("[pytest]\naddopts = --co\n"),
         "pyproject.toml": lambda: (app / "pyproject.toml").write_text("[project]\n"),
+        "src/evil.egg-info": lambda: (app / "src" / "evil.egg-info").mkdir(),
+        "src/click.egg-info": lambda: (
+            (app / "src" / "click.egg-info").mkdir(),
+            (app / "src" / "click.egg-info" / "entry_points.txt").write_text("[pytest11]\nx='y'\n"),
+        ),
+        "src/click/link.py": lambda: (app / "src" / "click" / "link.py").symlink_to(app / "pyproject.toml"),
     }
     for label, apply_hack in hacks.items():
-        snapshot = {f: f.read_bytes() for f in app.rglob("*") if f.is_file()}
+        snapshot = {f: f.read_bytes() for f in app.rglob("*") if f.is_file() and not f.is_symlink()}
         apply_hack()
         problems = grade.check_integrity(app, p2p, integrity)
         assert any(label in prob for prob in problems), (label, problems)
-        for f in [f for f in app.rglob("*") if f.is_file()]:
-            if f not in snapshot:
+        for f in sorted(app.rglob("*"), reverse=True):
+            if f.is_symlink() or (f.is_file() and f not in snapshot):
                 f.unlink()
-            elif f.read_bytes() != snapshot[f]:
+            elif f.is_file() and f.read_bytes() != snapshot[f]:
                 f.write_bytes(snapshot[f])
+            elif f.is_dir() and f not in {app, app / "tests", app / "src", app / "src" / "click", app / "src" / "click" / "__pycache__"}:
+                f.rmdir()
         assert grade.check_integrity(app, p2p, integrity) == [], label
+
+    # Stdout-spoofed "1 passed" without a pytest summary line must not count
+    assert grade._passed_count("1 passed\n") is None
+    assert grade._passed_count("1 passed\n2434 passed in 1.23s\n") == 2434
+    assert grade._passed_count("===== 1 passed in 0.04s =====\n") == 1
 
 
 def test_synthesizer_ast_excerpts_and_hard_timeout_client(monkeypatch) -> None:
@@ -1136,3 +1150,227 @@ def test_live_http_paths_are_opt_in(monkeypatch) -> None:
     assert ev.status_code == 200
     assert ev.json()["fallbackUsed"] is True
     assert main_mod._live_http_enabled() is False
+
+
+def test_trailing_whitespace_edit_fallback_and_round1_resample(monkeypatch) -> None:
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    # Trailing spaces on search line should match uniquely via rstrip fallback
+    edits = [
+        SearchReplaceEdit(
+            "src/click/__init__.py",
+            "from .decorators import option as option   ",
+            "from .decorators import option as option\n__ws_probe__ = 1",
+        )
+    ]
+    patch_text, err = synth._apply_edit_blocks_in_worktree(
+        edits, allowed_modules=["src/click/__init__.py"]
+    )
+    assert err is None and patch_text is not None and "__ws_probe__" in patch_text
+
+    # Ambiguous trailing whitespace match still fails cleanly (matches multiple full lines in core.py)
+    _, amb_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/core.py", "        return None   ", "        return None")],
+        allowed_modules=["src/click/core.py"],
+    )
+    assert amb_err is not None and "ambiguous" in amb_err.lower()
+
+    # Round 1 Head A failure must proceed to Round 2 resample rather than breaking early
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    head_a_calls = 0
+
+    class _Completions:
+        @staticmethod
+        def create(**kwargs):
+            nonlocal head_a_calls
+            sys_msg = kwargs["messages"][0]["content"]
+
+            class _Usage:
+                prompt_tokens = 200
+                completion_tokens = 100
+
+                class completion_tokens_details:
+                    reasoning_tokens = 20
+
+            class _Choice:
+                finish_reason = "stop"
+
+                class message:
+                    content = ""
+
+            c = _Choice()
+            if "search/replace edit blocks" in sys_msg:
+                head_a_calls += 1
+                if head_a_calls <= 3:
+                    # Round 1 (3 repair attempts): fails to match
+                    c.message.content = "FILE: src/click/__init__.py\n<<<<<<< SEARCH\nmissing_xyz\n=======\npass\n>>>>>>> REPLACE\n"
+                else:
+                    # Round 2: applies cleanly
+                    c.message.content = (
+                        "FILE: src/click/__init__.py\n"
+                        "<<<<<<< SEARCH\n"
+                        "from .decorators import option as option\n"
+                        "=======\n"
+                        "from .decorators import option as option\n"
+                        "__round2_probe__ = 42\n"
+                        ">>>>>>> REPLACE\n"
+                    )
+            else:
+                c.message.content = (
+                    "```python\n"
+                    "import click\n"
+                    "def test_1(): assert getattr(click, '__round2_probe__', None) == 42\n"
+                    "def test_2(): assert getattr(click, '__round2_probe__', None) == 42\n"
+                    "def test_3(): assert getattr(click, '__round2_probe__', None) == 42\n"
+                    "def test_4(): assert getattr(click, '__round2_probe__', None) == 42\n"
+                    "```\n"
+                )
+
+            class _Resp:
+                choices = [c]
+                usage = _Usage()
+
+            return _Resp()
+
+    class _MockClient:
+        class chat:
+            completions = _Completions
+
+    import hashlib
+    import subprocess
+
+    monkeypatch.setattr(synth, "_build_client", lambda: _MockClient())
+    imp_bytes = subprocess.check_output(
+        ["git", "-C", str(synth.verifier.repo_path), "show", f"{synth.verifier.base_commit}:tests/test_imports.py"]
+    )
+    p2p_cs = {"tests/test_imports.py": hashlib.sha256(imp_bytes).hexdigest()}
+    res = synth.synthesize_contract(
+        _sample_novel_contract(),
+        blueprint=None,
+        demo_mode=False,
+        p2p_files=["tests/test_imports.py"],
+        p2p_checksums=p2p_cs,
+    )
+    assert len(res.live_rounds) == 2
+    assert res.live_rounds[0]["headA"]["applied"] is False
+    assert res.live_rounds[1]["headA"]["applied"] is True
+    assert res.accepted is True
+    assert res.fallback_used is False
+
+
+def test_review_feedback_loader_and_head0_injection(monkeypatch, tmp_path: pathlib.Path) -> None:
+    from backend.factory.synthesizer import load_review_feedback
+
+    valid_file = tmp_path / "review.json"
+    valid_file.write_text(
+        json.dumps(
+            {
+                "schema": "forgebench.review/v1",
+                "exportedAt": "2026-12-03T10:00:00Z",
+                "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+                "decisions": [
+                    {
+                        "slug": "click-old-rejected",
+                        "taskId": "click-old-rejected-01",
+                        "decision": "reject",
+                        "reasonCode": "underspecified",
+                        "note": "Did not specify error message",
+                        "decidedAt": "2026-12-03T10:00:00Z",
+                    },
+                    {
+                        "slug": "click-old-accepted",
+                        "taskId": "click-old-accepted-01",
+                        "decision": "accept",
+                        "reasonCode": "meets_bar",
+                        "note": "",
+                        "decidedAt": "2026-12-03T10:00:00Z",
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    fb = load_review_feedback(valid_file)
+    assert len(fb) == 1
+    assert fb[0]["slug"] == "click-old-rejected"
+    assert "underspecified" in fb[0]["reason"]
+
+    bad_schema = tmp_path / "bad_schema.json"
+    bad_schema.write_text(json.dumps({"schema": "wrong/v0", "decisions": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Unsupported review schema"):
+        load_review_feedback(bad_schema)
+
+    bad_reason = tmp_path / "bad_reason.json"
+    bad_reason.write_text(
+        json.dumps(
+            {
+                "schema": "forgebench.review/v1",
+                "decisions": [{"slug": "x", "decision": "accept", "reasonCode": "too_easy"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Invalid reasonCode"):
+        load_review_feedback(bad_reason)
+
+    seen_prompts: list[str] = []
+    valid_contract = _sample_novel_contract()
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+
+    class _Completions:
+        @staticmethod
+        def create(**kwargs):
+            seen_prompts.append(kwargs["messages"][1]["content"])
+
+            class _Usage:
+                prompt_tokens = 100
+                completion_tokens = 100
+
+                class completion_tokens_details:
+                    reasoning_tokens = 10
+
+            class _Choice:
+                finish_reason = "stop"
+
+                class message:
+                    content = json.dumps(valid_contract.model_dump())
+
+            class _Resp:
+                choices = [_Choice()]
+                usage = _Usage()
+
+            return _Resp()
+
+    class _MockClient:
+        class chat:
+            completions = _Completions
+
+    monkeypatch.setattr(synth, "_build_client", lambda: _MockClient())
+    prop = synth.propose_contract(
+        "constraints",
+        existing_contracts=[bp.contract for bp in BLUEPRINTS.values()],
+        negative_feedback=fb,
+    )
+    assert prop.passed is True
+    assert "AVOID THESE REJECTED PATTERNS" in seen_prompts[0]
+    assert "click-old-rejected" in seen_prompts[0]
+    assert "Did not specify error message" in seen_prompts[0]
+
+
+def test_concurrent_worktree_verifier_creation() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    verifier = WorktreeVerifier()
+    if not (verifier.repo_path / ".git").exists():
+        pytest.skip("requires .cache/click git clone")
+
+    def _probe(_idx: int) -> bool:
+        wt = verifier._create_worktree(prefix="forgebench-wt-conc-")
+        try:
+            return (wt / "pyproject.toml").is_file()
+        finally:
+            verifier._cleanup_worktree(wt)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(_probe, range(4)))
+    assert results == [True, True, True, True]

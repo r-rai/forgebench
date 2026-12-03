@@ -560,18 +560,30 @@ export const DIFFICULTY: DifficultyEvidence | null = {
   "bySlug": {
     "click-command-exception-interceptor": {
       "slug": "click-command-exception-interceptor",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "label": "medium",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [
+        "low",
+        "high"
+      ],
+      "solveRate": 0.5,
+      "meanReward": 0.5,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "applied; new tests failed": 1,
+        "no score": 1,
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-03T05:36:06+00:00"
     },
     "click-command-lifecycle-hooks": {
       "slug": "click-command-lifecycle-hooks",
@@ -696,18 +708,26 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-testing-env-mutation-capture": {
       "slug": "click-testing-env-mutation-capture",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "label": "hard",
+      "reason": null,
+      "currentTaskTomlDifficulty": "hard",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "applied; existing tests broke": 1,
+        "patch did not apply": 3
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-03T05:39:11+00:00"
     }
   }
 };

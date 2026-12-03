@@ -68,3 +68,32 @@ def test_profile_validation_rejects_bad_profiles(tmp_path):
         (tmp_path / f"{name}.json").write_text(json.dumps(raw), encoding="utf-8")
         with pytest.raises(ProfileError):
             load_profile(name, profiles_dir=tmp_path)
+
+
+def test_profile_packager_byte_identical_for_curated_tasks(click, tmp_path):
+    from backend.factory.blueprints import BLUEPRINTS
+
+    pk = packager.HarborPackager(profile=click)
+    for bp in BLUEPRINTS.values():
+        task_dir = HARBOR_TASKS_DIR / bp.contract.slug
+        assert task_dir.is_dir(), f"Missing curated task dir {task_dir}"
+        p2p_files = json.loads((task_dir / "tests" / "pass_to_pass.json").read_text(encoding="utf-8"))
+        p2p_checksums = json.loads((task_dir / "tests" / "p2p_checksums.json").read_text(encoding="utf-8"))
+        integrity = json.loads((task_dir / "tests" / "integrity.json").read_text(encoding="utf-8"))
+        out_dir = pk.write_package(
+            output_dir=tmp_path,
+            blueprint=bp,
+            feature_patch=bp.feature_patch,
+            test_feature_py=bp.test_feature_py,
+            fail_to_pass=bp.fail_to_pass,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+            integrity=integrity,
+        )
+        for item in sorted(task_dir.rglob("*")):
+            if not item.is_file() or "__pycache__" in item.parts:
+                continue
+            rel = item.relative_to(task_dir)
+            repro = out_dir / rel
+            assert repro.is_file(), f"Missing reproduced file {bp.contract.slug}/{rel}"
+            assert repro.read_bytes() == item.read_bytes(), f"Byte drift in {bp.contract.slug}/{rel}"

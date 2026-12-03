@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import importlib
 import pathlib
 import re
 import subprocess
@@ -12,6 +13,8 @@ from typing import Iterable
 from pydantic import BaseModel, Field
 
 from backend.app.schemas import VariationDimension
+
+from .profile import RepoProfile, load_profile
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 DEFAULT_CLICK_REPO = ROOT_DIR / ".cache" / "click"
@@ -178,16 +181,22 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 
 
 class ClickCartographer:
-    """Parses pallets/click AST across 5 dimensions and enforces upstream + novelty guards."""
+    """Parses target repo AST across 5 dimensions and enforces upstream + novelty guards."""
 
     def __init__(
         self,
         repo_path: pathlib.Path | None = None,
-        base_commit: str = BASE_COMMIT,
+        base_commit: str | None = None,
+        profile: RepoProfile | None = None,
     ) -> None:
+        self.profile = profile or load_profile("click")
         self.repo_path = repo_path or DEFAULT_CLICK_REPO
-        self.base_commit = base_commit
+        self.base_commit = base_commit or self.profile.base_commit
+        self.dimension_modules = self.profile.dimension_modules()
         self._ast_cache: dict[str, ModuleAstSummary] = {}
+
+    def _pkg_prefix(self) -> str:
+        return f"{self.profile.src_root.rstrip('/')}/{self.profile.package}"
 
     def _read_repo_file(self, rel_path: str, ref: str | None = None) -> str | None:
         if ref is None:
@@ -206,17 +215,19 @@ class ClickCartographer:
             if proc.returncode == 0:
                 return proc.stdout
 
-        # Fallback to editable/installed click package if .cache/click is unavailable
+        # Fallback to editable/installed package if local mirror is unavailable
         if ref is None or ref == self.base_commit:
             try:
-                import click  # noqa: PLC0415
-
-                pkg_root = pathlib.Path(click.__file__).resolve().parents[2]
+                pkg_mod = importlib.import_module(self.profile.package)
+                pkg_file = getattr(pkg_mod, "__file__", None)
+                if not pkg_file:
+                    return None
+                pkg_dir = pathlib.Path(pkg_file).resolve().parent
+                pkg_root = pathlib.Path(pkg_file).resolve().parents[2]
                 candidate = pkg_root / rel_path
                 if candidate.is_file():
                     return candidate.read_text(encoding="utf-8")
-                pkg_dir = pathlib.Path(click.__file__).resolve().parent
-                short_name = rel_path.removeprefix("src/click/")
+                short_name = rel_path.removeprefix(self._pkg_prefix() + "/")
                 if (pkg_dir / short_name).is_file():
                     return (pkg_dir / short_name).read_text(encoding="utf-8")
             except Exception:
@@ -257,14 +268,15 @@ class ClickCartographer:
 
     def scan_codebase(self) -> dict[str, ModuleAstSummary]:
         target_files: list[str] = []
-        click_dir = self.repo_path / "src" / "click"
-        if click_dir.is_dir():
+        pkg_prefix = self._pkg_prefix()
+        pkg_dir = self.repo_path / self.profile.src_root / self.profile.package
+        if pkg_dir.is_dir():
             target_files = sorted(
-                f"src/click/{p.name}" for p in click_dir.glob("*.py")
+                f"{pkg_prefix}/{p.name}" for p in pkg_dir.glob("*.py")
             )
         else:
             seen: set[str] = set()
-            for mods in DIMENSION_MODULES.values():
+            for mods in self.dimension_modules.values():
                 for mod in mods:
                     if mod not in seen:
                         seen.add(mod)
@@ -272,7 +284,7 @@ class ClickCartographer:
         return {rel: self.summarize_module(rel) for rel in target_files}
 
     def get_dimension_profile(self, dimension: VariationDimension) -> ExtensionPointProfile:
-        modules = DIMENSION_MODULES[dimension]
+        modules = self.dimension_modules[dimension]
         summaries = {m: self.summarize_module(m) for m in modules}
         anchors: list[str] = []
         for m, summ in summaries.items():
@@ -287,24 +299,54 @@ class ClickCartographer:
             module_summaries=summaries,
         )
 
+    @staticmethod
+    def _extract_ast_symbols(content: str) -> set[str]:
+        defined_names: set[str] = set()
+        try:
+            tree = ast.parse(content)
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    defined_names.add(node.name)
+                elif isinstance(node, ast.Assign):
+                    for tgt in node.targets:
+                        if isinstance(tgt, ast.Name):
+                            defined_names.add(tgt.id)
+                elif isinstance(node, ast.AnnAssign):
+                    if isinstance(node.target, ast.Name):
+                        defined_names.add(node.target.id)
+                elif isinstance(node, ast.Attribute):
+                    defined_names.add(node.attr)
+                elif isinstance(node, ast.Name):
+                    defined_names.add(node.id)
+                elif isinstance(node, ast.alias):
+                    defined_names.add(node.asname or node.name)
+        except SyntaxError:
+            defined_names = _extract_identifiers(content)
+        return defined_names
+
     def check_upstream_non_existence(
         self,
         target_paths: Iterable[str],
         proposed_symbols: Iterable[str],
         ref: str = "main",
     ) -> UpstreamCheckResult:
-        """Verify via git show main:<path> that proposed symbols do not exist upstream."""
+        """Verify via git show <ref>:<path> that proposed symbols do not exist upstream."""
         symbols = [s.strip() for s in proposed_symbols if s.strip()]
-        paths_to_check = sorted(set(target_paths) | {"src/click/__init__.py"})
+        paths_set = set(target_paths) | {self.profile.public_api_module}
 
         if not (self.repo_path / ".git").exists():
             # Inspect installed package files as fallback when git repo is absent
+            pkg_dir = self.repo_path / self.profile.src_root / self.profile.package
+            if pkg_dir.is_dir():
+                for p in pkg_dir.rglob("*.py"):
+                    paths_set.add(p.relative_to(self.repo_path).as_posix())
+            paths_to_check = sorted(paths_set)
             collisions: list[str] = []
             for rel in paths_to_check:
                 src = self._read_repo_file(rel, ref=None) or ""
-                idents = _extract_identifiers(src)
+                ast_syms = self._extract_ast_symbols(src)
                 for sym in symbols:
-                    if sym in idents and sym not in collisions:
+                    if sym in ast_syms and sym not in collisions:
                         collisions.append(sym)
             return UpstreamCheckResult(
                 passed=len(collisions) == 0,
@@ -347,6 +389,18 @@ class ClickCartographer:
         )
         checked_date = date_proc.stdout.strip() or None
 
+        ls_proc = subprocess.run(
+            ["git", "-C", str(self.repo_path), "ls-tree", "-r", "--name-only", effective_ref, "--", self._pkg_prefix()],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if ls_proc.returncode == 0:
+            for rel_line in ls_proc.stdout.splitlines():
+                if rel_line.endswith(".py"):
+                    paths_set.add(rel_line)
+        paths_to_check = sorted(paths_set)
+
         collisions = []
         checked: list[str] = []
         for rel in paths_to_check:
@@ -359,25 +413,9 @@ class ClickCartographer:
             if proc.returncode != 0:
                 continue
             checked.append(rel)
-            content = proc.stdout
-            defined_names: set[str] = set()
-            try:
-                tree = ast.parse(content)
-                for node in ast.walk(tree):
-                    if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-                        defined_names.add(node.name)
-                    elif isinstance(node, ast.Attribute):
-                        defined_names.add(node.attr)
-                    elif isinstance(node, ast.Name):
-                        defined_names.add(node.id)
-                    elif isinstance(node, ast.alias):
-                        defined_names.add(node.asname or node.name)
-            except SyntaxError:
-                defined_names = _extract_identifiers(content)
-
-            all_idents = defined_names | _extract_identifiers(content)
+            defined_names = self._extract_ast_symbols(proc.stdout)
             for sym in symbols:
-                if sym in all_idents and sym not in collisions:
+                if sym in defined_names and sym not in collisions:
                     collisions.append(sym)
 
         return UpstreamCheckResult(

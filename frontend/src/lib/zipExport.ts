@@ -1,5 +1,5 @@
 import type { TaskPackageDetail } from "./contracts.ts";
-import { SEED_TASK_FILES } from "./seedSnapshot.ts";
+import { SEED_TASK_FILES } from "./seedFilesSnapshot.ts";
 
 export interface ZipEntryInput {
   path: string;

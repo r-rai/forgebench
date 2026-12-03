@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BeforeAfterInspector } from "./components/BeforeAfterInspector.tsx";
 import { EvalArena } from "./components/EvalArena.tsx";
 import { EvidenceCard } from "./components/EvidenceCard.tsx";
@@ -26,7 +26,6 @@ import type {
   TaskPackageDetail,
   TaskPackageSummary,
   VariationDimension,
-  VariationMetrics,
 } from "./lib/contracts.ts";
 import {
   FALLBACK_HEALTH,
@@ -36,6 +35,7 @@ import {
   buildVariationMetrics,
   getFallbackEval,
   getFallbackTaskById,
+  isGeneratedTaskId,
   toTaskSummary,
 } from "./lib/fallbackData.ts";
 
@@ -55,9 +55,7 @@ export function App() {
 
   const [health, setHealth] = useState<HealthResponse>(FALLBACK_HEALTH);
   const [tasks, setTasks] = useState<TaskPackageSummary[]>(FALLBACK_TASK_SUMMARIES);
-  const [metrics, setMetrics] = useState<VariationMetrics>(() =>
-    buildVariationMetrics(FALLBACK_TASK_SUMMARIES)
-  );
+  const metrics = useMemo(() => buildVariationMetrics(tasks), [tasks]);
   const [taskDetailsMap, setTaskDetailsMap] = useState<Record<string, TaskPackageDetail>>(
     FALLBACK_TASK_DETAILS
   );
@@ -94,7 +92,6 @@ export function App() {
       if (!active) return;
       setHealth(healthRes.health);
       setTasks(tasksRes.tasks);
-      setMetrics(tasksRes.variationMatrix);
       setFallbackUsed(healthRes.fallbackUsed || tasksRes.fallbackUsed);
       setLatencyMs(tasksRes.latencyMs);
 
@@ -148,13 +145,16 @@ export function App() {
   const handleSelectDimension = useCallback(
     (dim: VariationDimension) => {
       setSelectedDimension(dim);
-      const summary = tasks.find((t) => t.dimension === dim);
+      const summary =
+        tasks.find((t) => t.dimension === dim && isGeneratedTaskId(t.taskId)) ??
+        tasks.find((t) => t.dimension === dim);
       if (summary) {
         void activateTaskById(summary.taskId, dim);
       } else {
-        const fallbackMatch = Object.values(FALLBACK_TASK_DETAILS).find(
-          (t) => t.dimension === dim
-        );
+        const fallbackMatch =
+          Object.values(FALLBACK_TASK_DETAILS).find(
+            (t) => t.dimension === dim && isGeneratedTaskId(t.taskId)
+          ) ?? Object.values(FALLBACK_TASK_DETAILS).find((t) => t.dimension === dim);
         if (fallbackMatch) {
           setSelectedTask(fallbackMatch);
         }
@@ -215,12 +215,9 @@ export function App() {
         const existingIdx = prev.findIndex((t) => t.taskId === generated.taskId);
         const existingReward = existingIdx >= 0 ? prev[existingIdx].minimaxReward : null;
         const updatedSummary = toTaskSummary(generated, existingReward);
-        const nextList =
-          existingIdx >= 0
-            ? prev.map((t, i) => (i === existingIdx ? updatedSummary : t))
-            : [...prev, updatedSummary];
-        setMetrics(buildVariationMetrics(nextList));
-        return nextList;
+        return existingIdx >= 0
+          ? prev.map((t, i) => (i === existingIdx ? updatedSummary : t))
+          : [...prev, updatedSummary];
       });
 
       setEvalByTaskId((prev) =>
@@ -250,13 +247,11 @@ export function App() {
         return;
       }
       setEvalByTaskId((prev) => ({ ...prev, [taskId]: res }));
-      setTasks((prev) => {
-        const nextList = prev.map((item) =>
+      setTasks((prev) =>
+        prev.map((item) =>
           item.taskId === taskId ? { ...item, minimaxReward: res.reward } : item
-        );
-        setMetrics(buildVariationMetrics(nextList));
-        return nextList;
-      });
+        )
+      );
     } finally {
       setIsEvaluating(false);
     }

@@ -70,18 +70,18 @@ flowchart LR
   - `generate` without `--live` re-packages them byte for byte.
   - Head 0 receives them as a "do not repeat" list, not as few-shot examples.
 
-All 7 go through the same validator and Docker seal. The pipeline is `click`-specific today. A repo-profile module (`backend/factory/profile.py` + `profiles/click.json`) exists but is not wired in yet. The hosted Studio replays recorded runs, because Docker-in-Docker is unavailable on Hugging Face Spaces; live generation runs from the CLI.
+All 7 go through the same validator and Docker seal. The factory is **profile-driven** for Python repositories via `--profile click` (`backend/factory/profile.py` + `profiles/click.json`, verified byte-identical against the 5 curated `click` packages by `tests/test_profile.py`); `click` is the validated profile today. The hosted Studio replays recorded runs, because Docker-in-Docker is unavailable on Hugging Face Spaces; live generation runs from the CLI (and accepts `--feedback review.json` exported from the Studio's Human Review Queue to steer Head 0 away from rejected patterns).
 - **Two-Tier Deterministic Verifier, AST Mutation Engine & Harbor `0.25.0` Seal (`backend/cli.py`, `backend/app/main.py`, `harbor_tasks/`):** Runs the baseline `pallets/click` test suite 3x in an isolated git worktree of the clone to exclude flaky test files before locking `tests/pass_to_pass.json` with SHA-256 test-integrity verification. Then it evaluates up to 12 type-interleaved AST mutants of the oracle patch (raise-drop, comparison-flip, return-empty, bool-negate, boundary-shift, loop-skip) and reports the honest mutation score: killed/total, survivors included. The gate requires at least 3 killed. Finally it seals committed packages under `harbor_tasks/` for official `harbor lint`, `harbor run -a nop` (`reward = 0.0`), and `harbor run -a oracle` (`reward = 1.0`).
 
-**Tamper-resistant grader (`tests/grade.py` in every task):** before any agent code runs, the verifier checks SHA-256 of the regression tests, `pyproject.toml` and every base `conftest.py`. It rejects new `conftest.py` files, root pytest/packaging configs, new test modules, and new top-level modules under `src/`. It then requires the exact baseline P2P pass count (`2434`) with pytest plugin autoload disabled, and runs each F2P test from `/tests` with `-c /dev/null`. `bash scripts/probe_reward_hacks.sh` replays two "implement nothing" exploits (a `src/pytest.py` shadow and a `pytest11` plugin that flips failures to passes) in Docker. Both scored `1.0` against the previous grader and score `0.0` now. Residual risk: F2P tests import the agent's `click` in-process, so arbitrary code inside `src/click/` is not sandboxed.
+**Tamper-resistant grader (`tests/grade.py` in every task):** before any agent code runs, the verifier checks SHA-256 of the regression tests, `pyproject.toml` and every base `conftest.py`. It rejects symlinks, new `conftest.py` files, root pytest/packaging configs, root `*.py` shadowing modules, new test modules, and unauthorized top-level modules or tampered `.egg-info` entries under `src/`. It checks `pip install` exit status, requires the exact baseline P2P pass count (`2434`) anchored to pytest's final summary line with plugin autoload disabled, and runs each F2P test from `/tests` with `-c /dev/null`. `bash scripts/probe_reward_hacks.sh` replays three "implement nothing" exploits (`src/pytest.py` shadow, `/app/pytest.py` root shadow, and a `pytest11` plugin that flips failures to passes) in Docker; all three score `0.0`. Residual risk: F2P tests import the agent's `click` in-process, so arbitrary code inside `src/click/` is not sandboxed.
 
-**MiniMax eval scores are never invented:** the Studio only shows a MiniMax score that a real `validate --eval` run recorded in `seed/demo-data.json` (with the candidate's actual patch). Tasks without a recorded run show "not evaluated".
+**MiniMax eval scores are never invented:** the Studio only shows a MiniMax score that a real `validate --eval` run recorded in `seed/demo-data.json` (with the candidate's actual patch). All 7 tasks have recorded 4-level `MiniMax-M3.1-Flash` matrices in [`docs/EVAL-MATRIX.md`](docs/EVAL-MATRIX.md).
 
 **Demo resilience:**
 - The Studio's HTTP routes send `<300ms` progressive SSE stage feedback and use a `10000ms` (`10s`) model timeout. If Docker or live keys are unavailable, they fall back to a deterministic `seed/demo-data.json` replay (`fallbackUsed: true`, badged `"Recorded Run (Pre-Verified Harbor Output)"`).
 - The CLI factory gives reasoning models up to `240s` per call (`MINIMAX_SYNTH_TIMEOUT_SEC`).
 - Live model calls over HTTP (`demoMode: false`) are off unless `FORGEBENCH_ALLOW_LIVE_HTTP=1`, so a public deployment never spends the MiniMax budget or runs the 2434-test suite per request.
-- `task.toml` `difficulty` comes from the recorded MiniMax matrix (`seed/evidence/difficulty.json`, indicative, n=1 per level). The 2 `hard` labels are format-limited: every miss was a patch that did not apply.
+- `task.toml` `difficulty` comes from the recorded MiniMax matrix (`seed/evidence/difficulty.json`, indicative, n=1 per level: `3` hard, `4` medium). On the 2 curated `hard` tasks (`click-command-lifecycle-hooks`, `click-grouped-help-sections`), every miss was `"patch did not apply"` (`formatLimited: true`).
 
 ## Run It Locally (3 Steps)
 1. **Clone & configure environment:**
@@ -92,14 +92,14 @@ cp .env.example .env   # optional: add MINIMAX_API_KEY for live synthesis/eval; 
 2. **Generate & verify Harbor `0.25.0` task packages via CLI:**
 ```bash
 # Re-package the 5 curated baseline tasks (byte-identical to the committed harbor_tasks/, no API key needed):
-.venv/bin/python -m backend.cli generate --count 5 --output-dir /tmp/forgebench-regen
-# Run the factory: Head 0 proposes N new contracts, blind heads synthesize, gates + Docker seal (needs MINIMAX_API_KEY):
-.venv/bin/python -m backend.cli generate --propose 5 --live --harbor --fetch-upstream \
-  --ledger-out /tmp/factory-run.json --report-out docs/FACTORY-RUN.md
+.venv/bin/python -m backend.cli generate --profile click --count 5 --output-dir /tmp/forgebench-regen
+# Run the factory: Head 0 proposes N new contracts (with optional Studio review.json feedback), blind heads synthesize, gates + Docker seal:
+.venv/bin/python -m backend.cli generate --profile click --propose 5 --live --harbor --fetch-upstream \
+  --feedback review.json --ledger-out /tmp/factory-run.json --report-out docs/FACTORY-RUN.md
 # Validate every package in harbor_tasks/ (local gates + Docker harbor run nop/oracle):
-.venv/bin/python -m backend.cli validate --harbor
+.venv/bin/python -m backend.cli validate --profile click --harbor
 # Record real MiniMax candidate-agent scores into the seed (needs MINIMAX_API_KEY), then sync the Studio fallback:
-.venv/bin/python -m backend.cli validate --eval --export-seed seed/demo-data.json
+.venv/bin/python -m backend.cli validate --eval --efforts low,medium,high,xhigh --export-seed seed/demo-data.json
 python3 scripts/sync_frontend_seed.py
 # Verify an individual task directly with Harbor v0.25.0:
 harbor lint harbor_tasks/click-mutex-option-groups

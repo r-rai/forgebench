@@ -1,6 +1,6 @@
 # MiniMax Candidate Eval — Reward × Reasoning Effort (MiniMax-M3.1-Flash)
 
-Recorded 2026-12-02T18:39:37+00:00 by `python -m backend.cli validate --eval --efforts low,medium,high,xhigh` on the 5 verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 P2P tests fails, else passed F2P / total F2P. A patch that does not apply scores `0.0`.
+Recorded 2026-12-02T18:39:37+00:00 by `python -m backend.cli validate --eval --efforts low,medium,high,xhigh` on the 7 verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 P2P tests fails, else passed F2P / total F2P. A patch that does not apply scores `0.0`.
 
 ## Reward (F2P passed) per task
 
@@ -10,16 +10,18 @@ Recorded 2026-12-02T18:39:37+00:00 by `python -m backend.cli validate --eval --e
 | `click-duration-paramtype` | 0.00 (0/6) — applied; new tests failed | 1.00 (6/6) | 0.83 (5/6) — applied; partial | 1.00 (6/6) |
 | `click-grouped-help-sections` | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply |
 | `click-command-lifecycle-hooks` | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply |
+| `click-command-exception-interceptor` | 1.00 (6/6) | 0.00 (0/6) — applied; new tests failed | 1.00 (6/6) | no score (APITimeoutError) |
 | `click-runner-transcript-json` | 1.00 (6/6) | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply |
+| `click-testing-env-mutation-capture` | 0.00 (0/6) — patch did not apply | 0.00 (4/6) — applied; existing tests broke | 0.00 (0/6) — patch did not apply | 0.00 (0/6) — patch did not apply |
 
 ## Totals per reasoning effort
 
 | Effort | Mean reward | Solved (1.0) | Patch applied | Input tok | Output tok (reasoning) | Mean latency | Est. cost (USD) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `low` | 0.20 | 1/5 | 2/5 | 177,993 | 7,082 (2,355) | 17s | $0.0309 |
-| `medium` | 0.40 | 2/5 | 2/5 | 177,993 | 31,917 (25,321) | 48s | $0.0459 |
-| `high` | 0.17 | 0/5 | 1/5 | 177,993 | 56,599 (50,093) | 80s | $0.0607 |
-| `xhigh` | 0.20 | 1/5 | 1/5 | 177,993 | 88,082 (81,226) | 116s | $0.0795 |
+| `low` | 0.29 | 2/7 | 3/7 | 232,537 | 9,639 (3,159) | 16s | $0.0407 |
+| `medium` | 0.29 | 2/7 | 4/7 | 232,537 | 42,491 (33,976) | 53s | $0.0604 |
+| `high` | 0.26 | 1/7 | 2/7 | 232,537 | 85,926 (77,326) | 81s | $0.0864 |
+| `xhigh` | 0.14 | 1/7 | 1/7 | 188,100 | 110,634 (102,615) | 100s | $0.0946 |
 
 Cost is an estimate at MiniMax list price $0.15 / 1M input and $0.60 / 1M output tokens (reasoning tokens bill as output); set `MINIMAX_PRICE_INPUT_PER_MTOK` / `MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. Mean reward counts a failed call as `0.0`.
 

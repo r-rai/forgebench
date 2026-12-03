@@ -11,13 +11,17 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 from dataclasses import dataclass
 
 from backend.app.schemas import MutantCheckResult, ValidationEvidence
 
 from .cartographer import BASE_COMMIT, DEFAULT_CLICK_REPO
+from .profile import RepoProfile, load_profile
 
 DEFAULT_RUN_TIMEOUT_SEC = 120
+_WORKTREE_LOCK = threading.Lock()
 
 
 @dataclass
@@ -301,11 +305,13 @@ class WorktreeVerifier:
     def __init__(
         self,
         repo_path: pathlib.Path | None = None,
-        base_commit: str = BASE_COMMIT,
+        base_commit: str | None = None,
         python_executable: str | None = None,
+        profile: RepoProfile | None = None,
     ) -> None:
+        self.profile = profile or load_profile("click")
         self.repo_path = repo_path or DEFAULT_CLICK_REPO
-        self.base_commit = base_commit
+        self.base_commit = base_commit or self.profile.base_commit
         venv_py = pathlib.Path(__file__).resolve().parents[2] / ".venv" / "bin" / "python"
         self.python_executable = python_executable or (
             str(venv_py) if venv_py.exists() else "python3"
@@ -314,45 +320,63 @@ class WorktreeVerifier:
         self._cached_baseline: tuple[list[str], dict[str, str], int] | None = None
 
     def _create_worktree(self, prefix: str = "forgebench-wt-") -> pathlib.Path:
-        wt_dir = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir="/tmp"))
-        # Remove empty dir so git worktree add creates it cleanly
-        wt_dir.rmdir()
-        proc = subprocess.run(
-            ["git", "-C", str(self.repo_path), "worktree", "add", "--detach", str(wt_dir), self.base_commit],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if proc.returncode != 0:
+        last_err = ""
+        for attempt in range(3):
+            wt_dir = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir="/tmp"))
+            # Remove empty dir so git worktree add creates it cleanly
+            wt_dir.rmdir()
+            with _WORKTREE_LOCK:
+                proc = subprocess.run(
+                    [
+                        "git",
+                        "-C",
+                        str(self.repo_path),
+                        "worktree",
+                        "add",
+                        "--detach",
+                        str(wt_dir),
+                        self.base_commit,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                )
+            if proc.returncode == 0:
+                return wt_dir
             shutil.rmtree(wt_dir, ignore_errors=True)
-            raise RuntimeError(f"git worktree add failed: {proc.stderr.strip()}")
-        return wt_dir
+            last_err = proc.stderr.strip()
+            if attempt < 2:
+                time.sleep(0.5 * (attempt + 1))
+        raise RuntimeError(f"git worktree add failed: {last_err}")
 
     def _cleanup_worktree(self, wt_dir: pathlib.Path | None) -> None:
         if wt_dir is None:
             return
         try:
-            subprocess.run(
-                ["git", "-C", str(self.repo_path), "worktree", "remove", "--force", str(wt_dir)],
-                capture_output=True,
-                text=True,
-                timeout=15,
-            )
+            with _WORKTREE_LOCK:
+                subprocess.run(
+                    ["git", "-C", str(self.repo_path), "worktree", "remove", "--force", str(wt_dir)],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
         finally:
             shutil.rmtree(wt_dir, ignore_errors=True)
-            subprocess.run(
-                ["git", "-C", str(self.repo_path), "worktree", "prune"],
-                capture_output=True,
-                text=True,
-                timeout=10,
-            )
+            with _WORKTREE_LOCK:
+                subprocess.run(
+                    ["git", "-C", str(self.repo_path), "worktree", "prune"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
 
     def _discover_p2p_files(self, wt_dir: pathlib.Path) -> list[str]:
-        tests_root = wt_dir / "tests"
+        tests_root = wt_dir / self.profile.tests_root
+        excluded = tuple(d.rstrip("/") + "/" for d in self.profile.excluded_test_dirs)
         files: list[str] = []
         for p in sorted(tests_root.rglob("test_*.py")):
             rel = p.relative_to(wt_dir).as_posix()
-            if rel.startswith("tests/typing/"):
+            if excluded and any(rel.startswith(ex) for ex in excluded):
                 continue
             files.append(rel)
         return files
@@ -362,8 +386,9 @@ class WorktreeVerifier:
     ) -> dict[str, str]:
         checksums: dict[str, str] = {}
         tracked = list(p2p_files)
-        if (wt_dir / "tests" / "conftest.py").is_file() and "tests/conftest.py" not in tracked:
-            tracked.append("tests/conftest.py")
+        conftest_rel = f"{self.profile.tests_root.rstrip('/')}/conftest.py"
+        if (wt_dir / conftest_rel).is_file() and conftest_rel not in tracked:
+            tracked.append(conftest_rel)
         for rel in sorted(tracked):
             p = wt_dir / rel
             if p.is_file():
@@ -384,8 +409,9 @@ class WorktreeVerifier:
 
     def _pytest_env(self, wt_dir: pathlib.Path) -> dict[str, str]:
         env = os.environ.copy()
-        env["PYTHONPATH"] = str(wt_dir / "src")
+        env.update(self.profile.render_test_env(wt_dir))
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
         return env
 
     def _run_pytest(
@@ -393,9 +419,15 @@ class WorktreeVerifier:
         wt_dir: pathlib.Path,
         targets: list[str],
         timeout: int = DEFAULT_RUN_TIMEOUT_SEC,
+        extra_args: list[str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
+        cmd_tail = (
+            list(self.profile.test_command[1:])
+            if len(self.profile.test_command) > 1
+            else ["-m", "pytest", "-q"]
+        )
         return subprocess.run(
-            [self.python_executable, "-m", "pytest", "-q", *targets],
+            [self.python_executable, *cmd_tail, "-p", "no:cacheprovider", *(extra_args or []), *targets],
             cwd=wt_dir,
             env=self._pytest_env(wt_dir),
             capture_output=True,
@@ -446,6 +478,7 @@ class WorktreeVerifier:
         p2p_checksums: dict[str, str],
         run_p2p: bool = True,
         fuzzy_apply: bool = False,
+        expected_p2p_passed: int | None = None,
     ) -> WorktreeEvalResult:
         wt_dir: pathlib.Path | None = None
         tmp_tests_dir: pathlib.Path | None = None
@@ -507,10 +540,12 @@ class WorktreeVerifier:
 
             if run_p2p and sha_ok:
                 p2p_proc = self._run_pytest(wt_dir, p2p_files)
-                p2p_ok = p2p_proc.returncode == 0
                 p2p_stdout = p2p_proc.stdout
                 p2p_stderr = p2p_proc.stderr
                 parsed = _parse_pytest_passed_count(p2p_proc.stdout, len(p2p_files))
+                p2p_ok = p2p_proc.returncode == 0 and (
+                    expected_p2p_passed is None or parsed == expected_p2p_passed
+                )
                 p2p_total = parsed
                 p2p_passed = parsed if p2p_ok else 0
 
@@ -618,15 +653,19 @@ class WorktreeVerifier:
                 target_file = wt_dir / cand.rel_path
                 try:
                     target_file.write_text(cand.mutated_source, encoding="utf-8")
-                    try:
-                        fproc = self._run_pytest(wt_dir, targets, timeout=60)
-                        f2p_passed = (
-                            len(targets)
-                            if fproc.returncode == 0
-                            else min(len(targets), _parse_pytest_passed_count(fproc.stdout, 0))
-                        )
-                    except subprocess.TimeoutExpired:
-                        f2p_passed = 0  # hung mutant: tests did not pass
+                    f2p_passed = 0
+                    for target in targets:
+                        try:
+                            fproc = self._run_pytest(
+                                wt_dir,
+                                [target],
+                                timeout=30,
+                                extra_args=["-c", "/dev/null"],
+                            )
+                            if fproc.returncode == 0:
+                                f2p_passed += 1
+                        except subprocess.TimeoutExpired:
+                            pass  # hung mutant: test did not pass
                     reward = round(f2p_passed / max(len(targets), 1), 2)
                     results.append(
                         MutantCheckResult(
@@ -656,10 +695,14 @@ class WorktreeVerifier:
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
         baseline_runs: int = 3,
+        verify_nop_p2p: bool = False,
+        expected_p2p_passed: int | None = None,
     ) -> tuple[ValidationEvidence, list[str], dict[str, str]]:
         """Run full local deterministic verification (3x P2P, SHA-256, nop, oracle, 3x AST mutants)."""
         if p2p_files is None or p2p_checksums is None:
-            stable_files, checksums, _ = self.filter_stable_p2p_3x(runs=baseline_runs)
+            stable_files, checksums, cached_p2p_count = self.filter_stable_p2p_3x(runs=baseline_runs)
+            if expected_p2p_passed is None and cached_p2p_count > 0:
+                expected_p2p_passed = cached_p2p_count
         else:
             stable_files, checksums = p2p_files, p2p_checksums
 
@@ -669,7 +712,8 @@ class WorktreeVerifier:
             fail_to_pass_nodes=fail_to_pass_nodes,
             p2p_files=stable_files,
             p2p_checksums=checksums,
-            run_p2p=True,
+            run_p2p=verify_nop_p2p,
+            expected_p2p_passed=expected_p2p_passed,
         )
         oracle_res = self.evaluate_patch_in_worktree(
             feature_patch=feature_patch,
@@ -678,6 +722,7 @@ class WorktreeVerifier:
             p2p_files=stable_files,
             p2p_checksums=checksums,
             run_p2p=True,
+            expected_p2p_passed=expected_p2p_passed,
         )
         mutants = self.run_ast_mutation_check(
             feature_patch=feature_patch,
