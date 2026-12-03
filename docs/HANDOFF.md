@@ -4,18 +4,18 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 
 ## Current Milestone & Live Links
 - **Phase:** Score-Plan W4 Done (`v3-edit-blocks` eval + real difficulty labels) → Next: W5 (`repeatability.py`)
-- **Last Gate (`./scripts/verify.sh`):** W4 `VERIFY_FAST=1` + `pytest` + Docker `validate --harbor` (`click` + `marshmallow`) running/verifying · **Tag:** `slice`
+- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_FAST=1`, `61 passed` pytest, `13` Node, `12/12` Docker `nop=0.0`/`oracle=1.0`, `BYTE_IDENTITY_OK`) · **Tag:** `slice`
 - **MiniMax Score-Plan Spend:** `$4.4838 / $15.00` cap (`W1: $0`, `W2: $2.2481`, `W3: $1.9558`, `W4: $0.2800` [`$0.0250` 10s-trial + `$0.2550` full 12×3 run])
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, pending remote push/deploy)
 - **Sponsor / Model API Ping:** PASS (`MiniMax-M3` factory across `click` + `marshmallow`; `MiniMax-M3.1-Flash` evals recorded)
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (to be recaptured in W6)
 
 ## Active Locks (Next Owner Action)
-- **Score-Plan W1–W3 landed on `main`:**
+- **Score-Plan W1–W4 landed on `main`:**
   - **W1 (`5ff798a`):** `RepoProfile` wired end-to-end (`RepoCartographer`, `localClone`/`defaultBranch`/`extraTestDeps`, multi-repo seed merge `factoryRuns[]` + `repos[]`, dynamic `main.py` SSE/health/eval).
   - **W2 (`68c996d`):** `marshmallow@4.4.0` (`a38b7f684204`, `1192` P2P): **16 proposed → 2 accepted** (`marshmallow-validation-error-json-pointer` [`formatting`, `10/10` mutants], `marshmallow-exact-type-validator` [`constraints`, `12/12` mutants]; Batch 2's `marshmallow-lifecycle-hook-priority` disqualified post-seal for literal placeholder email, adding `_PLACEHOLDER_RE`).
-  - **W3:** Added unique indentation-tolerant fallback in `_apply_edit_blocks_in_worktree` + ran `click` top-up (`8 proposed → 3 accepted`, `$1.9558`: `click-ranked-help-ordering` [`formatting`, `8/8` F2P, `10/12` mutants], `click-byte-size-param-type` [`param_types`, `6/6` F2P, `12/12` mutants], `click-at-least-one-option-requirements` [`constraints`, `8/8` F2P, `12/12` mutants]; all 3 Docker `nop=0.0`/`oracle=1.0`, `0` contamination hits). Model-generated `click` tasks now cover **5/5** dimensions; suite is **12 tasks** (`10 click` + `2 marshmallow`).
-  - **W4 (`v3-edit-blocks` eval, `$0.2800`):** Switched candidate eval to `FILE:`/`SEARCH/REPLACE` blocks + wired 240s CLI timeout; patch apply jumped `40.0%` (v2) → `80.6%` (`29/36`: `24/30` click + `5/6` marshmallow) and solve rate `24.0%` → `63.9%` (`23/36`). Difficulty spread across 12 tasks: **4 `reject` + 5 `easy` + 1 `medium` + 2 `hard`** (`0/2` hard `formatLimited`). Updated `EVAL-MATRIX.md`, `task.toml`, `blueprints.py`, `difficulty.json`.
+  - **W3 (`03a480f`):** Added unique indentation-tolerant fallback in `_apply_edit_blocks_in_worktree` + ran `click` top-up (`8 proposed → 3 accepted`, `$1.9558`: `click-ranked-help-ordering` [`formatting`, `8/8` F2P, `10/12` mutants], `click-byte-size-param-type` [`param_types`, `6/6` F2P, `12/12` mutants], `click-at-least-one-option-requirements` [`constraints`, `8/8` F2P, `12/12` mutants]; all 3 Docker `nop=0.0`/`oracle=1.0`, `0` contamination hits). Model-generated `click` tasks now cover **5/5** dimensions; suite is **12 tasks** (`10 click` + `2 marshmallow`).
+  - **W4 (`1909284`, `v3-edit-blocks` eval, `$0.2800`):** Switched candidate eval to `FILE:`/`SEARCH/REPLACE` blocks + wired 240s CLI timeout; patch apply jumped `40.0%` (v2) → `80.6%` (`29/36`: `24/30` click + `5/6` marshmallow) and solve rate `24.0%` → `63.9%` (`23/36`). Difficulty spread across 12 tasks: **4 `reject` + 5 `easy` + 1 `medium` + 2 `hard`** (`0/2` hard `formatLimited`). Updated `EVAL-MATRIX.md`, `task.toml`, `blueprints.py`, `difficulty.json`.
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + deploy HF Space + download official Innodata deck template.
 - **NEXT (Antigravity):** W5 (`repeatability.py`) → W6 (Studio + screenshots) → W7 (README, pitch, `VERIFY_SUBMIT=1`).
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
