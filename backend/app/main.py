@@ -89,6 +89,16 @@ app.add_middleware(
 )
 
 
+def _live_http_enabled() -> bool:
+    """Live model calls over HTTP are opt-in.
+
+    A non-demo request with a key set would otherwise spend the owner's MiniMax budget and run
+    the 2434-test P2P suite inside the request, for anyone who can reach a public deployment.
+    Off by default; the CLI (`generate --live`, `validate --eval`) is the live path.
+    """
+    return os.environ.get("FORGEBENCH_ALLOW_LIVE_HTTP", "").strip().lower() in ("1", "true", "yes")
+
+
 def _harbor_version() -> str:
     try:
         return importlib.metadata.version("harbor")
@@ -143,7 +153,7 @@ def _build_generate_response(
 
     cartographer = ClickCartographer()
 
-    if demo_mode or not os.environ.get("MINIMAX_API_KEY"):
+    if demo_mode or not os.environ.get("MINIMAX_API_KEY") or not _live_http_enabled():
         if seed_match is None:
             raise HTTPException(status_code=404, detail="No seeded tasks available.")
         detail = _to_task_detail(seed_match)
@@ -483,7 +493,7 @@ def run_eval(req: EvalRunRequest) -> EvalRunResponse:
         return synthesizer.run_candidate_eval(
             task_detail=detail,
             candidate_model=req.candidateModel,
-            demo_mode=req.demoMode,
+            demo_mode=req.demoMode or not _live_http_enabled(),
             seed_record=match,
             p2p_files=p2p_files,
             p2p_checksums=p2p_checksums,

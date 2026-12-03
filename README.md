@@ -24,6 +24,8 @@ Frontier AI post-training and RLVR evaluation teams need fresh, multi-file featu
 1. **Factory (CLI):** `generate --propose N --live --harbor` runs the full loop:
    - **Head 0** reads an AST summary of the target `click` modules and proposes a `FeatureContract`. It is told not to repeat any existing contract.
    - **Contract gates** require an additive change, 1–3 real target files, new public symbols that are absent on both the base commit and upstream `main`, a de-duplicated spec, and an instruction that leaks no code.
+     - The `main` check fails closed if `main` does not resolve, and records the commit it checked. `--fetch-upstream` refreshes it first.
+     - Every instruction ends with the same standard `## Grading Rules` footer. Any rules the proposer wrote are kept below it.
    - **Head A** writes the patch as search/replace edit blocks; `feature.patch` comes from `git diff`. **Head B** writes the tests. Each head sees only the instruction and the base source.
    - **Seal:** `harbor lint`, `nop = 0.0`, `oracle = 1.0`, 2434/2434 P2P with SHA-256, 4–8 F2P tests, ≥3 AST mutants killed, novelty ≥0.55, then Docker `harbor run`.
    - Accepted tasks are written to `harbor_tasks/<slug>/`. The ledger records every proposal's gates, rejection reason, tokens and cost.
@@ -62,6 +64,8 @@ flowchart LR
   - In that run, `MiniMax-M3` (reasoning `medium`) wrote the contract, the patch and the tests, and the CLI wrote the package to disk.
   - The other 3 proposals were rejected. In two, Head A's edit blocks did not match the source; in the third, the heads disagreed (oracle `0.67`).
   - These tasks are tagged `generated` in `task.toml`.
+  - After the run, only their `## Grading Rules` footer was normalized: the standard footer was added above the model's own rules. The patch and tests are unchanged, and Docker still gives `nop = 0.0` / `oracle = 1.0`.
+  - One test in `click-command-exception-interceptor` checks the exact type annotation, which the instruction pins. Head B is now told not to assert annotations in new tasks.
 - **5 curated baseline tasks.** They come from hand-checked `FeatureContract` blueprints in `backend/factory/blueprints.py`, one per dimension, written with AI coding-agent assistance.
   - `generate` without `--live` re-packages them byte for byte.
   - Head 0 receives them as a "do not repeat" list, not as few-shot examples.
@@ -76,6 +80,8 @@ All 7 go through the same validator and Docker seal. The pipeline is `click`-spe
 **Demo resilience:**
 - The Studio's HTTP routes send `<300ms` progressive SSE stage feedback and use a `10000ms` (`10s`) model timeout. If Docker or live keys are unavailable, they fall back to a deterministic `seed/demo-data.json` replay (`fallbackUsed: true`, badged `"Recorded Run (Pre-Verified Harbor Output)"`).
 - The CLI factory gives reasoning models up to `240s` per call (`MINIMAX_SYNTH_TIMEOUT_SEC`).
+- Live model calls over HTTP (`demoMode: false`) are off unless `FORGEBENCH_ALLOW_LIVE_HTTP=1`, so a public deployment never spends the MiniMax budget or runs the 2434-test suite per request.
+- `task.toml` `difficulty` comes from the recorded MiniMax matrix (`seed/evidence/difficulty.json`, indicative, n=1 per level). The 2 `hard` labels are format-limited: every miss was a patch that did not apply.
 
 ## Run It Locally (3 Steps)
 1. **Clone & configure environment:**
@@ -88,7 +94,7 @@ cp .env.example .env   # optional: add MINIMAX_API_KEY for live synthesis/eval; 
 # Re-package the 5 curated baseline tasks (byte-identical to the committed harbor_tasks/, no API key needed):
 .venv/bin/python -m backend.cli generate --count 5 --output-dir /tmp/forgebench-regen
 # Run the factory: Head 0 proposes N new contracts, blind heads synthesize, gates + Docker seal (needs MINIMAX_API_KEY):
-.venv/bin/python -m backend.cli generate --propose 5 --live --harbor \
+.venv/bin/python -m backend.cli generate --propose 5 --live --harbor --fetch-upstream \
   --ledger-out /tmp/factory-run.json --report-out docs/FACTORY-RUN.md
 # Validate every package in harbor_tasks/ (local gates + Docker harbor run nop/oracle):
 .venv/bin/python -m backend.cli validate --harbor

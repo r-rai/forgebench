@@ -12,14 +12,20 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 ## Active Locks (Next Owner Action)
 - **`main` = `c874354` + `claude/factory-addons` (`7613e9b`) merged.** No git remote yet.
 - **FACTORY PIVOT (P0):** Steps 0–3 DONE on `main` (`c874354`: Head 0 + blind dual-head edit blocks + `--propose N --live --harbor` ledger, **5 proposed → 2 accepted**, Docker-sealed, `$0.8392`); `claude/factory-addons` merged onto `main` (add-ons #1/#2/#3/#4/#8/#10 + `profile.py`).
-  - **Next (M6–M9):** wire `backend/factory/profile.py` (`profiles/click.json`) behind byte-identity guard (non-live `generate` already reproduces the 5 curated packages byte for byte, checked 3 Dec), re-capture screenshots, create GitHub remote + HF deploy. Studio/README/SPEC pivot copy: done on `claude/review-fixes`.
+  - **Next (M6–M9):** wire `backend/factory/profile.py` (`profiles/click.json`) behind byte-identity guard (non-live `generate` already reproduces the 5 curated packages byte for byte, checked 3 Dec), re-capture screenshots, create GitHub remote + HF deploy. Studio/README/SPEC pivot copy: done (merged from `claude/review-fixes`).
   - The deck must use the official Innodata template.
 - **Claude (on request only):** H30-style contract-diff gate on the pivot, `architect` SPEC amendment, and `surgical-debugger` after 2 failed strikes.
 - **Next Milestone (H32 Feature Freeze):** create/lock `DEMO-SCRIPT.md` (120s walkthrough) + HF Spaces Docker deploy, then tag `freeze`.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap (`claude/review-fixes`).
-- **Open review findings (Claude, 3 Dec, not fixed):** `cartographer.py:325` silently checks `base_commit` when `main` is missing; `synthesizer.py:545` keeps a model-written `## Grading Rules` and drops the checksum footer (both generated tasks); #4 difficulty labels not written to `task.toml`; `get_type_hints ==` assert in `click-command-exception-interceptor` tests is annotation-brittle.
+- **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
+- **Review P2 fixes (Claude, 3 Dec, done):**
+  - The upstream `main` guard fails closed and records the checked SHA; `generate --fetch-upstream` refreshes `main`.
+  - The standard Grading Rules footer is always applied, with the model's rules kept below it. It was applied to both generated tasks.
+  - Head B is told not to assert annotations.
+  - The #4 `hard` labels are in `task.toml` and the blueprints.
+  - Live HTTP model calls are opt-in via `FORGEBENCH_ALLOW_LIVE_HTTP`.
+  - All 4 edited tasks were re-linted and Docker-verified.
 
 ## Add-ons Track (Merged into `main`) — details: `docs/ADDONS-STATUS.md`
 - **7-Task Evidence Refreshed:** Orthogonality `7/7` diagonal, `0/252` off-diagonal F2P across 42 pairs, `0/42` base-commit control (`orthogonality.json`); SWE-bench JSONL `7` rows (`forgebench.swebench.jsonl`); difficulty `2` hard (format-limited) / `3` medium / `2` unlabelled generated (`difficulty.json`); contamination `10` hits across `42` queries (`0` hits on both generated tasks, `contamination.json`); Harbor CI matrix + Step 4 `profile.py` + `profiles/click.json` merged.
@@ -41,7 +47,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Slice+ | — | `opus` | Reasoning-effort eval matrix + token cost; 2 recording runs (~$0.13) | M |
 | Slice+ | — | `opus` | State check, explainer-video review, factory-pivot scope (`docs/FACTORY-PIVOT.md`) | M |
 | Pivot | — | `opus` | Add-ons track A1–A8 on `claude/factory-addons` (orthogonality, export, difficulty, contamination, Studio panels, Harbor CI, profile) | L |
-| Pivot | — | `opus` | End-to-end review of merged `main` + P0/P1 fixes (README/SPEC pivot copy, Factory Run Ledger panel, KPI `/5`, demo replays generated tasks) on `claude/review-fixes` | M |
+| Pivot | — | `opus` | End-to-end review of merged `main` + P0/P1/P2 fixes (README/SPEC pivot copy, Factory Run Ledger panel, KPI `/5`, demo replays generated tasks, upstream guard, footer, difficulty, live-HTTP opt-in), merged to `main` | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[7-Task Suite (`5` Curated + `2` Live Head 0 Generated, Docker-Verified)]:** `click-mutex-option-groups`, `click-duration-paramtype`, `click-grouped-help-sections`, `click-command-lifecycle-hooks`, `click-runner-transcript-json` (curated) + `click-command-exception-interceptor` (`lifecycle`, Round 1, `11/12` mutants, `0.74` novelty) & `click-testing-env-mutation-capture` (`testing`, Round 2 resample, `12/12` mutants, `0.71` novelty). All 7 pass `validate` (`nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`) and sync to `seed/demo-data.json` + `seedSnapshot.ts`.

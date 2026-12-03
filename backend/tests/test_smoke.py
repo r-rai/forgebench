@@ -283,6 +283,16 @@ def test_cartographer_ast_and_upstream_guard() -> None:
     )
     assert novel.passed is True
     assert novel.collidingSymbols == []
+    if (carto.repo_path / ".git").exists():
+        # The checked commit is recorded, and an unresolvable ref fails closed instead of
+        # silently checking the base commit.
+        assert novel.checkedRef == "main" and novel.checkedSha and len(novel.checkedSha) == 40
+        missing = carto.check_upstream_non_existence(
+            ["src/click/decorators.py"], ["mutually_exclusive_nonexistent_xyz"], ref="no-such-ref-xyz"
+        )
+        assert missing.passed is False
+        assert missing.checkedSha is None
+        assert "does not resolve" in missing.details
 
     score = carto.pairwise_novelty(
         "+def unique_helper_fn(x):\n+    return x + 1\n",
@@ -1079,3 +1089,50 @@ def test_packager_generated_roundtrip_and_cli_propose_parser(tmp_path: pathlib.P
     )
     assert "1 proposed → 1 accepted" in report
     assert "click-envvar-prefix-scope" in report
+
+
+def test_grading_rules_footer_is_always_standard() -> None:
+    from backend.factory.synthesizer import GRADING_RULES_FOOTER, normalize_grading_rules
+
+    model_written = (
+        "# Feature\n\nSpec body.\n\n## Grading Rules\n\n"
+        "Only files under `src/click/` may be edited. Use only the standard library.\n"
+    )
+    out = normalize_grading_rules(model_written)
+    assert out.count("## Grading Rules") == 1
+    assert GRADING_RULES_FOOTER in out  # checksum warning + full-suite rule, verbatim
+    assert "- Only files under `src/click/` may be edited. Use only the standard library." in out
+    assert normalize_grading_rules(out) == out  # idempotent
+    # A section in the middle is moved to the end; the following section survives.
+    mid = "# F\n\n## Grading Rules\n- keep me\n\n## Edge cases\n- empty input\n"
+    out_mid = normalize_grading_rules(mid)
+    assert out_mid.index("## Edge cases") < out_mid.index("## Grading Rules")
+    assert "- keep me" in out_mid
+    for slug in ("click-command-exception-interceptor", "click-testing-env-mutation-capture"):
+        text = (HARBOR_TASKS_DIR / slug / "instruction.md").read_text(encoding="utf-8")
+        assert GRADING_RULES_FOOTER in text, slug
+
+
+def test_live_http_paths_are_opt_in(monkeypatch) -> None:
+    """With a key set but FORGEBENCH_ALLOW_LIVE_HTTP unset, non-demo requests never call MiniMax."""
+    import backend.app.main as main_mod
+    from backend.factory import synthesizer as synth_mod
+
+    monkeypatch.setenv("MINIMAX_API_KEY", "unit-test-placeholder-key")
+    monkeypatch.delenv("FORGEBENCH_ALLOW_LIVE_HTTP", raising=False)
+
+    def _boom(self):  # any client construction means a live call was attempted
+        raise AssertionError("live MiniMax client built without FORGEBENCH_ALLOW_LIVE_HTTP")
+
+    monkeypatch.setattr(synth_mod.BlindDualHeadSynthesizer, "_build_client", _boom)
+    client = TestClient(app)
+    gen = client.post("/api/factory/generate", json={"dimension": "testing", "demoMode": False})
+    assert gen.status_code == 200
+    assert gen.json()["fallbackUsed"] is True
+
+    seed = json.loads((ROOT_DIR / "seed" / "demo-data.json").read_text(encoding="utf-8"))["tasks"]
+    recorded = next(t for t in seed if t.get("candidatePatch") and t.get("evalFallbackUsed") is False)
+    ev = client.post("/api/eval/run", json={"taskId": recorded["taskId"], "demoMode": False})
+    assert ev.status_code == 200
+    assert ev.json()["fallbackUsed"] is True
+    assert main_mod._live_http_enabled() is False

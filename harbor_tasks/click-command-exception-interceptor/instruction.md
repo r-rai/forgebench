@@ -27,5 +27,6 @@ Interceptors do not run for argument parsing failures, help or version processin
 The method adds no command parameters, options, environment variables, or help text. Existing help output and `Command.to_info_dict()` remain unchanged, including their default representations.
 
 ## Grading Rules
-
-Only files under `src/click/` may be edited. Do not modify tests, documentation, packaging files, generated files, or external dependencies. The implementation must use only the Python standard library, preserve all existing command behavior when no interceptor is registered, and implement only the API and semantics specified here.
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
+- Only files under `src/click/` may be edited. Do not modify tests, documentation, packaging files, generated files, or external dependencies. The implementation must use only the Python standard library, preserve all existing command behavior when no interceptor is registered, and implement only the API and semantics specified here.

@@ -49,6 +49,9 @@ class UpstreamCheckResult(BaseModel):
     checkedPaths: list[str] = Field(default_factory=list)
     collidingSymbols: list[str] = Field(default_factory=list)
     details: str
+    # Commit the ref resolved to (None when it did not resolve or no git clone is present).
+    checkedSha: str | None = None
+    checkedCommitDate: str | None = None
 
 
 @dataclass(frozen=True)
@@ -315,14 +318,34 @@ class ClickCartographer:
                 ),
             )
 
-        # Verify ref exists; fallback cleanly if only base_commit is available
+        # The ref must resolve: silently checking base_commit instead would report a
+        # "not on main" pass that never looked at main.
         ref_check = subprocess.run(
-            ["git", "-C", str(self.repo_path), "rev-parse", "--verify", ref],
+            ["git", "-C", str(self.repo_path), "rev-parse", "--verify", f"{ref}^{{commit}}"],
             capture_output=True,
             text=True,
             timeout=5,
         )
-        effective_ref = ref if ref_check.returncode == 0 else self.base_commit
+        if ref_check.returncode != 0:
+            return UpstreamCheckResult(
+                passed=False,
+                checkedRef=ref,
+                checkedPaths=[],
+                collidingSymbols=[],
+                details=(
+                    f"Upstream ref {ref!r} does not resolve in {self.repo_path}; cannot verify "
+                    f"non-existence. Fetch it: git -C {self.repo_path} fetch origin main:main"
+                ),
+            )
+        effective_ref = ref
+        checked_sha = ref_check.stdout.strip()
+        date_proc = subprocess.run(
+            ["git", "-C", str(self.repo_path), "show", "-s", "--format=%cI", checked_sha],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        checked_date = date_proc.stdout.strip() or None
 
         collisions = []
         checked: list[str] = []
@@ -363,11 +386,26 @@ class ClickCartographer:
             checkedPaths=checked,
             collidingSymbols=collisions,
             details=(
-                f"Verified 0 symbol collisions on {effective_ref} across {len(checked)} module(s)."
+                f"Verified 0 symbol collisions on {effective_ref} ({checked_sha[:12]}, "
+                f"{checked_date or 'date unknown'}) across {len(checked)} module(s)."
                 if not collisions
-                else f"Upstream collision on {effective_ref}: {', '.join(collisions)}"
+                else f"Upstream collision on {effective_ref} ({checked_sha[:12]}): {', '.join(collisions)}"
             ),
+            checkedSha=checked_sha,
+            checkedCommitDate=checked_date,
         )
+
+    def fetch_upstream_main(self) -> tuple[bool, str]:
+        """Refresh the local `main` from origin so the non-existence guard sees current upstream."""
+        if not (self.repo_path / ".git").exists():
+            return False, f"no git clone at {self.repo_path}"
+        proc = subprocess.run(
+            ["git", "-C", str(self.repo_path), "fetch", "--quiet", "origin", "+main:main"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        return proc.returncode == 0, (proc.stderr or proc.stdout).strip()
 
     def pairwise_novelty(
         self,

@@ -53,6 +53,30 @@ GRADING_RULES_FOOTER = (
     "- The full existing `click` test suite must still pass."
 )
 
+_GRADING_SECTION_RE = re.compile(r"^##[ \t]+grading rules[ \t]*$.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
+
+
+def normalize_grading_rules(instruction_md: str) -> str:
+    """Make every task end with the standard `## Grading Rules` footer.
+
+    The footer tells the solver that tests/ and config are checksummed and that the full suite
+    must pass, so it must be present verbatim, never paraphrased by the proposer. Any rules the
+    proposer wrote in its own Grading Rules section are kept below it (they can carry contract
+    detail), as plain bullets. Idempotent.
+    """
+    extra: list[str] = []
+    std_lines = {ln.strip() for ln in GRADING_RULES_FOOTER.splitlines()}
+    for m in _GRADING_SECTION_RE.finditer(instruction_md):
+        for ln in m.group(0).splitlines()[1:]:
+            text = ln.strip()
+            if not text or text in std_lines:
+                continue
+            extra.append(text if text.startswith(("- ", "* ")) else f"- {text}")
+    body = _GRADING_SECTION_RE.sub("", instruction_md).rstrip()
+    footer = GRADING_RULES_FOOTER + ("\n" + "\n".join(extra) if extra else "")
+    return f"{body}\n\n{footer}"
+
+
 _LEAK_SUBSTRINGS = (
     "feature.patch",
     "/solution/",
@@ -492,6 +516,9 @@ def validate_proposed_contract(
             up = cartographer.check_upstream_non_existence(
                 contract.target_modules, contract.proposed_symbols, ref=ref_name
             )
+            if up.checkedRef != ref_name or up.checkedSha is None:
+                errors.append(f"upstream non-existence not verifiable on {ref_name}: {up.details}")
+                break
             if not up.passed:
                 errors.append(
                     f"upstream symbol collision on {ref_name}: {', '.join(up.collidingSymbols)}"
@@ -542,9 +569,7 @@ def validate_proposed_contract(
             )
             break
 
-    normalized_instr = instr
-    if "## grading rules" not in lower_instr:
-        normalized_instr = f"{instr}\n\n{GRADING_RULES_FOOTER}"
+    normalized_instr = normalize_grading_rules(instr)
 
     normalized = contract.model_copy(
         update={
@@ -1002,6 +1027,10 @@ class BlindDualHeadSynthesizer:
                     "- Import only existing modules at top level so pytest collects the file cleanly on the base commit; "
                     "access new feature symbols inside each test function.\n"
                     "- Keep test helper usage simple and standard (avoid deprecated keyword arguments not shown in the specification).\n"
+                    "- Test observable behavior. Do NOT assert type annotations (no `typing.get_type_hints`, "
+                    "`__annotations__` or annotation-string equality): `typing.Callable` and "
+                    "`collections.abc.Callable` are both correct. Signature checks may cover parameter names, "
+                    "kinds and defaults only.\n"
                     "- Every test MUST fail on the untouched base commit and pass on any compliant implementation of the specification."
                 ),
             },

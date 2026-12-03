@@ -53,6 +53,8 @@ Commands under test frequently mutate `os.environ` (exporting a credential, exte
 - Standard library only (`dataclasses`, `collections.abc`, `os`); no new dependencies.
 
 ## Grading Rules
+- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- The full existing `click` test suite must still pass.
 - Only files under `src/click/` may be created or modified; in practice this means `src/click/testing.py` only. Do not add or edit files under `tests/`, `docs/`, `examples/`, or any repository-root configuration file.
 - Existing click behaviour and existing tests must keep passing unchanged; the feature must be strictly additive.
 - Implementations must match the names, signatures, defaults, ordering, error types and message substrings specified above; no extra public symbols are required.

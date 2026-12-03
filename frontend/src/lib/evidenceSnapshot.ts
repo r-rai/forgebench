@@ -577,7 +577,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "slug": "click-command-lifecycle-hooks",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium",
@@ -626,7 +626,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "slug": "click-grouped-help-sections",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium",

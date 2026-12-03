@@ -629,6 +629,17 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     )
     packager = HarborPackager()
 
+    if getattr(args, "fetch_upstream", False):
+        ok_fetch, fetch_msg = cartographer.fetch_upstream_main()
+        if not ok_fetch:
+            print(f"ERROR: --fetch-upstream failed: {fetch_msg}", file=sys.stderr)
+            return 1
+    main_probe = cartographer.check_upstream_non_existence([], [], ref="main")
+    print(
+        f"==> Upstream guard ref: main @ {(main_probe.checkedSha or 'UNRESOLVED')[:12]} "
+        f"({main_probe.checkedCommitDate or main_probe.details})"
+    )
+
     print("==> [1/4] Scanning pallets/click@8.5.1 AST & filtering 3x baseline P2P tests...")
     codebase = cartographer.scan_codebase()
     print(f"    Parsed {len(codebase)} click modules at {BASE_COMMIT[:12]}.")
@@ -1146,6 +1157,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--harbor",
         action="store_true",
         help="With --propose --live: seal accepted tasks with real Docker `harbor run -a nop/-a oracle`",
+    )
+    gen.add_argument(
+        "--fetch-upstream",
+        action="store_true",
+        help="Refresh the local pallets/click `main` from origin before the upstream non-existence guard",
     )
     gen.add_argument(
         "--report-out",
