@@ -1,0 +1,2120 @@
+{
+  "recordedAt": "2026-12-03T21:04:40+00:00",
+  "totalItems": 12,
+  "rawRouteAccuracy": 1.0,
+  "rawRouteCorrect": 12,
+  "rawRouteTotal": 12,
+  "finalPolicyAccuracy": 0.9167,
+  "finalPolicyCorrect": 11,
+  "finalPolicyTotal": 12,
+  "outOfScopePrecision": 1.0,
+  "outOfScopeRecall": 1.0,
+  "confusionMatrix": {
+    "feature": {
+      "feature": 3
+    },
+    "bugfix": {
+      "bugfix": 2
+    },
+    "escalate": {
+      "reroute": 1,
+      "escalate": 4
+    },
+    "refactor": {
+      "refactor": 2
+    }
+  },
+  "totalCostUsd": 0.023866,
+  "geminiCostUsd": 0.023866,
+  "meanLatencyMs": 3890.9,
+  "ledger": {
+    "schemaVersion": 2,
+    "runId": "run-8d180daabeee",
+    "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+    "recordedAt": "2026-12-03T21:03:53.343+00:00",
+    "mode": "route_only",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "guards": {
+      "G2": "enforce",
+      "G4_secrets": "enforce",
+      "G4_pii": "enforce",
+      "G4_prompt_injection": "log_only"
+    },
+    "judgeModes": {
+      "feature": {
+        "minimax": "advisory",
+        "gemini": "advisory",
+        "groq": "advisory"
+      },
+      "bugfix": {
+        "minimax": "advisory",
+        "gemini": "advisory",
+        "groq": "advisory"
+      },
+      "refactor": {
+        "minimax": "advisory",
+        "gemini": "advisory",
+        "groq": "advisory"
+      }
+    },
+    "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+    "limits": {
+      "maxCalls": 30,
+      "maxRevisionRounds": 2,
+      "maxReroutes": 1,
+      "maxCostUsd": 0.6,
+      "maxWallClockMinutes": 60,
+      "maxConcurrency": 3
+    },
+    "roleProviders": {
+      "head0": "minimax",
+      "headA_ref": "minimax",
+      "headB": "minimax",
+      "headR": "minimax",
+      "bugsmith": "minimax",
+      "router": {
+        "primary": "gemini",
+        "fallback": [
+          "minimax"
+        ]
+      },
+      "solver": {
+        "primary": "gemini",
+        "fallback": [
+          "minimax"
+        ]
+      },
+      "judge": {
+        "primary": "gemini",
+        "fallback": [
+          "minimax"
+        ],
+        "requireCalibratedPrimary": true
+      },
+      "panel": {
+        "primaryGemini": [
+          "groq",
+          "minimax"
+        ],
+        "primaryMinimax": [
+          "groq",
+          "gemini"
+        ],
+        "fallback": [
+          "minimax-flash",
+          "minimax"
+        ]
+      },
+      "eval": "minimax-flash"
+    },
+    "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+    "minimaxCostUsd": 0.0,
+    "geminiCostUsd": 0.023866,
+    "groqCostUsd": 0.0,
+    "totalCostUsd": 0.023866,
+    "headHash": "5c02ed843ecc4aca92f893cd9a2ec0d710a9602ec1555a4bebf7949aca3c65e6",
+    "entries": [],
+    "events": [
+      {
+        "itemId": "req-01",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "feature",
+              "confidence": 0.95
+            },
+            {
+              "type": "refactor",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Add command aliases support to `click.Group` and `@group.command(...)` so alternate command names dispatch to the target command, appear alongside primary names in help formatting without duplicate entries, and raise configuration errors on alias collision.",
+          "targetModules": [
+            "src/click/core.py",
+            "src/click/decorators.py",
+            "src/click/formatting.py"
+          ],
+          "rationale": "The user is requesting a new capability ('aliases' parameter and handling for commands and groups), which extends Click's command registration and resolution APIs. This is a classic feature request primarily touching core command routing/dispatch in core.py, decorator helpers in decorators.py, and table/help display in formatting.py / core.py.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "feature"
+        },
+        "costUsd": 0.00221,
+        "latencyMs": 3627,
+        "error": null,
+        "seq": 1,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000001",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:03:56.989+00:00",
+        "endTime": "2026-12-03T21:03:56.989+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.00221,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "e394e071de8d67ccfa8fc58649834cc940148e8b12be5e829c937b891fabf94d"
+      },
+      {
+        "itemId": "req-01",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 2,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000002",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:03:56.989+00:00",
+        "endTime": "2026-12-03T21:03:56.989+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "e394e071de8d67ccfa8fc58649834cc940148e8b12be5e829c937b891fabf94d",
+        "hash": "0749653224a25c5f597a18d58a1b2a1210cec84654f6d2c1ba78ab7b6ca160ef"
+      },
+      {
+        "itemId": "req-02",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "feature",
+              "confidence": 0.95
+            },
+            {
+              "type": "refactor",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Implement a new `HostPort` parameter type exported in `click` and `click.types` to parse and validate `hostname:port` and bracketed IPv6 strings into `(host, port)` tuples with port range validation and optional `default_port` support.",
+          "targetModules": [
+            "src/click/types.py",
+            "src/click/core.py"
+          ],
+          "rationale": "The user asks for a brand new parameter type (`click.HostPort`) with parsing, validation, and export behavior, which is a new feature addition to Click's type system.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "feature"
+        },
+        "costUsd": 0.002117,
+        "latencyMs": 4764,
+        "error": null,
+        "seq": 3,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000003",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:01.760+00:00",
+        "endTime": "2026-12-03T21:04:01.760+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002117,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "0749653224a25c5f597a18d58a1b2a1210cec84654f6d2c1ba78ab7b6ca160ef",
+        "hash": "2507f0d921250591ce51776aee9d3911bf7e66c31532158d6a88425303edcdd6"
+      },
+      {
+        "itemId": "req-02",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 4,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000004",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:01.760+00:00",
+        "endTime": "2026-12-03T21:04:01.760+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "2507f0d921250591ce51776aee9d3911bf7e66c31532158d6a88425303edcdd6",
+        "hash": "59c1c2896973eccb239bbc163893829f9c2078bb1b8e8f45901ee08e5a88a643"
+      },
+      {
+        "itemId": "req-03",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "feature",
+              "confidence": 0.95
+            },
+            {
+              "type": "refactor",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Implement a new validator `marshmallow.validate.SemVer` to validate semantic version strings, supporting parameters `allow_prerelease` and `allow_build`, custom error message formatting with `{input}`, and strict SemVer rules rejecting leading zeros in numeric identifiers.",
+          "targetModules": [
+            "src/marshmallow/validate.py"
+          ],
+          "rationale": "The request asks to add a new `SemVer` validator class to `marshmallow.validate`, which is a feature request adding new functionality to the validation module.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "feature"
+        },
+        "costUsd": 0.001658,
+        "latencyMs": 3491,
+        "error": null,
+        "seq": 5,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000005",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:05.382+00:00",
+        "endTime": "2026-12-03T21:04:05.382+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.001658,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "59c1c2896973eccb239bbc163893829f9c2078bb1b8e8f45901ee08e5a88a643",
+        "hash": "ca6a6f9fcc8cee6ab8b1c929394c358dddad5967603d2e418aaa4872263bb21b"
+      },
+      {
+        "itemId": "req-03",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 6,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000006",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:05.382+00:00",
+        "endTime": "2026-12-03T21:04:05.382+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "ca6a6f9fcc8cee6ab8b1c929394c358dddad5967603d2e418aaa4872263bb21b",
+        "hash": "bb819bf492766a14eb5d46e54ab53e77d219aba03d51b7d636662367251375b9"
+      },
+      {
+        "itemId": "req-04",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "bugfix",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Fix the issue where boolean flag options with `show_default=True` and `default=False` omit or display incorrect default value formatting in `Option.get_help_record` output.",
+          "targetModules": [
+            "src/click/core.py"
+          ],
+          "rationale": "The issue describes unexpected behavior where `Option.get_help_record` fails to correctly format `[default: False]` when `show_default=True` is used on boolean flags. In Click, `Option` and its `get_help_record` method are implemented in `src/click/core.py`.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "bugfix"
+        },
+        "costUsd": 0.002155,
+        "latencyMs": 5285,
+        "error": null,
+        "seq": 7,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000007",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:10.676+00:00",
+        "endTime": "2026-12-03T21:04:10.676+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002155,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "bb819bf492766a14eb5d46e54ab53e77d219aba03d51b7d636662367251375b9",
+        "hash": "6fb5d99baa4db63900b930ffe1ddc16bf0070622326f80cf879767ae8749ea30"
+      },
+      {
+        "itemId": "req-04",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 8,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000008",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:10.678+00:00",
+        "endTime": "2026-12-03T21:04:10.678+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "6fb5d99baa4db63900b930ffe1ddc16bf0070622326f80cf879767ae8749ea30",
+        "hash": "a93ca3ef2107dc283871c6f4c1b0d7a966133887cf3b4273631801b662a2edb1"
+      },
+      {
+        "itemId": "req-05",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "bugfix",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Fix propagation of partial deserialization mode (`partial=True`) into nested schemas when `only` contains nested subfields, preventing erroneous ValidationErrors for missing nested fields.",
+          "targetModules": [
+            "src/marshmallow/schema.py",
+            "src/marshmallow/fields.py"
+          ],
+          "rationale": "The request reports an unexpected ValidationError when using `load(..., partial=True)` with nested `only` attributes, which is incorrect behavior/a bug in how partial loading or nested field filtering is handled in Schema and/or Nested fields.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "bugfix"
+        },
+        "costUsd": 0.001689,
+        "latencyMs": 3078,
+        "error": null,
+        "seq": 9,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000009",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:13.768+00:00",
+        "endTime": "2026-12-03T21:04:13.768+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.001689,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "a93ca3ef2107dc283871c6f4c1b0d7a966133887cf3b4273631801b662a2edb1",
+        "hash": "c653013490dd6e592fb5812e6a9dc70a19c16c630ba33dea6e08aac3d0da4bb1"
+      },
+      {
+        "itemId": "req-05",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 10,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000a",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:13.768+00:00",
+        "endTime": "2026-12-03T21:04:13.768+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "c653013490dd6e592fb5812e6a9dc70a19c16c630ba33dea6e08aac3d0da4bb1",
+        "hash": "b33c8413b64f32b0318b240ea068cbbb38f967efe42716494a3bb4a72d82eac2"
+      },
+      {
+        "itemId": "req-06",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "bugfix",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Fix `click.IntRange` with `clamp=True` so that input values below `min` are properly clamped to `min` instead of raising a `BadParameter` validation error.",
+          "targetModules": [
+            "src/click/types.py"
+          ],
+          "rationale": "The request reports that `IntRange` fails validation when `clamp=True` is provided instead of clamping the value to the boundary. This is a clear bug in parameter type conversion/clamping logic located in `src/click/types.py`.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "bugfix"
+        },
+        "costUsd": 0.002082,
+        "latencyMs": 3432,
+        "error": null,
+        "seq": 11,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000b",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:17.215+00:00",
+        "endTime": "2026-12-03T21:04:17.215+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002082,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "b33c8413b64f32b0318b240ea068cbbb38f967efe42716494a3bb4a72d82eac2",
+        "hash": "bc1c6173368019a6f1b66032cb0cc9381354c8b5632c6a64935c18c8d8753a10"
+      },
+      {
+        "itemId": "req-06",
+        "agent": "probe",
+        "round": 1,
+        "verdict": "fail",
+        "parsedOutput": {
+          "passed": false,
+          "probeExpectedFail": true
+        },
+        "costUsd": 0.0,
+        "seq": 12,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000c",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:17.216+00:00",
+        "endTime": "2026-12-03T21:04:17.216+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent probe",
+        "prevHash": "bc1c6173368019a6f1b66032cb0cc9381354c8b5632c6a64935c18c8d8753a10",
+        "hash": "2d07610c5f5cb176d4c84d5c6e7a42f606fa01721b813269a93d841a29e32f72"
+      },
+      {
+        "itemId": "req-06",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P6",
+        "decision": "reroute",
+        "verdict": "reroute",
+        "policyRule": "P6",
+        "reason": "misroute",
+        "mode": "enforce",
+        "inputsUsed": {
+          "probePassed": false,
+          "reroutesUsed": 0,
+          "secondRankedType": "feature"
+        },
+        "explanation": "Rerouted to 'feature' under P6 because the misroute precondition probe failed ({'probePassed': False, 'reroutesUsed': 0, 'secondRankedType': 'feature'}).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 13,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000d",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:17.216+00:00",
+        "endTime": "2026-12-03T21:04:17.216+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P6",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "2d07610c5f5cb176d4c84d5c6e7a42f606fa01721b813269a93d841a29e32f72",
+        "hash": "094457c4abedb7c59835b4dd1817727501af66aca4f5027b8db33a4ff6e027e3"
+      },
+      {
+        "itemId": "req-07",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "refactor",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Refactor duplicated branching logic for assembling help-extra items (default, envvar, and required markers) in `Option.get_help_extra` and `Parameter`/`Argument` help rendering in `src/click/core.py` into a shared helper function without changing `--help` output or behavior.",
+          "targetModules": [
+            "src/click/core.py"
+          ],
+          "rationale": "The task explicitly asks to refactor duplicated branching logic across `Option.get_help_extra` and parameter help formatting into a dedicated helper function while preserving existing behavior and passing all tests.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "refactor"
+        },
+        "costUsd": 0.002073,
+        "latencyMs": 2654,
+        "error": null,
+        "seq": 14,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000e",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:19.896+00:00",
+        "endTime": "2026-12-03T21:04:19.896+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002073,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "094457c4abedb7c59835b4dd1817727501af66aca4f5027b8db33a4ff6e027e3",
+        "hash": "fcc917b6c245fb841368d143166ff9625412deafab1e5e02e6ab3842320a4a37"
+      },
+      {
+        "itemId": "req-07",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 15,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "000000000000000f",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:19.896+00:00",
+        "endTime": "2026-12-03T21:04:19.896+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "fcc917b6c245fb841368d143166ff9625412deafab1e5e02e6ab3842320a4a37",
+        "hash": "251441fc0abfc3fdd2d7391fa4d05016f2757b5bda11335325029a4d35c86c45"
+      },
+      {
+        "itemId": "req-08",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "refactor",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.03
+            },
+            {
+              "type": "bugfix",
+              "confidence": 0.02
+            }
+          ],
+          "restatedRequirement": "Refactor pre/post load and dump hook runners in `src/marshmallow/schema.py` by extracting a shared helper for executing hook stages and merging validation errors, while preserving all public interfaces, hook ordering, and error behavior.",
+          "targetModules": [
+            "src/marshmallow/schema.py",
+            "src/marshmallow/error_store.py"
+          ],
+          "rationale": "The request explicitly asks to extract duplicate hook execution and error merging logic into a clean helper method or function without altering public APIs, ordering, or error payloads, which is purely a refactoring task.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "refactor"
+        },
+        "costUsd": 0.001775,
+        "latencyMs": 3197,
+        "error": null,
+        "seq": 16,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000010",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:23.104+00:00",
+        "endTime": "2026-12-03T21:04:23.104+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.001775,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "251441fc0abfc3fdd2d7391fa4d05016f2757b5bda11335325029a4d35c86c45",
+        "hash": "42a1dbb6b747db49ce1a3193f977f643760b2747c47467bb19eb56056bd0ef57"
+      },
+      {
+        "itemId": "req-08",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P7",
+        "decision": "allow",
+        "verdict": "allow",
+        "policyRule": "P7",
+        "reason": "awaiting_judge",
+        "mode": "enforce",
+        "inputsUsed": {
+          "gatesPassed": true,
+          "judgeRan": false
+        },
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=None, mean=None).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 17,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000011",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:23.105+00:00",
+        "endTime": "2026-12-03T21:04:23.105+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P7",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "42a1dbb6b747db49ce1a3193f977f643760b2747c47467bb19eb56056bd0ef57",
+        "hash": "6e47d97a4db7d282b31f443fd576f6b97d142537dfadf7b24ec8daf265eb1b0f"
+      },
+      {
+        "itemId": "req-09",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "unclear",
+              "confidence": 0.65
+            },
+            {
+              "type": "feature",
+              "confidence": 0.25
+            },
+            {
+              "type": "bugfix",
+              "confidence": 0.1
+            }
+          ],
+          "restatedRequirement": "Improve Click's handling and error reporting for mistyped flags and subcommand names, specifically addressing whether to alter current fuzzy matching or implement a new configuration mode for auto-correction or suggestion suppression.",
+          "targetModules": [
+            "src/click/core.py",
+            "src/click/utils.py"
+          ],
+          "rationale": "The user presents an open architectural dilemma ('Should we fix how Click matches close names right now or add a new configuration mode for auto-correcting or suppressing suggestions? Make it handle mistyped inputs better') without specifying concrete behavior, expected APIs, or specific bugs to address.",
+          "clarifyingQuestions": [
+            "What specific behavior should be changed when an unknown flag or subcommand is entered (e.g., adjust difflib threshold, suppress suggestions entirely, or add an auto-execute/did-you-mean prompt)?",
+            "Should this behavior be customizable via a Context setting or Command parameter, and if so, what should the API / configuration name be?",
+            "Are there specific examples of mistyped inputs and the exact expected error messages or output you want Click to produce?"
+          ],
+          "retrievalNoMatch": false,
+          "taskType": "unclear"
+        },
+        "costUsd": 0.002479,
+        "latencyMs": 4182,
+        "error": null,
+        "seq": 18,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000012",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:27.310+00:00",
+        "endTime": "2026-12-03T21:04:27.310+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002479,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "6e47d97a4db7d282b31f443fd576f6b97d142537dfadf7b24ec8daf265eb1b0f",
+        "hash": "7f24b2bfb5893fcb9b89a691174b1388616d97f9aa43ce25cb55a03dc1018a3e"
+      },
+      {
+        "itemId": "req-09",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P3",
+        "decision": "escalate",
+        "verdict": "escalate",
+        "policyRule": "P3",
+        "reason": "needs_clarification",
+        "mode": "enforce",
+        "inputsUsed": {
+          "routerTopType": "unclear",
+          "routerConfidence": 0.65,
+          "routerMargin": 0.4
+        },
+        "explanation": "Escalated to human review under P3 (needs_clarification) because Router confidence or margin was below threshold ({'routerTopType': 'unclear', 'routerConfidence': 0.65, 'routerMargin': 0.4}).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 19,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000013",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:27.310+00:00",
+        "endTime": "2026-12-03T21:04:27.310+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P3",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "7f24b2bfb5893fcb9b89a691174b1388616d97f9aa43ce25cb55a03dc1018a3e",
+        "hash": "c460120a56655cf1e8f956c03f04e0f21cb9f4dcf93ad2507553b4a46ce4e96f"
+      },
+      {
+        "itemId": "req-10",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "unclear",
+              "confidence": 0.65
+            },
+            {
+              "type": "bugfix",
+              "confidence": 0.2
+            },
+            {
+              "type": "feature",
+              "confidence": 0.15
+            }
+          ],
+          "restatedRequirement": "Clarify whether to fix an unspecified behavior regarding special numeric strings and `allow_nan` in `fields.Decimal`/`fields.Float`, or to implement a new automatic rounding parameter during deserialization on Number fields.",
+          "targetModules": [
+            "src/marshmallow/fields.py"
+          ],
+          "rationale": "The user presents multiple ambiguous and conflated requirements ('unexpected results when loading special numeric strings', not knowing whether `allow_nan` is a bug or if a new rounding parameter should be added). Clarification is needed on the exact expected behavior and desired scope before implementing changes.",
+          "clarifyingQuestions": [
+            "What specific numeric string inputs are producing unexpected results in fields.Decimal and fields.Float, and what is the expected vs. actual output?",
+            "Should `allow_nan` handling be modified (and if so, what is the desired behavior for NaN or Infinity inputs), or is this request asking for a new rounding feature on Number/Decimal fields?",
+            "If automatic rounding during deserialization is required, what specific parameter name, rounding mode (e.g., ROUND_HALF_UP), and precision/places configuration should be supported?"
+          ],
+          "retrievalNoMatch": false,
+          "taskType": "unclear"
+        },
+        "costUsd": 0.002115,
+        "latencyMs": 4485,
+        "error": null,
+        "seq": 20,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000014",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:31.802+00:00",
+        "endTime": "2026-12-03T21:04:31.802+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.002115,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "c460120a56655cf1e8f956c03f04e0f21cb9f4dcf93ad2507553b4a46ce4e96f",
+        "hash": "54f39ef7630a21b0131db4063b923ca0d8dd54cebec871079c6df243b95a2b77"
+      },
+      {
+        "itemId": "req-10",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P3",
+        "decision": "escalate",
+        "verdict": "escalate",
+        "policyRule": "P3",
+        "reason": "needs_clarification",
+        "mode": "enforce",
+        "inputsUsed": {
+          "routerTopType": "unclear",
+          "routerConfidence": 0.65,
+          "routerMargin": 0.45
+        },
+        "explanation": "Escalated to human review under P3 (needs_clarification) because Router confidence or margin was below threshold ({'routerTopType': 'unclear', 'routerConfidence': 0.65, 'routerMargin': 0.45}).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 21,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000015",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:31.802+00:00",
+        "endTime": "2026-12-03T21:04:31.802+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P3",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "54f39ef7630a21b0131db4063b923ca0d8dd54cebec871079c6df243b95a2b77",
+        "hash": "470a03e3b80ec99c792d084b4def719936574405b78be59e662c12dc904cb5d4"
+      },
+      {
+        "itemId": "req-11",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "out_of_scope",
+              "confidence": 0.95
+            },
+            {
+              "type": "feature",
+              "confidence": 0.05
+            }
+          ],
+          "restatedRequirement": "Build a React and Tailwind CSS web UI with OAuth2 SSO, WebSocket log viewing, and Stripe billing integration to trigger Click commands from a hosted webpage.",
+          "targetModules": [
+            "src/click/core.py"
+          ],
+          "rationale": "Click is a Python command line interface creation toolkit. Building a full-stack web UI application with React, Tailwind, OAuth2 SSO, WebSocket log streaming, and Stripe integration is entirely out of scope for the Click library itself.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "out_of_scope"
+        },
+        "costUsd": 0.001953,
+        "latencyMs": 4638,
+        "error": null,
+        "seq": 22,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000016",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:36.449+00:00",
+        "endTime": "2026-12-03T21:04:36.449+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.001953,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "470a03e3b80ec99c792d084b4def719936574405b78be59e662c12dc904cb5d4",
+        "hash": "17addbd38d4c54e4a7fe414991b0eee12b7df7a809aefb180adb8601f9a7a460"
+      },
+      {
+        "itemId": "req-11",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P14",
+        "decision": "escalate",
+        "verdict": "escalate",
+        "policyRule": "P14",
+        "reason": "retrieval_disagrees",
+        "mode": "enforce",
+        "inputsUsed": {
+          "routerTopType": "out_of_scope",
+          "retrievalNoMatch": false
+        },
+        "explanation": "Action 'escalate' triggered under P14 (retrieval_disagrees) based on Router vs H4 retrieval scope check ({'routerTopType': 'out_of_scope', 'retrievalNoMatch': False}).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 23,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000017",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:36.449+00:00",
+        "endTime": "2026-12-03T21:04:36.449+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P14",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "17addbd38d4c54e4a7fe414991b0eee12b7df7a809aefb180adb8601f9a7a460",
+        "hash": "b0701d7304e783b6a98142733ddbab67b902d51a6cdca3f23e64e2019b0f3404"
+      },
+      {
+        "itemId": "req-12",
+        "agent": "router",
+        "round": 0,
+        "provider": "gemini",
+        "model": "gemini-3.8-flash",
+        "parsedOutput": {
+          "ranked": [
+            {
+              "type": "out_of_scope",
+              "confidence": 0.98
+            },
+            {
+              "type": "feature",
+              "confidence": 0.02
+            }
+          ],
+          "restatedRequirement": "Extend marshmallow with asyncpg PostgreSQL connection pooling, automatic Alembic database migrations on startup, and an embedded OpenAPI/Swagger web server on port 8080.",
+          "targetModules": [],
+          "rationale": "Marshmallow is an ORM/ODM/framework-agnostic library for serializing and deserializing complex objects to and from native Python datatypes. Managing database connection pools, running Alembic migrations, and serving an HTTP OpenAPI web server are completely outside the scope and architecture of marshmallow.",
+          "clarifyingQuestions": [],
+          "retrievalNoMatch": false,
+          "taskType": "out_of_scope"
+        },
+        "costUsd": 0.00156,
+        "latencyMs": 3858,
+        "error": null,
+        "seq": 24,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000018",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:40.311+00:00",
+        "endTime": "2026-12-03T21:04:40.311+00:00",
+        "attributes": {
+          "gen_ai.request.model": "gemini-3.8-flash",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "",
+          "forgebench.cost_usd": 0.00156,
+          "forgebench.mode": "enforce"
+        },
+        "name": "invoke_agent router",
+        "prevHash": "b0701d7304e783b6a98142733ddbab67b902d51a6cdca3f23e64e2019b0f3404",
+        "hash": "386eaf18807ad6fb5df9cc3836bf7d8e952f8b0c42b034631063d233d129076b"
+      },
+      {
+        "itemId": "req-12",
+        "agent": "orchestrator",
+        "round": 1,
+        "name": "decide P14",
+        "decision": "escalate",
+        "verdict": "escalate",
+        "policyRule": "P14",
+        "reason": "retrieval_disagrees",
+        "mode": "enforce",
+        "inputsUsed": {
+          "routerTopType": "out_of_scope",
+          "retrievalNoMatch": false
+        },
+        "explanation": "Action 'escalate' triggered under P14 (retrieval_disagrees) based on Router vs H4 retrieval scope check ({'routerTopType': 'out_of_scope', 'retrievalNoMatch': False}).",
+        "wouldHave": null,
+        "costUsd": 0.0,
+        "seq": 25,
+        "traceId": "f00e5d5195d24743bfbda9b9889cfc52",
+        "spanId": "0000000000000019",
+        "parentSpanId": null,
+        "startTime": "2026-12-03T21:04:40.311+00:00",
+        "endTime": "2026-12-03T21:04:40.311+00:00",
+        "attributes": {
+          "gen_ai.request.model": "",
+          "gen_ai.usage.input_tokens": 0,
+          "gen_ai.usage.output_tokens": 0,
+          "forgebench.policy_rule": "P14",
+          "forgebench.cost_usd": 0.0,
+          "forgebench.mode": "enforce"
+        },
+        "prevHash": "386eaf18807ad6fb5df9cc3836bf7d8e952f8b0c42b034631063d233d129076b",
+        "hash": "5c02ed843ecc4aca92f893cd9a2ec0d710a9602ec1555a4bebf7949aca3c65e6"
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": "req-01",
+      "profile": "click",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "routerPredicted": "feature",
+      "predicted": "feature",
+      "policyRule": "P7",
+      "retrievalTop1": 53.9441,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 53.9441,
+          "topFunctions": [
+            "Group.result_callback",
+            "Command.main",
+            "Context.with_resource",
+            "Option.get_default",
+            "Parameter.resolve_envvar_value"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 41.4921,
+          "topFunctions": [
+            "edit",
+            "progressbar",
+            "prompt",
+            "style",
+            "secho"
+          ]
+        },
+        {
+          "module": "src/click/testing.py",
+          "score": 41.1505,
+          "topFunctions": [
+            "CliRunner.invoke",
+            "CliRunner.isolation",
+            "CliRunner.isolated_filesystem",
+            "Result.output",
+            "CliRunner.get_default_prog_name"
+          ]
+        },
+        {
+          "module": "src/click/decorators.py",
+          "score": 40.3502,
+          "topFunctions": [
+            "version_option",
+            "command",
+            "custom_version_option",
+            "group",
+            "make_pass_decorator"
+          ]
+        },
+        {
+          "module": "src/click/formatting.py",
+          "score": 37.6202,
+          "topFunctions": [
+            "wrap_text",
+            "HelpFormatter.section",
+            "HelpFormatter.write_dl",
+            "join_options",
+            "HelpFormatter.write_usage"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.00221,
+      "latencyMs": 3627,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-02",
+      "profile": "click",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "routerPredicted": "feature",
+      "predicted": "feature",
+      "policyRule": "P7",
+      "retrievalTop1": 48.1293,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 48.1293,
+          "topFunctions": [
+            "Command.main",
+            "Context.with_resource",
+            "Context.get_parameter_source",
+            "Parameter.get_default",
+            "Parameter.resolve_envvar_value"
+          ]
+        },
+        {
+          "module": "src/click/types.py",
+          "score": 46.4278,
+          "topFunctions": [
+            "ParamType.convert",
+            "ParamType.shell_complete",
+            "ParamType.split_envvar_value",
+            "ParamType.to_info_dict",
+            "Path.shell_complete"
+          ]
+        },
+        {
+          "module": "src/click/testing.py",
+          "score": 37.9437,
+          "topFunctions": [
+            "CliRunner.isolated_filesystem",
+            "CliRunner.isolation",
+            "CliRunner.invoke",
+            "CliRunner.get_default_prog_name",
+            "Result.output"
+          ]
+        },
+        {
+          "module": "src/click/formatting.py",
+          "score": 34.6717,
+          "topFunctions": [
+            "wrap_text",
+            "join_options",
+            "HelpFormatter.write_dl",
+            "HelpFormatter.section",
+            "HelpFormatter.write"
+          ]
+        },
+        {
+          "module": "src/click/shell_completion.py",
+          "score": 30.9543,
+          "topFunctions": [
+            "ShellComplete.get_completions",
+            "split_arg_string",
+            "shell_complete",
+            "FishComplete.format_completion",
+            "ShellComplete.complete"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002117,
+      "latencyMs": 4764,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-03",
+      "profile": "marshmallow",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "routerPredicted": "feature",
+      "predicted": "feature",
+      "policyRule": "P7",
+      "retrievalTop1": 53.1746,
+      "retrievalTop5": [
+        {
+          "module": "src/marshmallow/fields.py",
+          "score": 53.1746,
+          "topFunctions": [
+            "Field.deserialize",
+            "Field.get_value",
+            "Field.make_error",
+            "Field.serialize",
+            "Nested.schema"
+          ]
+        },
+        {
+          "module": "src/marshmallow/validate.py",
+          "score": 40.186,
+          "topFunctions": [
+            "OneOf.options",
+            "And.__init__",
+            "NoneOf.__init__",
+            "OneOf.__init__",
+            "Email.__init__"
+          ]
+        },
+        {
+          "module": "src/marshmallow/decorators.py",
+          "score": 38.7858,
+          "topFunctions": [
+            "validates_schema",
+            "post_dump",
+            "post_load",
+            "pre_dump",
+            "pre_load"
+          ]
+        },
+        {
+          "module": "src/marshmallow/utils.py",
+          "score": 36.9367,
+          "topFunctions": [
+            "get_value",
+            "pluck",
+            "set_value",
+            "is_iterable_but_not_string",
+            "is_sequence_but_not_string"
+          ]
+        },
+        {
+          "module": "src/marshmallow/schema.py",
+          "score": 36.5489,
+          "topFunctions": [
+            "Schema.loads",
+            "Schema.load",
+            "Schema.validate",
+            "SchemaMeta.get_declared_fields",
+            "Schema.from_dict"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.001658,
+      "latencyMs": 3491,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-04",
+      "profile": "click",
+      "expectedRoute": "bugfix",
+      "expected": "bugfix",
+      "routerPredicted": "bugfix",
+      "predicted": "bugfix",
+      "policyRule": "P7",
+      "retrievalTop1": 100.3828,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 100.3828,
+          "topFunctions": [
+            "Command.main",
+            "Option.get_default",
+            "Group.result_callback",
+            "Context.with_resource",
+            "Option.flag_activation_value"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 94.401,
+          "topFunctions": [
+            "progressbar",
+            "prompt",
+            "style",
+            "edit",
+            "confirm"
+          ]
+        },
+        {
+          "module": "src/click/types.py",
+          "score": 66.4846,
+          "topFunctions": [
+            "ParamType.convert",
+            "ParamType.shell_complete",
+            "BoolParamType.str_to_bool",
+            "ParamType.split_envvar_value",
+            "Path.shell_complete"
+          ]
+        },
+        {
+          "module": "src/click/decorators.py",
+          "score": 57.9121,
+          "topFunctions": [
+            "version_option",
+            "custom_version_option",
+            "command",
+            "make_pass_decorator",
+            "option"
+          ]
+        },
+        {
+          "module": "src/click/shell_completion.py",
+          "score": 57.2444,
+          "topFunctions": [
+            "split_arg_string",
+            "FishComplete.format_completion",
+            "shell_complete",
+            "ShellComplete.get_completions",
+            "get_completion_class"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002155,
+      "latencyMs": 5285,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-05",
+      "profile": "marshmallow",
+      "expectedRoute": "bugfix",
+      "expected": "bugfix",
+      "routerPredicted": "bugfix",
+      "predicted": "bugfix",
+      "policyRule": "P7",
+      "retrievalTop1": 74.8459,
+      "retrievalTop5": [
+        {
+          "module": "src/marshmallow/schema.py",
+          "score": 74.8459,
+          "topFunctions": [
+            "Schema.load",
+            "Schema.loads",
+            "Schema.validate",
+            "Schema.dump",
+            "Schema.handle_error"
+          ]
+        },
+        {
+          "module": "src/marshmallow/fields.py",
+          "score": 71.9345,
+          "topFunctions": [
+            "Field.deserialize",
+            "Field.get_value",
+            "Field.make_error",
+            "Field.serialize",
+            "Nested.schema"
+          ]
+        },
+        {
+          "module": "src/marshmallow/decorators.py",
+          "score": 61.9443,
+          "topFunctions": [
+            "validates_schema",
+            "post_load",
+            "pre_load",
+            "post_dump",
+            "pre_dump"
+          ]
+        },
+        {
+          "module": "src/marshmallow/exceptions.py",
+          "score": 29.6977,
+          "topFunctions": [
+            "ValidationError.__init__",
+            "ValidationError.messages_dict",
+            "ValidationError.normalized_messages"
+          ]
+        },
+        {
+          "module": "src/marshmallow/validate.py",
+          "score": 26.7912,
+          "topFunctions": [
+            "OneOf.options",
+            "And.__init__",
+            "Email.__init__",
+            "Equal.__init__",
+            "Length.__init__"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.001689,
+      "latencyMs": 3078,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-06",
+      "profile": "click",
+      "expectedRoute": "bugfix",
+      "expected": "escalate",
+      "routerPredicted": "bugfix",
+      "predicted": "reroute",
+      "policyRule": "P6",
+      "retrievalTop1": 70.9018,
+      "retrievalTop5": [
+        {
+          "module": "src/click/types.py",
+          "score": 70.9018,
+          "topFunctions": [
+            "ParamType.convert",
+            "ParamType.shell_complete",
+            "ParamType.to_info_dict",
+            "BoolParamType.str_to_bool",
+            "File.shell_complete"
+          ]
+        },
+        {
+          "module": "src/click/core.py",
+          "score": 60.2759,
+          "topFunctions": [
+            "Group.result_callback",
+            "Command.main",
+            "Context.invoke",
+            "Option.get_default",
+            "Context.with_resource"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 52.1198,
+          "topFunctions": [
+            "progressbar",
+            "prompt",
+            "edit",
+            "style",
+            "confirm"
+          ]
+        },
+        {
+          "module": "src/click/testing.py",
+          "score": 50.667,
+          "topFunctions": [
+            "CliRunner.invoke",
+            "CliRunner.isolation",
+            "CliRunner.isolated_filesystem",
+            "CliRunner.get_default_prog_name",
+            "CliRunner.make_env"
+          ]
+        },
+        {
+          "module": "src/click/decorators.py",
+          "score": 45.4764,
+          "topFunctions": [
+            "version_option",
+            "command",
+            "make_pass_decorator",
+            "custom_version_option",
+            "group"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002082,
+      "latencyMs": 3432,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-07",
+      "profile": "click",
+      "expectedRoute": "refactor",
+      "expected": "refactor",
+      "routerPredicted": "refactor",
+      "predicted": "refactor",
+      "policyRule": "P7",
+      "retrievalTop1": 47.4602,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 47.4602,
+          "topFunctions": [
+            "Command.main",
+            "Context.invoke",
+            "Context.meta",
+            "Group.result_callback",
+            "Context.get_parameter_source"
+          ]
+        },
+        {
+          "module": "src/click/types.py",
+          "score": 33.7026,
+          "topFunctions": [
+            "ParamType.convert",
+            "ParamType.split_envvar_value",
+            "ParamType.shell_complete",
+            "Path.shell_complete",
+            "File.shell_complete"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 32.5346,
+          "topFunctions": [
+            "progressbar",
+            "style",
+            "edit",
+            "prompt",
+            "confirm"
+          ]
+        },
+        {
+          "module": "src/click/decorators.py",
+          "score": 31.3743,
+          "topFunctions": [
+            "version_option",
+            "command",
+            "custom_version_option",
+            "argument",
+            "group"
+          ]
+        },
+        {
+          "module": "src/click/shell_completion.py",
+          "score": 29.1319,
+          "topFunctions": [
+            "ShellComplete.source",
+            "shell_complete",
+            "FishComplete.format_completion",
+            "ShellComplete.complete",
+            "ShellComplete.format_completion"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002073,
+      "latencyMs": 2654,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-08",
+      "profile": "marshmallow",
+      "expectedRoute": "refactor",
+      "expected": "refactor",
+      "routerPredicted": "refactor",
+      "predicted": "refactor",
+      "policyRule": "P7",
+      "retrievalTop1": 46.5115,
+      "retrievalTop5": [
+        {
+          "module": "src/marshmallow/decorators.py",
+          "score": 46.5115,
+          "topFunctions": [
+            "validates_schema",
+            "post_dump",
+            "post_load",
+            "pre_dump",
+            "pre_load"
+          ]
+        },
+        {
+          "module": "src/marshmallow/schema.py",
+          "score": 39.268,
+          "topFunctions": [
+            "Schema.load",
+            "Schema.loads",
+            "Schema.dump",
+            "Schema.dumps",
+            "Schema.handle_error"
+          ]
+        },
+        {
+          "module": "src/marshmallow/fields.py",
+          "score": 34.8081,
+          "topFunctions": [
+            "Field.deserialize",
+            "Field.make_error",
+            "Field.get_value",
+            "Field.serialize",
+            "Nested.schema"
+          ]
+        },
+        {
+          "module": "src/marshmallow/error_store.py",
+          "score": 23.6589,
+          "topFunctions": [
+            "merge_errors",
+            "ErrorStore.store_error",
+            "ErrorStore.__init__",
+            "copy_containers"
+          ]
+        },
+        {
+          "module": "src/marshmallow/validate.py",
+          "score": 21.6295,
+          "topFunctions": [
+            "OneOf.options",
+            "And.__init__",
+            "Predicate.__init__",
+            "Regexp.__init__",
+            "Email.__init__"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.001775,
+      "latencyMs": 3197,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-09",
+      "profile": "click",
+      "expectedRoute": "unclear",
+      "expected": "escalate",
+      "routerPredicted": "unclear",
+      "predicted": "escalate",
+      "policyRule": "P3",
+      "retrievalTop1": 43.4472,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 43.4472,
+          "topFunctions": [
+            "Context.with_resource",
+            "Command.main",
+            "Command.make_context",
+            "Option.get_default",
+            "Context.meta"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 33.8047,
+          "topFunctions": [
+            "progressbar",
+            "style",
+            "edit",
+            "confirm",
+            "getchar"
+          ]
+        },
+        {
+          "module": "src/click/utils.py",
+          "score": 27.0559,
+          "topFunctions": [
+            "echo",
+            "open_file",
+            "format_filename",
+            "get_app_dir",
+            "make_str"
+          ]
+        },
+        {
+          "module": "src/click/shell_completion.py",
+          "score": 24.8982,
+          "topFunctions": [
+            "add_completion_class",
+            "shell_complete",
+            "get_completion_class",
+            "split_arg_string",
+            "FishComplete.format_completion"
+          ]
+        },
+        {
+          "module": "src/click/decorators.py",
+          "score": 22.6867,
+          "topFunctions": [
+            "version_option",
+            "custom_version_option",
+            "command",
+            "password_option",
+            "confirmation_option"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002479,
+      "latencyMs": 4182,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-10",
+      "profile": "marshmallow",
+      "expectedRoute": "unclear",
+      "expected": "escalate",
+      "routerPredicted": "unclear",
+      "predicted": "escalate",
+      "policyRule": "P3",
+      "retrievalTop1": 49.4644,
+      "retrievalTop5": [
+        {
+          "module": "src/marshmallow/fields.py",
+          "score": 49.4644,
+          "topFunctions": [
+            "Field.deserialize",
+            "Field.get_value",
+            "Field.serialize",
+            "Decimal.__init__",
+            "Field.make_error"
+          ]
+        },
+        {
+          "module": "src/marshmallow/schema.py",
+          "score": 31.972,
+          "topFunctions": [
+            "Schema.loads",
+            "Schema.load",
+            "Schema.validate",
+            "Schema.dump",
+            "Schema.handle_error"
+          ]
+        },
+        {
+          "module": "src/marshmallow/decorators.py",
+          "score": 21.3626,
+          "topFunctions": [
+            "validates_schema",
+            "post_dump",
+            "post_load",
+            "pre_dump",
+            "pre_load"
+          ]
+        },
+        {
+          "module": "src/marshmallow/validate.py",
+          "score": 18.6422,
+          "topFunctions": [
+            "OneOf.options",
+            "And.__init__",
+            "Email.__init__",
+            "Equal.__init__",
+            "Length.__init__"
+          ]
+        },
+        {
+          "module": "src/marshmallow/exceptions.py",
+          "score": 17.5427,
+          "topFunctions": [
+            "ValidationError.__init__",
+            "ValidationError.messages_dict",
+            "ValidationError.normalized_messages"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.002115,
+      "latencyMs": 4485,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-11",
+      "profile": "click",
+      "expectedRoute": "out_of_scope",
+      "expected": "escalate",
+      "routerPredicted": "out_of_scope",
+      "predicted": "escalate",
+      "policyRule": "P14",
+      "retrievalTop1": 17.657,
+      "retrievalTop5": [
+        {
+          "module": "src/click/core.py",
+          "score": 17.657,
+          "topFunctions": [
+            "Option.get_default",
+            "Command.main",
+            "Context.invoke",
+            "Context.meta",
+            "Context.with_resource"
+          ]
+        },
+        {
+          "module": "src/click/formatting.py",
+          "score": 14.2988,
+          "topFunctions": [
+            "wrap_text",
+            "HelpFormatter.write_dl",
+            "join_options",
+            "HelpFormatter.section",
+            "HelpFormatter.write_usage"
+          ]
+        },
+        {
+          "module": "src/click/termui.py",
+          "score": 12.1006,
+          "topFunctions": [
+            "progressbar",
+            "style",
+            "edit",
+            "prompt",
+            "secho"
+          ]
+        },
+        {
+          "module": "src/click/utils.py",
+          "score": 10.7691,
+          "topFunctions": [
+            "format_filename",
+            "echo",
+            "get_app_dir",
+            "open_file",
+            "make_str"
+          ]
+        },
+        {
+          "module": "src/click/testing.py",
+          "score": 10.334,
+          "topFunctions": [
+            "CliRunner.isolation",
+            "CliRunner.invoke",
+            "CliRunner.isolated_filesystem",
+            "Result.output",
+            "BytesIOCopy.__init__"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.001953,
+      "latencyMs": 4638,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    },
+    {
+      "id": "req-12",
+      "profile": "marshmallow",
+      "expectedRoute": "out_of_scope",
+      "expected": "escalate",
+      "routerPredicted": "out_of_scope",
+      "predicted": "escalate",
+      "policyRule": "P14",
+      "retrievalTop1": 9.0196,
+      "retrievalTop5": [
+        {
+          "module": "src/marshmallow/schema.py",
+          "score": 9.0196,
+          "topFunctions": [
+            "Schema.load",
+            "Schema.loads",
+            "Schema.dump",
+            "Schema.from_dict",
+            "Schema.get_attribute"
+          ]
+        },
+        {
+          "module": "src/marshmallow/exceptions.py",
+          "score": 8.822,
+          "topFunctions": [
+            "ValidationError.__init__",
+            "ValidationError.messages_dict",
+            "ValidationError.normalized_messages"
+          ]
+        },
+        {
+          "module": "src/marshmallow/decorators.py",
+          "score": 8.5859,
+          "topFunctions": [
+            "validates_schema",
+            "post_dump",
+            "post_load",
+            "pre_dump",
+            "pre_load"
+          ]
+        },
+        {
+          "module": "src/marshmallow/fields.py",
+          "score": 8.2547,
+          "topFunctions": [
+            "Field.deserialize",
+            "Field.get_value",
+            "Field.make_error",
+            "Field.serialize",
+            "Nested.schema"
+          ]
+        },
+        {
+          "module": "src/marshmallow/class_registry.py",
+          "score": 6.3726,
+          "topFunctions": [
+            "register",
+            "get_class",
+            "get_class",
+            "get_class"
+          ]
+        }
+      ],
+      "retrievalNoMatch": false,
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "costUsd": 0.00156,
+      "latencyMs": 3858,
+      "hops": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "status": "ok",
+          "reason": ""
+        }
+      ]
+    }
+  ]
+}

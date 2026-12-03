@@ -189,8 +189,12 @@ class ProviderRegistry:
         min_clean = float(targets.get("minCleanAcceptRate", 0.75))
         by_prov = self.calibration.get("providers") or self.calibration.get("byProvider") or {}
         gem = by_prov.get("gemini") or {}
-        by_type = gem.get("byType") or gem.get("taskTypes") or {}
-        entry = by_type.get(task_type) or (gem if task_type == "feature" else None)
+        by_type = gem.get("byType") or gem.get("byTaskType") or gem.get("taskTypes") or {}
+        entry = (
+            gem.get(task_type)
+            if isinstance(gem.get(task_type), dict)
+            else (by_type.get(task_type) or (gem if task_type == "feature" else None))
+        )
         if not isinstance(entry, dict):
             return False
         rec = entry.get("recall")
@@ -212,8 +216,12 @@ class ProviderRegistry:
                 return False
             by_prov = self.calibration.get("providers") or self.calibration.get("byProvider") or {}
             g = by_prov.get("groq") or {}
-            by_type = g.get("byType") or g.get("taskTypes") or {}
-            entry = by_type.get(task_type) or (g if task_type == "feature" else None)
+            by_type = g.get("byType") or g.get("byTaskType") or g.get("taskTypes") or {}
+            entry = (
+                g.get(task_type)
+                if isinstance(g.get(task_type), dict)
+                else (by_type.get(task_type) or (g if task_type == "feature" else None))
+            )
             if not isinstance(entry, dict):
                 return False
             targets = self.modes.get("calibrationTargets") or {}

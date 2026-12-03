@@ -132,7 +132,13 @@ def _extract_provider_type_metrics(cal_data: dict[str, Any], task_type: str, pro
     by_provider = cal_data.get("providers") or cal_data.get("byProvider") or {}
     prov_entry = by_provider.get(provider)
     if isinstance(prov_entry, dict):
-        by_type = prov_entry.get("byType") or prov_entry.get("taskTypes") or {}
+        if isinstance(prov_entry.get(task_type), dict):
+            m = prov_entry[task_type]
+            recall = m.get("recall")
+            clean = m.get("cleanAcceptRate")
+            if isinstance(recall, (int, float)) and isinstance(clean, (int, float)):
+                return float(recall), float(clean)
+        by_type = prov_entry.get("byType") or prov_entry.get("byTaskType") or prov_entry.get("taskTypes") or {}
         if task_type in by_type and isinstance(by_type[task_type], dict):
             m = by_type[task_type]
             recall = m.get("recall")

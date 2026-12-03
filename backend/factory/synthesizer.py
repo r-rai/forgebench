@@ -1118,23 +1118,14 @@ class BlindDualHeadSynthesizer:
             6,
         )
 
-    def _synthesize_head_a(
+    def _build_head_a_messages(
         self,
-        client,
-        model: str,
         contract: FeatureContract,
         *,
-        reasoning_effort: str | None = None,
-        temperature: float = 0.1,
-        p2p_files: list[str] | None = None,
-        telemetry_out: dict | None = None,
         base_patch: str | None = None,
         secrets: dict[str, str] | None = None,
         judge_feedback_names: str = "",
-    ) -> tuple[str | None, int]:
-        """Head A: sees ONLY FeatureContract + base source via ContextBroker, never tests."""
-        effort = _synth_reasoning_effort(reasoning_effort)
-        max_toks = _synth_max_tokens(effort)
+    ) -> list[dict[str, str]]:
         excerpts = self._read_module_excerpts(
             contract.target_modules,
             max_chars=_synth_context_chars(),
@@ -1158,7 +1149,7 @@ class BlindDualHeadSynthesizer:
         )
         instr_text = ctx["instruction"]
         src_text = ctx["source_excerpt"]
-        messages = [
+        return [
             {
                 "role": "system",
                 "content": (
@@ -1193,6 +1184,145 @@ class BlindDualHeadSynthesizer:
                 ),
             },
         ]
+
+    def run_blind_solver_sample(
+        self,
+        contract: FeatureContract,
+        *,
+        temperature: float,
+        provider_registry,
+        p2p_files: list[str] | None,
+        p2p_checksums: dict[str, str] | None,
+        test_feature_py: str,
+        fail_to_pass: list[str],
+        sub_cap_bucket: str = "w9_business",
+        base_patch: str | None = None,
+    ) -> dict[str, Any]:
+        """W9/H7 blind solver sample (Gemini thinking=medium primary, MiniMax fallback)."""
+        messages = self._build_head_a_messages(
+            contract,
+            base_patch=base_patch,
+            secrets={"tests": test_feature_py},
+        )
+        res = provider_registry.call_role(
+            "solver",
+            messages,
+            task_type=getattr(contract, "task_type", "feature"),
+            sub_cap_bucket=sub_cap_bucket,
+            temperature=temperature,
+            max_tokens=8192,
+        )
+        hops = [{"provider": h.provider, "model": h.model, "status": h.status, "reason": h.reason} for h in res.hops]
+        if not res.ok:
+            return {
+                "formatError": True,
+                "applied": False,
+                "p2pOk": False,
+                "f2pAllPassed": False,
+                "failingTests": [],
+                "provider": res.provider,
+                "model": res.model,
+                "costUsd": res.cost_usd,
+                "promptTokens": res.prompt_tokens,
+                "completionTokens": res.completion_tokens,
+                "latencyMs": res.latency_ms,
+                "hops": hops,
+                "error": res.error,
+            }
+
+        edits, parse_err = parse_search_replace_blocks(res.content)
+        if parse_err:
+            return {
+                "formatError": True,
+                "applied": False,
+                "p2pOk": False,
+                "f2pAllPassed": False,
+                "failingTests": [],
+                "provider": res.provider,
+                "model": res.model,
+                "costUsd": res.cost_usd,
+                "promptTokens": res.prompt_tokens,
+                "completionTokens": res.completion_tokens,
+                "latencyMs": res.latency_ms,
+                "hops": hops,
+                "error": parse_err,
+            }
+
+        patch_text, apply_err = self._apply_edit_blocks_in_worktree(
+            edits,
+            contract.target_modules,
+            p2p_files=p2p_files,
+            base_patch=base_patch,
+        )
+        if patch_text is None:
+            is_p2p_fail = bool(apply_err and "P2P regression" in apply_err)
+            return {
+                "formatError": not is_p2p_fail,
+                "applied": is_p2p_fail,
+                "p2pOk": False,
+                "f2pAllPassed": False,
+                "failingTests": [],
+                "provider": res.provider,
+                "model": res.model,
+                "costUsd": res.cost_usd,
+                "promptTokens": res.prompt_tokens,
+                "completionTokens": res.completion_tokens,
+                "latencyMs": res.latency_ms,
+                "hops": hops,
+                "error": apply_err,
+            }
+
+        ora_r = self.verifier.evaluate_patch_in_worktree(
+            patch_text,
+            test_feature_py,
+            fail_to_pass,
+            p2p_files or [],
+            p2p_checksums or {},
+            run_p2p=False,
+            base_patch=base_patch,
+        )
+        failing_tests = [node for node, ok in ora_r.f2p_results.items() if not ok]
+        return {
+            "formatError": False,
+            "applied": True,
+            "p2pOk": True,
+            "f2pAllPassed": ora_r.reward == 1.0,
+            "failingTests": failing_tests,
+            "f2pPassed": ora_r.f2p_passed,
+            "f2pTotal": ora_r.f2p_total,
+            "provider": res.provider,
+            "model": res.model,
+            "costUsd": res.cost_usd,
+            "promptTokens": res.prompt_tokens,
+            "completionTokens": res.completion_tokens,
+            "latencyMs": res.latency_ms,
+            "hops": hops,
+            "error": None,
+        }
+
+    def _synthesize_head_a(
+        self,
+        client,
+        model: str,
+        contract: FeatureContract,
+        *,
+        reasoning_effort: str | None = None,
+        temperature: float = 0.1,
+        p2p_files: list[str] | None = None,
+        telemetry_out: dict | None = None,
+        base_patch: str | None = None,
+        secrets: dict[str, str] | None = None,
+        judge_feedback_names: str = "",
+    ) -> tuple[str | None, int]:
+        """Head A: sees ONLY FeatureContract + base source via ContextBroker, never tests."""
+        effort = _synth_reasoning_effort(reasoning_effort)
+        max_toks = _synth_max_tokens(effort)
+        messages = self._build_head_a_messages(
+            contract,
+            base_patch=base_patch,
+            secrets=secrets,
+            judge_feedback_names=judge_feedback_names,
+        )
         repairs = 0
         for attempt in range(3):
             resp = client.chat.completions.create(
@@ -1413,6 +1543,8 @@ class BlindDualHeadSynthesizer:
         reasoning_effort: str | None = None,
         temperature: float = 0.4,
         negative_feedback: list[dict] | None = None,
+        instruction_style: str = "technical",
+        request_context: str | None = None,
     ) -> ProposalResult:
         """Head 0: propose a novel, additive, unambiguous FeatureContract JSON and validate it."""
         t0 = time.monotonic()
@@ -1456,6 +1588,30 @@ class BlindDualHeadSynthesizer:
         dim_behaviour = dim_profile.behaviour if dim_profile else DIMENSION_FAMILIES[dimension]
         pkg_name = self.profile.package
         pkg_dir = f"{self.profile.src_root.rstrip('/')}/{pkg_name}"
+        is_business = instruction_style == "business"
+        style_schema_fields = (
+            '  "instruction_style": "business",\n'
+            '  "interface": ["<exact public signature/export name the solver must implement>"],\n'
+            '  "acceptance_criteria": ["1. <observable criterion>", "2. ...", "3. ..."],\n'
+            if is_business
+            else ""
+        )
+        style_rules = (
+            "- instruction_style MUST be \"business\".\n"
+            "- interface MUST list every new/modified public symbol with its exact signature.\n"
+            "- acceptance_criteria MUST list 3 to 8 concise, observable acceptance criteria.\n"
+            "- instruction_md MUST follow the exact Business template sections in order:\n"
+            "  `## Context` -> `## User story` -> `## Acceptance criteria` (3-8 numbered `1. ...` observable items) "
+            "-> `## Interface` (fenced signatures only) -> `## Out of scope` -> `## Grading Rules`.\n"
+            "- Code fences (```) are STRICTLY FORBIDDEN anywhere outside `## Interface`.\n"
+            if is_business
+            else f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
+        )
+        req_block = (
+            f"\n\nBUSINESS REQUEST TO FULFILL (preserve every requested capability and public name):\n{request_context}\n"
+            if request_context
+            else ""
+        )
         messages = [
             {
                 "role": "system",
@@ -1470,6 +1626,7 @@ class BlindDualHeadSynthesizer:
                     f'  "slug": "{pkg_name}-<kebab-case-name>",\n'
                     '  "title": "<concise feature title>",\n'
                     f'  "dimension": "{dimension}",\n'
+                    f"{style_schema_fields}"
                     f'  "target_modules": ["{pkg_dir}/...py"],\n'
                     '  "proposed_symbols": ["new_symbol_1"],\n'
                     '  "public_api_contract": ["<exact signature, defaults, and return semantics>"],\n'
@@ -1484,14 +1641,14 @@ class BlindDualHeadSynthesizer:
                     f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or public API defaults.\n"
                     "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
                     "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
-                    f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
+                    f"{style_rules}"
                 ),
             },
             {
                 "role": "user",
                 "content": (
                     f"Target dimension: {dimension}\n"
-                    f"Behavior family: {dim_behaviour}\n\n"
+                    f"Behavior family: {dim_behaviour}{req_block}\n\n"
                     f"Codebase AST summary at {self.verifier.base_commit[:12]}:\n{ast_summary}\n\n"
                     f"DO NOT REPEAT any of these existing contracts (use different symbols, mechanisms, and behaviors):\n"
                     f"{do_not_repeat}{feedback_block}\n\n"
@@ -1541,6 +1698,8 @@ class BlindDualHeadSynthesizer:
             else:
                 raw_slug = str(obj.get("slug") or "")
                 try:
+                    if isinstance(obj, dict) and instruction_style == "business":
+                        obj.setdefault("instruction_style", "business")
                     parsed = FeatureContract.model_validate(obj)
                 except Exception as exc:
                     errors = [f"Schema validation error: {exc}"]
@@ -1626,6 +1785,7 @@ class BlindDualHeadSynthesizer:
         reasoning_effort: str | None = None,
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
+        judge_feedback_names: str = "",
     ) -> SynthesisResult:
         """Run Blind Dual-Head synthesis + resample-once verification on any FeatureContract."""
         t0 = time.monotonic()
@@ -1686,6 +1846,7 @@ class BlindDualHeadSynthesizer:
                                 temperature=temp,
                                 p2p_files=p2p_files,
                                 telemetry_out=tel_a,
+                                judge_feedback_names=judge_feedback_names,
                             )
                             fut_b = pool.submit(
                                 self._synthesize_head_b,
@@ -1860,6 +2021,7 @@ class BlindDualHeadSynthesizer:
         reasoning_effort: str | None = None,
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
+        judge_feedback_names: str = "",
     ) -> SynthesisResult:
         bp = BLUEPRINTS[dimension]
         return self.synthesize_contract(

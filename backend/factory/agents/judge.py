@@ -312,8 +312,18 @@ class JudgeAgent:
         if router_brief:
             artifacts["router_brief"] = router_brief
 
+        req_ids = extract_requirements(instruction)
+        test_fn_names = sorted(extract_test_function_names(tests))
+
         broker_ctx = ContextBroker.build("judge", artifacts, cards_dir=self.cards_dir)
         schema_json = json.dumps(JudgeOutput.model_json_schema(), indent=2)
+
+        meta_blocks: list[str] = []
+        if req_ids:
+            meta_blocks.append(f"## Extracted Requirement IDs\n{', '.join(req_ids)}")
+        if test_fn_names:
+            meta_blocks.append(f"## Extracted Test Functions\n{', '.join(test_fn_names)}")
+        meta_section = ("\n\n".join(meta_blocks) + "\n\n") if meta_blocks else ""
 
         messages: list[dict[str, str]] = [
             {
@@ -321,9 +331,14 @@ class JudgeAgent:
                 "content": (
                     "You are the ForgeBench Quality Judge.\n"
                     f"{rubric_text}\n"
-                    "Every feedback item MUST include an exact substring `quote` from the instruction, tests, or patch, "
-                    "or an existing `test` function name.\n"
-                    "Include `grounding` mapping each requirement/AC to its verifying test_* function(s).\n"
+                    "Evaluation rules:\n"
+                    "1. Citations: Every feedback item MUST include an exact substring `quote` from the instruction, tests, or patch, or an existing `test` function name.\n"
+                    "2. Grounding: In `grounding[]`, map every genuinely backed requirement (using the exact requirement IDs listed in Extracted Requirement IDs when present, e.g. `REQ1`, `REQ2`, `AC1`, and exact `test_*` function names). Do NOT fabricate a mapping for a test whose assertion is missing from or only vaguely hinted at in the instruction — leave ungrounded tests unmapped.\n"
+                    "3. Traceability: If any `test_*` asserts behavior, parameters, or error conditions missing from the instruction (or a stated requirement lacks any test), score `traceability <= 2` and set `verdict = \"revise\"`.\n"
+                    "4. Leakage: Compare `instruction` against `reference_patch` — if `instruction` pastes or closely mirrors a patch code line, internal helper name, or implementation snippet, score `leakage <= 2` and set `verdict = \"revise\"`.\n"
+                    "5. Clarity: If `instruction` uses vague wording (e.g. \"appropriately\", \"as expected\", \"special cases\") for an edge case or error behavior specifically asserted in `tests`, score `clarity <= 2` and set `verdict = \"revise\"`.\n"
+                    "6. Type fit: If `task_type == \"refactor\"` while patch/tests add new public API or alter external behavior (or vice versa), score `type_fit = 1` and set `verdict = \"reject\"`.\n"
+                    "7. Clean tasks: When all 6 criteria are genuinely strong (>= 4) and every requirement and test is grounded, return `verdict = \"accept\"` with all scores >= 4.\n"
                     f"Return ONLY valid JSON matching:\n{schema_json}"
                 ),
             },
@@ -331,6 +346,7 @@ class JudgeAgent:
                 "role": "user",
                 "content": (
                     f"{broker_ctx['trusted_facts']}\n\n"
+                    + meta_section
                     + (f"## Router brief\n{broker_ctx['router_brief']}\n\n" if "router_brief" in broker_ctx else "")
                     + f"## Instruction\n{broker_ctx['instruction']}\n\n"
                     + f"## Tests (tests/test_feature.py)\n```python\n{broker_ctx['tests']}\n```\n\n"
@@ -495,3 +511,44 @@ class JudgeAgent:
                 )
             results.append(res)
         return results
+
+
+def evaluate_with_judge(
+    *,
+    instruction_md: str,
+    test_code: str,
+    reference_patch: str,
+    gate_report: dict[str, Any],
+    task_type: str = "feature",
+    instruction_style: str = "technical",
+    provider: str = "gemini",
+    registry: ProviderRegistry | None = None,
+    modes: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Convenience entrypoint used by scripts/judge_calibration.py."""
+    eff_modes = modes or load_modes()
+    eff_registry = registry or ProviderRegistry(modes=eff_modes)
+    judge = JudgeAgent(registry=eff_registry, modes=eff_modes)
+    res = judge.evaluate(
+        instruction=instruction_md,
+        tests=test_code,
+        reference_patch=reference_patch,
+        gate_report=gate_report,
+        task_type=task_type,
+        instruction_style=instruction_style,
+        sub_cap_bucket="calibration",
+        override_chain=[provider],
+    )
+    out = res.output.model_dump() if res.output is not None else {"verdict": "uncertain", "scores": {}, "feedback": [], "grounding": []}
+    return {
+        **out,
+        "ok": res.ok,
+        "costUsd": res.cost_usd,
+        "promptTokens": res.prompt_tokens,
+        "completionTokens": res.completion_tokens,
+        "latencyMs": res.latency_ms,
+        "model": res.model,
+        "provider": res.provider or provider,
+        "hops": res.hops,
+        "error": res.error,
+    }

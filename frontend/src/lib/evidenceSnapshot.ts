@@ -3506,7 +3506,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
 ];
 
 export const FACTORY_SCORECARD: FactoryScorecard | null = {
-  "recordedAt": "2026-12-03T20:19:02.853070+00:00",
+  "recordedAt": "2026-12-03T21:04:40.543064+00:00",
   "proposedCount": 29,
   "acceptedCount": 7,
   "yield": 0.2414,
@@ -3530,7 +3530,7 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
   "humanOverrideRate": null,
   "revisionSuccessRate": null,
   "judgeHumanAgreement": null,
-  "routerAccuracy": null,
+  "routerAccuracy": 0.9167,
   "repeatFailureRate": 0.3182,
   "spendByProvider": {
     "minimaxUsd": 5.043107,
@@ -3540,7 +3540,15 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
     "minimaxCapUsd": 12.0,
     "geminiCapUsd": 10.0
   },
-  "judgeCalibrationSummary": null,
+  "judgeCalibrationSummary": {
+    "gemini": {
+      "feature": {
+        "recall": 0.9375,
+        "cleanAcceptRate": 0.5,
+        "mode": "advisory"
+      }
+    }
+  },
   "byRun": [
     {
       "key": "demo-data.json#factoryRun",
@@ -3632,8 +3640,88 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
   ]
 };
 
-export const JUDGE_CALIBRATION: JudgeCalibration | null = null;
+export const JUDGE_CALIBRATION: JudgeCalibration | null = {
+  "recordedAt": "2026-12-03T21:03:52.718856+00:00",
+  "sampleCount": 20,
+  "smallSampleCaveat": null,
+  "providers": {
+    "gemini": {
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "recall": 0.9375,
+      "cleanAcceptRate": 0.5,
+      "precision": 0.8824,
+      "cohensKappa": null,
+      "mode": "advisory",
+      "sampleCount": 20,
+      "humanAgreement": null,
+      "byTaskType": {
+        "feature": {
+          "recall": 0.9375,
+          "cleanAcceptRate": 0.5,
+          "precision": 0.8824,
+          "mode": "advisory",
+          "sampleCount": 20
+        }
+      },
+      "byCorruption": {
+        "drop_criterion": {
+          "detected": 3,
+          "total": 4,
+          "rate": 0.75
+        },
+        "paste_patch_line": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "relabel_refactor": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "vague_rewrite": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        }
+      }
+    }
+  },
+  "pairwiseKappa": {}
+};
 
-export const ROUTER_CALIBRATION: RouterCalibration | null = null;
+export const ROUTER_CALIBRATION: RouterCalibration | null = {
+  "recordedAt": "2026-12-03T21:04:40+00:00",
+  "totalRequests": 12,
+  "accuracy": 0.9167,
+  "escalationPrecision": null,
+  "retrievalRecallAt5": null,
+  "outOfScopePrecision": 1.0,
+  "inSampleNote": null,
+  "labels": [
+    "bugfix",
+    "escalate",
+    "feature",
+    "refactor"
+  ],
+  "confusionMatrix": {
+    "feature": {
+      "feature": 3
+    },
+    "bugfix": {
+      "bugfix": 2
+    },
+    "escalate": {
+      "reroute": 1,
+      "escalate": 4
+    },
+    "refactor": {
+      "refactor": 2
+    }
+  },
+  "misrouteCaughtCount": null,
+  "clarificationCount": null
+};
 
 export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [];

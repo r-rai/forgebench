@@ -361,6 +361,38 @@ def _scorecard_view(data: dict | None) -> dict | None:
         }
         for idx, r in enumerate(data.get("byRun") or [])
     ]
+    raw_rc = overall.get("routerAccuracy")
+    if isinstance(raw_rc, dict):
+        router_acc_num = raw_rc.get("accuracy") if raw_rc.get("accuracy") is not None else raw_rc.get("finalPolicyAccuracy")
+    else:
+        router_acc_num = raw_rc
+
+    raw_jc = data.get("judgeCalibration")
+    jc_summary: dict[str, dict[str, dict]] | None = None
+    if isinstance(raw_jc, dict):
+        jc_providers = raw_jc.get("providers") if isinstance(raw_jc.get("providers"), dict) else raw_jc
+        jc_summary = {}
+        for pname, pentry in jc_providers.items():
+            if not isinstance(pentry, dict):
+                continue
+            by_type = pentry.get("byTaskType") if isinstance(pentry.get("byTaskType"), dict) else pentry
+            inner: dict[str, dict] = {}
+            for k, v in by_type.items():
+                if isinstance(v, dict) and ("recall" in v or "cleanAcceptRate" in v or "mode" in v):
+                    inner[k] = {
+                        "recall": v.get("recall"),
+                        "cleanAcceptRate": v.get("cleanAcceptRate"),
+                        "mode": v.get("mode") or v.get("recommendedP9Mode") or "advisory",
+                    }
+            if not inner and ("recall" in pentry or "cleanAcceptRate" in pentry):
+                inner["overall"] = {
+                    "recall": pentry.get("recall"),
+                    "cleanAcceptRate": pentry.get("cleanAcceptRate"),
+                    "mode": pentry.get("mode") or pentry.get("recommendedP9Mode") or "advisory",
+                }
+            if inner:
+                jc_summary[pname] = inner
+
     return {
         "recordedAt": data.get("generatedAt"),
         "proposedCount": proposed,
@@ -380,7 +412,7 @@ def _scorecard_view(data: dict | None) -> dict | None:
         "humanOverrideRate": overall.get("humanOverrideRate"),
         "revisionSuccessRate": overall.get("revisionSuccessRate"),
         "judgeHumanAgreement": overall.get("judgeHumanAgreement"),
-        "routerAccuracy": overall.get("routerAccuracy"),
+        "routerAccuracy": router_acc_num,
         "repeatFailureRate": overall.get("repeatFailureRate"),
         "spendByProvider": {
             "minimaxUsd": spend.get("minimaxCostUsd"),
@@ -390,7 +422,7 @@ def _scorecard_view(data: dict | None) -> dict | None:
             "minimaxCapUsd": spend_break.get("minimaxV2CapUsd", 12.0),
             "geminiCapUsd": spend_break.get("geminiCapUsd", 10.0),
         },
-        "judgeCalibrationSummary": data.get("judgeCalibration"),
+        "judgeCalibrationSummary": jc_summary,
         "byRun": by_run,
         "byTaskType": _scorecard_breakdown(data.get("byTaskType")),
         "byRepo": _scorecard_breakdown(data.get("byRepo")),
@@ -403,6 +435,22 @@ def _judge_calibration_view(data: dict | None) -> dict | None:
         return None
     providers_out = {}
     for pname, pinfo in (data.get("providers") or {}).items():
+        if not isinstance(pinfo, dict):
+            continue
+        raw_by_type = pinfo.get("byTaskType") if isinstance(pinfo.get("byTaskType"), dict) else {
+            k: v for k, v in pinfo.items() if k in ("feature", "bugfix", "refactor") and isinstance(v, dict)
+        }
+        norm_by_type = {
+            tt: {
+                "recall": tv.get("recall"),
+                "cleanAcceptRate": tv.get("cleanAcceptRate"),
+                "precision": tv.get("precision"),
+                "mode": tv.get("mode") or tv.get("recommendedP9Mode") or "advisory",
+                "sampleCount": tv.get("sampleCount") or tv.get("sampleSize", 0),
+            }
+            for tt, tv in (raw_by_type or {}).items()
+            if isinstance(tv, dict)
+        }
         providers_out[pname] = {
             "provider": pname,
             "model": pinfo.get("model"),
@@ -410,10 +458,10 @@ def _judge_calibration_view(data: dict | None) -> dict | None:
             "cleanAcceptRate": pinfo.get("cleanAcceptRate"),
             "precision": pinfo.get("precision"),
             "cohensKappa": pinfo.get("cohensKappa"),
-            "mode": pinfo.get("mode", "advisory"),
-            "sampleCount": pinfo.get("sampleCount", 0),
+            "mode": pinfo.get("mode") or pinfo.get("recommendedP9Mode") or "advisory",
+            "sampleCount": pinfo.get("sampleCount") or pinfo.get("sampleSize", 0),
             "humanAgreement": pinfo.get("humanAgreement"),
-            "byTaskType": pinfo.get("byTaskType"),
+            "byTaskType": norm_by_type or None,
             "byCorruption": pinfo.get("byCorruption"),
         }
     return {
@@ -428,16 +476,17 @@ def _judge_calibration_view(data: dict | None) -> dict | None:
 def _router_calibration_view(data: dict | None) -> dict | None:
     if not data:
         return None
+    cm = data.get("confusionMatrix") or {}
     return {
         "recordedAt": data.get("recordedAt") or data.get("generatedAt"),
-        "totalRequests": data.get("totalRequests", 0),
-        "accuracy": data.get("accuracy"),
+        "totalRequests": data.get("totalRequests") if data.get("totalRequests") is not None else data.get("totalItems", 0),
+        "accuracy": data.get("accuracy") if data.get("accuracy") is not None else data.get("finalPolicyAccuracy"),
         "escalationPrecision": data.get("escalationPrecision"),
         "retrievalRecallAt5": data.get("retrievalRecallAt5"),
         "outOfScopePrecision": data.get("outOfScopePrecision"),
         "inSampleNote": data.get("inSampleNote"),
-        "labels": data.get("labels") or [],
-        "confusionMatrix": data.get("confusionMatrix") or {},
+        "labels": data.get("labels") or sorted(cm.keys()),
+        "confusionMatrix": cm,
         "misrouteCaughtCount": data.get("misrouteCaughtCount"),
         "clarificationCount": data.get("clarificationCount"),
     }

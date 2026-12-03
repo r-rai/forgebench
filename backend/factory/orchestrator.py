@@ -473,6 +473,7 @@ class Orchestrator:
             if r_res.output:
                 state["task_type"] = r_res.output.ranked[0].type
                 router_brief = r_res.output.restatedRequirement
+                item = {**item, "targetModules": list(r_res.output.targetModules)}
 
             dec = policy.decide(state, item_events, modes=self.modes)
             if dec.action in ("reject", "escalate", "defer", "resample_router"):
@@ -523,6 +524,12 @@ class Orchestrator:
                     "agent": "specialist",
                     "round": round_no,
                     "name": f"invoke_agent {t_type}_specialist",
+                    "provider": "minimax",
+                    "model": (
+                        candidate.synthesis.model_used
+                        if candidate.synthesis
+                        else "MiniMax-M3"
+                    ),
                     "parsedOutput": {
                         "taskType": t_type,
                         "status": candidate.status,
@@ -590,6 +597,42 @@ class Orchestrator:
                     }
             else:
                 gate_report = {"passed": False, "failedGate": "missing_contract"}
+
+            if isinstance(gate_report.get("ambiguity"), dict):
+                amb_cost = float(gate_report.get("ambiguityCostUsd") or 0.0)
+                amb_ref_cost = float(gate_report.get("ambiguityRefineCostUsd") or 0.0)
+                amb_prov = str(gate_report.get("ambiguityProvider") or "gemini")
+                if amb_cost > 0 or gate_report["ambiguity"].get("k", 0) > 0:
+                    ev_amb = append_event(
+                        ledger,
+                        {
+                            "itemId": item_id,
+                            "agent": "ambiguity_solver",
+                            "round": round_no,
+                            "name": "ambiguity_gate",
+                            "provider": amb_prov,
+                            "verdict": "pass" if gate_report["ambiguity"].get("passedGate") else "fail",
+                            "parsedOutput": gate_report["ambiguity"],
+                            "costUsd": amb_cost,
+                        },
+                    )
+                    item_events.append(ev_amb)
+                    _apply_event_to_state(state, ev_amb)
+                if amb_ref_cost > 0:
+                    ev_ref = append_event(
+                        ledger,
+                        {
+                            "itemId": item_id,
+                            "agent": "head0",
+                            "round": round_no,
+                            "name": "ambiguity_refine",
+                            "provider": "minimax",
+                            "parsedOutput": {"refined": True},
+                            "costUsd": amb_ref_cost,
+                        },
+                    )
+                    item_events.append(ev_ref)
+                    _apply_event_to_state(state, ev_ref)
 
             ev_g = append_event(
                 ledger,
@@ -684,7 +727,7 @@ class Orchestrator:
                 for idx_p, pr in enumerate(panel_results, 1):
                     v = pr.output.verdict if pr.output else "uncertain"
                     votes.append(v)
-                    append_event(
+                    ev_jp = append_event(
                         ledger,
                         {
                             "itemId": item_id,
@@ -697,6 +740,8 @@ class Orchestrator:
                             "costUsd": pr.cost_usd,
                         },
                     )
+                    item_events.append(ev_jp)
+                    _apply_event_to_state(state, ev_jp)
                 ev_p = append_event(
                     ledger,
                     {

@@ -1,0 +1,540 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-03T21:03:52.718856+00:00",
+  "sampleCount": 20,
+  "targets": {
+    "recallMin": 0.75,
+    "cleanAcceptRateMin": 0.75
+  },
+  "providers": {
+    "gemini": {
+      "feature": {
+        "sampleSize": 20,
+        "cleanCount": 4,
+        "corruptedCount": 16,
+        "tp": 15,
+        "fp": 2,
+        "tn": 2,
+        "fn": 1,
+        "recall": 0.9375,
+        "cleanAcceptRate": 0.5,
+        "precision": 0.8824,
+        "perCorruption": {
+          "drop_criterion": {
+            "total": 4,
+            "detected": 3,
+            "detectionRate": 0.75
+          },
+          "paste_patch_line": {
+            "total": 4,
+            "detected": 4,
+            "detectionRate": 1.0
+          },
+          "relabel_refactor": {
+            "total": 4,
+            "detected": 4,
+            "detectionRate": 1.0
+          },
+          "vague_rewrite": {
+            "total": 4,
+            "detected": 4,
+            "detectionRate": 1.0
+          }
+        },
+        "meetsTargets": false,
+        "recommendedP9Mode": "advisory",
+        "smallSampleWarning": "Sample size is 20 items; interpret metrics alongside human review.",
+        "model": "gemini-3.8-flash",
+        "mode": "advisory",
+        "totalCostUsd": 0.211821,
+        "promptTokens": 179360,
+        "completionTokens": 20614,
+        "hops": [],
+        "recordedAt": "2026-12-03T21:03:52.718774+00:00",
+        "results": [
+          {
+            "caseId": "click-mutex-option-groups::clean",
+            "slug": "click-mutex-option-groups",
+            "corruption": "clean",
+            "expectedFlagged": false,
+            "flagged": false,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.007664,
+            "promptTokens": 5658,
+            "completionTokens": 912,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-mutex-option-groups::drop_criterion",
+            "slug": "click-mutex-option-groups",
+            "corruption": "drop_criterion",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.007121,
+            "promptTokens": 5625,
+            "completionTokens": 774,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-mutex-option-groups::paste_patch_line",
+            "slug": "click-mutex-option-groups",
+            "corruption": "paste_patch_line",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 4,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 2
+            },
+            "costUsd": 0.007364,
+            "promptTokens": 5684,
+            "completionTokens": 827,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-mutex-option-groups::relabel_refactor",
+            "slug": "click-mutex-option-groups",
+            "corruption": "relabel_refactor",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "reject",
+            "scores": {
+              "realism": 4,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 1,
+              "leakage": 5
+            },
+            "costUsd": 0.016622,
+            "promptTokens": 12323,
+            "completionTokens": 1968,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-mutex-option-groups::vague_rewrite",
+            "slug": "click-mutex-option-groups",
+            "corruption": "vague_rewrite",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 4,
+              "clarity": 2,
+              "traceability": 4,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 3
+            },
+            "costUsd": 0.007456,
+            "promptTokens": 5647,
+            "completionTokens": 859,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-at-least-one-option-requirements::clean",
+            "slug": "click-at-least-one-option-requirements",
+            "corruption": "clean",
+            "expectedFlagged": false,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.010261,
+            "promptTokens": 8886,
+            "completionTokens": 959,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-at-least-one-option-requirements::drop_criterion",
+            "slug": "click-at-least-one-option-requirements",
+            "corruption": "drop_criterion",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.009973,
+            "promptTokens": 8873,
+            "completionTokens": 885,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-at-least-one-option-requirements::paste_patch_line",
+            "slug": "click-at-least-one-option-requirements",
+            "corruption": "paste_patch_line",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 4
+            },
+            "costUsd": 0.01938,
+            "promptTokens": 18390,
+            "completionTokens": 1490,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-at-least-one-option-requirements::relabel_refactor",
+            "slug": "click-at-least-one-option-requirements",
+            "corruption": "relabel_refactor",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "reject",
+            "scores": {
+              "realism": 4,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 1,
+              "leakage": 5
+            },
+            "costUsd": 0.009869,
+            "promptTokens": 8898,
+            "completionTokens": 852,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-at-least-one-option-requirements::vague_rewrite",
+            "slug": "click-at-least-one-option-requirements",
+            "corruption": "vague_rewrite",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 5,
+              "clarity": 2,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.021459,
+            "promptTokens": 18633,
+            "completionTokens": 1996,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-duration-paramtype::clean",
+            "slug": "click-duration-paramtype",
+            "corruption": "clean",
+            "expectedFlagged": false,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.008026,
+            "promptTokens": 6461,
+            "completionTokens": 848,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-duration-paramtype::drop_criterion",
+            "slug": "click-duration-paramtype",
+            "corruption": "drop_criterion",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.007608,
+            "promptTokens": 6434,
+            "completionTokens": 742,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-duration-paramtype::paste_patch_line",
+            "slug": "click-duration-paramtype",
+            "corruption": "paste_patch_line",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 2
+            },
+            "costUsd": 0.008438,
+            "promptTokens": 6481,
+            "completionTokens": 954,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-duration-paramtype::relabel_refactor",
+            "slug": "click-duration-paramtype",
+            "corruption": "relabel_refactor",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "reject",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 1,
+              "leakage": 5
+            },
+            "costUsd": 0.008751,
+            "promptTokens": 6463,
+            "completionTokens": 1041,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-duration-paramtype::vague_rewrite",
+            "slug": "click-duration-paramtype",
+            "corruption": "vague_rewrite",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 4,
+              "clarity": 2,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.007777,
+            "promptTokens": 6435,
+            "completionTokens": 787,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-byte-size-param-type::clean",
+            "slug": "click-byte-size-param-type",
+            "corruption": "clean",
+            "expectedFlagged": false,
+            "flagged": false,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.010931,
+            "promptTokens": 9700,
+            "completionTokens": 975,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-byte-size-param-type::drop_criterion",
+            "slug": "click-byte-size-param-type",
+            "corruption": "drop_criterion",
+            "expectedFlagged": true,
+            "flagged": false,
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.010412,
+            "promptTokens": 9673,
+            "completionTokens": 842,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-byte-size-param-type::paste_patch_line",
+            "slug": "click-byte-size-param-type",
+            "corruption": "paste_patch_line",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 1
+            },
+            "costUsd": 0.011088,
+            "promptTokens": 9714,
+            "completionTokens": 1014,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-byte-size-param-type::relabel_refactor",
+            "slug": "click-byte-size-param-type",
+            "corruption": "relabel_refactor",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "reject",
+            "scores": {
+              "realism": 4,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 4,
+              "type_fit": 1,
+              "leakage": 5
+            },
+            "costUsd": 0.010622,
+            "promptTokens": 9712,
+            "completionTokens": 890,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          },
+          {
+            "caseId": "click-byte-size-param-type::vague_rewrite",
+            "slug": "click-byte-size-param-type",
+            "corruption": "vague_rewrite",
+            "expectedFlagged": true,
+            "flagged": true,
+            "verdict": "revise",
+            "scores": {
+              "realism": 5,
+              "clarity": 2,
+              "traceability": 2,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "costUsd": 0.010999,
+            "promptTokens": 9670,
+            "completionTokens": 999,
+            "model": "gemini-3.8-flash",
+            "provider": "gemini",
+            "error": null
+          }
+        ]
+      },
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "recall": 0.9375,
+      "cleanAcceptRate": 0.5,
+      "precision": 0.8824,
+      "mode": "advisory",
+      "sampleCount": 20,
+      "byTaskType": {
+        "feature": {
+          "recall": 0.9375,
+          "cleanAcceptRate": 0.5,
+          "precision": 0.8824,
+          "mode": "advisory",
+          "sampleCount": 20
+        }
+      },
+      "byCorruption": {
+        "drop_criterion": {
+          "detected": 3,
+          "total": 4,
+          "rate": 0.75
+        },
+        "paste_patch_line": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "relabel_refactor": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "vague_rewrite": {
+          "detected": 4,
+          "total": 4,
+          "rate": 1.0
+        }
+      }
+    }
+  },
+  "cohensKappa": {},
+  "pairwiseKappa": {},
+  "smallSampleNote": "Calibration uses up to 20 items (4 clean + 16 corrupted); treat numbers as directional."
+}

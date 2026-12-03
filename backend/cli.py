@@ -9,19 +9,31 @@ import pathlib
 import shutil
 import sys
 import tempfile
+import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from dataclasses import replace as dc_replace
 from datetime import datetime, timezone
 from typing import Sequence
 
 from backend.app.schemas import TaskPackageDetail
-from backend.factory.blueprints import BLUEPRINTS
+from backend.factory import policy
+from backend.factory.agents.judge import JudgeAgent, rewrite_feedback_blind_safe, rubric_sha256
+from backend.factory.blueprints import BLUEPRINTS, TaskBlueprint
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, RepoCartographer
 from backend.factory.governance.guards import check_input
-from backend.factory.governance.ledger import append_event, verify_ledger
-from backend.factory.governance.modes import load_modes
+from backend.factory.governance.ledger import append_event, create_ledger_header, verify_ledger
+from backend.factory.governance.modes import load_modes, modes_sha256
 from backend.factory.memory import RepoMemoryStore
-from backend.factory.orchestrator import Orchestrator, format_journey_line, resume_from_review, simulate_ledger
+from backend.factory.orchestrator import (
+    Candidate,
+    Orchestrator,
+    _apply_event_to_state,
+    format_journey_line,
+    resume_from_review,
+    simulate_ledger,
+)
 from backend.factory.packager import HarborPackager, build_integrity_manifest
 from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
 from backend.factory.providers import ProviderRegistry
@@ -35,6 +47,7 @@ from backend.factory.synthesizer import (
     load_review_feedback,
 )
 from backend.factory.tasktypes import get_task_type_spec
+from backend.factory.tasktypes.ambiguity import run_ambiguity_gate
 from backend.factory.verifier import WorktreeVerifier
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -335,6 +348,164 @@ def _task_matches_profile(task_dir: pathlib.Path, profile: RepoProfile) -> bool:
     return raw_repo == target or raw_repo == profile.repo_slug.lower()
 
 
+def _package_and_verify_gates(
+    stage_root: pathlib.Path,
+    *,
+    packager: HarborPackager,
+    verifier: WorktreeVerifier,
+    blueprint,
+    feature_patch: str,
+    test_feature_py: str,
+    fail_to_pass: list[str],
+    novelty_score: float,
+    model_used: str,
+    p2p_files: list[str],
+    p2p_checksums: dict[str, str],
+    integrity: dict,
+    run_docker: bool = False,
+) -> tuple[pathlib.Path, object, list[str], dict | None]:
+    """Write a staging Harbor package, check all deterministic gates, and optionally run Docker seal."""
+    contract = blueprint.contract
+    stage_task_dir = packager.write_package(
+        output_dir=stage_root,
+        blueprint=blueprint,
+        feature_patch=feature_patch,
+        test_feature_py=test_feature_py,
+        fail_to_pass=fail_to_pass,
+        p2p_files=p2p_files,
+        p2p_checksums=p2p_checksums,
+        integrity=integrity,
+        extra_tags=["generated"],
+        extra_metadata={
+            "task_id": contract.task_id,
+            "proposed_symbols": contract.proposed_symbols,
+            "model_used": model_used,
+        },
+    )
+    lint_ok, lint_out = packager.run_harbor_lint(stage_task_dir)
+    ev, _, _ = verifier.verify_task_package(
+        feature_patch=feature_patch,
+        test_feature_py=test_feature_py,
+        fail_to_pass_nodes=fail_to_pass,
+        novelty_score=novelty_score,
+        harbor_lint_passed=lint_ok,
+        p2p_files=p2p_files,
+        p2p_checksums=p2p_checksums,
+        expected_p2p_passed=integrity.get("p2p_expected_passed"),
+    )
+
+    spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
+    gate_failures: list[str] = []
+    if not lint_ok:
+        gate_failures.append(f"harbor lint failed: {lint_out}")
+    if ev.nopReward != 0.0:
+        gate_failures.append(f"nopReward={ev.nopReward} != 0.0")
+    if ev.oracleReward != 1.0:
+        gate_failures.append(f"oracleReward={ev.oracleReward} != 1.0")
+    if not ev.p2pSha256Verified or ev.p2pPassed != ev.p2pTotal:
+        gate_failures.append(f"P2P={ev.p2pPassed}/{ev.p2pTotal} sha={ev.p2pSha256Verified}")
+    if not (spec.f2p_min <= ev.f2pTotal <= spec.f2p_max) or ev.f2pPassed != ev.f2pTotal:
+        gate_failures.append(f"F2P={ev.f2pPassed}/{ev.f2pTotal}")
+    if ev.mutantsKilled < spec.min_mutants_killed:
+        gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < {spec.min_mutants_killed}")
+    if ev.noveltyScore < 0.55:
+        gate_failures.append(f"noveltyScore={ev.noveltyScore} < 0.55")
+
+    docker_summary: dict | None = None
+    if not gate_failures and run_docker:
+        nop_docker = packager.run_harbor_docker(stage_task_dir, "nop")
+        ora_docker = packager.run_harbor_docker(stage_task_dir, "oracle")
+        docker_summary = {
+            "nopReward": nop_docker["reward"],
+            "nopReturncode": nop_docker["returncode"],
+            "oracleReward": ora_docker["reward"],
+            "oracleReturncode": ora_docker["returncode"],
+        }
+        print(
+            f"    Docker Harbor [{contract.slug}]: nop={docker_summary['nopReward']} "
+            f"(rc={nop_docker['returncode']}) | oracle={docker_summary['oracleReward']} "
+            f"(rc={ora_docker['returncode']})"
+        )
+        if docker_summary["nopReward"] != 0.0 or docker_summary["oracleReward"] != 1.0:
+            gate_failures.append(
+                f"Docker seal failed (nop={docker_summary['nopReward']}, "
+                f"oracle={docker_summary['oracleReward']})"
+            )
+    return stage_task_dir, ev, gate_failures, docker_summary
+
+
+def _run_ambiguity_for_contract(
+    synthesizer: BlindDualHeadSynthesizer,
+    contract,
+    *,
+    test_feature_py: str,
+    fail_to_pass: list[str],
+    p2p_files: list[str],
+    p2p_checksums: dict[str, str],
+    registry: ProviderRegistry,
+    existing_contracts: list,
+    negative_feedback: list[dict],
+    model_override: str | None,
+    effort_override: str | None,
+    sub_cap_bucket: str,
+):
+    """Run W9 blind-solver ambiguity gate (with one instruction refinement if needed)."""
+    latest_contract = contract
+    solver_cost = 0.0
+    refine_cost = 0.0
+    solver_provider = "gemini"
+    total_in = 0
+    total_out = 0
+
+    def _sample(_slot_idx: int, temp: float, cur_contract) -> dict:
+        nonlocal solver_cost, solver_provider, total_in, total_out
+        res = synthesizer.run_blind_solver_sample(
+            cur_contract,
+            temperature=temp,
+            provider_registry=registry,
+            p2p_files=p2p_files,
+            p2p_checksums=p2p_checksums,
+            test_feature_py=test_feature_py,
+            fail_to_pass=fail_to_pass,
+            sub_cap_bucket=sub_cap_bucket,
+        )
+        solver_cost += float(res.get("costUsd") or 0.0)
+        if res.get("provider"):
+            solver_provider = str(res["provider"])
+        total_in += int(res.get("promptTokens") or 0)
+        total_out += int(res.get("completionTokens") or 0)
+        return res
+
+    def _refine(cur_contract, failing_tests: list[str]):
+        nonlocal latest_contract, refine_cost, total_in, total_out
+        hint = (
+            f"Clarify ambiguous requirements so independent blind solvers pass tests: {', '.join(failing_tests[:4])}"
+            if failing_tests
+            else "Clarify exact signatures, argument names, edge cases, and error behavior without copying tests."
+        )
+        fb = [*negative_feedback, {"slug": cur_contract.slug, "reason": hint, "source": "ambiguity_refine"}]
+        prop2 = synthesizer.propose_contract(
+            cur_contract.dimension,
+            existing_contracts=[c for c in existing_contracts if c.slug != cur_contract.slug],
+            model_override=model_override,
+            reasoning_effort=effort_override,
+            negative_feedback=fb,
+            instruction_style=getattr(cur_contract, "instruction_style", "business"),
+            request_context=hint,
+        )
+        refine_cost += prop2.cost_usd
+        total_in += prop2.prompt_tokens
+        total_out += prop2.completion_tokens
+        if prop2.passed and prop2.contract is not None:
+            refined_c = cur_contract.model_copy(update={"instruction_md": prop2.contract.instruction_md})
+            latest_contract = refined_c
+            return refined_c
+        return None
+
+    amb = run_ambiguity_gate(_sample, contract, max_concurrency=3, refine_fn=_refine)
+    return amb, latest_contract, round(solver_cost, 6), round(refine_cost, 6), solver_provider, total_in, total_out
+
+
 def _cmd_generate_propose(
     args: argparse.Namespace,
     output_dir: pathlib.Path,
@@ -363,7 +534,24 @@ def _cmd_generate_propose(
         for dim in base_dims
     ]
     proposal_slots = [slots_grid[i % len(slots_grid)] for i in range(propose_count)]
-    proposal_dims = [slot[2] for slot in proposal_slots]
+
+    use_orchestrated = bool(getattr(args, "orchestrated", False)) and not bool(getattr(args, "legacy", False))
+    modes = load_modes() if use_orchestrated else {}
+    registry = ProviderRegistry(modes=modes) if use_orchestrated else None
+    judge_agent = JudgeAgent(registry=registry, modes=modes) if use_orchestrated else None
+    ledger = (
+        create_ledger_header(
+            profile=profile.name,
+            repo=profile.repo_slug,
+            base_commit=profile.base_commit,
+            mode="orchestrated",
+            modes=modes,
+            modes_sha256_hex=modes_sha256(modes),
+            rubric_sha256=rubric_sha256(),
+        )
+        if use_orchestrated
+        else None
+    )
 
     model_override = getattr(args, "model", "") or None
     effort_override = getattr(args, "reasoning_effort", "") or None
@@ -416,24 +604,50 @@ def _cmd_generate_propose(
         print(f"==> Loaded {len(negative_feedback)} rejected review feedback entry/entries from {fb_path}")
 
     entries: list[dict] = []
-    for idx, dim in enumerate(proposal_dims, 1):
-        print(f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract...")
+    journey_lines: list[str] = []
+    for idx, (slot_type, slot_style, dim) in enumerate(proposal_slots, 1):
+        item_t0 = time.monotonic()
+        item_id = f"prop-{idx:02d}"
+        sub_cap_bucket = "w9_business" if slot_style == "business" else "calibration"
+        print(
+            f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract "
+            f"(type={slot_type}, style={slot_style})..."
+        )
         prop = synthesizer.propose_contract(
             dim,
             existing_contracts=existing_contracts,
             model_override=model_override,
             reasoning_effort=effort_override,
             negative_feedback=negative_feedback,
+            instruction_style=slot_style,
         )
         if not prop.passed or prop.contract is None:
             print(
                 f"    Head 0 REJECTED: {prop.rejection_reason} "
                 f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
             )
+            if use_orchestrated and ledger is not None:
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "head0",
+                        "round": 0,
+                        "name": "head0_reject",
+                        "provider": "minimax",
+                        "model": prop.model_used,
+                        "verdict": "reject",
+                        "parsedOutput": {"passed": False, "reason": prop.rejection_reason},
+                        "costUsd": prop.cost_usd,
+                        "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
+                    },
+                )
             entries.append(
                 {
                     "index": idx,
                     "dimension": dim,
+                    "taskType": slot_type,
+                    "instructionStyle": slot_style,
                     "slug": None,
                     "title": None,
                     "modelUsed": prop.model_used,
@@ -463,12 +677,28 @@ def _cmd_generate_propose(
         if contract.slug in curated_slugs:
             reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
             print(f"    REJECTED: {reason}")
+            if use_orchestrated and ledger is not None:
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "head0",
+                        "round": 0,
+                        "name": "head0_slug_collision",
+                        "provider": "minimax",
+                        "model": prop.model_used,
+                        "verdict": "reject",
+                        "parsedOutput": {"passed": False, "slug": contract.slug, "reason": reason},
+                        "costUsd": prop.cost_usd,
+                        "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
+                    },
+                )
             entries.append(
                 {
                     "index": idx,
                     "dimension": dim,
-                    "taskType": getattr(contract, "task_type", "feature"),
-                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "taskType": getattr(contract, "task_type", slot_type),
+                    "instructionStyle": getattr(contract, "instruction_style", slot_style),
                     "profile": profile.name,
                     "slug": contract.slug,
                     "title": contract.title,
@@ -511,7 +741,8 @@ def _cmd_generate_propose(
         tot_in = prop.prompt_tokens + synth.total_prompt_tokens
         tot_out = prop.completion_tokens + synth.total_completion_tokens
         tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
-        tot_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
+        synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
+        tot_cost = synth_cost
         tot_lat = prop.latency_ms + synth.latency_ms
 
         if synth.fallback_used or not synth.accepted:
@@ -520,12 +751,28 @@ def _cmd_generate_propose(
                 {"slug": contract.slug, "reason": reason, "source": "run_rejection"}
             )
             print(f"    REJECTED (dual-head): {reason}")
+            if use_orchestrated and ledger is not None:
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "specialist",
+                        "round": 1,
+                        "name": "dual_head_reject",
+                        "provider": "minimax",
+                        "model": synth.model_used,
+                        "verdict": "reject",
+                        "parsedOutput": {"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
+                        "costUsd": synth_cost,
+                        "tokens": {"input": tot_in, "output": tot_out},
+                    },
+                )
             entries.append(
                 {
                     "index": idx,
                     "dimension": dim,
-                    "taskType": getattr(contract, "task_type", "feature"),
-                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "taskType": getattr(contract, "task_type", slot_type),
+                    "instructionStyle": getattr(contract, "instruction_style", slot_style),
                     "profile": profile.name,
                     "slug": contract.slug,
                     "title": contract.title,
@@ -548,84 +795,425 @@ def _cmd_generate_propose(
             )
             continue
 
-        with tempfile.TemporaryDirectory(prefix="forgebench-stage-", dir="/tmp") as tmp_dir:
-            stage_root = pathlib.Path(tmp_dir)
-            stage_task_dir = packager.write_package(
-                output_dir=stage_root,
-                blueprint=synth.blueprint,
-                feature_patch=synth.feature_patch,
+        ambiguity_summary: dict | None = None
+        amb_solver_cost = 0.0
+        amb_solver_provider = "gemini"
+        amb_refine_cost = 0.0
+        active_contract = contract
+        active_bp = synth.blueprint
+        if use_orchestrated and registry is not None and slot_style == "business":
+            amb, refined_contract, amb_solver_cost, amb_refine_cost, amb_solver_provider, amb_in, amb_out = _run_ambiguity_for_contract(
+                synthesizer,
+                active_contract,
                 test_feature_py=synth.test_feature_py,
                 fail_to_pass=synth.fail_to_pass,
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
-                integrity=integrity,
-                extra_tags=["generated"],
-                extra_metadata={
-                    "task_id": contract.task_id,
-                    "proposed_symbols": contract.proposed_symbols,
-                    "model_used": synth.model_used,
-                },
+                registry=registry,
+                existing_contracts=existing_contracts,
+                negative_feedback=negative_feedback,
+                model_override=model_override,
+                effort_override=effort_override,
+                sub_cap_bucket=sub_cap_bucket,
             )
-            lint_ok, lint_out = packager.run_harbor_lint(stage_task_dir)
-            ev, _, _ = verifier.verify_task_package(
+            ambiguity_summary = amb.to_summary()
+            synth_cost = round(synth_cost + amb_refine_cost, 6)
+            tot_cost = round(synth_cost + amb_solver_cost, 6)
+            tot_in += amb_in
+            tot_out += amb_out
+            if amb.refined:
+                active_contract = refined_contract
+                active_bp = dc_replace(active_bp, contract=active_contract)
+            print(
+                f"    Ambiguity Gate [{active_contract.slug}]: valid={amb.valid}/{amb.k} "
+                f"passed={amb.passed}/{amb.k} refined={amb.refined} pass={amb.passed_gate}"
+            )
+
+        with tempfile.TemporaryDirectory(prefix="forgebench-stage-", dir="/tmp") as tmp_dir:
+            stage_root = pathlib.Path(tmp_dir)
+            want_docker = bool(getattr(args, "harbor", False))
+            stage_task_dir, ev, gate_failures, docker_summary = _package_and_verify_gates(
+                stage_root,
+                packager=packager,
+                verifier=verifier,
+                blueprint=active_bp,
                 feature_patch=synth.feature_patch,
                 test_feature_py=synth.test_feature_py,
-                fail_to_pass_nodes=synth.fail_to_pass,
+                fail_to_pass=synth.fail_to_pass,
                 novelty_score=synth.novelty_score,
-                harbor_lint_passed=lint_ok,
+                model_used=synth.model_used,
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
-                expected_p2p_passed=integrity.get("p2p_expected_passed"),
+                integrity=integrity,
+                run_docker=want_docker,
             )
-
-            spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
-            gate_failures: list[str] = []
-            if not lint_ok:
-                gate_failures.append(f"harbor lint failed: {lint_out}")
-            if ev.nopReward != 0.0:
-                gate_failures.append(f"nopReward={ev.nopReward} != 0.0")
-            if ev.oracleReward != 1.0:
-                gate_failures.append(f"oracleReward={ev.oracleReward} != 1.0")
-            if not ev.p2pSha256Verified or ev.p2pPassed != ev.p2pTotal:
-                gate_failures.append(f"P2P={ev.p2pPassed}/{ev.p2pTotal} sha={ev.p2pSha256Verified}")
-            if not (spec.f2p_min <= ev.f2pTotal <= spec.f2p_max) or ev.f2pPassed != ev.f2pTotal:
-                gate_failures.append(f"F2P={ev.f2pPassed}/{ev.f2pTotal}")
-            if ev.mutantsKilled < spec.min_mutants_killed:
-                gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < {spec.min_mutants_killed}")
-            if ev.noveltyScore < 0.55:
-                gate_failures.append(f"noveltyScore={ev.noveltyScore} < 0.55")
-
-            docker_summary: dict | None = None
-            if not gate_failures and getattr(args, "harbor", False):
-                nop_docker = packager.run_harbor_docker(stage_task_dir, "nop")
-                ora_docker = packager.run_harbor_docker(stage_task_dir, "oracle")
-                docker_summary = {
-                    "nopReward": nop_docker["reward"],
-                    "nopReturncode": nop_docker["returncode"],
-                    "oracleReward": ora_docker["reward"],
-                    "oracleReturncode": ora_docker["returncode"],
-                }
-                print(
-                    f"    Docker Harbor [{contract.slug}]: nop={docker_summary['nopReward']} "
-                    f"(rc={nop_docker['returncode']}) | oracle={docker_summary['oracleReward']} "
-                    f"(rc={ora_docker['returncode']})"
+            if ambiguity_summary is not None and not ambiguity_summary.get("passedGate", True):
+                gate_failures.append(
+                    f"ambiguity={ambiguity_summary['passed']}/{ambiguity_summary['valid']} passed"
                 )
-                if docker_summary["nopReward"] != 0.0 or docker_summary["oracleReward"] != 1.0:
-                    gate_failures.append(
-                        f"Docker seal failed (nop={docker_summary['nopReward']}, "
-                        f"oracle={docker_summary['oracleReward']})"
+
+            judge_verdict_str = "skip"
+            policy_rule = "LEGACY"
+            judge_summary: dict | None = None
+
+            if use_orchestrated and ledger is not None and judge_agent is not None:
+                item_events: list[dict] = []
+                item_state: dict = {
+                    "task_type": getattr(active_contract, "task_type", slot_type),
+                    "calls_used": 0,
+                    "cost_usd": 0.0,
+                    "revision_rounds": 0,
+                    "reroutes_used": 0,
+                    "router_resamples": 0,
+                    "judge_resamples": 0,
+                }
+                ev_sp = append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "specialist",
+                        "round": 1,
+                        "name": "propose_and_synthesize",
+                        "provider": "minimax",
+                        "model": synth.model_used,
+                        "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
+                        "costUsd": synth_cost,
+                        "tokens": {"input": tot_in, "output": tot_out},
+                    },
+                )
+                item_events.append(ev_sp)
+                _apply_event_to_state(item_state, ev_sp)
+
+                if ambiguity_summary is not None:
+                    ev_amb = append_event(
+                        ledger,
+                        {
+                            "itemId": item_id,
+                            "agent": "ambiguity_solver",
+                            "round": 1,
+                            "name": "ambiguity_gate",
+                            "provider": amb_solver_provider,
+                            "verdict": "pass" if ambiguity_summary.get("passedGate") else "fail",
+                            "parsedOutput": ambiguity_summary,
+                            "costUsd": amb_solver_cost,
+                        },
                     )
+                    item_events.append(ev_amb)
+                    _apply_event_to_state(item_state, ev_amb)
+
+                def _make_gate_report() -> dict:
+                    return {
+                        "passed": len(gate_failures) == 0,
+                        "failedGate": gate_failures[0] if gate_failures else None,
+                        "harborLint": bool(ev.harborLintPassed),
+                        "nopReward": ev.nopReward,
+                        "oracleReward": ev.oracleReward,
+                        "f2p": f"{ev.f2pPassed}/{ev.f2pTotal}",
+                        "p2p": f"{ev.p2pPassed}/{ev.p2pTotal}",
+                        "mutantsKilled": ev.mutantsKilled,
+                        "noveltyScore": ev.noveltyScore,
+                        "docker": docker_summary,
+                        "ambiguity": ambiguity_summary,
+                    }
+
+                gate_report = _make_gate_report()
+                ev_g = append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "gates",
+                        "round": 1,
+                        "name": "deterministic_gates",
+                        "verdict": "pass" if gate_report["passed"] else "fail",
+                        "parsedOutput": gate_report,
+                        "costUsd": 0.0,
+                    },
+                )
+                item_events.append(ev_g)
+                _apply_event_to_state(item_state, ev_g)
+
+                dec = policy.decide(item_state, item_events, modes=modes)
+                if gate_report["passed"]:
+                    rev_round = 1
+                    while rev_round <= 2:
+                        j_res = judge_agent.evaluate(
+                            instruction=active_contract.instruction_md,
+                            tests=synth.test_feature_py,
+                            reference_patch=synth.feature_patch,
+                            gate_report=gate_report,
+                            task_type=getattr(active_contract, "task_type", slot_type),
+                            instruction_style=getattr(active_contract, "instruction_style", slot_style),
+                            router_brief={"taskType": slot_type, "targetModules": active_contract.target_modules},
+                            sub_cap_bucket=sub_cap_bucket,
+                        )
+                        tot_cost = round(tot_cost + j_res.cost_usd, 6)
+                        tot_in += j_res.prompt_tokens
+                        tot_out += j_res.completion_tokens
+                        j_parsed = j_res.output.model_dump() if j_res.output else {}
+                        j_parsed["citationsValid"] = j_res.citations_valid
+                        j_parsed["groundingCapped"] = bool(
+                            j_res.grounding_check and j_res.grounding_check.traceability_capped
+                        )
+                        j_parsed["ungroundedTests"] = (
+                            list(j_res.grounding_check.ungrounded_tests) if j_res.grounding_check else []
+                        )
+                        j_parsed["untestedRequirements"] = (
+                            list(j_res.grounding_check.untested_requirements) if j_res.grounding_check else []
+                        )
+                        j_parsed["provider"] = j_res.provider
+                        ev_j = append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "judge",
+                                "round": rev_round,
+                                "name": "invoke_agent judge",
+                                "provider": j_res.provider,
+                                "model": j_res.model,
+                                "rubricSha256": j_res.rubric_sha256,
+                                "parsedOutput": j_parsed,
+                                "artifactsShown": j_res.artifacts_shown,
+                                "blindnessCheck": j_res.blindness_check,
+                                "costUsd": j_res.cost_usd,
+                                "tokens": {"input": j_res.prompt_tokens, "output": j_res.completion_tokens},
+                                "latencyMs": j_res.latency_ms,
+                                "error": j_res.error,
+                            },
+                        )
+                        item_events.append(ev_j)
+                        _apply_event_to_state(item_state, ev_j)
+                        dec = policy.decide(item_state, item_events, modes=modes)
+
+                        if dec.action == "panel":
+                            panel_results = judge_agent.run_panel(
+                                instruction=active_contract.instruction_md,
+                                tests=synth.test_feature_py,
+                                reference_patch=synth.feature_patch,
+                                gate_report=gate_report,
+                                task_type=getattr(active_contract, "task_type", slot_type),
+                                instruction_style=getattr(active_contract, "instruction_style", slot_style),
+                                router_brief={"taskType": slot_type, "targetModules": active_contract.target_modules},
+                                sub_cap_bucket=sub_cap_bucket,
+                            )
+                            votes = [item_state.get("judge_verdict", "uncertain")]
+                            for idx_p, pr in enumerate(panel_results, 1):
+                                v = pr.output.verdict if pr.output else "uncertain"
+                                votes.append(v)
+                                tot_cost = round(tot_cost + pr.cost_usd, 6)
+                                ev_jp = append_event(
+                                    ledger,
+                                    {
+                                        "itemId": item_id,
+                                        "agent": f"judge_panel_{idx_p}",
+                                        "round": rev_round,
+                                        "name": "invoke_agent judge_panel",
+                                        "provider": pr.provider,
+                                        "model": pr.model,
+                                        "parsedOutput": pr.output.model_dump() if pr.output else {"verdict": "uncertain"},
+                                        "costUsd": pr.cost_usd,
+                                    },
+                                )
+                                item_events.append(ev_jp)
+                                _apply_event_to_state(item_state, ev_jp)
+                            ev_p = append_event(
+                                ledger,
+                                {
+                                    "itemId": item_id,
+                                    "agent": "panel",
+                                    "round": rev_round,
+                                    "name": "decide P10_panel",
+                                    "parsedOutput": {"votes": votes},
+                                    "costUsd": 0.0,
+                                },
+                            )
+                            item_events.append(ev_p)
+                            _apply_event_to_state(item_state, ev_p)
+                            dec = policy.decide(item_state, item_events, modes=modes)
+
+                        judge_summary = j_parsed
+                        judge_verdict_str = str(item_state.get("judge_verdict") or "uncertain")
+                        policy_rule = dec.rule
+
+                        ev_dec = append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "orchestrator",
+                                "round": rev_round,
+                                "name": f"decide {dec.rule}",
+                                "decision": dec.action,
+                                "verdict": dec.action,
+                                "policyRule": dec.rule,
+                                "reason": dec.reason,
+                                "mode": dec.mode,
+                                "inputsUsed": dec.inputs_used,
+                                "explanation": dec.explanation,
+                                "wouldHave": dec.would_have,
+                                "costUsd": 0.0,
+                            },
+                        )
+                        item_events.append(ev_dec)
+                        _apply_event_to_state(item_state, ev_dec)
+
+                        if dec.action == "revise" and rev_round == 1:
+                            fb_safe = rewrite_feedback_blind_safe(
+                                j_res.output.feedback if j_res.output else dec.feedback
+                            )
+                            target_tests = sorted(
+                                {
+                                    str(f.get("requirement") or f.get("check") or "").strip()
+                                    for f in fb_safe
+                                    if isinstance(f, dict) and (f.get("requirement") or f.get("check"))
+                                }
+                            )
+                            rev_synth = synthesizer.synthesize_contract(
+                                active_contract,
+                                blueprint=active_bp,
+                                demo_mode=False,
+                                peer_tasks=peers,
+                                model_override=model_override,
+                                reasoning_effort=effort_override,
+                                p2p_files=p2p_files,
+                                p2p_checksums=p2p_checksums,
+                                judge_feedback_names=target_tests or ["judge_revision_requested"],
+                            )
+                            tot_in += rev_synth.total_prompt_tokens
+                            tot_out += rev_synth.total_completion_tokens
+                            tot_reason += rev_synth.total_reasoning_tokens
+                            tot_cost = round(tot_cost + rev_synth.estimated_cost_usd, 6)
+                            tot_lat += rev_synth.latency_ms
+                            if rev_synth.accepted and not rev_synth.fallback_used:
+                                synth = rev_synth
+                                active_bp = synth.blueprint
+                                stage_task_dir, ev, gate_failures, docker_summary = _package_and_verify_gates(
+                                    stage_root,
+                                    packager=packager,
+                                    verifier=verifier,
+                                    blueprint=active_bp,
+                                    feature_patch=synth.feature_patch,
+                                    test_feature_py=synth.test_feature_py,
+                                    fail_to_pass=synth.fail_to_pass,
+                                    novelty_score=synth.novelty_score,
+                                    model_used=synth.model_used,
+                                    p2p_files=p2p_files,
+                                    p2p_checksums=p2p_checksums,
+                                    integrity=integrity,
+                                    run_docker=want_docker,
+                                )
+                                if ambiguity_summary is not None and not ambiguity_summary.get("passedGate", True):
+                                    gate_failures.append(
+                                        f"ambiguity={ambiguity_summary['passed']}/{ambiguity_summary['valid']} passed"
+                                    )
+                                ev_sp2 = append_event(
+                                    ledger,
+                                    {
+                                        "itemId": item_id,
+                                        "agent": "specialist",
+                                        "round": 2,
+                                        "name": "revise_and_synthesize",
+                                        "provider": "minimax",
+                                        "model": synth.model_used,
+                                        "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
+                                        "costUsd": rev_synth.estimated_cost_usd,
+                                    },
+                                )
+                                item_events.append(ev_sp2)
+                                _apply_event_to_state(item_state, ev_sp2)
+                                gate_report = _make_gate_report()
+                                ev_g2 = append_event(
+                                    ledger,
+                                    {
+                                        "itemId": item_id,
+                                        "agent": "gates",
+                                        "round": 2,
+                                        "name": "deterministic_gates",
+                                        "verdict": "pass" if gate_report["passed"] else "fail",
+                                        "parsedOutput": gate_report,
+                                        "costUsd": 0.0,
+                                    },
+                                )
+                                item_events.append(ev_g2)
+                                _apply_event_to_state(item_state, ev_g2)
+                                if not gate_report["passed"]:
+                                    dec = policy.decide(item_state, item_events, modes=modes)
+                                    policy_rule = dec.rule
+                                    ev_dec2 = append_event(
+                                        ledger,
+                                        {
+                                            "itemId": item_id,
+                                            "agent": "orchestrator",
+                                            "round": 2,
+                                            "name": f"decide {dec.rule}",
+                                            "decision": dec.action,
+                                            "verdict": dec.action,
+                                            "policyRule": dec.rule,
+                                            "reason": dec.reason,
+                                            "mode": dec.mode,
+                                            "inputsUsed": dec.inputs_used,
+                                            "explanation": dec.explanation,
+                                            "wouldHave": dec.would_have,
+                                            "costUsd": 0.0,
+                                        },
+                                    )
+                                    item_events.append(ev_dec2)
+                                    _apply_event_to_state(item_state, ev_dec2)
+                                    break
+                                rev_round += 1
+                                continue
+                        break
+
+                    if dec.action != "accept":
+                        gate_failures.append(f"Judge/Policy {dec.rule}: {dec.action} ({dec.reason})")
+                else:
+                    policy_rule = dec.rule
+                    ev_dec_fail = append_event(
+                        ledger,
+                        {
+                            "itemId": item_id,
+                            "agent": "orchestrator",
+                            "round": 1,
+                            "name": f"decide {dec.rule}",
+                            "decision": dec.action,
+                            "verdict": dec.action,
+                            "policyRule": dec.rule,
+                            "reason": dec.reason,
+                            "mode": dec.mode,
+                            "inputsUsed": dec.inputs_used,
+                            "explanation": dec.explanation,
+                            "wouldHave": dec.would_have,
+                            "costUsd": 0.0,
+                        },
+                    )
+                    item_events.append(ev_dec_fail)
+                    _apply_event_to_state(item_state, ev_dec_fail)
+
+                jline = format_journey_line(
+                    {
+                        "itemId": item_id,
+                        "route": getattr(active_contract, "task_type", slot_type),
+                        "routeConfidence": 1.0,
+                        "probe": "n/a",
+                        "gates": "pass" if len(gate_failures) == 0 else "fail",
+                        "judgeVerdict": judge_verdict_str,
+                        "policyRule": policy_rule,
+                        "rounds": max(1, int(item_state.get("revision_rounds", 0)) + 1),
+                        "costUsd": tot_cost,
+                        "elapsedSec": time.monotonic() - item_t0,
+                    }
+                )
+                journey_lines.append(jline)
+                print(f"    {jline}")
 
             accepted_task = len(gate_failures) == 0
             if accepted_task:
-                dest_dir = output_dir / contract.slug
+                dest_dir = output_dir / active_contract.slug
                 if dest_dir.exists():
                     shutil.rmtree(dest_dir)
                 shutil.copytree(stage_task_dir, dest_dir)
                 peers.append(
                     {
                         "featurePatch": synth.feature_patch,
-                        "targetModules": contract.target_modules,
+                        "targetModules": active_contract.target_modules,
                         "dimension": dim,
                     }
                 )
@@ -638,21 +1226,22 @@ def _cmd_generate_propose(
             else:
                 reason_str = "; ".join(gate_failures)
                 negative_feedback.append(
-                    {"slug": contract.slug, "reason": reason_str, "source": "seal_gate"}
+                    {"slug": active_contract.slug, "reason": reason_str, "source": "seal_gate"}
                 )
                 print(f"    REJECTED (seal gate): {reason_str}")
 
             entries.append(
                 {
                     "index": idx,
+                    "itemId": item_id,
                     "dimension": dim,
-                    "taskType": getattr(contract, "task_type", "feature"),
-                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "taskType": getattr(active_contract, "task_type", slot_type),
+                    "instructionStyle": getattr(active_contract, "instruction_style", slot_style),
                     "profile": profile.name,
-                    "slug": contract.slug,
-                    "title": contract.title,
-                    "proposedSymbols": contract.proposed_symbols,
-                    "targetModules": contract.target_modules,
+                    "slug": active_contract.slug,
+                    "title": active_contract.title,
+                    "proposedSymbols": active_contract.proposed_symbols,
+                    "targetModules": active_contract.target_modules,
                     "modelUsed": synth.model_used,
                     "contractGatePassed": True,
                     "proposalAttempts": prop.attempts,
@@ -661,6 +1250,9 @@ def _cmd_generate_propose(
                     "rounds": synth.live_rounds,
                     "validation": ev.model_dump(),
                     "docker": docker_summary,
+                    "ambiguity": ambiguity_summary,
+                    "judge": judge_summary,
+                    "policyRule": policy_rule,
                     "accepted": accepted_task,
                     "rejectionReason": None if accepted_task else "; ".join(gate_failures),
                     "promptTokens": tot_in,
@@ -675,9 +1267,9 @@ def _cmd_generate_propose(
     total_cost = round(sum(e["estimatedCostUsd"] for e in entries), 6)
     effort_used = effort_override or os.environ.get("MINIMAX_SYNTH_REASONING_EFFORT", "medium")
     model_used = model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
-    payload = {
+    summary_fields = {
         "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "mode": "propose",
+        "mode": "orchestrated" if use_orchestrated else "propose",
         "profile": profile.name,
         "repo": profile.repo_slug,
         "baseCommit": profile.base_commit,
@@ -691,6 +1283,17 @@ def _cmd_generate_propose(
         "totalCostUsd": total_cost,
         "entries": entries,
     }
+    if use_orchestrated and ledger is not None:
+        ledger_total = ledger.get("totalCostUsd")
+        ledger.update(summary_fields)
+        if ledger_total is not None:
+            ledger["totalCostUsd"] = round(float(ledger_total), 6)
+        ok_chain, chain_err = verify_ledger(ledger)
+        if not ok_chain:
+            print(f"WARNING: ledger hash-chain check failed: {chain_err}", file=sys.stderr)
+        payload = ledger
+    else:
+        payload = summary_fields
     print(
         f"==> Factory Run Summary: {propose_count} proposed -> {accepted_cnt} accepted | "
         f"total_cost=${total_cost:.4f}"
@@ -707,7 +1310,10 @@ def _cmd_generate_propose(
     if report_out:
         report_path = pathlib.Path(report_out).resolve()
         report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(_render_factory_run_report(payload), encoding="utf-8")
+        md_body = _render_factory_run_report(payload)
+        if journey_lines:
+            md_body += "\n## Journey Lines\n\n```\n" + "\n".join(journey_lines) + "\n```\n"
+        report_path.write_text(md_body, encoding="utf-8")
         print(f"==> Wrote factory ledger Markdown to {report_path}")
 
     return 0 if accepted_cnt >= 1 else 1
@@ -1469,6 +2075,7 @@ def build_parser() -> argparse.ArgumentParser:
     req.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
     req.add_argument("--text", default="", help="Inline request text")
     req.add_argument("--file", default="", help="Path to JSON file containing request items")
+    req.add_argument("--output-dir", default="harbor_tasks", help="Target directory for accepted Harbor packages")
     req.add_argument("--route-only", action="store_true", help="Run Router + retrieval + probe only (no specialists)")
     req.add_argument("--simulate", action="store_true", help="Offline replay of --ledger without API keys or Docker")
     req.add_argument("--ledger", default="", help="With --simulate: path to recorded v2 ledger JSON")
@@ -1491,6 +2098,68 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _request_profile_ctx(
+    profile_name: str,
+    cache: dict[str, dict],
+    *,
+    modes: dict,
+    registry: ProviderRegistry,
+    with_build_tools: bool = False,
+) -> dict:
+    """Lazy per-profile cache for request routing and execution."""
+    if profile_name in cache:
+        ctx = cache[profile_name]
+    else:
+        prof = load_profile(profile_name)
+        cart = RepoCartographer(profile=prof)
+        codebase = cart.scan_codebase()
+        sym_summary = "\n".join(
+            f"{m}: classes={s.classes[:5]} funcs={s.functions[:8]}"
+            for m, s in sorted(codebase.items())
+        )
+        index = RetrievalIndex.build_from_profile(prof)
+        orch = Orchestrator(profile=prof, modes=modes, registry=registry)
+        ctx = {
+            "profile": prof,
+            "cartographer": cart,
+            "index": index,
+            "sym_summary": sym_summary,
+            "orch": orch,
+        }
+        cache[profile_name] = ctx
+
+    if with_build_tools and "synthesizer" not in ctx:
+        prof = ctx["profile"]
+        verifier = WorktreeVerifier(profile=prof)
+        packager = HarborPackager(profile=prof)
+        p2p_files, p2p_checksums = verifier.collect_p2p_checksums()
+        p2p_baseline = verifier.probe_base_p2p(p2p_files)
+        integrity = build_integrity_manifest(
+            p2p_files,
+            p2p_checksums,
+            p2p_expected_passed=p2p_baseline.p2p_passed,
+            profile=prof,
+        )
+        synthesizer = BlindDualHeadSynthesizer(
+            cartographer=ctx["cartographer"],
+            verifier=verifier,
+            request_timeout_sec=_cli_synth_timeout_seconds(True, None),
+        )
+        mem_store = RepoMemoryStore(prof.name)
+        ctx.update(
+            {
+                "verifier": verifier,
+                "packager": packager,
+                "p2p_files": p2p_files,
+                "p2p_checksums": p2p_checksums,
+                "integrity": integrity,
+                "synthesizer": synthesizer,
+                "lessons": mem_store.query_lessons(limit=10),
+            }
+        )
+    return ctx
+
+
 def _cmd_request(args: argparse.Namespace) -> int:
     if args.simulate:
         if not args.ledger:
@@ -1511,14 +2180,23 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 return 1
         return 0
 
-    profile = load_profile(getattr(args, "profile", "click"))
+    default_profile = load_profile(getattr(args, "profile", "click"))
     modes = load_modes()
-    orch = Orchestrator(profile=profile, modes=modes)
-    ledger = orch.create_ledger(mode="route_only" if args.route_only else "orchestrated")
+    shared_registry = ProviderRegistry(modes=modes)
+    ctx_cache: dict[str, dict] = {}
+    default_ctx = _request_profile_ctx(
+        default_profile.name,
+        ctx_cache,
+        modes=modes,
+        registry=shared_registry,
+        with_build_tools=bool(args.live),
+    )
+    ledger = default_ctx["orch"].create_ledger(mode="route_only" if args.route_only else "orchestrated")
+    threshold = float((modes.get("retrieval") or {}).get("outOfScopeThreshold", 0.35))
 
     items: list[dict] = []
     if args.text:
-        items.append({"itemId": "req-cli-1", "text": args.text, "profile": profile.name})
+        items.append({"itemId": "req-cli-1", "text": args.text, "profile": default_profile.name})
     elif args.file:
         raw_items = json.loads(pathlib.Path(args.file).read_text(encoding="utf-8"))
         items = list(raw_items) if isinstance(raw_items, list) else list(raw_items.get("requests") or [])
@@ -1526,99 +2204,397 @@ def _cmd_request(args: argparse.Namespace) -> int:
         print("ERROR: request requires --text, --file, or --simulate --ledger", file=sys.stderr)
         return 1
 
+    def _item_profile_name(item: dict) -> str:
+        p = str(item.get("profile") or "").strip()
+        if p:
+            return p
+        repo = str(item.get("repo") or "").strip()
+        if repo:
+            found = profile_for_repo_url(repo)
+            if found:
+                return found.name
+        return default_profile.name
+
     if args.route_only:
-        index = RetrievalIndex.build_from_profile(profile)
-        threshold = float((modes.get("retrieval") or {}).get("outOfScopeThreshold", 0.35))
-        cart = RepoCartographer(profile=profile)
-        codebase = cart.scan_codebase()
-        sym_summary = "\n".join(
-            f"{m}: classes={s.classes[:5]} funcs={s.functions[:8]}"
-            for m, s in sorted(codebase.items())
-        )
         route_results: list[dict] = []
+        confusion: dict[str, dict[str, int]] = {}
+        raw_correct = 0
+        raw_total = 0
+        final_correct = 0
+        final_total = 0
+        oos_tp = oos_fp = oos_fn = 0
+        latencies: list[int] = []
+
         for idx_i, item in enumerate(items, 1):
             iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
             txt = str(item.get("text") or "")
+            prof_name = _item_profile_name(item)
+            ctx = _request_profile_ctx(prof_name, ctx_cache, modes=modes, registry=shared_registry)
+
+            item_events: list[dict] = []
+            item_state: dict = {
+                "task_type": "feature",
+                "calls_used": 0,
+                "cost_usd": 0.0,
+                "revision_rounds": 0,
+                "reroutes_used": 0,
+                "router_resamples": 0,
+                "judge_resamples": 0,
+            }
+
             g4 = check_input(txt, source="request", modes=modes)
             if not g4.allowed:
-                route_results.append({"id": iid, "predicted": "escalate", "reason": g4.reason})
+                route_results.append(
+                    {
+                        "id": iid,
+                        "profile": prof_name,
+                        "expectedRoute": item.get("expectedRoute"),
+                        "expected": item.get("expected"),
+                        "routerPredicted": "escalate",
+                        "predicted": "escalate",
+                        "policyRule": "G4",
+                        "reason": g4.reason,
+                    }
+                )
                 continue
-            hits = index.search(g4.sanitized_text, top_k=5)
-            no_match = index.is_no_match(hits, threshold=threshold)
-            r_res = orch.router.route(
+
+            hits = ctx["index"].search(g4.sanitized_text, top_k=5)
+            no_match = ctx["index"].is_no_match(hits, threshold=threshold)
+            r_res = ctx["orch"].router.route(
                 g4.sanitized_text,
-                symbol_summary=sym_summary,
+                symbol_summary=ctx["sym_summary"],
                 retrieval_results=hits,
+                sub_cap_bucket="calibration",
             )
-            pred = r_res.output.ranked[0].type if r_res.output else "escalate"
-            route_results.append(
-                {
-                    "id": iid,
-                    "expected": item.get("expected"),
-                    "predicted": pred,
-                    "retrievalTop5": hits,
-                    "retrievalNoMatch": no_match,
-                    "hops": r_res.hops,
-                }
-            )
-            append_event(
+            latencies.append(r_res.latency_ms)
+            r_parsed = r_res.output.model_dump() if r_res.output else {"valid": False}
+            r_parsed["retrievalNoMatch"] = no_match
+            if r_res.output and r_res.output.ranked:
+                r_parsed["taskType"] = r_res.output.ranked[0].type
+
+            ev_r = append_event(
                 ledger,
                 {
                     "itemId": iid,
                     "agent": "router",
                     "round": 0,
-                    "parsedOutput": r_res.output.model_dump() if r_res.output else {"valid": False},
+                    "provider": r_res.provider,
+                    "model": r_res.model,
+                    "parsedOutput": r_parsed,
                     "costUsd": r_res.cost_usd,
+                    "latencyMs": r_res.latency_ms,
+                    "error": r_res.error,
                 },
             )
+            item_events.append(ev_r)
+            _apply_event_to_state(item_state, ev_r)
+
+            router_pred = (
+                r_res.output.ranked[0].type if (r_res.output and r_res.output.ranked) else "escalate"
+            )
+            if bool(item.get("probeExpectedFail")) and router_pred == "bugfix":
+                ev_pr = append_event(
+                    ledger,
+                    {
+                        "itemId": iid,
+                        "agent": "probe",
+                        "round": 1,
+                        "verdict": "fail",
+                        "parsedOutput": {"passed": False, "probeExpectedFail": True},
+                        "costUsd": 0.0,
+                    },
+                )
+                item_events.append(ev_pr)
+                _apply_event_to_state(item_state, ev_pr)
+
+            dec = policy.decide(item_state, item_events, modes=modes)
+            append_event(
+                ledger,
+                {
+                    "itemId": iid,
+                    "agent": "orchestrator",
+                    "round": 1,
+                    "name": f"decide {dec.rule}",
+                    "decision": dec.action,
+                    "verdict": dec.action,
+                    "policyRule": dec.rule,
+                    "reason": dec.reason,
+                    "mode": dec.mode,
+                    "inputsUsed": dec.inputs_used,
+                    "explanation": dec.explanation,
+                    "wouldHave": dec.would_have,
+                    "costUsd": 0.0,
+                },
+            )
+            final_pred = (
+                router_pred
+                if dec.action in ("proceed", "allow")
+                else ("escalate" if dec.action in ("escalate", "human", "reject", "defer") else dec.action)
+            )
+
+            exp_route = item.get("expectedRoute")
+            if isinstance(exp_route, str) and exp_route:
+                raw_total += 1
+                if router_pred == exp_route:
+                    raw_correct += 1
+            exp_final = str(item.get("expected") or "")
+            if exp_final:
+                final_total += 1
+                if final_pred == exp_final:
+                    final_correct += 1
+                confusion.setdefault(exp_final, {})
+                confusion[exp_final][final_pred] = confusion[exp_final].get(final_pred, 0) + 1
+
+            is_oos_expected = item.get("category") == "out_of_scope"
+            is_oos_pred = bool(no_match) or router_pred == "out_of_scope" or dec.rule == "P14"
+            if is_oos_expected and is_oos_pred:
+                oos_tp += 1
+            elif not is_oos_expected and is_oos_pred:
+                oos_fp += 1
+            elif is_oos_expected and not is_oos_pred:
+                oos_fn += 1
+
+            top1_score = round(float(hits[0].get("score", 0.0)), 4) if hits else 0.0
+            print(
+                f"  [{iid} | {prof_name}] raw={router_pred} final={final_pred} "
+                f"(rule={dec.rule}, expected={exp_final or '—'}) | top1={top1_score} noMatch={no_match} "
+                f"| prov={r_res.provider} cost=${r_res.cost_usd:.5f}"
+            )
+            route_results.append(
+                {
+                    "id": iid,
+                    "profile": prof_name,
+                    "expectedRoute": exp_route,
+                    "expected": exp_final or None,
+                    "routerPredicted": router_pred,
+                    "predicted": final_pred,
+                    "policyRule": dec.rule,
+                    "retrievalTop1": top1_score,
+                    "retrievalTop5": hits,
+                    "retrievalNoMatch": no_match,
+                    "provider": r_res.provider,
+                    "model": r_res.model,
+                    "costUsd": r_res.cost_usd,
+                    "latencyMs": r_res.latency_ms,
+                    "hops": r_res.hops,
+                }
+            )
+
+        raw_acc = round(raw_correct / raw_total, 4) if raw_total else 0.0
+        final_acc = round(final_correct / final_total, 4) if final_total else 0.0
+        oos_prec = round(oos_tp / (oos_tp + oos_fp), 4) if (oos_tp + oos_fp) else (1.0 if oos_tp == 0 and oos_fn == 0 else 0.0)
+        oos_rec = round(oos_tp / (oos_tp + oos_fn), 4) if (oos_tp + oos_fn) else 1.0
+        mean_lat = round(sum(latencies) / len(latencies), 1) if latencies else 0.0
+        cal_payload = {
+            "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "totalItems": len(route_results),
+            "rawRouteAccuracy": raw_acc,
+            "rawRouteCorrect": raw_correct,
+            "rawRouteTotal": raw_total,
+            "finalPolicyAccuracy": final_acc,
+            "finalPolicyCorrect": final_correct,
+            "finalPolicyTotal": final_total,
+            "outOfScopePrecision": oos_prec,
+            "outOfScopeRecall": oos_rec,
+            "confusionMatrix": confusion,
+            "totalCostUsd": round(float(ledger.get("totalCostUsd") or 0.0), 6),
+            "geminiCostUsd": round(float(ledger.get("geminiCostUsd") or 0.0), 6),
+            "meanLatencyMs": mean_lat,
+            "ledger": ledger,
+            "results": route_results,
+        }
         if args.ledger_out:
             out_p = pathlib.Path(args.ledger_out)
             out_p.parent.mkdir(parents=True, exist_ok=True)
-            out_p.write_text(json.dumps({"ledger": ledger, "results": route_results}, indent=2) + "\n", encoding="utf-8")
-        print(f"==> Route-only completed for {len(route_results)} request(s)")
+            out_p.write_text(json.dumps(cal_payload, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"==> Route-only completed ({len(route_results)} reqs): rawAcc={raw_acc:.2f} "
+            f"({raw_correct}/{raw_total}), finalAcc={final_acc:.2f} ({final_correct}/{final_total}), "
+            f"oosP/R={oos_prec:.2f}/{oos_rec:.2f}, cost=${cal_payload['totalCostUsd']:.5f}"
+        )
         return 0
 
     if not args.live:
         print("ERROR: live execution requires --live (or use --simulate --ledger / --route-only)", file=sys.stderr)
         return 1
 
-    index = RetrievalIndex.build_from_profile(profile)
-    threshold = float((modes.get("retrieval") or {}).get("outOfScopeThreshold", 0.35))
-    cart = RepoCartographer(profile=profile)
-    codebase = cart.scan_codebase()
-    sym_summary = "\n".join(
-        f"{m}: classes={s.classes[:5]} funcs={s.functions[:8]}"
-        for m, s in sorted(codebase.items())
-    )
-    mem_store = RepoMemoryStore(profile.name)
-    lessons = mem_store.query_lessons(limit=10)
+    output_dir = pathlib.Path(getattr(args, "output_dir", "harbor_tasks") or "harbor_tasks").resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     journey_lines: list[str] = []
-    for idx_i, item in enumerate(items, 1):
-        iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
-        txt = str(item.get("text") or "")
-        hits = index.search(txt, top_k=5)
-        no_match = index.is_no_match(hits, threshold=threshold)
-        res_item = orch.run_item(
-            {"itemId": iid, "text": txt, "profile": profile.name},
-            ledger=ledger,
-            symbol_summary=sym_summary,
-            retrieval_results=hits,
-            retrieval_no_match=no_match,
-            memory_lessons=lessons,
-        )
-        journey_lines.append(res_item.journey_line)
-        print(res_item.journey_line)
+    entries: list[dict] = []
+    want_docker = bool(getattr(args, "harbor", False))
+
+    with ExitStack() as stack:
+        for idx_i, item in enumerate(items, 1):
+            iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
+            txt = str(item.get("text") or "")
+            prof_name = _item_profile_name(item)
+            ctx = _request_profile_ctx(
+                prof_name,
+                ctx_cache,
+                modes=modes,
+                registry=shared_registry,
+                with_build_tools=True,
+            )
+            hits = ctx["index"].search(txt, top_k=5)
+            no_match = ctx["index"].is_no_match(hits, threshold=threshold)
+            staged_by_slug: dict[str, dict] = {}
+
+            def _gate_runner(candidate: Candidate) -> dict:
+                contract = candidate.contract
+                if contract is None or not candidate.test_feature_py or not candidate.feature_patch:
+                    return {"passed": False, "failedGate": "missing_candidate_artifacts"}
+                bp = candidate.blueprint or TaskBlueprint(
+                    contract=contract,
+                    difficulty="medium",
+                    tags=[contract.dimension, "request", prof_name],
+                    feature_patch=candidate.feature_patch,
+                    test_feature_py=candidate.test_feature_py,
+                    fail_to_pass=list(candidate.fail_to_pass),
+                )
+                ambiguity_summary: dict | None = None
+                amb_cost = 0.0
+                amb_refine_cost = 0.0
+                amb_prov = "gemini"
+                if getattr(contract, "instruction_style", "technical") == "business":
+                    amb, refined_c, amb_cost, amb_refine_cost, amb_prov, _in, _out = _run_ambiguity_for_contract(
+                        ctx["synthesizer"],
+                        contract,
+                        test_feature_py=candidate.test_feature_py,
+                        fail_to_pass=list(candidate.fail_to_pass),
+                        p2p_files=ctx["p2p_files"],
+                        p2p_checksums=ctx["p2p_checksums"],
+                        registry=shared_registry,
+                        existing_contracts=[],
+                        negative_feedback=[],
+                        model_override=None,
+                        effort_override=None,
+                        sub_cap_bucket="request_demo",
+                    )
+                    ambiguity_summary = amb.to_summary()
+                    if amb.refined:
+                        contract = refined_c
+                        candidate.contract = refined_c
+                        bp = dc_replace(bp, contract=refined_c)
+
+                stage_root = pathlib.Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="forgebench-req-", dir="/tmp")))
+                stage_task_dir, ev, gate_failures, docker_summary = _package_and_verify_gates(
+                    stage_root,
+                    packager=ctx["packager"],
+                    verifier=ctx["verifier"],
+                    blueprint=bp,
+                    feature_patch=candidate.feature_patch,
+                    test_feature_py=candidate.test_feature_py,
+                    fail_to_pass=list(candidate.fail_to_pass),
+                    novelty_score=float(candidate.metadata.get("noveltyScore", 0.9)),
+                    model_used=str(candidate.model or "MiniMax-M3"),
+                    p2p_files=ctx["p2p_files"],
+                    p2p_checksums=ctx["p2p_checksums"],
+                    integrity=ctx["integrity"],
+                    run_docker=want_docker,
+                )
+                if ambiguity_summary is not None and not ambiguity_summary.get("passedGate", True):
+                    gate_failures.append(
+                        f"ambiguity={ambiguity_summary['passed']}/{ambiguity_summary['valid']} passed"
+                    )
+                staged_by_slug[contract.slug] = {
+                    "stage_task_dir": stage_task_dir,
+                    "validation": ev.model_dump(),
+                    "docker": docker_summary,
+                    "ambiguity": ambiguity_summary,
+                    "gate_failures": gate_failures,
+                }
+                return {
+                    "passed": len(gate_failures) == 0,
+                    "failedGate": gate_failures[0] if gate_failures else None,
+                    "harborLint": bool(ev.harborLintPassed),
+                    "nopReward": ev.nopReward,
+                    "oracleReward": ev.oracleReward,
+                    "f2p": f"{ev.f2pPassed}/{ev.f2pTotal}",
+                    "p2p": f"{ev.p2pPassed}/{ev.p2pTotal}",
+                    "mutantsKilled": ev.mutantsKilled,
+                    "noveltyScore": ev.noveltyScore,
+                    "docker": docker_summary,
+                    "ambiguity": ambiguity_summary,
+                    "ambiguityCostUsd": amb_cost,
+                    "ambiguityRefineCostUsd": amb_refine_cost,
+                    "ambiguityProvider": amb_prov,
+                }
+
+            res_item = ctx["orch"].run_item(
+                {"itemId": iid, "text": txt, "profile": prof_name},
+                ledger=ledger,
+                symbol_summary=ctx["sym_summary"],
+                retrieval_results=hits,
+                retrieval_no_match=no_match,
+                memory_lessons=ctx["lessons"],
+                gate_runner=_gate_runner,
+                sub_cap_bucket="request_demo",
+            )
+            journey_lines.append(res_item.journey_line)
+            print(res_item.journey_line)
+
+            cand = res_item.candidate
+            contract = cand.contract if cand else None
+            stashed = staged_by_slug.get(contract.slug, {}) if contract else {}
+            accepted = (
+                res_item.status == "accepted"
+                and contract is not None
+                and bool(stashed)
+                and len(stashed.get("gate_failures") or []) == 0
+            )
+            if accepted and contract is not None:
+                dest_dir = output_dir / contract.slug
+                if dest_dir.exists():
+                    shutil.rmtree(dest_dir)
+                shutil.copytree(stashed["stage_task_dir"], dest_dir)
+                print(f"    ACCEPTED -> {dest_dir}")
+
+            item_cost = round(
+                sum(float(ev.get("costUsd") or 0.0) for ev in (ledger.get("events") or []) if ev.get("itemId") == iid),
+                6,
+            )
+            entries.append(
+                {
+                    "index": idx_i,
+                    "itemId": iid,
+                    "profile": prof_name,
+                    "taskType": getattr(contract, "task_type", res_item.decision.reroute_type or "feature") if contract else "feature",
+                    "instructionStyle": getattr(contract, "instruction_style", "business") if contract else "business",
+                    "slug": contract.slug if contract else None,
+                    "title": contract.title if contract else None,
+                    "accepted": accepted,
+                    "status": res_item.status,
+                    "policyRule": res_item.decision.rule,
+                    "rejectionReason": None if accepted else res_item.decision.reason,
+                    "validation": stashed.get("validation"),
+                    "docker": stashed.get("docker"),
+                    "ambiguity": stashed.get("ambiguity"),
+                    "estimatedCostUsd": item_cost,
+                }
+            )
+
+    accepted_cnt = sum(1 for e in entries if e["accepted"])
+    ledger["recordedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    ledger["proposedCount"] = len(entries)
+    ledger["acceptedCount"] = accepted_cnt
+    ledger["entries"] = entries
+    ok_chain, chain_err = verify_ledger(ledger)
+    if not ok_chain:
+        print(f"WARNING: ledger hash-chain check failed: {chain_err}", file=sys.stderr)
 
     if args.ledger_out:
         out_p = pathlib.Path(args.ledger_out)
         out_p.parent.mkdir(parents=True, exist_ok=True)
         out_p.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+        print(f"==> Wrote request ledger JSON to {out_p}")
     if args.report_out:
         rep_p = pathlib.Path(args.report_out)
         rep_p.parent.mkdir(parents=True, exist_ok=True)
         rep_p.write_text("\n".join(journey_lines) + "\n", encoding="utf-8")
-    return 0
+        print(f"==> Wrote request report Markdown to {rep_p}")
+    return 0 if accepted_cnt >= 1 or all(e["status"] == "escalated" for e in entries) else 1
 
 
 def _cmd_resume(args: argparse.Namespace) -> int:

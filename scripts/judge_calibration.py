@@ -19,15 +19,30 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 import pathlib
 import re
 import sys
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SEED_PATH = ROOT / "seed" / "demo-data.json"
 DEFAULT_OUT = ROOT / "seed" / "evidence" / "judge-calibration.json"
 OVERRIDE_CASES_PATH = ROOT / "seed" / "evidence" / "judge-calibration-cases.json"
+
+
+def _load_dotenv_if_present() -> None:
+    env_file = ROOT / ".env"
+    if not env_file.is_file():
+        return
+    for raw in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 CORRUPTION_TYPES = (
     "drop_criterion",
@@ -340,18 +355,28 @@ def _judge_is_flagged(judge_output: dict[str, Any]) -> bool:
     return verdict in {"reject", "revise", "uncertain"} or low_score
 
 
-def _run_live_provider(cases: list[dict[str, Any]], provider: str) -> list[dict[str, Any]]:
+def _run_live_provider(cases: list[dict[str, Any]], provider: str) -> dict[str, Any]:
     """Invoke Worker 1's Judge agent / ProviderRegistry via lazy import."""
     try:
         from backend.factory.agents.judge import evaluate_with_judge  # type: ignore
+        from backend.factory.governance.modes import load_modes  # type: ignore
+        from backend.factory.providers import ProviderRegistry  # type: ignore
     except ImportError as exc:
         raise RuntimeError(
             "Live Judge execution requires backend/factory/agents/judge.py (Worker 1). "
             "Use --dry-run offline before backend merge."
         ) from exc
 
+    modes = load_modes()
+    registry = ProviderRegistry(modes=modes)
     results: list[dict[str, Any]] = []
-    for case in cases:
+    total_cost = 0.0
+    total_in = 0
+    total_out = 0
+    model_used = ""
+    hops_log: list[dict[str, Any]] = []
+
+    for idx, case in enumerate(cases, 1):
         out = evaluate_with_judge(
             instruction_md=case["instructionMd"],
             test_code=case["testFeaturePy"],
@@ -359,21 +384,55 @@ def _run_live_provider(cases: list[dict[str, Any]], provider: str) -> list[dict[
             gate_report=case["gateReport"],
             task_type=case["taskType"],
             provider=provider,
+            registry=registry,
+            modes=modes,
         )
         out_dict = out.model_dump() if hasattr(out, "model_dump") else dict(out)
+        flagged = _judge_is_flagged(out_dict)
+        cost = float(out_dict.get("costUsd") or 0.0)
+        p_tok = int(out_dict.get("promptTokens") or 0)
+        c_tok = int(out_dict.get("completionTokens") or 0)
+        total_cost = round(total_cost + cost, 6)
+        total_in += p_tok
+        total_out += c_tok
+        if out_dict.get("model"):
+            model_used = str(out_dict["model"])
+        for h in out_dict.get("hops") or []:
+            if h.get("status") != "ok":
+                hops_log.append({"caseId": case["caseId"], **h})
+        print(
+            f"[{provider} {idx:02d}/{len(cases)}] {case['caseId']:<50} "
+            f"verdict={out_dict.get('verdict')} flagged={flagged} expected={case['expectedFlagged']} "
+            f"cost=${cost:.5f} err={out_dict.get('error') or '-'}",
+            flush=True,
+        )
         results.append({
             "caseId": case["caseId"],
             "slug": case["slug"],
             "corruption": case["corruption"],
             "expectedFlagged": case["expectedFlagged"],
-            "flagged": _judge_is_flagged(out_dict),
+            "flagged": flagged,
             "verdict": out_dict.get("verdict"),
             "scores": out_dict.get("scores"),
+            "costUsd": cost,
+            "promptTokens": p_tok,
+            "completionTokens": c_tok,
+            "model": out_dict.get("model"),
+            "provider": out_dict.get("provider") or provider,
+            "error": out_dict.get("error"),
         })
-    return results
+    return {
+        "results": results,
+        "model": model_used or None,
+        "totalCostUsd": total_cost,
+        "promptTokens": total_in,
+        "completionTokens": total_out,
+        "hops": hops_log,
+    }
 
 
 def main() -> int:
+    _load_dotenv_if_present()
     parser = argparse.ArgumentParser(description="Build and run Judge calibration (9.7)")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="Build 20 cases offline ($0, no LLM)")
@@ -409,7 +468,8 @@ def main() -> int:
         print(json.dumps(summary, indent=2))
         return 0
 
-    results = _run_live_provider(cases, args.provider)
+    live_run = _run_live_provider(cases, args.provider)
+    results = live_run["results"]
     metrics = score_provider_results(results)
 
     existing: dict[str, Any] = {}
@@ -417,12 +477,50 @@ def main() -> int:
         existing = json.loads(args.out.read_text(encoding="utf-8"))
 
     providers_block = dict(existing.get("providers") or {})
-    providers_block.setdefault(args.provider, {})
-    providers_block[args.provider][args.task_type] = {
+    prov_entry = dict(providers_block.get(args.provider) or {})
+    p9_mode = "enforce" if metrics["meetsTargets"] else "advisory"
+    type_entry = {
         **metrics,
+        "model": live_run["model"],
+        "mode": p9_mode,
+        "totalCostUsd": live_run["totalCostUsd"],
+        "promptTokens": live_run["promptTokens"],
+        "completionTokens": live_run["completionTokens"],
+        "hops": live_run["hops"],
         "recordedAt": datetime.now(timezone.utc).isoformat(),
         "results": results,
     }
+    prov_entry[args.task_type] = type_entry
+    by_task_type = dict(prov_entry.get("byTaskType") or {})
+    by_task_type[args.task_type] = {
+        "recall": metrics["recall"],
+        "cleanAcceptRate": metrics["cleanAcceptRate"],
+        "precision": metrics["precision"],
+        "mode": p9_mode,
+        "sampleCount": metrics["sampleSize"],
+    }
+    # Top-level per-provider summary fields for Studio/modes/registry consumers
+    prov_entry.update(
+        {
+            "provider": args.provider,
+            "model": live_run["model"] or prov_entry.get("model"),
+            "recall": type_entry["recall"],
+            "cleanAcceptRate": type_entry["cleanAcceptRate"],
+            "precision": type_entry["precision"],
+            "mode": p9_mode,
+            "sampleCount": metrics["sampleSize"],
+            "byTaskType": by_task_type,
+            "byCorruption": {
+                k: {
+                    "detected": v["detected"],
+                    "total": v["total"],
+                    "rate": v["detectionRate"],
+                }
+                for k, v in (metrics.get("perCorruption") or {}).items()
+            },
+        }
+    )
+    providers_block[args.provider] = prov_entry
 
     # Pairwise Cohen's kappa across providers for the same taskType
     kappas: dict[str, float | None] = dict(existing.get("cohensKappa") or {})
@@ -443,9 +541,11 @@ def main() -> int:
     payload = {
         "schemaVersion": 1,
         "recordedAt": datetime.now(timezone.utc).isoformat(),
+        "sampleCount": metrics["sampleSize"],
         "targets": {"recallMin": 0.75, "cleanAcceptRateMin": 0.75},
         "providers": providers_block,
         "cohensKappa": kappas,
+        "pairwiseKappa": kappas,
         "smallSampleNote": "Calibration uses up to 20 items (4 clean + 16 corrupted); treat numbers as directional.",
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

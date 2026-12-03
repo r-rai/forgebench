@@ -73,11 +73,25 @@ class FeatureSpecialist(Specialist):
     def build(self, brief: dict[str, Any], feedback: list[dict[str, Any]] | None = None) -> Candidate:
         contract: FeatureContract | None = brief.get("contract")
         if contract is None:
-            dimension = brief.get("dimension") or next(iter(self.profile.dimensions.keys()))
+            dimension = brief.get("dimension")
+            if not dimension:
+                target_mods = set(brief.get("targetModules") or [])
+                dim_map = self.profile.dimension_modules()
+                dimension = max(
+                    dim_map.keys(),
+                    key=lambda d: len(target_mods & set(dim_map[d])),
+                    default=next(iter(self.profile.dimensions.keys())),
+                ) if target_mods and dim_map else next(iter(self.profile.dimensions.keys()))
+            instr_style = brief.get("instructionStyle") or (
+                "business" if (brief.get("router_brief") or brief.get("text")) else "technical"
+            )
+            req_ctx = brief.get("router_brief") or brief.get("text") or None
             prop = self.synthesizer.propose_contract(
                 dimension,
                 existing_contracts=brief.get("existing_contracts") or [],
                 negative_feedback=feedback,
+                instruction_style=instr_style,
+                request_context=req_ctx,
             )
             if not prop.passed or prop.contract is None:
                 return Candidate(
@@ -97,6 +111,11 @@ class FeatureSpecialist(Specialist):
             prop_in = 0
             prop_out = 0
 
+        fb_names = "; ".join(
+            f"{fb.get('criterion', '')} ({fb.get('test', '')})"
+            for fb in (feedback or [])
+            if isinstance(fb, dict) and fb.get("target") == "headA"
+        )
         synth = self.synthesizer.synthesize_contract(
             contract,
             blueprint=brief.get("blueprint"),
@@ -104,6 +123,7 @@ class FeatureSpecialist(Specialist):
             peer_tasks=brief.get("peer_tasks"),
             p2p_files=brief.get("p2p_files"),
             p2p_checksums=brief.get("p2p_checksums"),
+            judge_feedback_names=fb_names,
         )
         ok = synth.accepted or (brief.get("demo_mode") and bool(synth.feature_patch))
         return Candidate(
