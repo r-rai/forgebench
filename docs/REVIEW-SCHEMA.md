@@ -14,6 +14,7 @@ file. The reference implementation is `frontend/src/lib/review.ts`.
 | `exportedAt` | ISO-8601 UTC string | When the file was downloaded. |
 | `baseCommit` | string (40-hex SHA) | Upstream base commit the reviewed tasks target. |
 | `decisions` | `Decision[]` | One entry per reviewed task, sorted by `slug`. Unreviewed tasks are absent. |
+| `escalations` | `EscalationDecision[]` (optional) | Additive queue of human decisions on orchestrated escalations (`forgebench.review/v1`). Existing `decisions[]` consumers ignore it. |
 
 ## `Decision`
 
@@ -41,6 +42,27 @@ file. The reference implementation is `frontend/src/lib/review.ts`.
 | reject | `upstream_contaminated` | The feature is already discussed or implemented upstream (see contamination hits). |
 | reject | `other` | Anything else. Explain in `note`. |
 
+## `EscalationDecision` (additive `escalations[]` for `resume`)
+
+Consumed by `python3 -m backend.cli resume --review review.json --ledger <ledger.json>` (`ORCHESTRATION-PLAN.md` §12.x). Every `resume` action appends a hash-chained ledger event with `agent: "human"`.
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `escalationId` | string | Unique escalation identifier within `escalations[]`. |
+| `itemId` | string | Request or ledger item identifier (`req-09`, task slug, etc.). |
+| `reason` | string | Escalation trigger (`needs_clarification`, `misroute`, `judge_split`, `advisory_reject`, `type_unsupported`, `retrieval_disagrees`, `human_approval_required`). |
+| `decision` | `"accept"` \| `"reject"` \| `"reroute"` \| `"clarify"` | Human action. |
+| `rerouteType` | `"feature"` \| `"bugfix"` \| `"refactor"` (optional) | Required when `decision` is `"reroute"`. |
+| `clarification` | string (`<= 280` chars, optional) | Required when `decision` is `"clarify"`; runs through `G4` `check_input` before restarting from the Router. |
+| `note` | string (`<= 280` chars, trimmed, may be empty) | Free-text rationale. |
+| `decidedAt` | ISO-8601 UTC string | When the escalation decision was recorded. |
+
+**`resume` enforcement rules:**
+- `accept`: re-checks the deterministic gate report first and **refuses** if any gate failed (`P1` gate veto); otherwise packages the task.
+- `reject`: records negative feedback into repo-scoped memory (`seed/memory/<profile>.json`).
+- `reroute`: dispatches the specialist matching `rerouteType`.
+- `clarify`: validates `clarification` via `check_input`, appends it to the request, and restarts from the Router.
+
 ## Example
 
 ```json
@@ -64,6 +86,17 @@ file. The reference implementation is `frontend/src/lib/review.ts`.
       "reasonCode": "meets_bar",
       "note": "",
       "decidedAt": "2026-12-03T10:57:40.000Z"
+    }
+  ],
+  "escalations": [
+    {
+      "escalationId": "esc-req-09-01",
+      "itemId": "req-09",
+      "reason": "needs_clarification",
+      "decision": "clarify",
+      "clarification": "Treat mistyped flags as a feature: add a Command.suggest_commands boolean flag defaulting to True.",
+      "note": "Confirmed with product owner in triage.",
+      "decidedAt": "2026-12-04T00:35:00.000Z"
     }
   ]
 }

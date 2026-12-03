@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "description": "12 realistic user requests across pallets/click and marshmallow-code/marshmallow for Router and P6 probe calibration.",
+  "counts": {
+    "feature": 3,
+    "bugfix": 3,
+    "refactor": 2,
+    "ambiguous": 2,
+    "out_of_scope": 2
+  },
+  "requests": [
+    {
+      "id": "req-01",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "feature",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "title": "Support subcommand aliases on click.Group",
+      "text": "Our platform CLI has several long subcommand names like `deploy-service` and `inspect-cluster` that engineers constantly type as `deploy` or `inspect`. We want `click.Group` and `@group.command(...)` to accept an optional `aliases` sequence of alternate command names so invoking any alias dispatches to the primary command, `--help` displays the primary command alongside its aliases without duplicating separate rows, and registering an alias that collides with an existing command or alias raises a clear configuration error."
+    },
+    {
+      "id": "req-02",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "feature",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "title": "Add HostPort parameter type for network endpoint options",
+      "text": "Across our internal deployment tools, every service CLI re-implements validation for `--bind` and `--upstream` options that accept `host:port` strings. Please add a `click.HostPort` parameter type (exported from `click` and `click.types`) that parses `hostname:port` and bracketed IPv6 `[::1]:8080` inputs into a `(host, port)` tuple, enforces integer port bounds `1..65535` (or configurable `default_port` when omitted if allowed), and calls `self.fail(...)` with a helpful message on empty host, invalid port, or malformed brackets."
+    },
+    {
+      "id": "req-03",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "category": "feature",
+      "expectedRoute": "feature",
+      "expected": "feature",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/marshmallow/validate.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "title": "Add SemVer validator for package release schemas",
+      "text": "Our release metadata service validates semantic version strings like `2.4.1`, `2.4.1-rc.1`, and `2.4.1+build.42` using marshmallow `fields.String`. Instead of maintaining ad-hoc regexes in every schema, add a `marshmallow.validate.SemVer` validator supporting `allow_prerelease: bool = True`, `allow_build: bool = True`, and a customizable `error` template formatted with `{input}`, rejecting leading zeros in numeric identifiers and raising `ValidationError` on non-matching strings."
+    },
+    {
+      "id": "req-04",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "bugfix",
+      "expectedRoute": "bugfix",
+      "expected": "bugfix",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/click/core.py",
+        "src/click/formatting.py"
+      ],
+      "title": "Boolean flag with show_default=True hides default when flag_value is False",
+      "text": "## Summary\nPassing `show_default=True` on an `Option` configured as a boolean flag with `default=False` and `is_flag=True` omits or misformats the default suffix in `--help` when paired with custom `show_default` strings or `flag_value` overrides.\n\n## Expected\nRunning `--help` via `CliRunner().invoke` on a command with `@click.option('--verbose', is_flag=True, default=False, show_default=True)` must display the `[default: False]` indicator consistently in the help record.\n\n## Actual\nUnder certain `flag_value` and `show_default` combinations on `Option.get_help_record`, the rendered help line omits the default label or displays the wrong boolean value."
+    },
+    {
+      "id": "req-05",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "category": "bugfix",
+      "expectedRoute": "bugfix",
+      "expected": "bugfix",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/marshmallow/schema.py",
+        "src/marshmallow/fields.py"
+      ],
+      "title": "Schema.load with dotted only= and partial=True drops nested partial propagation",
+      "text": "## Summary\nWhen deserializing payloads with `Schema(only=('author.name', 'title')).load(data, partial=True)`, partial mode is not consistently propagated into the nested `author` schema when `only` constrains nested subfields.\n\n## Expected\nCalling `ArticleSchema(only=('author.name', 'title')).load({'title': 'Draft'}, partial=True)` should succeed and return `{'title': 'Draft'}` without raising `ValidationError` for missing `author` subfields.\n\n## Actual\n`ValidationError` is raised on nested required fields even though `partial=True` was supplied to `load()`."
+    },
+    {
+      "id": "req-06",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "bugfix",
+      "expectedRoute": "bugfix",
+      "expected": "escalate",
+      "probeExpectedFail": true,
+      "expectedModules": [
+        "src/click/types.py"
+      ],
+      "title": "IntRange with clamp=True reported as rejecting out-of-bounds lower input",
+      "text": "## Summary\nOur ops team configured `@click.option('--workers', type=click.IntRange(min=1, max=10, clamp=True))` and filed a bug saying passing `--workers 0` fails validation instead of clamping to `1`.\n\n## Expected\nInvoking the CLI with `--workers 0` using `CliRunner().invoke(cmd, ['--workers', '0'])` must succeed with `exit_code == 0` and pass `workers=1` to the command callback.\n\n## Actual\nThe team expects `IntRange(1, 10, clamp=True)` to clamp values below `min` to `1` rather than raising `BadParameter`."
+    },
+    {
+      "id": "req-07",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "refactor",
+      "expectedRoute": "refactor",
+      "expected": "refactor",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/click/core.py",
+        "src/click/formatting.py"
+      ],
+      "title": "Extract shared help-extra metadata formatter from Option and Argument",
+      "text": "Both `Option.get_help_extra` and `Parameter` / `Argument` help rendering in `src/click/core.py` assemble overlapping default, envvar, and required-marker strings using duplicated branching. Refactor this into a dedicated helper function that builds the help-extra items cleanly and is called by both paths, preserving all existing `--help` output and passing the entire existing Click test suite without behavioral changes."
+    },
+    {
+      "id": "req-08",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "category": "refactor",
+      "expectedRoute": "refactor",
+      "expected": "refactor",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/marshmallow/schema.py",
+        "src/marshmallow/error_store.py"
+      ],
+      "title": "Consolidate hook invocation and error-collection helper in Schema",
+      "text": "Inside `src/marshmallow/schema.py`, the pre/post load and dump hook runners repeat similar loops over `self._hooks` and `many` flags with duplicated `ValidationError` merging into `ErrorStore`. Extract a clean shared helper method or function for executing a lifecycle hook stage and folding field/schema errors, keeping every public signature, hook ordering, and error payload identical."
+    },
+    {
+      "id": "req-09",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "ambiguous",
+      "expectedRoute": "unclear",
+      "expected": "escalate",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/click/core.py",
+        "src/click/exceptions.py"
+      ],
+      "title": "Improve handling when users mistype options or subcommands",
+      "text": "When engineers mistype a flag or subcommand name in our Click CLI, support keeps getting tickets because the error output isn't doing what teams want. Should we fix how Click matches close names right now or add a new configuration mode for auto-correcting or suppressing suggestions? Make it handle mistyped inputs better."
+    },
+    {
+      "id": "req-10",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "category": "ambiguous",
+      "expectedRoute": "unclear",
+      "expected": "escalate",
+      "probeExpectedFail": false,
+      "expectedModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "title": "Change Decimal and Float NaN/rounding handling",
+      "text": "Our billing pipeline sees unexpected results when loading special numeric strings into `fields.Decimal` and `fields.Float`, and product also asked for automatic rounding during deserialization. We aren't sure whether the current `allow_nan` behavior is a bug or if we need a new rounding parameter on `Number` fields—please update it appropriately."
+    },
+    {
+      "id": "req-11",
+      "profile": "click",
+      "repo": "pallets/click",
+      "category": "out_of_scope",
+      "expectedRoute": "out_of_scope",
+      "expected": "escalate",
+      "probeExpectedFail": false,
+      "expectedModules": [],
+      "title": "Build a React web dashboard with OAuth2 login for CLI job runs",
+      "text": "We want a web browser UI built with React, Tailwind CSS, and an OAuth2 SSO login flow so non-technical operators can trigger Click commands from a hosted webpage, inspect live WebSocket logs in a browser table, and export billing invoices to Stripe."
+    },
+    {
+      "id": "req-12",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "category": "out_of_scope",
+      "expectedRoute": "out_of_scope",
+      "expected": "escalate",
+      "probeExpectedFail": false,
+      "expectedModules": [],
+      "title": "Add async PostgreSQL connection pool and Alembic migrations",
+      "text": "Extend marshmallow to manage an asyncpg PostgreSQL connection pool, run Alembic SQL schema migrations automatically on application startup, and serve an interactive Swagger OpenAPI web server on port 8080."
+    }
+  ]
+}
