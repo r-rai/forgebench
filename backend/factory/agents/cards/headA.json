@@ -1,0 +1,81 @@
+{
+  "name": "headA",
+  "version": "1.0.0",
+  "purpose": "Reference solver writing blind search/replace edit blocks against target source modules without seeing tests.",
+  "outOfScope": "Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.",
+  "model": "MiniMax-M3",
+  "temperature": 0.1,
+  "reasoningEffort": "medium",
+  "inputs": [
+    "instruction",
+    "interface",
+    "source_excerpt",
+    "buggy_source",
+    "judge_feedback_names"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "bug_diff",
+    "bug_notes",
+    "judge_feedback_full",
+    "memory_lessons",
+    "reference_patch",
+    "tests"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "edits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "replace": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "search",
+            "replace"
+          ]
+        }
+      }
+    },
+    "required": [
+      "edits"
+    ]
+  },
+  "writeScope": [
+    "src/<package>/**",
+    "!tests/**"
+  ],
+  "limits": {
+    "maxCalls": 6,
+    "timeoutSeconds": 240
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G3",
+    "G4_output"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/factory-scorecard.json",
+    "metric": "firstPassRate",
+    "value": null,
+    "threshold": 0.5,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Reference headA_ref is locked to MiniMax per H7; receives names-only feedback on Judge revisions."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

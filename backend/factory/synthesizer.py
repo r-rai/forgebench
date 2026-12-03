@@ -19,7 +19,12 @@ from backend.app.schemas import EvalRunResponse, TaskPackageDetail, VariationDim
 
 from .blueprints import BLUEPRINTS, FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, UpstreamCheckResult
+from .governance.access import ContextBroker, check_write_scope
 from .profile import RepoProfile, load_profile
+from .tasktypes import get_task_type_spec
+from .tasktypes.blackbox_gate import check_blackbox_tests
+from .tasktypes.leak_gate import check_leak_gate
+from .tasktypes.templates import validate_instruction_template
 from .verifier import WorktreeVerifier
 
 
@@ -557,12 +562,14 @@ def validate_proposed_contract(
     existing_contracts: list[FeatureContract],
     profile: RepoProfile | None = None,
 ) -> tuple[bool, list[str], FeatureContract]:
-    """Enforce Step 1 Head 0 contract gates (additive, non-colliding, deduped, anti-leak)."""
+    """Enforce Step 1 Head 0 contract gates, branching by task_type per §8.3."""
     prof = profile or getattr(cartographer, "profile", None) or load_profile("click")
     pkg_prefix = f"{prof.src_root.rstrip('/')}/{prof.package}/"
     tests_prefix = f"{prof.tests_root.rstrip('/')}/"
     slug_re = re.compile(rf"^{re.escape(prof.package)}-[a-z0-9]+(?:-[a-z0-9]+){{0,7}}$")
     errors: list[str] = []
+    task_type = getattr(contract, "task_type", "feature") or "feature"
+    instr_style = getattr(contract, "instruction_style", "technical") or "technical"
 
     if contract.dimension != target_dimension:
         errors.append(
@@ -593,16 +600,24 @@ def validate_proposed_contract(
             elif cartographer._read_repo_file(mod, ref=cartographer.base_commit) is None:
                 errors.append(f"target_modules entry {mod!r} does not exist at base commit.")
 
-    if not contract.proposed_symbols:
-        errors.append("proposed_symbols must list at least 1 new public Python identifier.")
-    else:
+    if task_type == "feature":
+        if not contract.proposed_symbols:
+            errors.append("proposed_symbols must list at least 1 new public Python identifier.")
+        else:
+            for sym in contract.proposed_symbols:
+                if not _IDENT_RE.match(sym) or sym.startswith("_"):
+                    errors.append(
+                        f"proposed_symbols entry {sym!r} must be a plain public Python identifier (no dots or leading underscore)."
+                    )
+    elif task_type == "refactor":
+        if not getattr(contract, "interface", None):
+            errors.append("refactor contract must populate 'interface' naming the helper with signature and location.")
         for sym in contract.proposed_symbols:
-            if not _IDENT_RE.match(sym) or sym.startswith("_"):
-                errors.append(
-                    f"proposed_symbols entry {sym!r} must be a plain public Python identifier (no dots or leading underscore)."
-                )
+            if not _IDENT_RE.match(sym):
+                errors.append(f"refactor helper symbol {sym!r} must be a valid Python identifier.")
 
-    if not errors:
+    spec = get_task_type_spec(task_type)
+    if not errors and spec.check_upstream_symbols and contract.proposed_symbols:
         for ref_name in (cartographer.base_commit, prof.default_branch):
             up = cartographer.check_upstream_non_existence(
                 contract.target_modules, contract.proposed_symbols, ref=ref_name
@@ -625,32 +640,36 @@ def validate_proposed_contract(
     if contract.task_id.strip().lower() in existing_ids:
         errors.append(f"task_id {contract.task_id!r} duplicates an existing contract.")
 
-    sym_overlap = [s for s in contract.proposed_symbols if s.lower() in existing_syms]
-    if sym_overlap:
-        errors.append(
-            f"proposed_symbols overlap existing contracts: {', '.join(sym_overlap)}"
-        )
+    if task_type != "bugfix":
+        sym_overlap = [s for s in contract.proposed_symbols if s.lower() in existing_syms]
+        if sym_overlap:
+            errors.append(
+                f"proposed_symbols overlap existing contracts: {', '.join(sym_overlap)}"
+            )
 
     instr = contract.instruction_md.strip()
     if not (350 <= len(instr) <= 6500):
         errors.append(
             f"instruction_md length {len(instr)} must be between 350 and 6500 characters."
         )
-    if not contract.public_api_contract:
-        errors.append("public_api_contract must have at least 1 entry.")
-    if not contract.error_contracts:
-        errors.append("error_contracts must have at least 1 entry.")
+    if task_type == "feature":
+        if not contract.public_api_contract:
+            errors.append("public_api_contract must have at least 1 entry.")
+        if not contract.error_contracts:
+            errors.append("error_contracts must have at least 1 entry.")
+        for sym in contract.proposed_symbols:
+            if sym not in instr:
+                errors.append(f"instruction_md must explicitly name proposed symbol {sym!r}.")
 
-    for sym in contract.proposed_symbols:
-        if sym not in instr:
-            errors.append(f"instruction_md must explicitly name proposed symbol {sym!r}.")
+    tpl_res = validate_instruction_template(
+        instr, task_type=task_type, instruction_style=instr_style
+    )
+    if not tpl_res.passed:
+        errors.extend(tpl_res.errors)
 
-    lower_instr = instr.lower()
-    for leak in _LEAK_SUBSTRINGS:
-        if leak in lower_instr:
-            errors.append(f"instruction_md leaks code/artifact token {leak!r}.")
-    if _PLACEHOLDER_RE.search(instr):
-        errors.append("instruction_md contains placeholder text.")
+    leak_res = check_leak_gate(instr, task_type=task_type, interface=getattr(contract, "interface", ()))
+    if not leak_res.passed:
+        errors.extend(leak_res.violations)
 
     for prev in existing_contracts:
         sim = _word_jaccard(instr, prev.instruction_md, extra_stopwords=(prof.package,))
@@ -802,11 +821,21 @@ class BlindDualHeadSynthesizer:
         edits: list[SearchReplaceEdit],
         allowed_modules: list[str],
         p2p_files: list[str] | None = None,
+        base_patch: str | None = None,
+        agent_role: str = "headA",
     ) -> tuple[str | None, str | None]:
-        """Apply Head A search/replace blocks in a clean worktree, verify syntax/imports/P2P, return git diff."""
+        """Apply Head A search/replace blocks in a clean worktree, verify G3 scope & syntax/imports/P2P, return git diff."""
+        scope_res = check_write_scope(
+            agent_role,
+            [e.path.strip() for e in edits],
+            package=self.profile.package,
+        )
+        if not scope_res.allowed:
+            return None, f"scope_violation: {'; '.join(scope_res.violations)}"
+
         wt: pathlib.Path | None = None
         try:
-            wt = self.verifier._create_worktree(prefix="forgebench-wt-heada-")
+            wt = self.verifier._create_worktree(prefix="forgebench-wt-heada-", base_patch=base_patch)
             modified_files: set[str] = set()
             allowed_set = set(allowed_modules)
 
@@ -1021,13 +1050,16 @@ class BlindDualHeadSynthesizer:
             self.verifier._cleanup_worktree(wt)
 
     def _validate_head_b_on_base(
-        self, test_py: str, nodes: list[str]
+        self,
+        test_py: str,
+        nodes: list[str],
+        base_patch: str | None = None,
     ) -> tuple[bool, str | None]:
-        """Verify Head B tests collect cleanly and fail on the untouched base commit."""
+        """Verify Head B tests collect cleanly and fail on the untouched base commit (plus base_patch if any)."""
         wt: pathlib.Path | None = None
         tmp_tests_dir: pathlib.Path | None = None
         try:
-            wt = self.verifier._create_worktree(prefix="forgebench-wt-headb-")
+            wt = self.verifier._create_worktree(prefix="forgebench-wt-headb-", base_patch=base_patch)
             tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-btests-", dir="/tmp"))
             test_file = tmp_tests_dir / "test_feature.py"
             test_file.write_text(test_py, encoding="utf-8")
@@ -1096,8 +1128,11 @@ class BlindDualHeadSynthesizer:
         temperature: float = 0.1,
         p2p_files: list[str] | None = None,
         telemetry_out: dict | None = None,
+        base_patch: str | None = None,
+        secrets: dict[str, str] | None = None,
+        judge_feedback_names: str = "",
     ) -> tuple[str | None, int]:
-        """Head A: sees ONLY FeatureContract + base source, never tests."""
+        """Head A: sees ONLY FeatureContract + base source via ContextBroker, never tests."""
         effort = _synth_reasoning_effort(reasoning_effort)
         max_toks = _synth_max_tokens(effort)
         excerpts = self._read_module_excerpts(
@@ -1105,6 +1140,24 @@ class BlindDualHeadSynthesizer:
             max_chars=_synth_context_chars(),
             hint_text=contract.instruction_md,
         )
+        artifacts: dict[str, str] = {
+            "instruction": contract.instruction_md,
+            "source_excerpt": excerpts,
+        }
+        if contract.interface:
+            artifacts["interface"] = "\n".join(contract.interface)
+        if base_patch:
+            artifacts["buggy_source"] = base_patch
+        if judge_feedback_names:
+            artifacts["judge_feedback_names"] = judge_feedback_names
+        ctx = ContextBroker.build(
+            "headA",
+            artifacts,
+            secrets=secrets,
+            base_source=excerpts,
+        )
+        instr_text = ctx["instruction"]
+        src_text = ctx["source_excerpt"]
         messages = [
             {
                 "role": "system",
@@ -1131,10 +1184,11 @@ class BlindDualHeadSynthesizer:
             {
                 "role": "user",
                 "content": (
-                    f"{contract.instruction_md}\n\n"
+                    f"{instr_text}\n\n"
                     f"Allowed target modules: {', '.join(contract.target_modules)}\n\n"
-                    f"Line-numbered target module sources:\n{excerpts}\n\n"
-                    "Return ONLY `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+                    f"Line-numbered target module sources:\n{src_text}\n\n"
+                    + (f"Review feedback (names only):\n{ctx['judge_feedback_names']}\n\n" if "judge_feedback_names" in ctx else "")
+                    + "Return ONLY `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
                     "implementing the full specification."
                 ),
             },
@@ -1156,7 +1210,7 @@ class BlindDualHeadSynthesizer:
                 patch_text = None
             else:
                 patch_text, err = self._apply_edit_blocks_in_worktree(
-                    edits, contract.target_modules, p2p_files=p2p_files
+                    edits, contract.target_modules, p2p_files=p2p_files, base_patch=base_patch
                 )
             if patch_text is not None:
                 if telemetry_out is not None:
@@ -1189,8 +1243,10 @@ class BlindDualHeadSynthesizer:
         reasoning_effort: str | None = None,
         temperature: float = 0.1,
         telemetry_out: dict | None = None,
+        base_patch: str | None = None,
+        secrets: dict[str, str] | None = None,
     ) -> tuple[str | None, list[str], int]:
-        """Head B: sees ONLY FeatureContract + base source, never Head A patch or edits."""
+        """Head B: sees ONLY FeatureContract + base source via ContextBroker, never Head A patch or edits."""
         effort = _synth_reasoning_effort(reasoning_effort)
         max_toks = _synth_max_tokens(effort)
         excerpts = self._read_module_excerpts(
@@ -1198,6 +1254,22 @@ class BlindDualHeadSynthesizer:
             max_chars=_synth_context_chars(),
             hint_text=contract.instruction_md,
         )
+        artifacts_b: dict[str, str] = {
+            "instruction": contract.instruction_md,
+            "symbol_summary": excerpts,
+        }
+        if contract.interface:
+            artifacts_b["interface"] = "\n".join(contract.interface)
+        if contract.acceptance_criteria:
+            artifacts_b["acceptance_criteria"] = "\n".join(contract.acceptance_criteria)
+        ctx_b = ContextBroker.build(
+            "headB",
+            artifacts_b,
+            secrets=secrets,
+            base_source=excerpts,
+        )
+        spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
+        instr_style = getattr(contract, "instruction_style", "technical")
         messages = [
             {
                 "role": "system",
@@ -1205,7 +1277,7 @@ class BlindDualHeadSynthesizer:
                     f"You are a test engineer writing isolated pytest behavioral tests for {self.repo_name} "
                     f"({self.release_label}, commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
                     "Rules:\n"
-                    "- Write 4 to 8 deterministic, independent top-level `def test_*():` functions in one Python file.\n"
+                    f"- Write {spec.f2p_min} to {spec.f2p_max} deterministic, independent top-level `def test_*():` functions in one Python file.\n"
                     "- No network calls or flaky timing dependencies.\n"
                     "- Import only existing modules at top level so pytest collects the file cleanly on the base commit; "
                     "access new feature symbols inside each test function.\n"
@@ -1222,9 +1294,9 @@ class BlindDualHeadSynthesizer:
             {
                 "role": "user",
                 "content": (
-                    f"{contract.instruction_md}\n\n"
-                    f"Line-numbered target module sources at base commit:\n{excerpts}\n\n"
-                    "Write 5 to 6 independent pytest tests covering every requirement and error contract. "
+                    f"{ctx_b['instruction']}\n\n"
+                    f"Line-numbered target module sources at base commit:\n{ctx_b['symbol_summary']}\n\n"
+                    "Write independent pytest tests covering every requirement and error contract. "
                     "Return only Python code in a ```python fenced block."
                 ),
             },
@@ -1253,10 +1325,21 @@ class BlindDualHeadSynthesizer:
                     err = "Test suite contains a forbidden placeholder string (use realistic domain values like 'ada@marshmallow.test' instead)."
                 else:
                     nodes = _extract_test_nodes(test_py)
-                    if not (4 <= len(nodes) <= 8):
-                        err = f"Parsed {len(nodes)} top-level test_* functions; must be 4 to 8 test_* functions."
-                    elif has_git_repo:
-                        ok_base, base_err = self._validate_head_b_on_base(test_py, nodes)
+                    if not (spec.f2p_min <= len(nodes) <= spec.f2p_max):
+                        err = f"Parsed {len(nodes)} top-level test_* functions; must be {spec.f2p_min} to {spec.f2p_max} test_* functions."
+                    elif spec.requires_blackbox_gate(instr_style):
+                        bb_res = check_blackbox_tests(
+                            test_py,
+                            task_type=spec.name,
+                            package=self.profile.package,
+                            interface=[*contract.interface, *contract.proposed_symbols],
+                        )
+                        if not bb_res.passed:
+                            err = "Black-box test gate failed: " + "; ".join(bb_res.violations)
+                    if err is None and has_git_repo:
+                        ok_base, base_err = self._validate_head_b_on_base(
+                            test_py, nodes, base_patch=base_patch
+                        )
                         if not ok_base:
                             err = base_err
 
@@ -1318,7 +1401,8 @@ class BlindDualHeadSynthesizer:
                 summ = self.cartographer.summarize_module(rel)
                 lines.append(f"Classes: {summ.classes} | Functions: {summ.functions}")
             sections.append("\n".join(lines))
-        return "\n\n".join(sections)
+        raw_summary = "\n\n".join(sections)
+        return ContextBroker.build("head0", {"symbol_summary": raw_summary})["symbol_summary"]
 
     def propose_contract(
         self,
@@ -1623,8 +1707,9 @@ class BlindDualHeadSynthesizer:
                             estimated_cost_usd + tel_a["costUsd"] + tel_b["costUsd"], 6
                         )
 
+                        spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
                         a_ok = patch_a is not None
-                        b_ok = tests_b is not None and 4 <= len(nodes_b) <= 8
+                        b_ok = tests_b is not None and spec.f2p_min <= len(nodes_b) <= spec.f2p_max
                         head_a_applied = head_a_applied or a_ok
                         head_b_valid = head_b_valid or b_ok
 
@@ -1887,6 +1972,18 @@ class BlindDualHeadSynthesizer:
                 max_chars=_eval_context_chars(),
                 hint_text=task_detail.instructionMd,
             )
+            cand_ctx = ContextBroker.build(
+                "candidate",
+                {
+                    "instruction": task_detail.instructionMd,
+                    "source_excerpt": excerpts,
+                },
+                secrets={
+                    "tests": task_detail.testFeaturePy,
+                    "reference_patch": task_detail.featurePatch,
+                },
+                base_source=excerpts,
+            )
             pkg_dir = f"{self.profile.src_root.rstrip('/')}/{self.profile.package}/"
             resp = client.chat.completions.create(
                 model=candidate_model,
@@ -1917,9 +2014,9 @@ class BlindDualHeadSynthesizer:
                     {
                         "role": "user",
                         "content": (
-                            f"{task_detail.instructionMd}\n\n"
+                            f"{cand_ctx['instruction']}\n\n"
                             f"Allowed target modules: {', '.join(task_detail.targetModules)}\n\n"
-                            f"Line-numbered target module sources:\n{excerpts}\n\n"
+                            f"Line-numbered target module sources:\n{cand_ctx['source_excerpt']}\n\n"
                             "Return ONLY `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
                             "implementing the full specification."
                         ),

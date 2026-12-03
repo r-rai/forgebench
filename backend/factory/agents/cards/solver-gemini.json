@@ -1,0 +1,81 @@
+{
+  "name": "solver-gemini",
+  "version": "1.0.0",
+  "purpose": "Gemini Flash blind ambiguity solver for k=3 business feature and k=2 bugfix/refactor ambiguity gates.",
+  "outOfScope": "Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.",
+  "model": "GEMINI_MODEL_ID",
+  "temperature": 0.5,
+  "reasoningEffort": "medium",
+  "inputs": [
+    "instruction",
+    "interface",
+    "source_excerpt",
+    "buggy_source",
+    "judge_feedback_names"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "bug_diff",
+    "bug_notes",
+    "judge_feedback_full",
+    "memory_lessons",
+    "reference_patch",
+    "tests"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "edits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "replace": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "search",
+            "replace"
+          ]
+        }
+      }
+    },
+    "required": [
+      "edits"
+    ]
+  },
+  "writeScope": [
+    "src/<package>/**",
+    "!tests/**"
+  ],
+  "limits": {
+    "maxCalls": 3,
+    "timeoutSeconds": 120
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G3",
+    "G4_output"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/factory-scorecard.json",
+    "metric": "yield",
+    "value": null,
+    "threshold": 0.5,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Format failures are resampled once and excluded from the ambiguity pass count per W9."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

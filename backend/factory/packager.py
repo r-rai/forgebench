@@ -88,6 +88,9 @@ python3 -I /tests/grade.py
 GRADE_PY = (pathlib.Path(__file__).resolve().parent / "templates" / "grade.py").read_text(
     encoding="utf-8"
 )
+FB_STRUCTURE_PY = (pathlib.Path(__file__).resolve().parent / "templates" / "fb_structure.py").read_text(
+    encoding="utf-8"
+)
 
 PROTECTED_ROOT_CONFIGS = ("pyproject.toml", "setup.cfg", "tox.ini", "pytest.ini", "setup.py", "conftest.py")
 
@@ -124,6 +127,24 @@ def build_integrity_manifest(
     }
 
 
+def render_bugfix_environment_dockerfile(profile: RepoProfile | None = None) -> str:
+    """8.7 History-scrubbed Dockerfile for bug-fix environments with base.patch baked in."""
+    prof = profile or load_profile("click")
+    extra = (" " + " ".join(prof.extra_test_deps)) if prof.extra_test_deps else ""
+    return (
+        f"FROM python:{prof.python_version}-slim\n\n"
+        "WORKDIR /app\n\n"
+        "RUN apt-get update && apt-get install -y --no-install-recommends git less \\\n"
+        "    && rm -rf /var/lib/apt/lists/*\n\n"
+        "COPY base.patch /tmp/base.patch\n"
+        f"RUN git clone {prof.clone_url} /app && cd /app && git checkout {prof.base_commit} \\\n"
+        "    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n"
+        "    && rm -rf .git && git init -q && git add -A \\\n"
+        "    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n"
+        f"    && pip install --no-cache-dir -e . pytest=={prof.pytest_version}{extra}\n"
+    )
+
+
 def render_task_toml(
     difficulty: str,
     tags: list[str],
@@ -132,13 +153,18 @@ def render_task_toml(
 ) -> str:
     prof = profile or load_profile("click")
     tags_json = json.dumps(tags)
+    filtered_extra: dict = {}
+    for k, v in (extra_metadata or {}).items():
+        if v is None:
+            continue
+        if k == "task_type" and v == "feature":
+            continue
+        if k == "instruction_style" and v == "technical":
+            continue
+        filtered_extra[k] = v
     extra_lines = ""
-    if extra_metadata:
-        rendered = [
-            f"{k} = {json.dumps(v)}"
-            for k, v in extra_metadata.items()
-            if v is not None
-        ]
+    if filtered_extra:
+        rendered = [f"{k} = {json.dumps(v)}" for k, v in filtered_extra.items()]
         if rendered:
             extra_lines = "\n" + "\n".join(rendered)
     return f"""schema_version = "1.4"
@@ -205,6 +231,7 @@ class HarborPackager:
         integrity: dict,
         extra_tags: list[str] | None = None,
         extra_metadata: dict | None = None,
+        base_patch: str | None = None,
     ) -> pathlib.Path:
         contract = blueprint.contract
         task_dir = output_dir / contract.slug
@@ -222,11 +249,16 @@ class HarborPackager:
         for tag in extra_tags or ():
             if tag not in tags:
                 tags.append(tag)
+        merged_meta = dict(extra_metadata or {})
+        if contract.task_type != "feature":
+            merged_meta.setdefault("task_type", contract.task_type)
+        if contract.instruction_style != "technical":
+            merged_meta.setdefault("instruction_style", contract.instruction_style)
         (task_dir / "task.toml").write_text(
             render_task_toml(
                 blueprint.difficulty,
                 tags,
-                extra_metadata=extra_metadata,
+                extra_metadata=merged_meta or None,
                 profile=self.profile,
             ),
             encoding="utf-8",
@@ -235,9 +267,16 @@ class HarborPackager:
             contract.instruction_md.rstrip() + "\n", encoding="utf-8"
         )
 
-        (env_dir / "Dockerfile").write_text(
-            self.profile.render_environment_dockerfile(), encoding="utf-8"
-        )
+        if base_patch and base_patch.strip():
+            bp_body = base_patch if base_patch.endswith("\n") else base_patch + "\n"
+            (env_dir / "base.patch").write_text(bp_body, encoding="utf-8")
+            (env_dir / "Dockerfile").write_text(
+                render_bugfix_environment_dockerfile(self.profile), encoding="utf-8"
+            )
+        else:
+            (env_dir / "Dockerfile").write_text(
+                self.profile.render_environment_dockerfile(), encoding="utf-8"
+            )
 
         patch_body = feature_patch if feature_patch.endswith("\n") else feature_patch + "\n"
         (sol_dir / "feature.patch").write_text(patch_body, encoding="utf-8")
@@ -251,6 +290,8 @@ class HarborPackager:
         (tests_dir / "test_feature.py").write_text(
             test_feature_py.rstrip() + "\n", encoding="utf-8"
         )
+        if contract.task_type == "refactor":
+            (tests_dir / "fb_structure.py").write_text(FB_STRUCTURE_PY, encoding="utf-8")
         (tests_dir / "fail_to_pass.json").write_text(
             json.dumps(fail_to_pass, indent=2) + "\n", encoding="utf-8"
         )
@@ -443,6 +484,8 @@ class HarborPackager:
         task_id = str(meta.get("task_id") or task_dir.name)
         difficulty = str(meta.get("difficulty") or "medium")
 
+        task_type = str(meta.get("task_type") or "feature")
+        instruction_style = str(meta.get("instruction_style") or "technical")
         contract = FeatureContract(
             task_id=task_id,
             slug=task_dir.name,
@@ -453,6 +496,8 @@ class HarborPackager:
             public_api_contract=[],
             error_contracts=[],
             instruction_md=instruction_md,
+            task_type=task_type if task_type in ("feature", "bugfix", "refactor") else "feature",  # type: ignore[arg-type]
+            instruction_style=instruction_style if instruction_style in ("technical", "business") else "technical",  # type: ignore[arg-type]
         )
         return TaskBlueprint(
             contract=contract,

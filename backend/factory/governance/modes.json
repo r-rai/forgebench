@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "rules": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "calibrationTargets": {
+    "minRecall": 0.75,
+    "minCleanAcceptRate": 0.75
+  },
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.60,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "budgets": {
+    "minimax": {
+      "totalCapUsd": 12.00,
+      "subCaps": {
+        "calibration": 1.50,
+        "w9_business": 2.50,
+        "w10_bugfix": 3.50,
+        "w11_refactor": 2.00,
+        "request_demo": 1.00,
+        "buffer": 1.50
+      }
+    },
+    "gemini": {
+      "totalCapUsd": 10.00,
+      "inputPricePerMtok": 0.75,
+      "outputPricePerMtok": 3.75,
+      "rpmLimit": 30,
+      "thinking": {
+        "router": "low",
+        "judge": "medium",
+        "solver": "medium"
+      }
+    },
+    "groq": {
+      "totalCapUsd": 0.0,
+      "rpmLimit": 1,
+      "dailyCallLimit": 25,
+      "reasoningEffort": "low",
+      "timeoutSeconds": 60,
+      "maxInputTokens": 7000
+    }
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": ["minimax"]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": ["minimax"]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": ["minimax"],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": ["groq", "minimax"],
+      "primaryMinimax": ["groq", "gemini"],
+      "fallback": ["minimax-flash", "minimax"]
+    },
+    "eval": "minimax-flash"
+  },
+  "retrieval": {
+    "outOfScopeThreshold": 0.35
+  },
+  "mcpTools": {
+    "list_tasks": "allow",
+    "get_task": "allow",
+    "validate_task": "allow",
+    "simulate_request": "allow",
+    "route_request": "allow",
+    "build_task": "forbid_without_allow_live"
+  }
+}

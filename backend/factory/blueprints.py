@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -22,6 +23,13 @@ class FeatureContract(BaseModel):
     error_contracts: list[str]
     instruction_md: str
     non_goals: list[str] = Field(default_factory=list)
+    task_type: Literal["feature", "bugfix", "refactor"] = "feature"
+    instruction_style: Literal["technical", "business"] = "technical"
+    interface: list[str] = Field(default_factory=list)
+    acceptance_criteria: list[str] = Field(default_factory=list)
+
+
+TaskContract = FeatureContract
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,112 @@
+{
+  "name": "bugsmith",
+  "version": "1.0.0",
+  "purpose": "Inject subtle single-function bugs (<= 15 lines) into target modules along with hidden bug notes.",
+  "outOfScope": "Seeing hidden tests or modifying files outside the target function span.",
+  "model": "MiniMax-M3",
+  "temperature": 0.3,
+  "reasoningEffort": "medium",
+  "inputs": [
+    "source_excerpt"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "headA_output",
+    "reference_patch",
+    "tests"
+  ],
+  "outputSchema": {
+    "$defs": {
+      "BugSmithEdit": {
+        "properties": {
+          "path": {
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "search": {
+            "minLength": 1,
+            "title": "Search",
+            "type": "string"
+          },
+          "replace": {
+            "title": "Replace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "search",
+          "replace"
+        ],
+        "title": "BugSmithEdit",
+        "type": "object"
+      }
+    },
+    "description": "H3 Pydantic schema for Bug Smith single-function bug injection.",
+    "properties": {
+      "targetFile": {
+        "minLength": 1,
+        "title": "Targetfile",
+        "type": "string"
+      },
+      "targetQualname": {
+        "minLength": 1,
+        "title": "Targetqualname",
+        "type": "string"
+      },
+      "edits": {
+        "items": {
+          "$ref": "#/$defs/BugSmithEdit"
+        },
+        "minItems": 1,
+        "title": "Edits",
+        "type": "array"
+      },
+      "bugNotes": {
+        "minLength": 1,
+        "title": "Bugnotes",
+        "type": "string"
+      },
+      "bugCategory": {
+        "minLength": 1,
+        "title": "Bugcategory",
+        "type": "string"
+      }
+    },
+    "required": [
+      "targetFile",
+      "targetQualname",
+      "edits",
+      "bugNotes",
+      "bugCategory"
+    ],
+    "title": "BugSmithOutput",
+    "type": "object"
+  },
+  "writeScope": [
+    "src/<package>/**@target_span"
+  ],
+  "limits": {
+    "maxCalls": 3,
+    "timeoutSeconds": 240
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G3",
+    "G4_output"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/factory-scorecard.json",
+    "metric": "yield",
+    "value": null,
+    "threshold": 0.5,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Locked to MiniMax per H7; edits restricted to 1 function and <= 15 lines."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

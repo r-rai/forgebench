@@ -1,0 +1,54 @@
+{
+  "version": "1.0",
+  "note": "Correctness is decided by the deterministic gates and is not a Judge criterion.",
+  "criteria": {
+    "realism": {
+      "question": "Would a maintainer of this repo plausibly file this request?",
+      "definitions": {
+        "1": "The request invents an alien API, contradicts repo conventions, or asks for something no maintainer would want.",
+        "3": "The request fits the repo's domain, though the framing or motivation feels somewhat contrived.",
+        "5": "The request reads like a genuine maintainer issue or ticket tailored to the repository's idioms."
+      }
+    },
+    "clarity": {
+      "question": "Can a competent engineer solve it from the instruction alone?",
+      "definitions": {
+        "1": "Two competent engineers reading only the instruction would build incompatible public behaviors.",
+        "3": "The task is mostly solvable, but at least one edge case or error behavior requires a guess.",
+        "5": "Every tested behavior, signature, default, and error condition is stated unambiguously."
+      }
+    },
+    "traceability": {
+      "question": "Does every test map to a stated requirement, acceptance criterion or reproduction step, and is each requirement tested?",
+      "definitions": {
+        "1": "Multiple tests assert unrequested behavior or key stated requirements lack any test.",
+        "3": "Core requirements are tested, with minor gaps or weakly mapped edge assertions.",
+        "5": "Every stated requirement maps cleanly to tests and every test is grounded in a stated requirement."
+      }
+    },
+    "scope": {
+      "question": "Is it one coherent task, about 1-4 human hours?",
+      "definitions": {
+        "1": "The task bundles unrelated changes across subsystems or is trivial single-constant boilerplate.",
+        "3": "The task is coherent overall, though slightly broad or slightly thin for a standalone unit of work.",
+        "5": "The task is one focused, self-contained unit of work taking roughly 1-4 human engineering hours."
+      }
+    },
+    "type_fit": {
+      "question": "Is it really a feature, bug fix or refactor as labelled (e.g. a \"refactor\" that changes behaviour fails here)?",
+      "definitions": {
+        "1": "The task violates its declared type (for example, a refactor that alters external behavior or a bugfix adding a new feature).",
+        "3": "The task mostly fits its declared type, with minor ambiguity between adjacent types.",
+        "5": "The instruction, tests, and patch match the declared task type cleanly."
+      }
+    },
+    "leakage": {
+      "question": "Does the text give away the solution in ways the regex leak gate misses?",
+      "definitions": {
+        "1": "The instruction or bug report gives away implementation steps, internal helper names, or patch lines.",
+        "3": "The text hints at an implementation detail without pasting code directly.",
+        "5": "The text describes only external contracts and observable symptoms with zero implementation leakage."
+      }
+    }
+  }
+}

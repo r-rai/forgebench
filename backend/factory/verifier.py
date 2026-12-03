@@ -319,7 +319,11 @@ class WorktreeVerifier:
         self.mutation_engine = AstMutationEngine()
         self._cached_baseline: tuple[list[str], dict[str, str], int] | None = None
 
-    def _create_worktree(self, prefix: str = "forgebench-wt-") -> pathlib.Path:
+    def _create_worktree(
+        self,
+        prefix: str = "forgebench-wt-",
+        base_patch: str | None = None,
+    ) -> pathlib.Path:
         last_err = ""
         for attempt in range(3):
             wt_dir = pathlib.Path(tempfile.mkdtemp(prefix=prefix, dir="/tmp"))
@@ -342,6 +346,42 @@ class WorktreeVerifier:
                     timeout=30,
                 )
             if proc.returncode == 0:
+                if base_patch and base_patch.strip():
+                    patch_body = base_patch if base_patch.endswith("\n") else base_patch + "\n"
+                    ap = subprocess.run(
+                        ["git", "apply", "--whitespace=nowarn", "-"],
+                        cwd=wt_dir,
+                        input=patch_body,
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                    )
+                    if ap.returncode != 0:
+                        self._cleanup_worktree(wt_dir)
+                        raise RuntimeError(f"Failed to apply base_patch in worktree: {ap.stderr.strip()}")
+                    subprocess.run(
+                        ["git", "add", "-A"],
+                        cwd=wt_dir,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
+                    subprocess.run(
+                        [
+                            "git",
+                            "-c",
+                            "user.name=ForgeBench",
+                            "-c",
+                            "user.email=forgebench@localhost",
+                            "commit",
+                            "-qm",
+                            "Apply base patch",
+                        ],
+                        cwd=wt_dir,
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
                 return wt_dir
             shutil.rmtree(wt_dir, ignore_errors=True)
             last_err = proc.stderr.strip()
@@ -479,11 +519,13 @@ class WorktreeVerifier:
         run_p2p: bool = True,
         fuzzy_apply: bool = False,
         expected_p2p_passed: int | None = None,
+        base_patch: str | None = None,
+        extra_test_files: dict[str, str] | None = None,
     ) -> WorktreeEvalResult:
         wt_dir: pathlib.Path | None = None
         tmp_tests_dir: pathlib.Path | None = None
         try:
-            wt_dir = self._create_worktree(prefix="forgebench-wt-eval-")
+            wt_dir = self._create_worktree(prefix="forgebench-wt-eval-", base_patch=base_patch)
             if feature_patch is not None:
                 patch_proc = subprocess.run(
                     ["git", "apply", "--whitespace=nowarn", "-"],
@@ -551,6 +593,8 @@ class WorktreeVerifier:
 
             tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-tests-", dir="/tmp"))
             (tmp_tests_dir / "test_feature.py").write_text(test_feature_py, encoding="utf-8")
+            for extra_name, extra_body in (extra_test_files or {}).items():
+                (tmp_tests_dir / extra_name).write_text(extra_body, encoding="utf-8")
 
             f2p_results: dict[str, bool] = {}
             f2p_passed = 0
@@ -588,6 +632,8 @@ class WorktreeVerifier:
         test_feature_py: str,
         fail_to_pass_nodes: list[str],
         max_mutants: int = 12,
+        base_patch: str | None = None,
+        extra_test_files: dict[str, str] | None = None,
     ) -> list[MutantCheckResult]:
         """Generate up to ``max_mutants`` type-interleaved AST mutants of the oracle patch and
         run the F2P tests against each one. Returns every evaluated mutant, killed or not."""
@@ -595,7 +641,7 @@ class WorktreeVerifier:
         wt_dir: pathlib.Path | None = None
         tmp_tests_dir: pathlib.Path | None = None
         try:
-            wt_dir = self._create_worktree(prefix="forgebench-wt-mut-")
+            wt_dir = self._create_worktree(prefix="forgebench-wt-mut-", base_patch=base_patch)
             patch_proc = subprocess.run(
                 ["git", "apply", "--whitespace=nowarn", "-"],
                 cwd=wt_dir,
@@ -609,6 +655,8 @@ class WorktreeVerifier:
 
             tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-mtests-", dir="/tmp"))
             (tmp_tests_dir / "test_feature.py").write_text(test_feature_py, encoding="utf-8")
+            for extra_name, extra_body in (extra_test_files or {}).items():
+                (tmp_tests_dir / extra_name).write_text(extra_body, encoding="utf-8")
 
             all_candidates: list[AstMutantCandidate] = []
             originals: dict[str, str] = {}
@@ -697,6 +745,8 @@ class WorktreeVerifier:
         baseline_runs: int = 3,
         verify_nop_p2p: bool = False,
         expected_p2p_passed: int | None = None,
+        base_patch: str | None = None,
+        extra_test_files: dict[str, str] | None = None,
     ) -> tuple[ValidationEvidence, list[str], dict[str, str]]:
         """Run full local deterministic verification (3x P2P, SHA-256, nop, oracle, 3x AST mutants)."""
         if p2p_files is None or p2p_checksums is None:
@@ -714,6 +764,8 @@ class WorktreeVerifier:
             p2p_checksums=checksums,
             run_p2p=verify_nop_p2p,
             expected_p2p_passed=expected_p2p_passed,
+            base_patch=base_patch,
+            extra_test_files=extra_test_files,
         )
         oracle_res = self.evaluate_patch_in_worktree(
             feature_patch=feature_patch,
@@ -723,11 +775,15 @@ class WorktreeVerifier:
             p2p_checksums=checksums,
             run_p2p=True,
             expected_p2p_passed=expected_p2p_passed,
+            base_patch=base_patch,
+            extra_test_files=extra_test_files,
         )
         mutants = self.run_ast_mutation_check(
             feature_patch=feature_patch,
             test_feature_py=test_feature_py,
             fail_to_pass_nodes=fail_to_pass_nodes,
+            base_patch=base_patch,
+            extra_test_files=extra_test_files,
         )
 
         evidence = ValidationEvidence(

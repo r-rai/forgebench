@@ -1,0 +1,206 @@
+{
+  "name": "judge-groq",
+  "version": "1.0.0",
+  "purpose": "Independent Groq free-tier Judge panel member using openai/gpt-oss-120b with 7000-token trimming.",
+  "outOfScope": "Overriding deterministic gates, seeing author prompts or memory lessons, or serving as primary Judge.",
+  "model": "openai/gpt-oss-120b",
+  "temperature": 0.0,
+  "reasoningEffort": "low",
+  "inputs": [
+    "instruction",
+    "tests",
+    "reference_patch",
+    "gate_report",
+    "trusted_facts",
+    "router_brief"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "memory_lessons"
+  ],
+  "outputSchema": {
+    "$defs": {
+      "JudgeFeedbackItem": {
+        "properties": {
+          "target": {
+            "enum": [
+              "head0",
+              "headA",
+              "headB",
+              "headR",
+              "router"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "criterion": {
+            "enum": [
+              "realism",
+              "clarity",
+              "traceability",
+              "scope",
+              "type_fit",
+              "leakage"
+            ],
+            "title": "Criterion",
+            "type": "string"
+          },
+          "issue": {
+            "minLength": 1,
+            "title": "Issue",
+            "type": "string"
+          },
+          "quote": {
+            "default": "",
+            "title": "Quote",
+            "type": "string"
+          },
+          "test": {
+            "default": "",
+            "title": "Test",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "criterion",
+          "issue"
+        ],
+        "title": "JudgeFeedbackItem",
+        "type": "object"
+      },
+      "JudgeGroundingItem": {
+        "properties": {
+          "requirement": {
+            "minLength": 1,
+            "title": "Requirement",
+            "type": "string"
+          },
+          "quote": {
+            "default": "",
+            "title": "Quote",
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirement"
+        ],
+        "title": "JudgeGroundingItem",
+        "type": "object"
+      },
+      "JudgeScores": {
+        "properties": {
+          "realism": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Realism",
+            "type": "integer"
+          },
+          "clarity": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Clarity",
+            "type": "integer"
+          },
+          "traceability": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Traceability",
+            "type": "integer"
+          },
+          "scope": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Scope",
+            "type": "integer"
+          },
+          "type_fit": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Type Fit",
+            "type": "integer"
+          },
+          "leakage": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Leakage",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "realism",
+          "clarity",
+          "traceability",
+          "scope",
+          "type_fit",
+          "leakage"
+        ],
+        "title": "JudgeScores",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "verdict": {
+        "enum": [
+          "accept",
+          "revise",
+          "reject",
+          "uncertain"
+        ],
+        "title": "Verdict",
+        "type": "string"
+      },
+      "scores": {
+        "$ref": "#/$defs/JudgeScores"
+      },
+      "feedback": {
+        "items": {
+          "$ref": "#/$defs/JudgeFeedbackItem"
+        },
+        "title": "Feedback",
+        "type": "array"
+      },
+      "grounding": {
+        "items": {
+          "$ref": "#/$defs/JudgeGroundingItem"
+        },
+        "title": "Grounding",
+        "type": "array"
+      }
+    },
+    "required": [
+      "verdict",
+      "scores"
+    ],
+    "title": "JudgeOutput",
+    "type": "object"
+  },
+  "writeScope": [],
+  "limits": {
+    "maxCalls": 25,
+    "timeoutSeconds": 60
+  },
+  "guards": [
+    "G1",
+    "G2"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/judge-calibration.json",
+    "metric": "recall",
+    "value": null,
+    "threshold": 0.75,
+    "mode": "advisory"
+  },
+  "knownLimits": [
+    "Free tier: <= 1 call/60s, <= 25 calls/day, max 7000 input tokens; uncalibrated verdicts coerce to uncertain."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

@@ -1,0 +1,86 @@
+{
+  "name": "candidate",
+  "version": "1.0.0",
+  "purpose": "Candidate coding agent evaluated in v3-edit-blocks harness against sealed Harbor tasks.",
+  "outOfScope": "Seeing hidden tests, reference patches, bug diffs, bug notes, or Judge feedback.",
+  "model": "MiniMax-M3.1-Flash",
+  "temperature": 0.1,
+  "reasoningEffort": "low",
+  "inputs": [
+    "instruction",
+    "source_excerpt",
+    "buggy_source"
+  ],
+  "forbiddenInputs": [
+    "acceptance_criteria",
+    "author_prompts",
+    "bug_diff",
+    "bug_notes",
+    "failing_criteria_names",
+    "failing_test_output",
+    "gate_report",
+    "headA_output",
+    "interface",
+    "judge_feedback_full",
+    "judge_feedback_names",
+    "memory_lessons",
+    "reference_patch",
+    "request_text",
+    "retrieval_scores",
+    "router_brief",
+    "symbol_summary",
+    "tests",
+    "trusted_facts"
+  ],
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "edits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "replace": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "search",
+            "replace"
+          ]
+        }
+      }
+    },
+    "required": [
+      "edits"
+    ]
+  },
+  "writeScope": [],
+  "limits": {
+    "maxCalls": 1,
+    "timeoutSeconds": 240
+  },
+  "guards": [
+    "G1",
+    "G2"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/difficulty.json",
+    "metric": "solveRate",
+    "value": null,
+    "threshold": 0.5,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Zero repair turns in candidate eval; patch applied in isolated worktree."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}
