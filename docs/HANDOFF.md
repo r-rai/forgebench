@@ -18,7 +18,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + deploy HF Space + download official Innodata deck template.
 - **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
-  - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue; `$12` split into sub-caps; replaces the cut order and "Done when".
+  - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance (agent cards, context broker + blindness check, write scopes, trace spans, enforcement modes, hash-chained ledger, `GOVERNANCE.md`; all offline, $0); `$12` split into sub-caps; replaces the cut order and "Done when".
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
@@ -56,6 +56,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Judge audit vs. rubric (`7.6/10`, verified tests/regen/Docker/SSE) + `docs/SCORE-PLAN.md` for Antigravity | M |
 | Pivot | — | `opus` | Task-types design: bug fix / refactor / business-language + ambiguity, black-box, helper-mutation gates (`docs/TASK-TYPES-PLAN.md`) | M |
 | Pivot | — | `opus` | Multi-agent orchestration design: Router → specialists → gates (veto) → Judge → policy → human (`docs/ORCHESTRATION-PLAN.md`); absorbs the per-attempt trace request | M |
+| Pivot | — | `opus` | Scaler multi-agent review → ORCHESTRATION-PLAN Part G (boundaries, visibility, governance) + Judge rubric definitions, grounding map, P13, journey line, `--simulate` | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[9-Task Multi-Repo Suite (`5` Curated Click + `2` Gen Click + `2` Gen Marshmallow)]:** Added `marshmallow-validation-error-json-pointer` (`formatting`, `10/10` mutants) & `marshmallow-exact-type-validator` (`constraints`, `12/12` mutants). All 9 pass `validate` (`nop=0.0`, `oracle=1.0`, `2434`/`1192` P2P) and sync to `seed/demo-data.json` + Studio snapshots.

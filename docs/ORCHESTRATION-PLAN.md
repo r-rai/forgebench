@@ -7,6 +7,7 @@
 ## Why
 - Today the factory runs on a fixed proposal schedule. A company would use it the other way round: **someone files a request in business language, and the factory decides what kind of task it is, builds it, checks it and hands it on or asks a person.**
 - This plan adds that front door (**request mode**) and a quality reviewer (**Judge**), while keeping the existing **mining mode** (`generate --propose N`).
+- **Part G** gives every agent clear boundaries (what it may see and change), makes every step visible (trace spans, agent cards, decision explanations), and adds governance (enforcement modes, a risk register, an incident runbook and a tamper-evident ledger). It's modelled on the scaler multi-agent governance material.
 - **The design rule doesn't change:** AI agents are workers, and code decides. Every LLM output is validated against a schema and evidence. Deterministic gates have the final say on correctness. The orchestrator is a written policy table, so the same agent outputs always lead to the same decision.
 
 ## The flow
@@ -90,6 +91,11 @@
 - `tests/test_orchestrator_replay.py`: load a recorded ledger, feed the recorded `parsedOutput` of each agent event back through `policy.decide`, and assert every recorded decision is reproduced exactly.
 - Add 3 fixture ledgers: one auto-accept, one revise-then-accept, one escalation to a human.
 
+### Journey line and simulate mode (from the scaler CrewAI `JOURNEY` line and `step0_simulate_flow.py`)
+- After each item, the CLI prints one line, which is also appended to the run's `docs/FACTORY-RUN*.md` report:
+  `item=req-04 route=bugfix(0.82) probe=pass gates=pass judge=accept(4.2) rule=P7 rounds=0 cost=$0.21 time=94s`
+- `request --simulate --ledger <ledger.json>` replays a recorded run through the real orchestrator and `policy.py`. It uses the recorded agent outputs and gate results, so it needs no API key and no Docker. It prints the same journey lines and must reach the same decisions; the replay test runs the same code. The hosted Space's Demo Mode uses this to show the full flow at no cost.
+
 ### Policy table (`backend/factory/policy.py`)
 
 | Rule | Condition | Decision |
@@ -105,7 +111,8 @@
 | P9 | Judge says `reject`, all citations valid, and at least one criterion ≤ 2 | **reject** (`judge_<criterion>`) |
 | P10 | Judge says `uncertain`; citations still invalid after one resample; revision rounds used up; or mean score between 3.0 and 3.5 | **panel**: 2 more independent Judge samples. ≥ 2 of 3 accept → **accept** (`panel`); ≥ 2 of 3 reject → **reject**; otherwise → **human** (`judge_split`) |
 | P11 | The next call would exceed the active sub-cap | stop; mark open items **deferred** |
-| P12 | Judge calibration (9.7) missed its targets | the Judge is **advisory**: P9 rejects go to **human** instead of auto-reject. Disclose this in the README. |
+| P12 | The Judge rule's enforcement mode (G9) is `advisory`, which is its starting mode until calibration (9.7) meets its targets | P9 rejects go to **human** instead of auto-reject. Disclose the mode in the README. |
+| P13 | **Checked before P8.** Round-2 Judge feedback repeats a round-1 item (same `criterion` and same `quote` or `test`) | stop revising and go straight to the **panel** (P10); log `revision_loop` |
 
 ### Offline tests (fixtures and stub agents only)
 - Every policy rule has a test.
@@ -135,6 +142,18 @@
 | `scope` | Is it one coherent task, about 1–4 human hours? |
 | `type_fit` | Is it really a feature, bug fix or refactor as labelled (e.g. a "refactor" that changes behaviour fails here)? |
 | `leakage` | Does the text give away the solution in ways the regex leak gate misses? |
+
+**Written score definitions (from the scaler `travel_quality_metric.json` rating scale):**
+- `backend/factory/agents/rubric.json` defines what scores 1, 3 and 5 mean for **each** criterion, in one sentence each. For example, `clarity` 1 = "two competent engineers would build different behaviour"; 3 = "solvable, but one edge case needs a guess"; 5 = "every tested behaviour is stated".
+- The prompt includes the definitions verbatim. Every Judge event records `rubricSha256`, so a rubric change shows up in the trace and the calibration is rerun.
+
+**Grounding map (the "hallucination grader" idea, made checkable by code):**
+- The Judge also returns `grounding: [{"requirement": "AC3", "quote": "...", "tests": ["test_empty_prefix_rejected"]}]`, linking each numbered acceptance criterion, spec line or reproduction step to the tests that check it.
+- Code then checks the map, with no LLM involved:
+  - every quote is an exact substring of the instruction;
+  - every named test exists;
+  - every requirement appears at least once, and every test function in the F2P file appears at least once.
+- A test that maps to no requirement is an **ungrounded test** (the test checks something the instruction never asked for). A requirement with no test is an **untested requirement**. Either one caps `traceability` at 2, whatever score the Judge gave.
 
 **Output (JSON, schema-validated):**
 ```json
@@ -255,6 +274,192 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
 
 ---
 
+## Part G — Boundaries, visibility and governance (offline, $0)
+
+**Principle (from the scaler governance notebooks):** guardrails control what an agent *says*; policy controls what it *does*. Policy runs in code outside the model, so no prompt can talk its way past it. We copy the *behaviour* of Cedar, guardrails and tracing (default-deny, forbid wins, log-only before enforce, standard trace spans) in plain Python with tests. **We do not add Cedar, AgentCore, Bedrock, Langfuse or Datadog:** judges must be able to run everything locally.
+
+**New package:** `backend/factory/governance/`, holding `access.py`, `guards.py`, `modes.py`, `ledger.py`.
+
+**Where each item lands:**
+
+| Workstream | Items |
+| :--- | :--- |
+| W8 (with the orchestrator spine) | G1, G2, G3, G5, G6, G7, G8, G9, G11 |
+| W9 (with request mode) | G4 |
+| W12 | G10, plus the Studio parts of G6–G8 |
+
+### Boundaries: what each agent may see and do
+
+#### G1. Access policy and context broker (default-deny; forbid wins)
+- `access.py` names every **artifact kind** an agent could be shown:
+
+  | Group | Kinds |
+  | :--- | :--- |
+  | Request and repo | `request_text`, `symbol_summary`, `source_excerpt`, `buggy_source` |
+  | Task text | `instruction`, `interface`, `acceptance_criteria` |
+  | Tests and solutions | `tests`, `reference_patch`, `headA_output` |
+  | Bug material | `bug_diff`, `bug_notes`, `failing_test_output` |
+  | Reports and feedback | `gate_report`, `router_brief`, `judge_feedback_names`, `judge_feedback_full` |
+  | Authors | `author_prompts` |
+
+- **`ContextBroker.build(agent, artifacts)`** is the **only** way a prompt context is assembled. A kind the agent's card (G7) doesn't permit raises `AccessDenied`, and a kind on its forbid list always does. Every existing prompt builder must go through it:
+  - `_build_head0_context`;
+  - the Head A and Head B prompt builders;
+  - the repair loops;
+  - `run_candidate_eval`.
+
+  The non-live byte-identity guard is unaffected.
+- **Policy (permits come from the agent cards; forbids are fixed in code):**
+
+  | Agent | Permitted | Forbidden (forbid wins) |
+  | :--- | :--- | :--- |
+  | Router | `request_text`, `symbol_summary` | all source, tests and patches |
+  | Head 0 | `symbol_summary`, `source_excerpt`, `router_brief`, `judge_feedback_full` addressed to Head 0 | `tests`, `reference_patch`, `bug_notes` |
+  | Head A (solver) | `instruction`, `interface`, `source_excerpt`, `buggy_source`, `judge_feedback_names` | `tests`, `reference_patch`, `bug_diff`, `bug_notes`, `judge_feedback_full` |
+  | Head B (tests) | `instruction`, `interface`, `acceptance_criteria`, `symbol_summary`, `judge_feedback_full` addressed to Head B | `reference_patch`, `headA_output`, `bug_diff`, `bug_notes` |
+  | Head R (reporter) | `bug_diff`, `bug_notes`, `failing_test_output` | `tests`, `reference_patch` |
+  | Bug Smith | `source_excerpt` of the target function | `tests` |
+  | Judge | `instruction`, `tests`, `reference_patch`, `gate_report`, `router_brief` | `author_prompts` |
+  | Candidate (eval) | `instruction`, `source_excerpt` | everything else |
+
+- Each agent event records `artifactsShown: [{kind, sha256}]`.
+
+#### G2. Blindness check (proof that the solver never saw the tests)
+- **At runtime:** before a prompt is sent, the broker checks it against the text of every artifact the agent is *forbidden* to see. Any shared 120-character window raises `AccessDenied` (`blindness_violation`) and the call is not made. This catches leaks through feedback text, not only through artifact kinds. Each event records `blindnessCheck: pass`.
+- **Evidence:** `scripts/audit_blindness.py` reads every committed ledger and writes `seed/evidence/blindness-audit.json`, with checks, violations and agents covered for each run.
+- **Tests:** `tests/test_blindness.py`, with fixtures for:
+  - a Head A prompt that contains a test body (must be refused);
+  - Judge feedback that quotes test code being sent to Head A (must be rewritten as names only, as 9.6 "Revision routing" says);
+  - a clean prompt (must pass).
+
+#### G3. Action boundary: agents propose, the orchestrator acts
+- **No agent has tools.** Every agent returns text or JSON only. Every side effect is done by orchestrator code after the policy check: writing files, applying edits, running pytest or Docker, spending money, packaging.
+- **Write scopes, from the agent cards and enforced in `_apply_edit_blocks_in_worktree` and the packager:**
+
+  | Agent | May change |
+  | :--- | :--- |
+  | Head A | `src/<package>/**`, excluding tests |
+  | Head B | only the new `tests/test_feature.py` |
+  | Bug Smith | only lines inside the target function's span |
+  | Router, Head 0, Head R, Judge | nothing; their output is data |
+
+- A violation records a `scope_violation` event and counts as a format failure for that head's repair loop. It is never applied.
+
+#### G4. Input and output guards (exact rules in code, judgement in the model)
+- `guards.py` `check_input(text, source)` runs on **all human text that can reach a prompt**: request text, `clarify` text and review notes. In order:
+
+  | Check | Action |
+  | :--- | :--- |
+  | Secret patterns (reuse `scripts/secret-patterns.txt` through the `guard-check.py` matcher) | block |
+  | Card, phone and government-ID numbers | block |
+  | Email addresses | mask as `[email]` |
+  | Length over 4,000 characters | block |
+  | Prompt-injection markers ("ignore previous instructions", "system prompt", role-play headers, fenced tool-call JSON) | starts **log-only** (G9) and records a would-block. When enforced, it escalates as `suspicious_input`. |
+
+- `check_output(artifact)` runs on every generated file before packaging: the secret scan, `_PLACEHOLDER_RE` and the leak gate. Today these are scattered; this centralises them and records one `outputGuard` event per package.
+- `tests/test_guards.py` has one fixture per rule, plus a clean business request that must pass unchanged.
+
+#### G5. Limits per item (from the swarm's `max_handoffs` and timeouts)
+- Every item has these limits, set in `modes.json` and recorded in the ledger header:
+  - at most 30 agent calls;
+  - at most 2 revision rounds and 1 reroute;
+  - at most $0.60;
+  - at most 20 minutes of wall-clock time;
+  - the existing timeout on each model call.
+- Hitting any limit marks the item `deferred` with the name of the limit; this extends P11. Revision loops are caught by P13.
+
+### Visibility: "show me everything the factory did for task X"
+
+#### G6. Standard trace spans
+- The 8.10 ledger events become trace spans, still written as JSON in the ledger with no tracing library added. Each event gains:
+  - `traceId` (the run ID), `spanId`, `parentSpanId`;
+  - `name`, using the OpenTelemetry GenAI naming style: `invoke_agent router`, `chat MiniMax-M3`, `gate p2p`, `execute_tool harbor_run`, `decide P7`;
+  - `startTime` and `endTime`;
+  - `attributes`: `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `forgebench.policy_rule`, `forgebench.cost_usd`, `forgebench.mode`.
+- `scripts/export_traces.py --otlp-json <ledger>` writes the standard trace-export JSON format (OTLP), so a run can be loaded into Jaeger if anyone wants. It's optional and cuttable.
+- The Studio agent timeline (12.x) is drawn from these spans: each item shows a waterfall of its steps, with cost and the rule that fired.
+
+#### G7. Agent cards are the single source of truth (from A2A agent cards and the governance checklist)
+- `backend/factory/agents/cards/<agent>.json` holds one card per agent: Router, Head 0, Head A, Head B, Head R, Bug Smith, Judge, Candidate. Fields:
+  - `name`, `version`, `purpose`, `outOfScope`
+  - `model`, `temperature`, `reasoningEffort`
+  - `inputs` (permitted artifact kinds), `forbiddenInputs`
+  - `outputSchema`, `writeScope`, `limits`, `guards`
+  - `evaluation`: `{evidenceFile, metric, value, threshold, mode}`
+  - `knownLimits`, `owner` (the role "ForgeBench maintainers", never a personal name), `lastReviewed`
+- **G1 and G3 load their permits and write scopes from the cards**, so the documentation can't drift from what's enforced.
+- `tests/test_agent_cards.py` checks four things:
+  - every card validates against the schema;
+  - every agent the orchestrator calls has a card;
+  - the card's `forbiddenInputs` include the forbids fixed in code;
+  - `evaluation.value` matches the evidence file it names.
+- `scripts/render_agent_cards.py` writes `docs/AGENT-CARDS.md`, and a test checks it is up to date, the same way the seed sync is checked. Also add `GET /api/agents` and a Studio **Agents** panel.
+- Optional and cuttable: serve a factory-level `/.well-known/agent-card.json` listing the skills `route_request`, `build_task` and `validate_task`, so other agents can discover the factory.
+
+#### G8. Every decision explains itself
+- Each orchestrator decision event records:
+  - `policyRule` and `mode`;
+  - `inputsUsed`, the exact values that triggered it, e.g. `{"judgeMean": 3.2, "gates": "all_pass", "panel": ["accept", "reject", "uncertain"]}`;
+  - a one-sentence `explanation` generated from a template, never by an LLM.
+- The Studio shows a **"Why accepted / why escalated"** card per task.
+
+### Governance
+
+#### G9. Enforcement modes: log-only, then advisory, then enforce
+- `backend/factory/governance/modes.json` gives every policy rule (P1–P13) and every guard (G2, G4) one of three modes:
+
+  | Mode | Effect |
+  | :--- | :--- |
+  | `enforce` | the rule acts |
+  | `advisory` | the action becomes a human escalation instead |
+  | `log_only` | records `wouldHave: <decision>` and doesn't act |
+
+- **P1 (the gate veto), G2 (blindness) and the G4 secret and PII rules are always `enforce`.** A test asserts they can't be configured otherwise.
+- The Judge's P9 starts `advisory`. It becomes `enforce` **only when code reads `judge-calibration.json` and finds the targets met**; nobody flips it by hand. The G4 prompt-injection rule starts `log_only`.
+- The ledger header records the mode of every rule, and `modesSha256`.
+
+#### G10. `docs/GOVERNANCE.md` (the human layer; write it in W12, never cut)
+- **Ownership and accountability:** the accountable role, what humans may decide (anything within the gate veto) and what they may not (accepting a task that failed a gate).
+- **Risk register:** each risk, its control, and the evidence file that proves the control works.
+
+  | Risk | Controls | Evidence |
+  | :--- | :--- | :--- |
+  | Reward hacking | `grade.py` integrity checks, `probe_reward_hacks.sh` | probe results |
+  | Answer leaks | leak gate, Judge `leakage`, G2 | `blindness-audit.json` |
+  | Ambiguous tasks | ambiguity gate, grounding map | ambiguity results in the ledgers |
+  | Contamination | `contamination_search.py`, upstream non-existence check | `contamination.json` |
+  | Judge bias or invented critiques | citation check, rubric definitions, panel, calibration | `judge-calibration.json` |
+  | Misrouting | probe P6 | `router-calibration.json` |
+  | Secret exposure | `guard-check.py`, G4 | `test_guards` results |
+  | Prompt injection through requests | G4, plus G3 (agents have no tools) | `test_guards` results |
+  | Budget overrun | P11, G5 | ledger totals |
+  | Tampered evidence | G11 hash chain | `test_ledger_integrity` |
+
+- **Incident runbook**, for the worst case: a published task turns out to be gameable or leaks its answer.
+
+  | Step | Action |
+  | :--- | :--- |
+  | Contain | `python3 -m backend.cli quarantine <slug> --reason <text>` sets the status to `quarantined`. Exports and the default Studio list exclude it. |
+  | Investigate | Read its trace (G6). |
+  | Fix | Add a gate, probe or guard rule, with a test. |
+  | Communicate | Add a README disclosure line. |
+  | Learn | Add the case to `probe_reward_hacks.sh` or to the Judge calibration cases. |
+
+- **Every override becomes a test case:** any human decision that contradicts the Judge is appended to `seed/evidence/judge-calibration-cases.json` and included in the next calibration run.
+- **Agent card review:** cards are updated in the same commit as any prompt, model or threshold change. `lastReviewed` is bumped.
+
+#### G11. Tamper-evident ledger and task lifecycle
+- **Hash chain:**
+  - Ledger `schemaVersion: 2` adds `prevHash` and `hash` to every event, where `hash = sha256(canonical JSON of the event without hash)`; the header records the head hash.
+  - `governance/ledger.py` provides `append` and `verify`. `tests/test_ledger_integrity.py` verifies every committed v2 ledger in `seed/evidence/`, so any hand edit fails the check.
+  - Existing v1 ledgers are left as they are; don't rewrite history. The README says hashing starts at v2.
+- **Task lifecycle:**
+  - Each task in the seed and in the API summary gets a `status`: `draft → gated → judged → accepted → published → quarantined`. Changes are made only by orchestrator events, `resume` or `quarantine`.
+  - Exports (SWE-bench JSONL, ZIPs) include `published` tasks only. Existing tasks migrate to `published`, with a migration event.
+- **Human decisions** record `reviewer` (from `--reviewer`, default `git config user.name`) and `decidedAt`, and are appended to the chain like any other event.
+
+---
+
 ## Budget (inside the approved $12)
 
 | Item | Sub-cap |
@@ -271,11 +476,12 @@ The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`.
 
 ## Minimum demoable slice (build in this order; stop wherever time runs out)
 1. 8.10 orchestrator, policy table, events and replay test (offline).
+1b. Part G offline core: agent cards (G7) that feed the access policy and context broker (G1), the runtime blindness check (G2), write scopes (G3), limits (G5), modes (G9), the hash-chained ledger and task status (G11), and decision explanations (G8).
 2. 9.6 Judge with the citation check, plus 9.7 calibration.
 3. 9.8 Router, the labelled request set and route-only calibration.
-4. `review.json` escalations and `resume` (CLI first; Studio "Needs decision" after).
+4. `review.json` escalations and `resume` (CLI first; Studio "Needs decision" after), G4 input guard, `docs/GOVERNANCE.md` (G10) and `quarantine`.
 5. The request-mode end-to-end demo for the feature type.
-6. Everything else: request-mode bug fix and refactor, the agent timeline UI, the second-model panel.
+6. Everything else: request-mode bug fix and refactor, the agent timeline UI and Agents panel, `--simulate` in the hosted Demo Mode, the second-model panel, the OTLP export and the factory-level agent card.
 
 ## Cut order (replaces TASK-TYPES-PLAN's; first cut → last cut)
 1. W11 refactor (the Router keeps classifying refactors; P5 sends them to a human as `type_unsupported`)
@@ -285,6 +491,8 @@ The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`.
 5. W9 refine-once loop (keep the ambiguity gate)
 6. Studio agent timeline and filters (keep the "Needs decision" list)
 
+Cut before any of the above (none of them affect correctness): the factory-level `/.well-known/agent-card.json` (G7), `export_traces.py --otlp-json` (G6), and the Studio Agents panel (keep `docs/AGENT-CARDS.md`).
+
 **Never cut:**
 - the W8 smoke go/no-go;
 - the leak and black-box gates;
@@ -292,6 +500,10 @@ The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`.
 - the gate veto (P1) and the human-accept gate re-check;
 - the Judge citation check and calibration (if the Judge ships);
 - the replay test;
+- the context broker with forbid rules and the runtime blindness check (G1, G2);
+- write scopes (G3) and the non-configurable `enforce` modes (G9);
+- the hash-chain verify test (G11);
+- `docs/GOVERNANCE.md` with the risk register (G10);
 - README disclosure.
 
 ## Done when (replaces TASK-TYPES-PLAN's, which still applies for task counts)
@@ -301,9 +513,16 @@ The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`.
 - [ ] At least 1 business request went end to end to a Docker-verified task (nop 0.0 / oracle 1.0).
 - [ ] `resume --review` handles all 4 human decisions in tests, and a human `accept` on a gate-failed item is refused.
 - [ ] TASK-TYPES-PLAN task counts are met (or the cuts are disclosed), and the Studio, README, deck and video show the flow diagram and the agent timeline.
+- [ ] Every agent has a card; `docs/AGENT-CARDS.md` is generated and fresh; G1 and G3 load from the cards; `test_agent_cards.py` is green.
+- [ ] `blindness-audit.json` shows 0 violations across all v2 runs; the G2 fixtures refuse a test-bearing Head A prompt.
+- [ ] Every v2 ledger passes `test_ledger_integrity.py`; exports contain only `published` tasks; a `quarantine` round trip is tested.
+- [ ] `modes.json` is recorded in each ledger header; P1, G2 and the secret and PII guards are proven non-configurable; the Judge's mode matches its calibration.
+- [ ] `docs/GOVERNANCE.md` exists, and every evidence file its risk register names exists.
+- [ ] Every item prints a journey line, and `request --simulate` reproduces a recorded run's decisions without an API key.
 - [ ] `VERIFY_SUBMIT=1 ./scripts/verify.sh` passes, and the byte-identity guard is green.
 
 ## Guardrails (in addition to TASK-TYPES-PLAN's)
 - **LLMs never make the final call on correctness.** Every LLM output is schema-validated before the orchestrator reads it, and malformed output becomes a resample or an escalation, never a pass.
 - **Policy stays pure:** `policy.py` stays free of I/O so the replay stays exact. Any threshold change is a code change with a test.
-- **Disclosure:** never hand-edit a Judge verdict, a Router label or a human decision in a ledger.
+- **Disclosure:** never hand-edit a Judge verdict, a Router label or a human decision in a ledger. From v2 on, the hash chain makes any edit fail the check.
+- **No new runtime dependencies for Part G:** stdlib plus what the backend already uses. No Cedar, OpenTelemetry SDK or vendor SDKs.
