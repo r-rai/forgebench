@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AgentTimeline } from "./components/AgentTimeline.tsx";
 import { BeforeAfterInspector } from "./components/BeforeAfterInspector.tsx";
 import { EvalArena } from "./components/EvalArena.tsx";
 import { EvidenceCard } from "./components/EvidenceCard.tsx";
@@ -8,8 +9,16 @@ import { KpiStrip } from "./components/KpiStrip.tsx";
 import { OrthogonalityGrid } from "./components/OrthogonalityGrid.tsx";
 import { PipelineStageBar } from "./components/PipelineStageBar.tsx";
 import { ReviewQueue } from "./components/ReviewQueue.tsx";
+import { ScorecardPanel } from "./components/ScorecardPanel.tsx";
 import { ValidationEvidencePanel } from "./components/ValidationEvidencePanel.tsx";
 import { VariationMatrix } from "./components/VariationMatrix.tsx";
+import type {
+  EscalationItem,
+  FactoryScorecard,
+  JudgeCalibration,
+  OrchestratedLedger,
+  RouterCalibration,
+} from "./lib/orchestrationTypes.ts";
 import {
   exportSuitePackages,
   exportTaskPackage,
@@ -300,6 +309,13 @@ export function App() {
 
   const currentEval = evalByTaskId[selectedTask.taskId] ?? null;
 
+  // Ready for evidenceSnapshot.ts wiring after merge (null = "not recorded yet").
+  const orchestratedLedger: OrchestratedLedger | null = null;
+  const factoryScorecard: FactoryScorecard | null = null;
+  const judgeCalibration: JudgeCalibration | null = null;
+  const routerCalibration: RouterCalibration | null = null;
+  const recordedEscalations: EscalationItem[] | null = null;
+
   return (
     <div className="min-h-screen bg-[#070b12] text-slate-100">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-3 py-4 sm:px-6 sm:py-6">
@@ -361,6 +377,15 @@ export function App() {
           onExportTaskById={(id) => void handleExportTaskById(id)}
         />
 
+        {/* Orchestration timeline (--simulate replay + G8 trace) and H1 scorecard / calibration */}
+        <AgentTimeline ledger={orchestratedLedger} />
+
+        <ScorecardPanel
+          scorecard={factoryScorecard}
+          judgeCalibration={judgeCalibration}
+          routerCalibration={routerCalibration}
+        />
+
         {/* Add-on evidence (seed/evidence/ via evidenceSnapshot.ts) + human review queue */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <EvidenceCard slug={selectedTask.slug} taskTitle={selectedTask.title} />
@@ -377,6 +402,7 @@ export function App() {
           baseCommit={health.baseCommit}
           selectedTaskId={selectedTask.taskId}
           onSelectTask={handleSelectMatrixTask}
+          escalations={recordedEscalations}
         />
 
         <footer className="flex flex-col items-start justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-500 sm:flex-row sm:items-center">
