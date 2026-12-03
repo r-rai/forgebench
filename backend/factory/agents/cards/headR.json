@@ -1,0 +1,103 @@
+{
+  "name": "headR",
+  "version": "1.0.0",
+  "purpose": "Bug reporter writing leak-free user-facing bug reports from bug diffs, bug notes, and failing test output.",
+  "outOfScope": "Seeing hidden tests or reference patches; editing files.",
+  "model": "MiniMax-M3",
+  "temperature": 0.2,
+  "reasoningEffort": "medium",
+  "inputs": [
+    "bug_diff",
+    "bug_notes",
+    "failing_test_output",
+    "trusted_facts"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "headA_output",
+    "reference_patch",
+    "tests"
+  ],
+  "outputSchema": {
+    "description": "H3 Pydantic schema for Head R user-facing bug report output.",
+    "properties": {
+      "title": {
+        "minLength": 1,
+        "title": "Title",
+        "type": "string"
+      },
+      "summary": {
+        "minLength": 1,
+        "title": "Summary",
+        "type": "string"
+      },
+      "environment": {
+        "minLength": 1,
+        "title": "Environment",
+        "type": "string"
+      },
+      "stepsToReproduce": {
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "title": "Stepstoreproduce",
+        "type": "array"
+      },
+      "expected": {
+        "minLength": 1,
+        "title": "Expected",
+        "type": "string"
+      },
+      "actual": {
+        "minLength": 1,
+        "title": "Actual",
+        "type": "string"
+      },
+      "impact": {
+        "minLength": 1,
+        "title": "Impact",
+        "type": "string"
+      },
+      "instructionMd": {
+        "minLength": 1,
+        "title": "Instructionmd",
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "summary",
+      "environment",
+      "stepsToReproduce",
+      "expected",
+      "actual",
+      "impact",
+      "instructionMd"
+    ],
+    "title": "ReporterOutput",
+    "type": "object"
+  },
+  "writeScope": [],
+  "limits": {
+    "maxCalls": 3,
+    "timeoutSeconds": 240
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G4_output"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/factory-scorecard.json",
+    "metric": "yield",
+    "value": null,
+    "threshold": 0.5,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Locked to MiniMax per H7; output must pass strict bugfix leak gate (no file paths, line numbers, or private names)."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

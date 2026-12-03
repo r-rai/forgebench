@@ -1,0 +1,158 @@
+{
+  "name": "head0",
+  "version": "1.0.0",
+  "purpose": "Propose novel, additive, unambiguous task contracts (technical or business style) from AST summaries and router briefs.",
+  "outOfScope": "Viewing tests, reference patches, or bug notes; modifying repository files.",
+  "model": "MiniMax-M3",
+  "temperature": 0.4,
+  "reasoningEffort": "medium",
+  "inputs": [
+    "symbol_summary",
+    "source_excerpt",
+    "router_brief",
+    "retrieval_scores",
+    "memory_lessons",
+    "failing_criteria_names",
+    "judge_feedback_full"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "bug_diff",
+    "bug_notes",
+    "headA_output",
+    "reference_patch",
+    "tests"
+  ],
+  "outputSchema": {
+    "description": "H3 Pydantic schema for Head 0 contract proposals across feature, bugfix, and refactor.",
+    "properties": {
+      "task_id": {
+        "title": "Task Id",
+        "type": "string"
+      },
+      "slug": {
+        "title": "Slug",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "dimension": {
+        "enum": [
+          "constraints",
+          "param_types",
+          "formatting",
+          "lifecycle",
+          "testing"
+        ],
+        "title": "Dimension",
+        "type": "string"
+      },
+      "target_modules": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Target Modules",
+        "type": "array"
+      },
+      "proposed_symbols": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Proposed Symbols",
+        "type": "array"
+      },
+      "public_api_contract": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Public Api Contract",
+        "type": "array"
+      },
+      "error_contracts": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Error Contracts",
+        "type": "array"
+      },
+      "instruction_md": {
+        "title": "Instruction Md",
+        "type": "string"
+      },
+      "non_goals": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Non Goals",
+        "type": "array"
+      },
+      "task_type": {
+        "default": "feature",
+        "enum": [
+          "feature",
+          "bugfix",
+          "refactor"
+        ],
+        "title": "Task Type",
+        "type": "string"
+      },
+      "instruction_style": {
+        "default": "technical",
+        "enum": [
+          "technical",
+          "business"
+        ],
+        "title": "Instruction Style",
+        "type": "string"
+      },
+      "interface": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Interface",
+        "type": "array"
+      },
+      "acceptance_criteria": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Acceptance Criteria",
+        "type": "array"
+      }
+    },
+    "required": [
+      "task_id",
+      "slug",
+      "title",
+      "dimension",
+      "target_modules",
+      "instruction_md"
+    ],
+    "title": "Head0Contract",
+    "type": "object"
+  },
+  "writeScope": [],
+  "limits": {
+    "maxCalls": 3,
+    "timeoutSeconds": 240
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G4_output"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/factory-scorecard.json",
+    "metric": "yield",
+    "value": null,
+    "threshold": 0.25,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Locked to MiniMax as an H7 author role; must pass upstream non-existence and Jaccard novelty checks."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}

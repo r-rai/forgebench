@@ -17,8 +17,15 @@ from typing import Sequence
 from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, RepoCartographer
+from backend.factory.governance.guards import check_input
+from backend.factory.governance.ledger import append_event, verify_ledger
+from backend.factory.governance.modes import load_modes
+from backend.factory.memory import RepoMemoryStore
+from backend.factory.orchestrator import Orchestrator, format_journey_line, resume_from_review, simulate_ledger
 from backend.factory.packager import HarborPackager, build_integrity_manifest
 from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
+from backend.factory.providers import ProviderRegistry
+from backend.factory.retrieval import RetrievalIndex
 from backend.factory.synthesizer import (
     REASONING_EFFORTS,
     BlindDualHeadSynthesizer,
@@ -27,6 +34,7 @@ from backend.factory.synthesizer import (
     _eval_reasoning_effort,
     load_review_feedback,
 )
+from backend.factory.tasktypes import get_task_type_spec
 from backend.factory.verifier import WorktreeVerifier
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -346,7 +354,16 @@ def _cmd_generate_propose(
     allowed_dims = list(profile.dimensions.keys())
     propose_count = max(1, int(args.propose))
     base_dims = _parse_dimensions(getattr(args, "dimensions", ""), len(allowed_dims), allowed_dims)
-    proposal_dims = [base_dims[i % len(base_dims)] for i in range(propose_count)]
+    raw_types = [t.strip() for t in (getattr(args, "task_types", "") or "feature").split(",") if t.strip()]
+    raw_styles = [s.strip() for s in (getattr(args, "styles", "") or "technical").split(",") if s.strip()]
+    slots_grid = [
+        (tt, st, dim)
+        for tt in raw_types
+        for st in raw_styles
+        for dim in base_dims
+    ]
+    proposal_slots = [slots_grid[i % len(slots_grid)] for i in range(propose_count)]
+    proposal_dims = [slot[2] for slot in proposal_slots]
 
     model_override = getattr(args, "model", "") or None
     effort_override = getattr(args, "reasoning_effort", "") or None
@@ -450,6 +467,9 @@ def _cmd_generate_propose(
                 {
                     "index": idx,
                     "dimension": dim,
+                    "taskType": getattr(contract, "task_type", "feature"),
+                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "profile": profile.name,
                     "slug": contract.slug,
                     "title": contract.title,
                     "modelUsed": prop.model_used,
@@ -504,6 +524,9 @@ def _cmd_generate_propose(
                 {
                     "index": idx,
                     "dimension": dim,
+                    "taskType": getattr(contract, "task_type", "feature"),
+                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "profile": profile.name,
                     "slug": contract.slug,
                     "title": contract.title,
                     "proposedSymbols": contract.proposed_symbols,
@@ -555,6 +578,7 @@ def _cmd_generate_propose(
                 expected_p2p_passed=integrity.get("p2p_expected_passed"),
             )
 
+            spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
             gate_failures: list[str] = []
             if not lint_ok:
                 gate_failures.append(f"harbor lint failed: {lint_out}")
@@ -564,10 +588,10 @@ def _cmd_generate_propose(
                 gate_failures.append(f"oracleReward={ev.oracleReward} != 1.0")
             if not ev.p2pSha256Verified or ev.p2pPassed != ev.p2pTotal:
                 gate_failures.append(f"P2P={ev.p2pPassed}/{ev.p2pTotal} sha={ev.p2pSha256Verified}")
-            if not (4 <= ev.f2pTotal <= 8) or ev.f2pPassed != ev.f2pTotal:
+            if not (spec.f2p_min <= ev.f2pTotal <= spec.f2p_max) or ev.f2pPassed != ev.f2pTotal:
                 gate_failures.append(f"F2P={ev.f2pPassed}/{ev.f2pTotal}")
-            if ev.mutantsKilled < 3:
-                gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < 3")
+            if ev.mutantsKilled < spec.min_mutants_killed:
+                gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < {spec.min_mutants_killed}")
             if ev.noveltyScore < 0.55:
                 gate_failures.append(f"noveltyScore={ev.noveltyScore} < 0.55")
 
@@ -622,6 +646,9 @@ def _cmd_generate_propose(
                 {
                     "index": idx,
                     "dimension": dim,
+                    "taskType": getattr(contract, "task_type", "feature"),
+                    "instructionStyle": getattr(contract, "instruction_style", "technical"),
+                    "profile": profile.name,
                     "slug": contract.slug,
                     "title": contract.title,
                     "proposedSymbols": contract.proposed_symbols,
@@ -1026,20 +1053,38 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         p2p_checksums = json.loads(
             (task_dir / "tests" / "p2p_checksums.json").read_text(encoding="utf-8")
         )
+        base_patch_file = task_dir / "environment" / "base.patch"
+        base_patch_text = base_patch_file.read_text(encoding="utf-8") if base_patch_file.is_file() else None
+        fb_struct_file = task_dir / "tests" / "fb_structure.py"
+        extra_test_files = (
+            {"fb_structure.py": fb_struct_file.read_text(encoding="utf-8")}
+            if fb_struct_file.is_file()
+            else None
+        )
 
-        if not (4 <= len(f2p_nodes) <= 8):
+        spec = get_task_type_spec(getattr(bp.contract, "task_type", "feature"))
+        if not (spec.f2p_min <= len(f2p_nodes) <= spec.f2p_max):
             print(
-                f"ERROR: {task_dir.name} has {len(f2p_nodes)} F2P tests (expected 4-8)",
+                f"ERROR: {task_dir.name} has {len(f2p_nodes)} F2P tests (expected {spec.f2p_min}-{spec.f2p_max})",
                 file=sys.stderr,
             )
             failures += 1
             continue
 
-        upstream = cartographer.check_upstream_non_existence(
-            bp.contract.target_modules,
-            bp.contract.proposed_symbols,
-            ref=profile.default_branch,
-        )
+        if spec.check_upstream_symbols:
+            upstream = cartographer.check_upstream_non_existence(
+                bp.contract.target_modules,
+                bp.contract.proposed_symbols,
+                ref=profile.default_branch,
+            )
+        else:
+            from backend.factory.cartographer import UpstreamCheckResult  # noqa: PLC0415
+
+            upstream = UpstreamCheckResult(
+                passed=True,
+                checkedRef=profile.default_branch,
+                details="n/a for bugfix",
+            )
         novelty = cartographer.pairwise_novelty(
             feature_patch,
             bp.contract.target_modules,
@@ -1056,6 +1101,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             harbor_lint_passed=lint_ok,
             p2p_files=p2p_files or stable_files,
             p2p_checksums=p2p_checksums or stable_checksums,
+            base_patch=base_patch_text,
+            extra_test_files=extra_test_files,
         )
 
         if args.harbor:
@@ -1089,7 +1136,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             and ev.nopReward == 0.0
             and ev.oracleReward == 1.0
             and ev.p2pSha256Verified
-            and ev.mutantsKilled >= 3
+            and ev.mutantsKilled >= spec.min_mutants_killed
         )
         print(
             f"[{dim}] {task_dir.name}: upstream={'PASS' if upstream.passed else 'FAIL'} "
@@ -1350,6 +1397,26 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="With --propose --live: path to forgebench.review/v1 JSON exported from the Studio Review Queue",
     )
+    gen.add_argument(
+        "--orchestrated",
+        action="store_true",
+        help="Drive proposals through the deterministic Orchestrator + Judge + G1-G11 governance pipeline",
+    )
+    gen.add_argument(
+        "--legacy",
+        action="store_true",
+        help="Force legacy generate --propose path without Orchestrator/Judge",
+    )
+    gen.add_argument(
+        "--task-types",
+        default="feature",
+        help="Comma-separated task types to cycle over (feature,bugfix,refactor)",
+    )
+    gen.add_argument(
+        "--styles",
+        default="technical",
+        help="Comma-separated instruction styles to cycle over (technical,business)",
+    )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")
     val.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
@@ -1397,7 +1464,214 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="With --eval: reasoning effort level to record as headline minimaxReward/candidatePatch",
     )
+
+    req = sub.add_parser("request", help="Route, simulate, or execute business-language requests")
+    req.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
+    req.add_argument("--text", default="", help="Inline request text")
+    req.add_argument("--file", default="", help="Path to JSON file containing request items")
+    req.add_argument("--route-only", action="store_true", help="Run Router + retrieval + probe only (no specialists)")
+    req.add_argument("--simulate", action="store_true", help="Offline replay of --ledger without API keys or Docker")
+    req.add_argument("--ledger", default="", help="With --simulate: path to recorded v2 ledger JSON")
+    req.add_argument("--live", action="store_true", help="Execute live Orchestrator pipeline")
+    req.add_argument("--harbor", action="store_true", help="Seal accepted tasks with Docker harbor run")
+    req.add_argument("--ledger-out", default="", help="Write v2 hash-chained ledger or router calibration JSON")
+    req.add_argument("--report-out", default="", help="Write Markdown journey summary report")
+
+    res = sub.add_parser("resume", help="Process human review decisions from review.json with P1 gate veto")
+    res.add_argument("--review", required=True, help="Path to forgebench.review/v1 JSON with escalations[]")
+    res.add_argument("--ledger", required=True, help="Path to v2 ledger JSON")
+    res.add_argument("--reviewer", default="", help="Reviewer identity (default: git config user.name)")
+    res.add_argument("--ledger-out", default="", help="Optional output ledger path (defaults to updating --ledger)")
+
+    quar = sub.add_parser("quarantine", help="Quarantine a published task slug with an audit reason")
+    quar.add_argument("slug", help="Task slug to quarantine")
+    quar.add_argument("--reason", required=True, help="Audit reason for quarantining this task")
+    quar.add_argument("--seed", default="seed/demo-data.json", help="Seed JSON path to update")
+    quar.add_argument("--ledger", default="", help="Optional v2 ledger JSON to append a quarantine event to")
     return parser
+
+
+def _cmd_request(args: argparse.Namespace) -> int:
+    if args.simulate:
+        if not args.ledger:
+            print("ERROR: --simulate requires --ledger <path>", file=sys.stderr)
+            return 1
+        ledger_path = pathlib.Path(args.ledger)
+        ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        if ledger.get("schemaVersion") == 2:
+            ok_chain, errs = verify_ledger(ledger)
+            if not ok_chain:
+                print(f"ERROR: ledger integrity check failed: {errs}", file=sys.stderr)
+                return 1
+        summaries = simulate_ledger(ledger)
+        for s in summaries:
+            print(s["journeyLine"])
+            if not s["allMatched"]:
+                print(f"ERROR: replay mismatch on {s['itemId']}: {s['decisions']}", file=sys.stderr)
+                return 1
+        return 0
+
+    profile = load_profile(getattr(args, "profile", "click"))
+    modes = load_modes()
+    orch = Orchestrator(profile=profile, modes=modes)
+    ledger = orch.create_ledger(mode="route_only" if args.route_only else "orchestrated")
+
+    items: list[dict] = []
+    if args.text:
+        items.append({"itemId": "req-cli-1", "text": args.text, "profile": profile.name})
+    elif args.file:
+        raw_items = json.loads(pathlib.Path(args.file).read_text(encoding="utf-8"))
+        items = list(raw_items) if isinstance(raw_items, list) else list(raw_items.get("requests") or [])
+    else:
+        print("ERROR: request requires --text, --file, or --simulate --ledger", file=sys.stderr)
+        return 1
+
+    if args.route_only:
+        index = RetrievalIndex.build_from_profile(profile)
+        threshold = float((modes.get("retrieval") or {}).get("outOfScopeThreshold", 0.35))
+        cart = RepoCartographer(profile=profile)
+        codebase = cart.scan_codebase()
+        sym_summary = "\n".join(
+            f"{m}: classes={s.classes[:5]} funcs={s.functions[:8]}"
+            for m, s in sorted(codebase.items())
+        )
+        route_results: list[dict] = []
+        for idx_i, item in enumerate(items, 1):
+            iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
+            txt = str(item.get("text") or "")
+            g4 = check_input(txt, source="request", modes=modes)
+            if not g4.allowed:
+                route_results.append({"id": iid, "predicted": "escalate", "reason": g4.reason})
+                continue
+            hits = index.search(g4.sanitized_text, top_k=5)
+            no_match = index.is_no_match(hits, threshold=threshold)
+            r_res = orch.router.route(
+                g4.sanitized_text,
+                symbol_summary=sym_summary,
+                retrieval_results=hits,
+            )
+            pred = r_res.output.ranked[0].type if r_res.output else "escalate"
+            route_results.append(
+                {
+                    "id": iid,
+                    "expected": item.get("expected"),
+                    "predicted": pred,
+                    "retrievalTop5": hits,
+                    "retrievalNoMatch": no_match,
+                    "hops": r_res.hops,
+                }
+            )
+            append_event(
+                ledger,
+                {
+                    "itemId": iid,
+                    "agent": "router",
+                    "round": 0,
+                    "parsedOutput": r_res.output.model_dump() if r_res.output else {"valid": False},
+                    "costUsd": r_res.cost_usd,
+                },
+            )
+        if args.ledger_out:
+            out_p = pathlib.Path(args.ledger_out)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps({"ledger": ledger, "results": route_results}, indent=2) + "\n", encoding="utf-8")
+        print(f"==> Route-only completed for {len(route_results)} request(s)")
+        return 0
+
+    if not args.live:
+        print("ERROR: live execution requires --live (or use --simulate --ledger / --route-only)", file=sys.stderr)
+        return 1
+
+    index = RetrievalIndex.build_from_profile(profile)
+    threshold = float((modes.get("retrieval") or {}).get("outOfScopeThreshold", 0.35))
+    cart = RepoCartographer(profile=profile)
+    codebase = cart.scan_codebase()
+    sym_summary = "\n".join(
+        f"{m}: classes={s.classes[:5]} funcs={s.functions[:8]}"
+        for m, s in sorted(codebase.items())
+    )
+    mem_store = RepoMemoryStore(profile.name)
+    lessons = mem_store.query_lessons(limit=10)
+
+    journey_lines: list[str] = []
+    for idx_i, item in enumerate(items, 1):
+        iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
+        txt = str(item.get("text") or "")
+        hits = index.search(txt, top_k=5)
+        no_match = index.is_no_match(hits, threshold=threshold)
+        res_item = orch.run_item(
+            {"itemId": iid, "text": txt, "profile": profile.name},
+            ledger=ledger,
+            symbol_summary=sym_summary,
+            retrieval_results=hits,
+            retrieval_no_match=no_match,
+            memory_lessons=lessons,
+        )
+        journey_lines.append(res_item.journey_line)
+        print(res_item.journey_line)
+
+    if args.ledger_out:
+        out_p = pathlib.Path(args.ledger_out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    if args.report_out:
+        rep_p = pathlib.Path(args.report_out)
+        rep_p.parent.mkdir(parents=True, exist_ok=True)
+        rep_p.write_text("\n".join(journey_lines) + "\n", encoding="utf-8")
+    return 0
+
+
+def _cmd_resume(args: argparse.Namespace) -> int:
+    ledger_path = pathlib.Path(args.ledger)
+    review_path = pathlib.Path(args.review)
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    results = resume_from_review(
+        ledger,
+        review_path,
+        reviewer=args.reviewer.strip() or None,
+    )
+    out_path = pathlib.Path(args.ledger_out) if args.ledger_out else ledger_path
+    out_path.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    for r in results:
+        print(f"resume item={r['itemId']} requested={r['requestedDecision']} final={r['finalAction']} rule={r['policyRule']}")
+    return 0
+
+
+def _cmd_quarantine(args: argparse.Namespace) -> int:
+    seed_path = pathlib.Path(args.seed)
+    if not seed_path.is_file():
+        print(f"ERROR: seed file not found: {seed_path}", file=sys.stderr)
+        return 1
+    data = json.loads(seed_path.read_text(encoding="utf-8"))
+    found = False
+    for t in data.get("tasks") or []:
+        if t.get("slug") == args.slug or t.get("taskId") == args.slug:
+            t["status"] = "quarantined"
+            t["quarantineReason"] = args.reason
+            t["quarantinedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            found = True
+    if not found:
+        print(f"ERROR: slug {args.slug!r} not found in {seed_path}", file=sys.stderr)
+        return 1
+    seed_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    if args.ledger:
+        ledger_path = pathlib.Path(args.ledger)
+        ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        append_event(
+            ledger,
+            {
+                "itemId": args.slug,
+                "agent": "human",
+                "name": "quarantine task",
+                "decision": "quarantined",
+                "parsedOutput": {"slug": args.slug, "status": "quarantined", "reason": args.reason},
+                "costUsd": 0.0,
+            },
+        )
+        ledger_path.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    print(f"Quarantined {args.slug!r}: {args.reason}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1408,6 +1682,12 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_generate(args)
     if args.command == "validate":
         return _cmd_validate(args)
+    if args.command == "request":
+        return _cmd_request(args)
+    if args.command == "resume":
+        return _cmd_resume(args)
+    if args.command == "quarantine":
+        return _cmd_quarantine(args)
     return 1
 
 

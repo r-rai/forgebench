@@ -1,0 +1,120 @@
+{
+  "name": "router",
+  "version": "1.0.0",
+  "purpose": "Classify business requests into feature, bugfix, refactor, unclear, or out_of_scope with target modules and clarifying questions.",
+  "outOfScope": "Reading source code, writing patches, writing tests, or overriding deterministic gates.",
+  "model": "gemini-flash (fallback MiniMax-M3)",
+  "temperature": 0.0,
+  "reasoningEffort": "low",
+  "inputs": [
+    "request_text",
+    "symbol_summary",
+    "retrieval_scores",
+    "memory_lessons"
+  ],
+  "forbiddenInputs": [
+    "author_prompts",
+    "bug_diff",
+    "bug_notes",
+    "buggy_source",
+    "failing_test_output",
+    "headA_output",
+    "reference_patch",
+    "source_excerpt",
+    "tests"
+  ],
+  "outputSchema": {
+    "$defs": {
+      "RouterRankedType": {
+        "properties": {
+          "type": {
+            "enum": [
+              "feature",
+              "bugfix",
+              "refactor",
+              "unclear",
+              "out_of_scope"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          }
+        },
+        "required": [
+          "type",
+          "confidence"
+        ],
+        "title": "RouterRankedType",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "ranked": {
+        "items": {
+          "$ref": "#/$defs/RouterRankedType"
+        },
+        "minItems": 1,
+        "title": "Ranked",
+        "type": "array"
+      },
+      "restatedRequirement": {
+        "minLength": 1,
+        "title": "Restatedrequirement",
+        "type": "string"
+      },
+      "targetModules": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Targetmodules",
+        "type": "array"
+      },
+      "rationale": {
+        "minLength": 1,
+        "title": "Rationale",
+        "type": "string"
+      },
+      "clarifyingQuestions": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Clarifyingquestions",
+        "type": "array"
+      }
+    },
+    "required": [
+      "ranked",
+      "restatedRequirement",
+      "rationale"
+    ],
+    "title": "RouterOutput",
+    "type": "object"
+  },
+  "writeScope": [],
+  "limits": {
+    "maxCalls": 2,
+    "timeoutSeconds": 120
+  },
+  "guards": [
+    "G1",
+    "G2",
+    "G4_input"
+  ],
+  "evaluation": {
+    "evidenceFile": "seed/evidence/router-calibration.json",
+    "metric": "accuracy",
+    "value": null,
+    "threshold": 0.75,
+    "mode": "enforce"
+  },
+  "knownLimits": [
+    "Target modules are restricted to the top-5 BM25 retrieval results for the configured profile."
+  ],
+  "owner": "ForgeBench maintainers",
+  "lastReviewed": "2026-12-04"
+}
