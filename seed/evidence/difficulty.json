@@ -180,6 +180,36 @@
       "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
       "evalRecordedAt": "2026-12-03T05:39:11+00:00"
+    },
+    {
+      "slug": "marshmallow-exact-type-validator",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    {
+      "slug": "marshmallow-validation-error-json-pointer",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
     }
   ]
 }

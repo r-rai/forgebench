@@ -24,6 +24,7 @@ import json
 import pathlib
 import sys
 import time
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -42,8 +43,11 @@ def task_dirs(harbor_dir: pathlib.Path = HARBOR_TASKS_DIR) -> list[pathlib.Path]
 
 def load_task(task_dir: pathlib.Path) -> dict:
     tests = task_dir / "tests"
+    meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
     return {
         "slug": task_dir.name,
+        "repoUrl": str(meta.get("repo") or ""),
+        "baseCommit": str(meta.get("base_commit") or ""),
         "patch": (task_dir / "solution" / "feature.patch").read_text(encoding="utf-8"),
         "testFeaturePy": (tests / "test_feature.py").read_text(encoding="utf-8"),
         "failToPass": json.loads((tests / "fail_to_pass.json").read_text(encoding="utf-8")),
@@ -95,6 +99,7 @@ def main() -> int:
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
+    from backend.factory.profile import load_profile, profile_for_repo_url  # read-only reuse
     from backend.factory.verifier import WorktreeVerifier  # read-only reuse
 
     tasks = [load_task(d) for d in task_dirs()]
@@ -102,25 +107,43 @@ def main() -> int:
         print("no harbor_tasks/*/task.toml found", file=sys.stderr)
         return 1
     slugs = [t["slug"] for t in tasks]
-    verifier = WorktreeVerifier()
+
+    # Group tasks by repo profile so we only pair tasks from the same repo (+ base control).
+    by_profile: dict[str, tuple[object, list[dict]]] = {}
+    for t in tasks:
+        prof = profile_for_repo_url(t["repoUrl"]) or load_profile("click")
+        by_profile.setdefault(prof.repo_slug, (prof, []))[1].append(t)
+
     cells: list[dict] = []
+    repos_meta: dict[str, dict] = {}
     started = time.monotonic()
 
-    for tests_task in tasks:
-        for patch_task in [*tasks, None]:
-            patch_of = patch_task["slug"] if patch_task else None
-            res = _evaluate(verifier, patch_task["patch"] if patch_task else None, tests_task)
-            cell = {
-                "testsOf": tests_task["slug"],
-                "patchOf": patch_of,
-                "patchApplied": res.patch_applied,
-                "f2pPassed": res.f2p_passed,
-                "f2pTotal": res.f2p_total,
-                "f2pResults": res.f2p_results,
-            }
-            cells.append(cell)
-            print(f"tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
-                  f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}", flush=True)
+    for repo_slug, (prof, group_tasks) in by_profile.items():
+        verifier = WorktreeVerifier(profile=prof)
+        group_cells: list[dict] = []
+        for tests_task in group_tasks:
+            for patch_task in [*group_tasks, None]:
+                patch_of = patch_task["slug"] if patch_task else None
+                res = _evaluate(verifier, patch_task["patch"] if patch_task else None, tests_task)
+                cell = {
+                    "testsOf": tests_task["slug"],
+                    "patchOf": patch_of,
+                    "repo": repo_slug,
+                    "patchApplied": res.patch_applied,
+                    "f2pPassed": res.f2p_passed,
+                    "f2pTotal": res.f2p_total,
+                    "f2pResults": res.f2p_results,
+                }
+                cells.append(cell)
+                group_cells.append(cell)
+                print(f"[{repo_slug}] tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
+                      f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}", flush=True)
+        group_slugs = [t["slug"] for t in group_tasks]
+        repos_meta[repo_slug] = {
+            "baseCommit": prof.base_commit,
+            "tasks": group_slugs,
+            "summary": summarize(group_slugs, group_cells),
+        }
 
     summary = summarize(slugs, cells)
     if summary["diagonalFullPass"] != summary["diagonalCells"]:
@@ -128,17 +151,19 @@ def main() -> int:
               "harness broken, not writing grid", file=sys.stderr)
         return 1
 
+    click_prof = load_profile("click")
     payload = {
         "generatedBy": "scripts/orthogonality.py",
         "recordedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "baseCommit": verifier.base_commit,
+        "baseCommit": click_prof.base_commit,
         "method": (
-            "Each row's F2P tests run against each column's oracle feature.patch applied to the "
-            "base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, "
-            "run_p2p=False). Column null = no patch (base commit control)."
+            "Within each repo, every task's F2P tests run against every same-repo task's oracle "
+            "feature.patch applied to its base commit in an isolated git worktree "
+            "(WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control)."
         ),
         "durationSec": round(time.monotonic() - started, 1),
         "tasks": slugs,
+        "repos": repos_meta,
         "summary": summary,
         "cells": cells,
     }

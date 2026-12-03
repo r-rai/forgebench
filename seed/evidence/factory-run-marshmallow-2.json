@@ -1,0 +1,395 @@
+{
+  "recordedAt": "2026-12-03T14:21:00+00:00",
+  "mode": "propose",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 4,
+  "acceptedCount": 0,
+  "totalCostUsd": 0.264439,
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "slug": "marshmallow-unique-by-validator",
+      "title": "UniqueBy collection uniqueness validator",
+      "proposedSymbols": [
+        "UniqueBy"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-unique-by-validator",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 887,
+          "completionTokens": 9841,
+          "reasoningTokens": 8400,
+          "costUsd": 0.012075
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34114,
+            "completionTokens": 17006,
+            "reasoningTokens": 16447,
+            "costUsd": 0.030641,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34088,
+            "completionTokens": 18387,
+            "reasoningTokens": 16393,
+            "costUsd": 0.03229,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8333,
+          "f2pPassed": 5,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_unique_by_constructor_and_public_api": true,
+            "tests/test_feature.py::test_unique_by_container_contract_and_identity": true,
+            "tests/test_feature.py::test_unique_by_without_key_reports_exact_first_failure": true,
+            "tests/test_feature.py::test_unique_by_key_projection_uses_derived_identities": true,
+            "tests/test_feature.py::test_unique_by_propagates_user_key_hash_and_equality_exceptions": true,
+            "tests/test_feature.py::test_unique_by_field_schema_and_serialization_integration": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34113,
+            "completionTokens": 18022,
+            "reasoningTokens": 17392,
+            "costUsd": 0.03186,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34087,
+            "completionTokens": 18816,
+            "reasoningTokens": 16937,
+            "costUsd": 0.032805,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.6667,
+          "f2pPassed": 4,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_unique_by_api_constructor_and_exact_value_identity": true,
+            "tests/test_feature.py::test_unique_by_accepts_only_non_string_sequences_and_checks_type_before_key": true,
+            "tests/test_feature.py::test_unique_by_hashability_errors_and_propagates_non_validator_exceptions": true,
+            "tests/test_feature.py::test_unique_by_duplicate_messages_equality_semantics_and_first_violation": true,
+            "tests/test_feature.py::test_unique_by_list_field_validator_runs_after_deserialization_in_order": false,
+            "tests/test_feature.py::test_unique_by_schema_integration_serialization_and_public_isolation": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+      "promptTokens": 137289,
+      "completionTokens": 82072,
+      "reasoningTokens": 75569,
+      "estimatedCostUsd": 0.139671,
+      "latencyMs": 600673
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "APITimeoutError: Request timed out."
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 240200
+    },
+    {
+      "index": 3,
+      "dimension": "lifecycle",
+      "slug": "marshmallow-lifecycle-hook-priority",
+      "title": "Lifecycle Hook Priority Ordering",
+      "proposedSymbols": [
+        "hook_priority"
+      ],
+      "targetModules": [
+        "src/marshmallow/decorators.py",
+        "src/marshmallow/schema.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-lifecycle-hook-priority",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1019,
+          "completionTokens": 13850,
+          "reasoningTokens": 12634,
+          "costUsd": 0.016926
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51736,
+            "completionTokens": 26946,
+            "reasoningTokens": 25222,
+            "costUsd": 0.047856,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51680,
+            "completionTokens": 24340,
+            "reasoningTokens": 20123,
+            "costUsd": 0.044712,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_hook_priority_public_api_preserves_callable_identity_and_introspection": true,
+            "tests/test_feature.py::test_hook_priority_rejects_invalid_priorities_and_targets": true,
+            "tests/test_feature.py::test_hook_priority_orders_callbacks_within_lifecycle_phases_only": true,
+            "tests/test_feature.py::test_hook_priority_is_scoped_to_field_and_schema_validator_buckets": true,
+            "tests/test_feature.py::test_hook_priority_preserves_many_modes_arguments_and_exception_paths": true,
+            "tests/test_feature.py::test_hook_priority_respects_inheritance_overrides_and_stable_resolver_order": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in hook_priority (src/marshmallow/decorators.py:98)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in decorator (src/marshmallow/decorators.py:109)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in hook_priority (src/marshmallow/decorators.py:97)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in _invoke_schema_validators (src/marshmallow/schema.py:1228)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in _invoke_schema_validators (src/marshmallow/schema.py:1228)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _get_hook_priority (src/marshmallow/schema.py:92)",
+            "reward": 0.33,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in decorator (src/marshmallow/decorators.py:102)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in hook_priority (src/marshmallow/decorators.py:111)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in hook_priority (src/marshmallow/decorators.py:97)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in _invoke_processors (src/marshmallow/schema.py:1275)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in _invoke_processors (src/marshmallow/schema.py:1275)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _invoke_field_validators (src/marshmallow/schema.py:1145)",
+            "reward": 0.83,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.92
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "accepted": false,
+      "rejectionReason": "post-seal repo placeholder gate: generated Email test used banned example address (disqualified rather than hand-edited)",
+      "promptTokens": 104435,
+      "completionTokens": 65136,
+      "reasoningTokens": 57979,
+      "estimatedCostUsd": 0.109494,
+      "latencyMs": 400662
+    },
+    {
+      "index": 4,
+      "dimension": "constraints",
+      "slug": "marshmallow-multiple-of-validator",
+      "title": "MultipleOf Numeric Divisibility Validator",
+      "proposedSymbols": [
+        "MultipleOf"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-multiple-of-validator",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1044,
+          "completionTokens": 12467,
+          "reasoningTokens": 11157,
+          "costUsd": 0.015274
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 1044,
+      "completionTokens": 12467,
+      "reasoningTokens": 11157,
+      "estimatedCostUsd": 0.015274,
+      "latencyMs": 464585
+    }
+  ]
+}

@@ -37,6 +37,9 @@ import time
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 HARBOR_TASKS_DIR = ROOT / "harbor_tasks"
 MIRROR = ROOT / ".cache" / "click"
 OUT = ROOT / "seed" / "evidence" / "contamination.json"
@@ -72,9 +75,12 @@ def is_generic(name: str) -> bool:
     return name.islower() and "_" not in name
 
 
-def exists_at_base(name: str, base_commit: str, mirror: pathlib.Path = MIRROR) -> bool:
+def exists_at_base(
+    name: str, base_commit: str, mirror: pathlib.Path = MIRROR, src_root: str = "src/"
+) -> bool:
+    src_arg = src_root.rstrip("/") + "/"
     proc = subprocess.run(
-        ["git", "-C", str(mirror), "grep", "-q", "-w", "-e", name, base_commit, "--", "src/"],
+        ["git", "-C", str(mirror), "grep", "-q", "-w", "-e", name, base_commit, "--", src_arg],
         capture_output=True, text=True, timeout=30,
     )
     if proc.returncode not in (0, 1):
@@ -115,30 +121,60 @@ def search(query: str, attempts: int = 4) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--repo", default="pallets/click")
+    parser.add_argument("--repo", default="", help="Optional fallback owner/name if task.toml has no repo")
     parser.add_argument("--sleep", type=float, default=2.5, help="seconds between search calls")
+    parser.add_argument("--refresh", action="store_true", help="Re-query all tasks instead of reusing cached results")
     args = parser.parse_args()
 
+    from backend.factory.profile import load_profile, profile_for_repo_url
+
+    cached_by_slug: dict[str, dict] = {}
+    if not args.refresh and OUT.is_file():
+        try:
+            prev = json.loads(OUT.read_text(encoding="utf-8"))
+            prev_repo = prev.get("repo")
+            for item in prev.get("tasks", []):
+                cached_by_slug[item["slug"]] = {**item, "repo": item.get("repo") or prev_repo}
+        except Exception:
+            cached_by_slug = {}
+
     plan = []
+    repos_seen: list[str] = []
     for d in task_dirs():
-        base = tomllib.loads((d / "task.toml").read_text(encoding="utf-8"))["metadata"]["base_commit"]
+        meta = tomllib.loads((d / "task.toml").read_text(encoding="utf-8"))["metadata"]
+        base = meta["base_commit"]
+        prof = profile_for_repo_url(str(meta.get("repo") or "")) or load_profile("click")
+        task_repo = args.repo or prof.repo_slug
+        if task_repo not in repos_seen:
+            repos_seen.append(task_repo)
+        mirror = prof.local_clone_path(ROOT)
         cands = candidate_names((d / "solution" / "feature.patch").read_text(encoding="utf-8"))
-        existing = [c for c in cands if exists_at_base(c, base)]
+        existing = [c for c in cands if exists_at_base(c, base, mirror=mirror, src_root=prof.src_root)]
         generic = [c for c in cands if c not in existing and is_generic(c)]
         symbols = [c for c in cands if c not in existing and c not in generic]
-        plan.append((d.name, cands, symbols, existing, generic))
+        cached = cached_by_slug.get(d.name)
+        use_cache = (
+            cached is not None
+            and cached.get("repo") == task_repo
+            and cached.get("candidates") == cands
+            and cached.get("symbols") == symbols
+        )
+        plan.append((d.name, task_repo, cands, symbols, existing, generic, cached if use_cache else None))
 
-    total_queries = sum(len(p[2]) * 2 for p in plan)
-    print(f"{len(plan)} tasks, {total_queries} queries", flush=True)
+    total_queries = sum(len(p[3]) * 2 for p in plan if p[6] is None)
+    print(f"{len(plan)} tasks across {repos_seen}, {total_queries} live queries ({len(plan) - sum(1 for p in plan if p[6] is None)} cached)", flush=True)
     tasks_out = []
     done = 0
-    for slug, cands, symbols, existing, generic in plan:
+    for slug, task_repo, cands, symbols, existing, generic, cached in plan:
+        if cached is not None:
+            tasks_out.append({**cached, "repo": task_repo})
+            continue
         queries = []
         for sym in symbols:
             for kind, qualifier in (("issue", "is:issue"), ("pr", "is:pr")):
                 if done % 25 == 0:
                     _wait_for_budget(min(25, total_queries - done))
-                q = f'"{sym}" repo:{args.repo} {qualifier}'
+                q = f'"{sym}" repo:{task_repo} {qualifier}'
                 res = search(q)
                 done += 1
                 hits = [{
@@ -160,6 +196,7 @@ def main() -> int:
                 time.sleep(args.sleep)
         tasks_out.append({
             "slug": slug,
+            "repo": task_repo,
             "candidates": cands,
             "excludedAsExistingAtBase": existing,
             "excludedAsGeneric": generic,
@@ -171,7 +208,8 @@ def main() -> int:
     payload = {
         "generatedBy": "scripts/contamination_search.py",
         "searchedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "repo": args.repo,
+        "repo": repos_seen[0] if repos_seen else (args.repo or "pallets/click"),
+        "repos": repos_seen,
         "endpoint": "GET /search/issues (gh api), exact-phrase query, is:issue and is:pr",
         "maxHitsStored": MAX_HITS_STORED,
         "interpretation": "hits = prior public upstream discussion of the name, not proof of training-data leakage",

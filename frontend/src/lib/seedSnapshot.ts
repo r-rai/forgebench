@@ -864,6 +864,243 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
       ],
       "noveltyScore": 0.71
     }
+  },
+  "marshmallow-exact-type-validator": {
+    "taskId": "marshmallow-exact-type-validator",
+    "slug": "marshmallow-exact-type-validator",
+    "title": "ExactType validator",
+    "dimension": "constraints",
+    "targetModules": [
+      "src/marshmallow/validate.py"
+    ],
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "instructionMd": "# ExactType validator\n\n## Purpose\n\nAdd `marshmallow.validate.ExactType`, a public `Validator` subclass that checks an exact runtime type after field deserialization or during manual/schema validation. It is intended for invariants that require an exact class rather than an instance of a subclass.\n\n## Public API\n\n- Define `ExactType.__init__(self, expected: type | tuple[type, ...], *, error: str | None = None) -> None`.\n- The public constructor call is `ExactType(expected, *, error=None)`; `error` is keyword-only and defaults to `None`.\n- `expected` accepts either one class or a nonempty tuple of classes. Repeated tuple entries are ignored after their first occurrence, while the order of distinct entries is retained.\n- Define `ExactType.__call__(self, value: Any) -> Any`. It returns the original value object unchanged on success.\n- Matching uses exact runtime identity: `type(value)` must be one of the configured classes. It must not use `isinstance`, so subclasses do not match. For example, `bool` does not satisfy an expectation of `int`, and a `str` subclass does not satisfy an expectation of `str`.\n- Expose the class from `marshmallow.validate`. Do not add a top-level `marshmallow.ExactType` export.\n\n## Failure messages\n\nA type-label function renders a class as its `__qualname__` when its module is `builtins`, and otherwise as `<module>.<qualname>`. Thus built-ins render as `str`, `int`, `bool`, and `NoneType`, while other classes include their module.\n\nThe expected label is the single type label when there is one distinct expected type. With multiple distinct expected types, it is their labels in configured order, comma-space separated and enclosed in parentheses. The actual label always describes `type(value)` using the same rules.\n\nThe default detail is exactly `Invalid type: expected <expected-label>, got <actual-label>.`. A non-`None` `error` replaces only the detail text verbatim; no interpolation or formatting is performed on it. An empty custom error string is valid and produces an empty detail list.\n\nEvery mismatch raises `marshmallow.ValidationError` whose `.messages` value is exactly `{\"type\": [detail]}`. The validator does not assign a field name itself; normal Marshmallow field-name or schema-level wrapping applies when the validator is used through the framework.\n\n## Configuration errors\n\nValidate configuration before constructing the validator. A non-class, non-tuple `expected` raises `TypeError` with message `expected must be a type or a tuple of types`. An empty tuple raises `ValueError` with message `expected must contain at least one type`. A tuple containing a non-class raises `TypeError` with message `expected tuple entries must be types`. After `expected` is validated, a non-string, non-`None` `error` raises `TypeError` with message `error must be a string or None`.\n\n## Field and schema integration\n\n`ExactType` follows the normal callable validator protocol and may be supplied through a field's `validate` argument. It observes the value after that field's normal deserialization, does not coerce values, and does not alter the field's built-in type behavior. Missing-value and required handling remain exactly as provided by Marshmallow; this validator does not make a field required.\n\nThe class may also be called from a `@validates` or `@validates_schema` handler. It does not register a schema decorator, does not create schema-level methods, and does not modify field help metadata or generated schema documentation.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n- Restrict source edits to `src/marshmallow/`; for this proposal, only `src/marshmallow/validate.py` is in scope.\n- Do not edit tests, documentation, packaging, generated files, or unrelated modules.\n- Preserve all existing public behavior and defaults; implement only `ExactType`.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-exact-type-validator\"\nproposed_symbols = [\"ExactType\"]\nmodel_used = \"MiniMax-M3\"\ntags = [\"python\", \"marshmallow\", \"constraints\", \"generated\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app \\\n    && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+    "featurePatch": "diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py\nindex 35c0e8bc..3df39176 100644\n--- a/src/marshmallow/validate.py\n+++ b/src/marshmallow/validate.py\n@@ -42,6 +42,78 @@ class Validator(ABC):\n     def __call__(self, value: typing.Any) -> typing.Any: ...\n \n \n+def _type_label(cls: type) -> str:\n+    \"\"\"Return the qualified name used to identify a type in error messages.\"\"\"\n+    if cls.__module__ == \"builtins\":\n+        return cls.__qualname__\n+    return f\"{cls.__module__}.{cls.__qualname__}\"\n+\n+\n+class ExactType(Validator):\n+    \"\"\"Validator which succeeds if the value has an exact runtime type.\n+\n+    Subclasses of an expected type do not match.\n+\n+    :param expected: A type or a nonempty tuple of types.\n+    :param error: Error message to raise in case of a validation error.\n+    \"\"\"\n+\n+    default_message = \"Invalid type: expected {expected}, got {actual}.\"\n+\n+    def __init__(\n+        self,\n+        expected: type | tuple[type, ...],\n+        *,\n+        error: str | None = None,\n+    ) -> None:\n+        if isinstance(expected, type):\n+            expected_types = (expected,)\n+        elif isinstance(expected, tuple):\n+            expected_types = tuple(expected)\n+            if not expected_types:\n+                raise ValueError(\"expected must contain at least one type\")\n+            if any(not isinstance(entry, type) for entry in expected_types):\n+                raise TypeError(\"expected tuple entries must be types\")\n+        else:\n+            raise TypeError(\"expected must be a type or a tuple of types\")\n+\n+        distinct_types: list[type] = []\n+        for expected_type in expected_types:\n+            if not any(\n+                expected_type is distinct_type for distinct_type in distinct_types\n+            ):\n+                distinct_types.append(expected_type)\n+\n+        if error is not None and not isinstance(error, str):\n+            raise TypeError(\"error must be a string or None\")\n+\n+        self.expected = tuple(distinct_types)\n+        self.error = error\n+\n+        expected_labels = [_type_label(cls) for cls in self.expected]\n+        self._expected_label = \", \".join(expected_labels)\n+        if len(expected_labels) > 1:\n+            self._expected_label = f\"({self._expected_label})\"\n+\n+    def _repr_args(self) -> str:\n+        return f\"expected={self.expected!r}\"\n+\n+    def __call__(self, value: typing.Any) -> typing.Any:\n+        actual_type = type(value)\n+        if any(actual_type is expected_type for expected_type in self.expected):\n+            return value\n+\n+        if self.error is None:\n+            detail = self.default_message.format(\n+                expected=self._expected_label,\n+                actual=_type_label(actual_type),\n+            )\n+        else:\n+            detail = self.error\n+\n+        raise ValidationError({\"type\": [detail]})\n+\n+\n class And(Validator):\n     \"\"\"Compose multiple validators and combine their error messages.\n \n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import pytest\nfrom marshmallow import Schema, ValidationError, fields, validates, validates_schema\n\n\ndef test_exact_type_public_api_and_constructor_signature():\n    import inspect\n    import marshmallow\n    import marshmallow.validate\n    from marshmallow.validate import ExactType, Validator\n\n    assert issubclass(ExactType, Validator)\n    assert marshmallow.validate.ExactType is ExactType\n    assert not hasattr(marshmallow, \"ExactType\")\n    assert not hasattr(ExactType, \"schema\")\n    assert not hasattr(Schema(), \"ExactType\")\n\n    signature = inspect.signature(ExactType.__init__)\n    assert tuple(signature.parameters) == (\"self\", \"expected\", \"error\")\n    assert (\n        signature.parameters[\"expected\"].kind\n        is inspect.Parameter.POSITIONAL_OR_KEYWORD\n    )\n    assert signature.parameters[\"expected\"].default is inspect.Parameter.empty\n    assert signature.parameters[\"error\"].kind is inspect.Parameter.KEYWORD_ONLY\n    assert signature.parameters[\"error\"].default is None\n\n\ndef test_exact_type_configuration_errors():\n    from marshmallow.validate import ExactType\n\n    for invalid_expected in (\"str\", 42, None, [str]):\n        with pytest.raises(TypeError) as exc_info:\n            ExactType(invalid_expected)\n        assert str(exc_info.value) == \"expected must be a type or a tuple of types\"\n\n    with pytest.raises(ValueError) as exc_info:\n        ExactType(())\n    assert str(exc_info.value) == \"expected must contain at least one type\"\n\n    for invalid_tuple in ((str, \"int\"), (str, 42), (42, str)):\n        with pytest.raises(TypeError) as exc_info:\n            ExactType(invalid_tuple)\n        assert str(exc_info.value) == \"expected tuple entries must be types\"\n\n    with pytest.raises(TypeError) as exc_info:\n        ExactType(str, error=42)\n    assert str(exc_info.value) == \"error must be a string or None\"\n\n    with pytest.raises(TypeError) as exc_info:\n        ExactType(\"str\", error=42)\n    assert str(exc_info.value) == \"expected must be a type or a tuple of types\"\n\n\ndef test_exact_type_matches_only_exact_runtime_types_and_returns_original():\n    from marshmallow.validate import ExactType\n\n    class Text(str):\n        pass\n\n    class WholeNumber(int):\n        pass\n\n    text = Text(\"alpha_item\")\n    whole_number = WholeNumber(7)\n\n    assert ExactType(Text)(text) is text\n    assert ExactType(WholeNumber)(whole_number) is whole_number\n\n    string_value = \"alpha_item\"\n    integer_value = 7\n    assert ExactType((str, int))(string_value) is string_value\n    assert ExactType((str, int))(integer_value) is integer_value\n\n    for value, expected_type in (\n        (text, str),\n        (whole_number, int),\n        (True, int),\n    ):\n        with pytest.raises(ValidationError):\n            ExactType(expected_type)(value)\n\n\ndef test_exact_type_default_messages_and_type_labels():\n    from collections import OrderedDict\n    from marshmallow.validate import ExactType\n\n    class Text(str):\n        pass\n\n    def assert_mismatch(validator, value, detail):\n        with pytest.raises(ValidationError) as exc_info:\n            validator(value)\n        assert exc_info.value.messages == {\"type\": [detail]}\n\n    assert_mismatch(\n        ExactType(str),\n        42,\n        \"Invalid type: expected str, got int.\",\n    )\n    assert_mismatch(\n        ExactType(int),\n        True,\n        \"Invalid type: expected int, got bool.\",\n    )\n    assert_mismatch(\n        ExactType(type(None)),\n        \"alpha_item\",\n        \"Invalid type: expected NoneType, got str.\",\n    )\n    assert_mismatch(\n        ExactType(str),\n        None,\n        \"Invalid type: expected str, got NoneType.\",\n    )\n    assert_mismatch(\n        ExactType(OrderedDict),\n        {},\n        \"Invalid type: expected collections.OrderedDict, got dict.\",\n    )\n    assert_mismatch(\n        ExactType(dict),\n        OrderedDict(),\n        \"Invalid type: expected dict, got collections.OrderedDict.\",\n    )\n    assert_mismatch(\n        ExactType((bool, str, bool, OrderedDict)),\n        1,\n        \"Invalid type: expected (bool, str, collections.OrderedDict), got int.\",\n    )\n    assert_mismatch(\n        ExactType((str,)),\n        1,\n        \"Invalid type: expected str, got int.\",\n    )\n\n    text_type_label = f\"{Text.__module__}.{Text.__qualname__}\"\n    assert_mismatch(\n        ExactType(str),\n        Text(\"alpha_item\"),\n        f\"Invalid type: expected str, got {text_type_label}.\",\n    )\n\n\ndef test_exact_type_custom_error_is_used_verbatim():\n    from marshmallow.validate import ExactType\n\n    custom_error = \"Expected an exact type: {expected}; received {actual}.\"\n    with pytest.raises(ValidationError) as exc_info:\n        ExactType(int, error=custom_error)(True)\n    assert exc_info.value.messages == {\"type\": [custom_error]}\n\n    with pytest.raises(ValidationError) as exc_info:\n        ExactType(int, error=\"\")(\"alpha_item\")\n    assert exc_info.value.messages == {\"type\": [\"\"]}\n\n    value = 7\n    assert ExactType(int, error=custom_error)(value) is value\n\n\ndef test_exact_type_field_and_schema_integration():\n    from marshmallow.validate import ExactType\n\n    class ExactFieldSchema(Schema):\n        count = fields.Integer(validate=ExactType(int))\n        raw_count = fields.Raw(validate=ExactType(int))\n\n    class PlainIntegerSchema(Schema):\n        count = fields.Integer()\n\n    class RequiredExactSchema(Schema):\n        count = fields.Integer(required=True, validate=ExactType(int))\n\n    class Marker:\n        pass\n\n    class MarkerSchema(Schema):\n        marker = fields.Raw(validate=ExactType(Marker))\n\n    class FieldHookSchema(Schema):\n        count = fields.Raw()\n\n        @validates(\"count\")\n        def check_count(self, value, **kwargs):\n            ExactType(int)(value)\n\n    class SchemaHookSchema(Schema):\n        count = fields.Raw()\n\n        @validates_schema\n        def check_payload(self, data, **kwargs):\n            ExactType(int)(data[\"count\"])\n\n    def contains_detail(messages, detail):\n        if messages == detail:\n            return True\n        if isinstance(messages, dict):\n            return any(contains_detail(value, detail) for value in messages.values())\n        if isinstance(messages, (list, tuple)):\n            return any(contains_detail(value, detail) for value in messages)\n        return False\n\n    schema = ExactFieldSchema()\n    assert schema.load({\"count\": \"42\", \"raw_count\": 7}) == {\n        \"count\": 42,\n        \"raw_count\": 7,\n    }\n    assert schema.load({}) == {}\n\n    with pytest.raises(ValidationError) as exact_error:\n        schema.load({\"count\": \"not-an-integer\"})\n    with pytest.raises(ValidationError) as plain_error:\n        PlainIntegerSchema().load({\"count\": \"not-an-integer\"})\n    assert exact_error.value.messages == plain_error.value.messages\n\n    with pytest.raises(ValidationError) as exc_info:\n        RequiredExactSchema().load({})\n    assert exc_info.value.messages == {\n        \"count\": [\"Missing data for required field.\"],\n    }\n\n    marker = Marker()\n    loaded = MarkerSchema().load({\"marker\": marker})\n    assert loaded[\"marker\"] is marker\n\n    documented_field = fields.Integer(\n        metadata={\"help\": \"An exact integer.\"},\n        validate=ExactType(int),\n    )\n    assert documented_field.metadata == {\"help\": \"An exact integer.\"}\n\n    detail = \"Invalid type: expected int, got bool.\"\n    with pytest.raises(ValidationError) as exc_info:\n        schema.load({\"count\": 1, \"raw_count\": True})\n    assert \"count\" not in exc_info.value.messages\n    assert \"raw_count\" in exc_info.value.messages\n    assert contains_detail(exc_info.value.messages[\"raw_count\"], detail)\n\n    with pytest.raises(ValidationError) as exc_info:\n        FieldHookSchema().load({\"count\": True})\n    assert \"count\" in exc_info.value.messages\n    assert contains_detail(exc_info.value.messages[\"count\"], detail)\n\n    with pytest.raises(ValidationError) as exc_info:\n        SchemaHookSchema().load({\"count\": True})\n    assert exc_info.value.messages == {\"type\": [detail]}\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature",
+      "tests/test_feature.py::test_exact_type_configuration_errors",
+      "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original",
+      "tests/test_feature.py::test_exact_type_default_messages_and_type_labels",
+      "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim",
+      "tests/test_feature.py::test_exact_type_field_and_schema_integration"
+    ],
+    "passToPassCount": 1192,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "p2pPassed": 1192,
+      "p2pTotal": 1192,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 12,
+      "mutantsTotal": 12,
+      "mutants": [
+        {
+          "mutantId": "M1",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:74)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M2",
+          "mutationType": "comparison_flip",
+          "description": "Invert '==' to '!=' in _type_label (src/marshmallow/validate.py:47)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M3",
+          "mutationType": "return_empty",
+          "description": "Return empty/None value early in _type_label (src/marshmallow/validate.py:48)",
+          "reward": 0.33,
+          "killed": true
+        },
+        {
+          "mutantId": "M4",
+          "mutationType": "bool_negate",
+          "description": "Negate conditional branch guard in _type_label (src/marshmallow/validate.py:47)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M5",
+          "mutationType": "boundary_shift",
+          "description": "Mutate numeric boundary constant 1 in __init__ (src/marshmallow/validate.py:95)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M6",
+          "mutationType": "loop_skip",
+          "description": "Skip patched loop execution in __init__ (src/marshmallow/validate.py:81)",
+          "reward": 0.33,
+          "killed": true
+        },
+        {
+          "mutantId": "M7",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:76)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M8",
+          "mutationType": "comparison_flip",
+          "description": "Invert 'is' to 'is not' in __init__ (src/marshmallow/validate.py:83)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M9",
+          "mutationType": "return_empty",
+          "description": "Return empty/None value early in _type_label (src/marshmallow/validate.py:49)",
+          "reward": 0.5,
+          "killed": true
+        },
+        {
+          "mutantId": "M10",
+          "mutationType": "bool_negate",
+          "description": "Negate conditional branch guard in __init__ (src/marshmallow/validate.py:73)",
+          "reward": 0.5,
+          "killed": true
+        },
+        {
+          "mutantId": "M11",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:78)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M12",
+          "mutationType": "comparison_flip",
+          "description": "Invert 'is not' to 'is' in __init__ (src/marshmallow/validate.py:87)",
+          "reward": 0.33,
+          "killed": true
+        }
+      ],
+      "noveltyScore": 0.97
+    }
+  },
+  "marshmallow-validation-error-json-pointer": {
+    "taskId": "marshmallow-validation-error-json-pointer",
+    "slug": "marshmallow-validation-error-json-pointer",
+    "title": "RFC 6901 Validation Error Path Formatting",
+    "dimension": "formatting",
+    "targetModules": [
+      "src/marshmallow/__init__.py",
+      "src/marshmallow/error_store.py"
+    ],
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "instructionMd": "# RFC 6901 Validation Error Path Formatting\n\n## Scope and public API\n\nAdd exactly one new public function, `format_validation_error_path`, to `src/marshmallow/error_store.py`, and re-export that same function from `src/marshmallow/__init__.py` so both `from marshmallow import format_validation_error_path` and `marshmallow.format_validation_error_path` work.\n\nThe canonical public signature is `format_validation_error_path(path: Iterable[str | int]) -> str`. The `path` argument is required and has no default. It accepts an ordered iterable of path components and returns a new `str` containing an RFC 6901 JSON Pointer. The defining-module spelling `marshmallow.error_store.format_validation_error_path` must also be available and must be the same function object as the top-level export.\n\n## Input rules\n\nThe iterable is consumed exactly once, in iteration order. Generators and other one-shot iterables are accepted. A `str` or `bytes` object supplied as the entire `path` is rejected rather than being interpreted as an iterable of characters or integers. Every yielded component must be a string or an integer. Subclasses of those types are accepted. `bool` is explicitly rejected even though it is an `int` subclass. Arbitrarily large non-negative integers are accepted.\n\nIf iteration of the supplied iterable raises an exception, that exception propagates unchanged; the function must not wrap it. No argument or component is mutated.\n\n## Pointer format\n\nThe result is a JSON Pointer only, without a URI-fragment `#` prefix. An empty iterable represents the document root and returns the empty string. Every component contributes one slash-prefixed token. String tokens are escaped by replacing every `~` with `~0` and then every `/` with `~1`; all other characters, including spaces, Unicode characters, dots, and plus signs, remain unchanged. Integer tokens use canonical base-10 notation without a sign or leading zeroes.\n\nAn empty string component is a valid empty token. Consequently, `()` returns `''`, `('email',)` returns `/email`, `('users', 0, 'email')` returns `/users/0/email`, `('a/b', '~x', '')` returns `/a~1b/~0x/`, and `('.', '..')` returns `/./..`. The tokens `.` and `..` have no special meaning in JSON Pointer and are not normalized. A negative integer is invalid, but the string `'-1'` is valid and produces `/-1`.\n\nThe function performs no percent-encoding, URL encoding, dot-path conversion, JSONPath conversion, or Unicode normalization. The returned string always uses the `/` token separator.\n\n## Errors and interactions\n\nA non-iterable `path`, or a `path` that is itself `str` or `bytes`, raises `TypeError` with the exact message `validation error path must be an iterable of components, not a scalar`. An unsupported component, including `bool`, raises `TypeError` with the exact message `validation error path components must be str or int`. A negative integer component raises `ValueError` with the exact message `validation error path integer components must be non-negative`.\n\nThis is a plain module-level function, not a decorator. No decorator may alter its signature, arguments, return value, or exceptions. `inspect.signature` must expose one required parameter named `path` and a `str` return annotation. `help(marshmallow.format_validation_error_path)` must identify the function as RFC 6901 JSON Pointer formatting and document the required `path` parameter. Inspecting or displaying help must have no error-store side effects.\n\n## Compatibility and non-goals\n\nDo not change `ValidationError`, `ErrorStore`, `merge_errors`, existing validation-error message shapes, or their public defaults. The function does not automatically inspect or traverse `ValidationError.messages` or an `ErrorStore`, and it does not flatten, merge, nest, or group errors. It only formats an explicitly supplied path.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n- Only modify files under `src/marshmallow/`; for this feature, changes should be limited to `src/marshmallow/error_store.py` and `src/marshmallow/__init__.py`.\n- Do not modify or add tests, documentation, packaging metadata, CI configuration, or files outside `src/marshmallow/`.\n- Preserve every existing public API, default, exception, and error-message behavior.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-validation-error-json-pointer\"\nproposed_symbols = [\"format_validation_error_path\"]\nmodel_used = \"MiniMax-M3\"\ntags = [\"python\", \"marshmallow\", \"formatting\", \"generated\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app \\\n    && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+    "featurePatch": "diff --git a/src/marshmallow/__init__.py b/src/marshmallow/__init__.py\nindex 60825ab5..76f45e7d 100644\n--- a/src/marshmallow/__init__.py\n+++ b/src/marshmallow/__init__.py\n@@ -7,6 +7,7 @@ from marshmallow.decorators import (\n     validates,\n     validates_schema,\n )\n+from marshmallow.error_store import format_validation_error_path\n from marshmallow.exceptions import ValidationError\n from marshmallow.schema import Schema, SchemaOpts\n \n@@ -20,6 +21,7 @@ __all__ = [\n     \"SchemaOpts\",\n     \"ValidationError\",\n     \"fields\",\n+    \"format_validation_error_path\",\n     \"missing\",\n     \"post_dump\",\n     \"post_load\",\ndiff --git a/src/marshmallow/error_store.py b/src/marshmallow/error_store.py\nindex b2607ba2..c8e26f66 100644\n--- a/src/marshmallow/error_store.py\n+++ b/src/marshmallow/error_store.py\n@@ -6,9 +6,61 @@\n     Users should not need to use this module directly.\n \"\"\"\n \n+from collections.abc import Iterable\n+\n from marshmallow.exceptions import SCHEMA\n \n \n+def format_validation_error_path(path: Iterable[str | int]) -> str:\n+    \"\"\"Format a validation error path using RFC 6901 JSON Pointer formatting.\n+\n+    Args:\n+        path: Required ordered iterable of path components. Each component must\n+            be a string or a non-negative integer.\n+\n+    Returns:\n+        The RFC 6901 JSON Pointer representation of ``path``.\n+\n+    Raises:\n+        TypeError: If ``path`` is not an iterable or contains an unsupported\n+            component type.\n+        ValueError: If ``path`` contains a negative integer component.\n+    \"\"\"\n+    if isinstance(path, (str, bytes)):\n+        raise TypeError(\n+            \"validation error path must be an iterable of components, not a scalar\"\n+        )\n+\n+    try:\n+        path_iterator = iter(path)\n+    except TypeError:\n+        raise TypeError(\n+            \"validation error path must be an iterable of components, not a scalar\"\n+        ) from None\n+\n+    tokens = []\n+    while True:\n+        try:\n+            component = next(path_iterator)\n+        except StopIteration:\n+            break\n+        if isinstance(component, bool) or not isinstance(component, (str, int)):\n+            raise TypeError(\"validation error path components must be str or int\")\n+        if isinstance(component, int):\n+            integer_component = int.__int__(component)\n+            if integer_component < 0:\n+                raise ValueError(\n+                    \"validation error path integer components must be non-negative\"\n+                )\n+            token = str(integer_component)\n+        else:\n+            token = str.__str__(component)\n+            token = token.replace(\"~\", \"~0\").replace(\"/\", \"~1\")\n+        tokens.append(token)\n+\n+    return \"/\" + \"/\".join(tokens) if tokens else \"\"\n+\n+\n class ErrorStore:\n     def __init__(self):\n         #: Dictionary of errors stored during serialization\n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import contextlib\nimport inspect\nimport io\n\nimport marshmallow\nimport pytest\n\n\ndef test_public_export_signature_and_help_are_correct():\n    from marshmallow import error_store\n    from marshmallow import format_validation_error_path as imported_function\n\n    function = marshmallow.format_validation_error_path\n\n    assert function is imported_function\n    assert function is error_store.format_validation_error_path\n    assert inspect.isfunction(function)\n    assert function.__name__ == \"format_validation_error_path\"\n\n    signature = inspect.signature(function)\n    assert tuple(signature.parameters) == (\"path\",)\n    path_parameter = signature.parameters[\"path\"]\n    assert path_parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD\n    assert path_parameter.default is inspect.Parameter.empty\n\n    assert function((\"email\",)) == \"/email\"\n    assert function(path=(\"email\",)) == \"/email\"\n\n    documentation = inspect.getdoc(function)\n    assert documentation is not None\n    normalized_documentation = documentation.lower()\n    assert \"rfc 6901\" in normalized_documentation\n    assert \"json pointer\" in normalized_documentation\n    assert \"path\" in normalized_documentation\n\n    store = error_store.ErrorStore()\n    store.store_error([\"existing error\"], \"email\")\n    errors_before_help = store.errors\n\n    output = io.StringIO()\n    with contextlib.redirect_stdout(output):\n        help(marshmallow.format_validation_error_path)\n\n    rendered_help = output.getvalue().lower()\n    assert \"rfc 6901\" in rendered_help\n    assert \"json pointer\" in rendered_help\n    assert \"path\" in rendered_help\n    assert store.errors is errors_before_help\n    assert store.errors == {\"email\": [\"existing error\"]}\n\n\ndef test_formats_json_pointer_tokens_without_normalization_or_encoding():\n    function = marshmallow.format_validation_error_path\n\n    cases = [\n        ((), \"\"),\n        ((\"email\",), \"/email\"),\n        ((\"users\", 0, \"email\"), \"/users/0/email\"),\n        ((\"a/b\", \"~x\", \"\"), \"/a~1b/~0x/\"),\n        ((\"~/\",), \"/~0~1\"),\n        ((\".\", \"..\"), \"/./..\"),\n        ((\"-1\",), \"/-1\"),\n        ((\"a b\", \"\u00e9\", \"e\\u0301\", \"+\", \"%2F\"), \"/a b/\u00e9/e\\u0301/+/%2F\"),\n        ((\"items[0]\", \"#\"), \"/items[0]/#\"),\n    ]\n\n    for path, expected in cases:\n        result = function(path)\n        assert isinstance(result, str)\n        assert result == expected\n\n\ndef test_accepts_type_subclasses_and_formats_integer_components_canonically():\n    function = marshmallow.format_validation_error_path\n\n    class StringComponent(str):\n        pass\n\n    class IntegerComponent(int):\n        pass\n\n    string_component = StringComponent(\"a/b\")\n    integer_component = IntegerComponent(12)\n    string_component.mutation_marker = False\n    integer_component.mutation_marker = False\n\n    assert function((string_component, integer_component)) == \"/a~1b/12\"\n    assert string_component.mutation_marker is False\n    assert integer_component.mutation_marker is False\n\n    large_integer = 10**100\n    assert function((0, 7, 10, large_integer)) == (\n        f\"/0/7/10/{large_integer}\"\n    )\n\n    with pytest.raises(TypeError) as exc_info:\n        function((True,))\n    assert str(exc_info.value) == (\n        \"validation error path components must be str or int\"\n    )\n\n    with pytest.raises(ValueError) as exc_info:\n        function((-1,))\n    assert str(exc_info.value) == (\n        \"validation error path integer components must be non-negative\"\n    )\n\n\ndef test_rejects_scalar_paths_and_unsupported_components_with_exact_messages():\n    function = marshmallow.format_validation_error_path\n\n    class StringPath(str):\n        pass\n\n    class BytesPath(bytes):\n        pass\n\n    scalar_paths = [\n        None,\n        123,\n        object(),\n        \"abc\",\n        b\"abc\",\n        StringPath(\"abc\"),\n        BytesPath(b\"abc\"),\n    ]\n\n    for path in scalar_paths:\n        with pytest.raises(TypeError) as exc_info:\n            function(path)\n        assert str(exc_info.value) == (\n            \"validation error path must be an iterable of components, not a scalar\"\n        )\n\n    unsupported_components = [None, 1.5, object(), b\"bytes\", [\"nested\"]]\n    for component in unsupported_components:\n        with pytest.raises(TypeError) as exc_info:\n            function((component,))\n        assert str(exc_info.value) == (\n            \"validation error path components must be str or int\"\n        )\n\n\ndef test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged():\n    function = marshmallow.format_validation_error_path\n\n    class OneShotIterable:\n        def __init__(self):\n            self.iter_calls = 0\n\n        def __iter__(self):\n            self.iter_calls += 1\n            if self.iter_calls > 1:\n                raise AssertionError(\"path iterable was consumed more than once\")\n            yield \"z\"\n            yield 3\n            yield \"a\"\n\n    one_shot_path = OneShotIterable()\n    assert function(one_shot_path) == \"/z/3/a\"\n    assert one_shot_path.iter_calls == 1\n\n    def generator_path():\n        yield \"generated\"\n        yield 4\n\n    assert function(generator_path()) == \"/generated/4\"\n\n    class IterationFailure(Exception):\n        pass\n\n    failures = [IterationFailure(\"custom failure\"), TypeError(\"iteration failure\")]\n    for failure in failures:\n        def failing_generator(failure=failure):\n            yield \"before failure\"\n            raise failure\n\n        with pytest.raises(type(failure)) as exc_info:\n            function(failing_generator())\n        assert exc_info.value is failure\n\n    mutable_path = [\"b\", 2, \"a\"]\n    assert function(mutable_path) == \"/b/2/a\"\n    assert mutable_path == [\"b\", 2, \"a\"]\n\n\ndef test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed():\n    from copy import deepcopy\n\n    from marshmallow import error_store\n    from marshmallow import ValidationError\n    from marshmallow.exceptions import SCHEMA\n\n    function = marshmallow.format_validation_error_path\n\n    validation_error = ValidationError(\n        {\"email\": [\"required\"], \"age\": [\"invalid\"]}\n    )\n    assert validation_error.messages == {\n        \"email\": [\"required\"],\n        \"age\": [\"invalid\"],\n    }\n\n    validation_signature = inspect.signature(ValidationError)\n    assert validation_signature.parameters[\"field_name\"].default == SCHEMA\n    assert validation_signature.parameters[\"data\"].default is None\n    assert validation_signature.parameters[\"valid_data\"].default is None\n\n    store = error_store.ErrorStore()\n    store.store_error([\"required\"], \"email\", index=0)\n    assert store.errors == {0: {\"email\": [\"required\"]}}\n\n    store_signature = inspect.signature(error_store.ErrorStore.store_error)\n    assert store_signature.parameters[\"field_name\"].default == SCHEMA\n    assert store_signature.parameters[\"index\"].default is None\n\n    assert error_store.merge_errors(\n        {\"email\": [\"first\"]}, {\"email\": [\"second\"]}\n    ) == {\"email\": [\"first\", \"second\"]}\n\n    errors_before = deepcopy(store.errors)\n    messages_before = deepcopy(validation_error.messages)\n\n    assert function((\"users\", 0, \"email\")) == \"/users/0/email\"\n    assert store.errors == errors_before\n    assert validation_error.messages == messages_before\n\n    assert function(validation_error.messages) == \"/email/age\"\n    assert function({\"outer\": {\"inner\": [\"bad\"]}}) == \"/outer\"\n\n    for non_path in (validation_error, store):\n        with pytest.raises(TypeError) as exc_info:\n            function(non_path)\n        assert str(exc_info.value) == (\n            \"validation error path must be an iterable of components, not a scalar\"\n        )\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_public_export_signature_and_help_are_correct",
+      "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding",
+      "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically",
+      "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages",
+      "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged",
+      "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed"
+    ],
+    "passToPassCount": 1192,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "p2pPassed": 1192,
+      "p2pTotal": 1192,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 10,
+      "mutantsTotal": 10,
+      "mutants": [
+        {
+          "mutantId": "M1",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in format_validation_error_path (src/marshmallow/error_store.py:30)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M2",
+          "mutationType": "comparison_flip",
+          "description": "Invert '<' to '>=' in format_validation_error_path (src/marshmallow/error_store.py:51)",
+          "reward": 0.33,
+          "killed": true
+        },
+        {
+          "mutantId": "M3",
+          "mutationType": "return_empty",
+          "description": "Return empty/None value early in format_validation_error_path (src/marshmallow/error_store.py:61)",
+          "reward": 0.17,
+          "killed": true
+        },
+        {
+          "mutantId": "M4",
+          "mutationType": "bool_negate",
+          "description": "Negate conditional branch guard in format_validation_error_path (src/marshmallow/error_store.py:29)",
+          "reward": 0.0,
+          "killed": true
+        },
+        {
+          "mutantId": "M5",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in format_validation_error_path (src/marshmallow/error_store.py:37)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M6",
+          "mutationType": "bool_negate",
+          "description": "Tighten 'or' to 'and' in format_validation_error_path (src/marshmallow/error_store.py:47)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M7",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in format_validation_error_path (src/marshmallow/error_store.py:48)",
+          "reward": 0.67,
+          "killed": true
+        },
+        {
+          "mutantId": "M8",
+          "mutationType": "bool_negate",
+          "description": "Negate conditional branch guard in format_validation_error_path (src/marshmallow/error_store.py:47)",
+          "reward": 0.0,
+          "killed": true
+        },
+        {
+          "mutantId": "M9",
+          "mutationType": "raise_drop",
+          "description": "Drop raise statement in format_validation_error_path (src/marshmallow/error_store.py:52)",
+          "reward": 0.83,
+          "killed": true
+        },
+        {
+          "mutantId": "M10",
+          "mutationType": "bool_negate",
+          "description": "Negate conditional branch guard in format_validation_error_path (src/marshmallow/error_store.py:51)",
+          "reward": 0.33,
+          "killed": true
+        }
+      ],
+      "noveltyScore": 0.97
+    }
   }
 };
 

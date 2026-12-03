@@ -34,11 +34,21 @@ def _load(name: str) -> dict:
 
 
 def test_orthogonality_grid_covers_every_task_pair_plus_control():
+    import tomllib
+
     data = _load("orthogonality.json")
     slugs = _slugs()
     assert data["tasks"] == slugs, "re-run scripts/orthogonality.py"
+    by_repo: dict[str, list[str]] = {}
+    for s in slugs:
+        repo = str(tomllib.loads((HARBOR_TASKS_DIR / s / "task.toml").read_text())["metadata"]["repo"])
+        by_repo.setdefault(repo, []).append(s)
+    expected = set()
+    for group in by_repo.values():
+        for t in group:
+            for p in [*group, None]:
+                expected.add((t, p))
     pairs = {(c["testsOf"], c["patchOf"]) for c in data["cells"]}
-    expected = {(t, p) for t in slugs for p in [*slugs, None]}
     assert pairs == expected and len(data["cells"]) == len(expected)
 
 

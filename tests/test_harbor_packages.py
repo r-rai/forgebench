@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from backend.app import schemas
 from backend.app.schemas import TaskPackageDetail, ValidationEvidence
+from backend.factory.profile import available_profiles, load_profile, profile_for_repo_url
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
 HARBOR_TASKS_DIR = ROOT_DIR / "harbor_tasks"
@@ -105,8 +106,12 @@ def test_harbor_package_structure_and_files() -> None:
         )
 
         env_dockerfile = (task_dir / "environment" / "Dockerfile").read_text(encoding="utf-8")
-        assert "pallets/click" in env_dockerfile
-        assert BASE_COMMIT in env_dockerfile
+        toml_data = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
+        meta = toml_data.get("metadata", {})
+        prof = profile_for_repo_url(str(meta.get("repo", "")))
+        assert prof is not None, f"{task_dir.name}: unknown repo {meta.get('repo')!r}"
+        assert prof.repo_slug in env_dockerfile
+        assert prof.base_commit in env_dockerfile
 
         test_source = (task_dir / "tests" / "test_feature.py").read_text(encoding="utf-8")
         fn_names = _extract_test_functions(test_source)
@@ -123,8 +128,10 @@ def test_harbor_task_toml_invariants() -> None:
         assert toml_data.get("artifacts") == ["/app"]
 
         metadata = toml_data.get("metadata", {})
-        assert metadata.get("base_commit") == BASE_COMMIT
-        assert "pallets/click" in str(metadata.get("repo", ""))
+        prof = profile_for_repo_url(str(metadata.get("repo", "")))
+        assert prof is not None, f"{task_dir.name}: unknown repo {metadata.get('repo')!r}"
+        assert metadata.get("base_commit") == prof.base_commit
+        assert prof.repo_slug in str(metadata.get("repo", ""))
 
         verifier = toml_data.get("verifier", {})
         assert verifier.get("environment_mode") == "separate"
@@ -178,12 +185,13 @@ def test_seed_demo_data_schema_and_validation_invariants() -> None:
     tasks = seed.get("tasks", [])
     assert isinstance(tasks, list) and len(tasks) >= 2
 
+    known_base_commits = {load_profile(name).base_commit for name in available_profiles()}
     for raw_task in tasks:
         detail_payload = {k: v for k, v in raw_task.items() if k != "minimaxReward"}
         detail = TaskPackageDetail.model_validate(detail_payload)
         evidence = ValidationEvidence.model_validate(raw_task["validation"])
 
-        assert detail.baseCommit == BASE_COMMIT
+        assert detail.baseCommit in known_base_commits
         assert len(detail.failToPass) == evidence.f2pTotal >= 1
         assert evidence.harborLintPassed is True
         assert evidence.nopReward == 0.0

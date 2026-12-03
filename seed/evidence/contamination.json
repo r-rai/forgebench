@@ -1,13 +1,18 @@
 {
   "generatedBy": "scripts/contamination_search.py",
-  "searchedAt": "2026-12-03T03:14:40+00:00",
+  "searchedAt": "2026-12-03T15:12:13+00:00",
   "repo": "pallets/click",
+  "repos": [
+    "pallets/click",
+    "marshmallow-code/marshmallow"
+  ],
   "endpoint": "GET /search/issues (gh api), exact-phrase query, is:issue and is:pr",
   "maxHitsStored": 10,
   "interpretation": "hits = prior public upstream discussion of the name, not proof of training-data leakage",
   "tasks": [
     {
       "slug": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "candidates": [
         "on_exception",
         "handle",
@@ -43,6 +48,7 @@
     },
     {
       "slug": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "candidates": [
         "after_invoke",
         "before_invoke",
@@ -130,6 +136,7 @@
     },
     {
       "slug": "click-duration-paramtype",
+      "repo": "pallets/click",
       "candidates": [
         "Duration",
         "DurationInfoDict",
@@ -274,6 +281,7 @@
     },
     {
       "slug": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "candidates": [
         "help_group",
         "write_grouped_dl"
@@ -337,6 +345,7 @@
     },
     {
       "slug": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "candidates": [
         "mutually_exclusive",
         "constraint_groups",
@@ -396,6 +405,7 @@
     },
     {
       "slug": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "candidates": [
         "stdout_lines",
         "stderr_lines",
@@ -503,6 +513,7 @@
     },
     {
       "slug": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "candidates": [
         "EnvChange",
         "kind",
@@ -563,6 +574,73 @@
           "symbol": "env_changes",
           "kind": "pr",
           "query": "\"env_changes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
+    {
+      "slug": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [
+        "ExactType",
+        "expected",
+        "error"
+      ],
+      "excludedAsExistingAtBase": [
+        "expected",
+        "error"
+      ],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "ExactType"
+      ],
+      "queries": [
+        {
+          "symbol": "ExactType",
+          "kind": "issue",
+          "query": "\"ExactType\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "ExactType",
+          "kind": "pr",
+          "query": "\"ExactType\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
+    {
+      "slug": "marshmallow-validation-error-json-pointer",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [
+        "format_validation_error_path"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "format_validation_error_path"
+      ],
+      "queries": [
+        {
+          "symbol": "format_validation_error_path",
+          "kind": "issue",
+          "query": "\"format_validation_error_path\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "format_validation_error_path",
+          "kind": "pr",
+          "query": "\"format_validation_error_path\" repo:marshmallow-code/marshmallow is:pr",
           "totalCount": 0,
           "incompleteResults": false,
           "hits": []

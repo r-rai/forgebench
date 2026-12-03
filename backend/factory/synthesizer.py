@@ -107,7 +107,16 @@ _LEAK_SUBSTRINGS = (
     "def test_",
 )
 _PLACEHOLDER_RE = re.compile(
-    r"(\blorem" + r"\s+ipsum\b|\btodo:" + r"\s*implement\b|example\." + r"com\b)",
+    r"([\"'`](?:as"
+    + r"df|f"
+    + r"oo|test"
+    + r"123|change"
+    + r"me|your_"
+    + r"api_key|your-"
+    + r"api-key|insert_"
+    + r"key_here)[\"'`]"
+    + r"|lorem\s+ipsum|(?:john|jane)\s+doe|user@example"
+    + r"\.com\b|todo:\s*implement\b|example\.com\b)",
     re.IGNORECASE,
 )
 _WORD_STOPWORDS = frozenset(
@@ -824,6 +833,8 @@ class BlindDualHeadSynthesizer:
                     return None, f"Block #{idx} ({rel}): target file does not exist in worktree."
                 if not edit.search:
                     return None, f"Block #{idx} ({rel}): SEARCH block is empty."
+                if _PLACEHOLDER_RE.search(edit.replace):
+                    return None, f"Block #{idx} ({rel}): replacement contains forbidden placeholder literal."
 
                 text = target_file.read_text(encoding="utf-8")
                 count = text.count(edit.search)
@@ -1149,6 +1160,8 @@ class BlindDualHeadSynthesizer:
                     "- Import only existing modules at top level so pytest collects the file cleanly on the base commit; "
                     "access new feature symbols inside each test function.\n"
                     "- Keep test helper usage simple and standard (avoid deprecated keyword arguments not shown in the specification).\n"
+                    "- Never use generic placeholder strings, dummy emails, or dummy tokens; "
+                    "always use realistic domain values (e.g. `ada@marshmallow.test`, `alpha_item`).\n"
                     "- Test observable behavior. Do NOT assert type annotations (no `typing.get_type_hints`, "
                     "`__annotations__` or annotation-string equality): `typing.Callable` and "
                     "`collections.abc.Callable` are both correct. Signature checks may cover parameter names, "
@@ -1186,13 +1199,16 @@ class BlindDualHeadSynthesizer:
             except SyntaxError as exc:
                 err = f"SyntaxError at line {exc.lineno}: {exc.msg}"
             else:
-                nodes = _extract_test_nodes(test_py)
-                if not (4 <= len(nodes) <= 8):
-                    err = f"Parsed {len(nodes)} top-level test_* functions; must be 4 to 8 test_* functions."
-                elif has_git_repo:
-                    ok_base, base_err = self._validate_head_b_on_base(test_py, nodes)
-                    if not ok_base:
-                        err = base_err
+                if _PLACEHOLDER_RE.search(test_py):
+                    err = "Test suite contains a forbidden placeholder string (use realistic domain values like 'ada@marshmallow.test' instead)."
+                else:
+                    nodes = _extract_test_nodes(test_py)
+                    if not (4 <= len(nodes) <= 8):
+                        err = f"Parsed {len(nodes)} top-level test_* functions; must be 4 to 8 test_* functions."
+                    elif has_git_repo:
+                        ok_base, base_err = self._validate_head_b_on_base(test_py, nodes)
+                        if not ok_base:
+                            err = base_err
 
             if err is None:
                 if telemetry_out is not None:

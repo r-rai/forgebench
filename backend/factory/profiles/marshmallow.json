@@ -1,0 +1,55 @@
+{
+  "profileVersion": 1,
+  "name": "marshmallow",
+  "language": "python",
+  "repoUrl": "https://github.com/marshmallow-code/marshmallow",
+  "cloneUrl": "https://github.com/marshmallow-code/marshmallow.git",
+  "defaultBranch": "dev",
+  "releaseTag": "4.4.0",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "srcRoot": "src",
+  "package": "marshmallow",
+  "publicApiModule": "src/marshmallow/__init__.py",
+  "testsRoot": "tests",
+  "excludedTestDirs": ["tests/mypy_test_cases"],
+  "testCommand": ["python", "-m", "pytest", "-q"],
+  "testEnv": {"PYTHONPATH": "${worktree}/src"},
+  "pythonVersion": "3.12",
+  "pytestVersion": "8.4.1",
+  "extraTestDeps": ["simplejson==4.3.0", "flit-core==4.2.0"],
+  "environmentDockerfile": [
+    "FROM python:${python_version}-slim",
+    "",
+    "WORKDIR /app",
+    "",
+    "RUN apt-get update && apt-get install -y --no-install-recommends git less \\",
+    "    && rm -rf /var/lib/apt/lists/*",
+    "",
+    "RUN git clone ${clone_url} /app \\",
+    "    && git checkout ${base_commit} \\",
+    "    && pip install --no-cache-dir -e . pytest==${pytest_version}",
+    ""
+  ],
+  "dimensions": {
+    "constraints": {
+      "subsystem": "Validators & Constraints",
+      "modules": ["src/marshmallow/validate.py", "src/marshmallow/__init__.py"],
+      "behaviour": "New Validator subclasses and field/schema validation rules: checking value invariants during deserialization or validation and raising ValidationError with structured messages when violated."
+    },
+    "param_types": {
+      "subsystem": "Fields & Datatypes",
+      "modules": ["src/marshmallow/fields.py", "src/marshmallow/__init__.py"],
+      "behaviour": "New Field subclasses: serializing Python objects (_serialize), deserializing and validating raw inputs (_deserialize), bounds/format normalization, and metadata/error handling."
+    },
+    "lifecycle": {
+      "subsystem": "Schema & Decorators",
+      "modules": ["src/marshmallow/decorators.py", "src/marshmallow/schema.py"],
+      "behaviour": "Schema load/dump lifecycle hooks and decorators: pre_load, post_load, pre_dump, post_dump, validates, validates_schema ordering, partial/many handling, and error propagation."
+    },
+    "formatting": {
+      "subsystem": "ErrorStore & Exceptions",
+      "modules": ["src/marshmallow/error_store.py", "src/marshmallow/exceptions.py"],
+      "behaviour": "How ValidationError and ErrorStore collect, merge, flatten, nest, and format field/schema validation errors into structured output."
+    }
+  }
+}

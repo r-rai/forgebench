@@ -1399,7 +1399,10 @@ def test_w1_profile_generalization_helpers(tmp_path: pathlib.Path) -> None:
     )
     assert custom.local_clone_path(tmp_path) == tmp_path / ".cache" / "custom-clone"
     assert "simplejson flit-core>=4,<5" in custom.render_environment_dockerfile()
-    assert "simplejson flit-core>=4,<5" in custom.render_tests_dockerfile(TESTS_DOCKERFILE)
+    rendered_tests = custom.render_tests_dockerfile(TESTS_DOCKERFILE)
+    assert "simplejson" in rendered_tests
+    assert "flit-core>=4,<5" in rendered_tests
+    assert "flit-core==3.12.0" not in rendered_tests
 
     assert _parse_dimensions("", 2, ["constraints", "param_types"]) == ["constraints", "param_types"]
     with pytest.raises(SystemExit):
@@ -1412,3 +1415,62 @@ def test_w1_profile_generalization_helpers(tmp_path: pathlib.Path) -> None:
     assert _task_matches_profile(tdir, custom) is True
     (tdir / "task.toml").write_text('[metadata]\nrepo = "https://github.com/other/repo"\n', encoding="utf-8")
     assert _task_matches_profile(tdir, click_prof) is False
+
+
+def test_placeholder_guard_rejects_dummy_literals(monkeypatch) -> None:
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    bad_email = "user@" + "example.com"
+    _, ph_err = synth._apply_edit_blocks_in_worktree(
+        [
+            SearchReplaceEdit(
+                "src/click/__init__.py",
+                "from .decorators import option as option",
+                f'from .decorators import option as option\n_D = "{bad_email}"',
+            )
+        ],
+        allowed_modules=["src/click/__init__.py"],
+    )
+    assert ph_err is not None and "placeholder" in ph_err.lower()
+
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-local-unit-test-token")
+    calls = 0
+
+    class _Completions:
+        @staticmethod
+        def create(**kwargs):
+            nonlocal calls
+            calls += 1
+
+            class _Usage:
+                prompt_tokens = 10
+                completion_tokens = 10
+
+                class completion_tokens_details:
+                    reasoning_tokens = 0
+
+            class _Choice:
+                finish_reason = "stop"
+
+                class message:
+                    content = (
+                        f"```python\ndef test_a(): assert {bad_email!r}\n"
+                        "def test_b(): assert 1\n"
+                        "def test_c(): assert 1\n"
+                        "def test_d(): assert 1\n```"
+                    )
+
+            class _Resp:
+                choices = [_Choice()]
+                usage = _Usage()
+
+            return _Resp()
+
+    class _MockClient:
+        class chat:
+            completions = _Completions
+
+    test_py, nodes, repairs = synth._synthesize_head_b(
+        _MockClient(), "MiniMax-M3", BLUEPRINTS["testing"].contract
+    )
+    assert test_py is None and nodes == [] and repairs == 2 and calls == 3
+

@@ -128,9 +128,9 @@ export interface FactoryRun {
 }
 
 export const ORTHOGONALITY: OrthogonalityEvidence | null = {
-  "recordedAt": "2026-12-03T03:12:08+00:00",
+  "recordedAt": "2026-12-03T15:12:05+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
-  "method": "Each row's F2P tests run against each column's oracle feature.patch applied to the base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
+  "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
   "tasks": [
     "click-command-exception-interceptor",
     "click-command-lifecycle-hooks",
@@ -138,19 +138,21 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     "click-grouped-help-sections",
     "click-mutex-option-groups",
     "click-runner-transcript-json",
-    "click-testing-env-mutation-capture"
+    "click-testing-env-mutation-capture",
+    "marshmallow-exact-type-validator",
+    "marshmallow-validation-error-json-pointer"
   ],
   "summary": {
-    "taskCount": 7,
-    "diagonalFullPass": 7,
-    "diagonalCells": 7,
-    "offDiagonalCells": 42,
+    "taskCount": 9,
+    "diagonalFullPass": 9,
+    "diagonalCells": 9,
+    "offDiagonalCells": 44,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 252,
+    "offDiagonalTestsTotal": 264,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 42
+    "controlTestsTotal": 54
   },
   "cells": [
     {
@@ -544,6 +546,48 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-exact-type-validator",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-exact-type-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
     }
   ]
 };
@@ -728,12 +772,42 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
       "evalRecordedAt": "2026-12-03T05:39:11+00:00"
+    },
+    "marshmallow-exact-type-validator": {
+      "slug": "marshmallow-exact-type-validator",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    "marshmallow-validation-error-json-pointer": {
+      "slug": "marshmallow-validation-error-json-pointer",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
     }
   }
 };
 
 export const CONTAMINATION: ContaminationEvidence | null = {
-  "searchedAt": "2026-12-03T03:14:40+00:00",
+  "searchedAt": "2026-12-03T15:12:13+00:00",
   "repo": "pallets/click",
   "interpretation": "hits = prior public upstream discussion of the name, not proof of training-data leakage",
   "bySlug": {
@@ -1242,6 +1316,61 @@ export const CONTAMINATION: ContaminationEvidence | null = {
           "symbol": "env_changes",
           "kind": "pr",
           "query": "\"env_changes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "marshmallow-exact-type-validator": {
+      "symbols": [
+        "ExactType"
+      ],
+      "excludedAsExistingAtBase": [
+        "expected",
+        "error"
+      ],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "ExactType",
+          "kind": "issue",
+          "query": "\"ExactType\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "ExactType",
+          "kind": "pr",
+          "query": "\"ExactType\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "marshmallow-validation-error-json-pointer": {
+      "symbols": [
+        "format_validation_error_path"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "format_validation_error_path",
+          "kind": "issue",
+          "query": "\"format_validation_error_path\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "format_validation_error_path",
+          "kind": "pr",
+          "query": "\"format_validation_error_path\" repo:marshmallow-code/marshmallow is:pr",
           "totalCount": 0,
           "incompleteResults": false,
           "hits": []

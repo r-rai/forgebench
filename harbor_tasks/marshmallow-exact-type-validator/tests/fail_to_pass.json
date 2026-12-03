@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature",
+  "tests/test_feature.py::test_exact_type_configuration_errors",
+  "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original",
+  "tests/test_feature.py::test_exact_type_default_messages_and_type_labels",
+  "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim",
+  "tests/test_feature.py::test_exact_type_field_and_schema_integration"
+]

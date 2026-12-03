@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/orthogonality.py",
-  "recordedAt": "2026-12-03T03:12:08+00:00",
+  "recordedAt": "2026-12-03T15:12:05+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
-  "method": "Each row's F2P tests run against each column's oracle feature.patch applied to the base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
-  "durationSec": 162.7,
+  "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
+  "durationSec": 137.7,
   "tasks": [
     "click-command-exception-interceptor",
     "click-command-lifecycle-hooks",
@@ -11,24 +11,72 @@
     "click-grouped-help-sections",
     "click-mutex-option-groups",
     "click-runner-transcript-json",
-    "click-testing-env-mutation-capture"
+    "click-testing-env-mutation-capture",
+    "marshmallow-exact-type-validator",
+    "marshmallow-validation-error-json-pointer"
   ],
+  "repos": {
+    "pallets/click": {
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "tasks": [
+        "click-command-exception-interceptor",
+        "click-command-lifecycle-hooks",
+        "click-duration-paramtype",
+        "click-grouped-help-sections",
+        "click-mutex-option-groups",
+        "click-runner-transcript-json",
+        "click-testing-env-mutation-capture"
+      ],
+      "summary": {
+        "taskCount": 7,
+        "diagonalFullPass": 7,
+        "diagonalCells": 7,
+        "offDiagonalCells": 42,
+        "offDiagonalCellsWithAnyPass": 0,
+        "offDiagonalTestsPassed": 0,
+        "offDiagonalTestsTotal": 252,
+        "offDiagonalF2pPassRate": 0.0,
+        "controlTestsPassed": 0,
+        "controlTestsTotal": 42
+      }
+    },
+    "marshmallow-code/marshmallow": {
+      "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+      "tasks": [
+        "marshmallow-exact-type-validator",
+        "marshmallow-validation-error-json-pointer"
+      ],
+      "summary": {
+        "taskCount": 2,
+        "diagonalFullPass": 2,
+        "diagonalCells": 2,
+        "offDiagonalCells": 2,
+        "offDiagonalCellsWithAnyPass": 0,
+        "offDiagonalTestsPassed": 0,
+        "offDiagonalTestsTotal": 12,
+        "offDiagonalF2pPassRate": 0.0,
+        "controlTestsPassed": 0,
+        "controlTestsTotal": 12
+      }
+    }
+  },
   "summary": {
-    "taskCount": 7,
-    "diagonalFullPass": 7,
-    "diagonalCells": 7,
-    "offDiagonalCells": 42,
+    "taskCount": 9,
+    "diagonalFullPass": 9,
+    "diagonalCells": 9,
+    "offDiagonalCells": 44,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 252,
+    "offDiagonalTestsTotal": 264,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 42
+    "controlTestsTotal": 54
   },
   "cells": [
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -44,6 +92,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -59,6 +108,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -74,6 +124,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -89,6 +140,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -104,6 +156,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -119,6 +172,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -134,6 +188,7 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -149,6 +204,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -164,6 +220,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -179,6 +236,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -194,6 +252,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -209,6 +268,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -224,6 +284,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -239,6 +300,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -254,6 +316,7 @@
     {
       "testsOf": "click-command-lifecycle-hooks",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -269,6 +332,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -284,6 +348,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -299,6 +364,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -314,6 +380,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -329,6 +396,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -344,6 +412,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -359,6 +428,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -374,6 +444,7 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -389,6 +460,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -404,6 +476,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -419,6 +492,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -434,6 +508,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -449,6 +524,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -464,6 +540,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -479,6 +556,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -494,6 +572,7 @@
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -509,6 +588,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -524,6 +604,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -539,6 +620,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -554,6 +636,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -569,6 +652,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -584,6 +668,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -599,6 +684,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -614,6 +700,7 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -629,6 +716,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -644,6 +732,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -659,6 +748,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -674,6 +764,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -689,6 +780,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -704,6 +796,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -719,6 +812,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -734,6 +828,7 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -749,6 +844,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -764,6 +860,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -779,6 +876,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -794,6 +892,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -809,6 +908,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -824,6 +924,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -839,6 +940,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 6,
       "f2pTotal": 6,
@@ -854,6 +956,7 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": null,
+      "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6,
@@ -864,6 +967,102 @@
         "tests/test_feature.py::test_diff_environment_type_errors": false,
         "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
         "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": true,
+        "tests/test_feature.py::test_exact_type_configuration_errors": true,
+        "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": true,
+        "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": true,
+        "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": true,
+        "tests/test_feature.py::test_exact_type_field_and_schema_integration": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": false,
+        "tests/test_feature.py::test_exact_type_configuration_errors": false,
+        "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": false,
+        "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": false,
+        "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": false,
+        "tests/test_feature.py::test_exact_type_field_and_schema_integration": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": false,
+        "tests/test_feature.py::test_exact_type_configuration_errors": false,
+        "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": false,
+        "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": false,
+        "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": false,
+        "tests/test_feature.py::test_exact_type_field_and_schema_integration": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_public_export_signature_and_help_are_correct": false,
+        "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding": false,
+        "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically": false,
+        "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": false,
+        "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": false,
+        "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_public_export_signature_and_help_are_correct": true,
+        "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding": true,
+        "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically": true,
+        "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": true,
+        "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": true,
+        "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_public_export_signature_and_help_are_correct": false,
+        "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding": false,
+        "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically": false,
+        "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": false,
+        "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": false,
+        "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": false
       }
     }
   ]

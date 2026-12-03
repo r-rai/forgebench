@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_public_export_signature_and_help_are_correct",
+  "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding",
+  "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically",
+  "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages",
+  "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged",
+  "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed"
+]

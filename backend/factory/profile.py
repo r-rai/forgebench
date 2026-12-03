@@ -98,7 +98,10 @@ class RepoProfile:
     def render_tests_dockerfile(self, base_template: str) -> str:
         if not self.extra_test_deps:
             return base_template
-        extra = " " + " ".join(self.extra_test_deps)
+        dep_names = {
+            d.split("==", 1)[0].split(">=", 1)[0].split("<=", 1)[0].strip().lower(): d
+            for d in self.extra_test_deps
+        }
         lines = base_template.splitlines(keepends=True)
         out: list[str] = []
         injected = False
@@ -106,7 +109,22 @@ class RepoProfile:
             if not injected and "pip install" in ln and "pytest==" in ln:
                 stripped = ln.rstrip("\r\n")
                 ending = ln[len(stripped):]
-                out.append(f"{stripped}{extra}{ending}")
+                leading = stripped[: len(stripped) - len(stripped.lstrip())]
+                tokens = stripped.split()
+                replaced: list[str] = []
+                used: set[str] = set()
+                for tok in tokens:
+                    pkg_key = tok.split("==", 1)[0].split(">=", 1)[0].split("<=", 1)[0].strip().lower()
+                    if pkg_key in dep_names:
+                        replaced.append(dep_names[pkg_key])
+                        used.add(pkg_key)
+                    else:
+                        replaced.append(tok)
+                for dep in self.extra_test_deps:
+                    pkg_key = dep.split("==", 1)[0].split(">=", 1)[0].split("<=", 1)[0].strip().lower()
+                    if pkg_key not in used:
+                        replaced.append(dep)
+                out.append(leading + " ".join(replaced) + ending)
                 injected = True
             else:
                 out.append(ln)

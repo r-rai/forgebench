@@ -1,0 +1,494 @@
+{
+  "recordedAt": "2026-12-03T15:20:38+00:00",
+  "mode": "propose",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 4,
+  "acceptedCount": 1,
+  "totalCostUsd": 0.550679,
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "slug": "marshmallow-exact-type-validator",
+      "title": "Exact Runtime Type Validator",
+      "proposedSymbols": [
+        "ExactType"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-exact-type-validator",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 887,
+          "completionTokens": 9617,
+          "reasoningTokens": 8324,
+          "costUsd": 0.011806
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 8891,
+            "completionTokens": 9555,
+            "reasoningTokens": 8937,
+            "costUsd": 0.014133,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 33906,
+            "completionTokens": 19779,
+            "reasoningTokens": 17983,
+            "costUsd": 0.033906,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": true,
+            "tests/test_feature.py::test_exact_type_configuration_errors": true,
+            "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": true,
+            "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": true,
+            "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": true,
+            "tests/test_feature.py::test_exact_type_field_and_schema_integration": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:74)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in _type_label (src/marshmallow/validate.py:47)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _type_label (src/marshmallow/validate.py:48)",
+            "reward": 0.33,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in _type_label (src/marshmallow/validate.py:47)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in __init__ (src/marshmallow/validate.py:95)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in __init__ (src/marshmallow/validate.py:81)",
+            "reward": 0.33,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:76)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in __init__ (src/marshmallow/validate.py:83)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _type_label (src/marshmallow/validate.py:49)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __init__ (src/marshmallow/validate.py:73)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:78)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in __init__ (src/marshmallow/validate.py:87)",
+            "reward": 0.33,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.97
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 43684,
+      "completionTokens": 38951,
+      "reasoningTokens": 35244,
+      "estimatedCostUsd": 0.059845,
+      "latencyMs": 270030
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "slug": "marshmallow-byte-size-field",
+      "title": "ByteSize Field with IEC Unit Parsing",
+      "proposedSymbols": [
+        "ByteSize"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-byte-size-field",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1073,
+          "completionTokens": 13647,
+          "reasoningTokens": 12203,
+          "costUsd": 0.016698
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 64977,
+            "completionTokens": 19557,
+            "reasoningTokens": 18450,
+            "costUsd": 0.042962,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65022,
+            "completionTokens": 20115,
+            "reasoningTokens": 17286,
+            "costUsd": 0.043644,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8333,
+          "f2pPassed": 5,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_bytesize_public_api_and_field_options_are_forwarded": true,
+            "tests/test_feature.py::test_bytesize_constructor_validates_min_before_max": true,
+            "tests/test_feature.py::test_bytesize_load_parses_supported_values_and_rejects_malformed_values": true,
+            "tests/test_feature.py::test_bytesize_load_applies_bounds_and_preserves_field_missing_semantics": true,
+            "tests/test_feature.py::test_bytesize_dump_accepts_only_nonnegative_ints_and_ignores_load_constraints": true,
+            "tests/test_feature.py::test_bytesize_validators_receive_normalized_values_and_preserve_errors": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 64977,
+            "completionTokens": 30751,
+            "reasoningTokens": 29588,
+            "costUsd": 0.056395,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65022,
+            "completionTokens": 20998,
+            "reasoningTokens": 18169,
+            "costUsd": 0.044704,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.6667,
+          "f2pPassed": 4,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_bytesize_public_api_and_constructor_forwards_field_options": true,
+            "tests/test_feature.py::test_bytesize_constructor_validates_bounds_in_order": true,
+            "tests/test_feature.py::test_bytesize_loads_ints_and_parses_iec_byte_size_strings": true,
+            "tests/test_feature.py::test_bytesize_uses_standard_missing_none_default_and_bound_behavior": true,
+            "tests/test_feature.py::test_bytesize_dumping_accepts_only_nonnegative_integer_byte_counts": false,
+            "tests/test_feature.py::test_bytesize_validators_observe_normalized_values_and_metadata_is_opaque": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+      "promptTokens": 261071,
+      "completionTokens": 105068,
+      "reasoningTokens": 95696,
+      "estimatedCostUsd": 0.204403,
+      "latencyMs": 674975
+    },
+    {
+      "index": 3,
+      "dimension": "lifecycle",
+      "slug": "marshmallow-unified-lifecycle-observer",
+      "title": "Unified Lifecycle Observer Decorator",
+      "proposedSymbols": [
+        "lifecycle",
+        "LifecycleEvent",
+        "LifecycleError"
+      ],
+      "targetModules": [
+        "src/marshmallow/decorators.py",
+        "src/marshmallow/schema.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1100,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.01953
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-unified-lifecycle-observer",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17142,
+          "completionTokens": 7554,
+          "reasoningTokens": 6048,
+          "costUsd": 0.014207
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 83833,
+            "completionTokens": 33822,
+            "reasoningTokens": 28224,
+            "costUsd": 0.065736,
+            "finishReason": "stop",
+            "lastError": "Block #5 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 203. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51988,
+            "completionTokens": 23279,
+            "reasoningTokens": 19527,
+            "costUsd": 0.043531,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head A failed: Block #5 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 203. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 85996,
+            "completionTokens": 45115,
+            "reasoningTokens": 38491,
+            "costUsd": 0.079936,
+            "finishReason": "stop",
+            "lastError": "Block #6 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 213. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51988,
+            "completionTokens": 24455,
+            "reasoningTokens": 19885,
+            "costUsd": 0.044942,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: Block #6 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 213. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: Block #6 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 213. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+      "promptTokens": 292047,
+      "completionTokens": 150225,
+      "reasoningTokens": 128175,
+      "estimatedCostUsd": 0.267882,
+      "latencyMs": 1287453
+    },
+    {
+      "index": 4,
+      "dimension": "constraints",
+      "slug": "marshmallow-multiple-of-validator",
+      "title": "MultipleOf Validator for Exact Numeric Divisibility",
+      "proposedSymbols": [
+        "MultipleOf"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-multiple-of-validator",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1203,
+          "completionTokens": 15157,
+          "reasoningTokens": 13148,
+          "costUsd": 0.018549
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 1203,
+      "completionTokens": 15157,
+      "reasoningTokens": 13148,
+      "estimatedCostUsd": 0.018549,
+      "latencyMs": 417862
+    }
+  ]
+}

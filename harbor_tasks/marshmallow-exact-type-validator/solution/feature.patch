@@ -1,0 +1,83 @@
+diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py
+index 35c0e8bc..3df39176 100644
+--- a/src/marshmallow/validate.py
++++ b/src/marshmallow/validate.py
+@@ -42,6 +42,78 @@ class Validator(ABC):
+     def __call__(self, value: typing.Any) -> typing.Any: ...
+ 
+ 
++def _type_label(cls: type) -> str:
++    """Return the qualified name used to identify a type in error messages."""
++    if cls.__module__ == "builtins":
++        return cls.__qualname__
++    return f"{cls.__module__}.{cls.__qualname__}"
++
++
++class ExactType(Validator):
++    """Validator which succeeds if the value has an exact runtime type.
++
++    Subclasses of an expected type do not match.
++
++    :param expected: A type or a nonempty tuple of types.
++    :param error: Error message to raise in case of a validation error.
++    """
++
++    default_message = "Invalid type: expected {expected}, got {actual}."
++
++    def __init__(
++        self,
++        expected: type | tuple[type, ...],
++        *,
++        error: str | None = None,
++    ) -> None:
++        if isinstance(expected, type):
++            expected_types = (expected,)
++        elif isinstance(expected, tuple):
++            expected_types = tuple(expected)
++            if not expected_types:
++                raise ValueError("expected must contain at least one type")
++            if any(not isinstance(entry, type) for entry in expected_types):
++                raise TypeError("expected tuple entries must be types")
++        else:
++            raise TypeError("expected must be a type or a tuple of types")
++
++        distinct_types: list[type] = []
++        for expected_type in expected_types:
++            if not any(
++                expected_type is distinct_type for distinct_type in distinct_types
++            ):
++                distinct_types.append(expected_type)
++
++        if error is not None and not isinstance(error, str):
++            raise TypeError("error must be a string or None")
++
++        self.expected = tuple(distinct_types)
++        self.error = error
++
++        expected_labels = [_type_label(cls) for cls in self.expected]
++        self._expected_label = ", ".join(expected_labels)
++        if len(expected_labels) > 1:
++            self._expected_label = f"({self._expected_label})"
++
++    def _repr_args(self) -> str:
++        return f"expected={self.expected!r}"
++
++    def __call__(self, value: typing.Any) -> typing.Any:
++        actual_type = type(value)
++        if any(actual_type is expected_type for expected_type in self.expected):
++            return value
++
++        if self.error is None:
++            detail = self.default_message.format(
++                expected=self._expected_label,
++                actual=_type_label(actual_type),
++            )
++        else:
++            detail = self.error
++
++        raise ValidationError({"type": [detail]})
++
++
+ class And(Validator):
+     """Compose multiple validators and combine their error messages.
+ 

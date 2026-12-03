@@ -22,7 +22,9 @@ COPY harbor_tasks/ ./harbor_tasks/
 COPY seed/ ./seed/
 COPY exports/ ./exports/
 RUN git clone https://github.com/pallets/click.git /app/.cache/click \
-    && git -C /app/.cache/click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+    && git -C /app/.cache/click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
+    && git clone https://github.com/marshmallow-code/marshmallow.git /app/.cache/marshmallow \
+    && git -C /app/.cache/marshmallow checkout a38b7f6842042e65fd1a485ed152ca99f87880c0
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 ENV PYTHONUNBUFFERED=1

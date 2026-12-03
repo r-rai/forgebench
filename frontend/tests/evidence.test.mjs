@@ -37,9 +37,11 @@ test("evidence snapshot covers every bundled seed task", () => {
   }
 });
 
-test("orthogonality grid is N x (N+1) with a fully passing diagonal", () => {
+test("orthogonality grid is N x (N+1) per repo with a fully passing diagonal", () => {
   const n = ORTHOGONALITY.tasks.length;
-  assert.equal(ORTHOGONALITY.cells.length, n * (n + 1));
+  const uniquePairs = new Set(ORTHOGONALITY.cells.map((c) => `${c.testsOf}::${c.patchOf ?? "base"}`));
+  assert.equal(uniquePairs.size, ORTHOGONALITY.cells.length);
+  assert.ok(ORTHOGONALITY.cells.length >= n * 2 && ORTHOGONALITY.cells.length <= n * (n + 1));
   for (const slug of ORTHOGONALITY.tasks) {
     const diag = ORTHOGONALITY.cells.find((c) => c.testsOf === slug && c.patchOf === slug);
     assert.ok(diag && diag.f2pTotal > 0 && diag.f2pPassed === diag.f2pTotal, `diagonal ${slug}`);

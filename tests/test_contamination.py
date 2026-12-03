@@ -39,15 +39,16 @@ def test_contamination_cache_covers_every_task():
     assert [t["slug"] for t in data["tasks"]] == _slugs(), "re-run scripts/contamination_search.py"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T.*", data["searchedAt"])
     for t in data["tasks"]:
+        task_repo = t.get("repo") or data["repo"]
         assert t["symbols"], f"no key symbols for {t['slug']}"
         assert {q["symbol"] for q in t["queries"]} == set(t["symbols"])
         for q in t["queries"]:
-            assert q["query"].startswith(f'"{q["symbol"]}" repo:{data["repo"]}')
+            assert q["query"].startswith(f'"{q["symbol"]}" repo:{task_repo}')
             assert isinstance(q["totalCount"], int) and q["totalCount"] >= 0
             assert len(q["hits"]) == min(q["totalCount"], data["maxHitsStored"])
             for h in q["hits"]:
                 assert set(h) == {"number", "url", "kind", "state", "createdAt"}
-                assert h["url"].startswith(f"https://github.com/{data['repo']}/")
+                assert h["url"].startswith(f"https://github.com/{task_repo}/")
                 assert h["kind"] in {"issue", "pr"}
         assert t["totalHits"] == sum(q["totalCount"] for q in t["queries"])
 

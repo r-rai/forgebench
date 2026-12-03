@@ -1,0 +1,86 @@
+diff --git a/src/marshmallow/__init__.py b/src/marshmallow/__init__.py
+index 60825ab5..76f45e7d 100644
+--- a/src/marshmallow/__init__.py
++++ b/src/marshmallow/__init__.py
+@@ -7,6 +7,7 @@ from marshmallow.decorators import (
+     validates,
+     validates_schema,
+ )
++from marshmallow.error_store import format_validation_error_path
+ from marshmallow.exceptions import ValidationError
+ from marshmallow.schema import Schema, SchemaOpts
+ 
+@@ -20,6 +21,7 @@ __all__ = [
+     "SchemaOpts",
+     "ValidationError",
+     "fields",
++    "format_validation_error_path",
+     "missing",
+     "post_dump",
+     "post_load",
+diff --git a/src/marshmallow/error_store.py b/src/marshmallow/error_store.py
+index b2607ba2..c8e26f66 100644
+--- a/src/marshmallow/error_store.py
++++ b/src/marshmallow/error_store.py
+@@ -6,9 +6,61 @@
+     Users should not need to use this module directly.
+ """
+ 
++from collections.abc import Iterable
++
+ from marshmallow.exceptions import SCHEMA
+ 
+ 
++def format_validation_error_path(path: Iterable[str | int]) -> str:
++    """Format a validation error path using RFC 6901 JSON Pointer formatting.
++
++    Args:
++        path: Required ordered iterable of path components. Each component must
++            be a string or a non-negative integer.
++
++    Returns:
++        The RFC 6901 JSON Pointer representation of ``path``.
++
++    Raises:
++        TypeError: If ``path`` is not an iterable or contains an unsupported
++            component type.
++        ValueError: If ``path`` contains a negative integer component.
++    """
++    if isinstance(path, (str, bytes)):
++        raise TypeError(
++            "validation error path must be an iterable of components, not a scalar"
++        )
++
++    try:
++        path_iterator = iter(path)
++    except TypeError:
++        raise TypeError(
++            "validation error path must be an iterable of components, not a scalar"
++        ) from None
++
++    tokens = []
++    while True:
++        try:
++            component = next(path_iterator)
++        except StopIteration:
++            break
++        if isinstance(component, bool) or not isinstance(component, (str, int)):
++            raise TypeError("validation error path components must be str or int")
++        if isinstance(component, int):
++            integer_component = int.__int__(component)
++            if integer_component < 0:
++                raise ValueError(
++                    "validation error path integer components must be non-negative"
++                )
++            token = str(integer_component)
++        else:
++            token = str.__str__(component)
++            token = token.replace("~", "~0").replace("/", "~1")
++        tokens.append(token)
++
++    return "/" + "/".join(tokens) if tokens else ""
++
++
+ class ErrorStore:
+     def __init__(self):
+         #: Dictionary of errors stored during serialization

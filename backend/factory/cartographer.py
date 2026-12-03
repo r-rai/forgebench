@@ -440,7 +440,7 @@ class RepoCartographer:
             return False, f"no git clone at {self.repo_path}"
         branch = self.profile.default_branch
         proc = subprocess.run(
-            ["git", "-C", str(self.repo_path), "fetch", "--quiet", "origin", f"+{branch}:{branch}"],
+            ["git", "-C", str(self.repo_path), "fetch", "--quiet", "--update-head-ok", "origin", f"+{branch}:{branch}"],
             capture_output=True,
             text=True,
             timeout=120,
