@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CONTAMINATION, DIFFICULTY, ORTHOGONALITY } from "../src/lib/evidenceSnapshot.ts";
+import { CONTAMINATION, DIFFICULTY, FACTORY_RUN, ORTHOGONALITY } from "../src/lib/evidenceSnapshot.ts";
+import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
 import { SEED_TASK_FILES } from "../src/lib/seedSnapshot.ts";
 import {
   REVIEW_SCHEMA,
@@ -93,5 +94,23 @@ test("review.json export matches docs/REVIEW-SCHEMA.md", () => {
   assert.deepEqual(out.decisions.map((d) => d.slug), [a, b]);
   for (const d of out.decisions) {
     assert.deepEqual(Object.keys(d).sort(), ["decidedAt", "decision", "note", "reasonCode", "slug", "taskId"]);
+  }
+});
+
+test("factory run ledger is consistent and every accepted task ships as a generated package", () => {
+  assert.ok(FACTORY_RUN, "factoryRun ledger missing from seed/demo-data.json");
+  assert.equal(FACTORY_RUN.entries.length, FACTORY_RUN.proposedCount);
+  const accepted = FACTORY_RUN.entries.filter((e) => e.accepted);
+  assert.equal(accepted.length, FACTORY_RUN.acceptedCount);
+  for (const e of FACTORY_RUN.entries) {
+    assert.equal(e.accepted, e.stage === "accepted");
+    if (!e.accepted) assert.ok(e.rejectionReason, `entry #${e.index} has no rejection reason`);
+  }
+  for (const e of accepted) {
+    assert.ok(SEED_TASK_FILES[e.slug], `accepted ${e.slug} missing from harbor_tasks/`);
+    const detail = Object.values(FALLBACK_TASK_DETAILS).find((t) => t.slug === e.slug);
+    assert.ok(detail && isGeneratedTask(detail), `${e.slug} is not tagged generated`);
+    assert.equal(e.docker?.nopReward, 0);
+    assert.equal(e.docker?.oracleReward, 1);
   }
 });

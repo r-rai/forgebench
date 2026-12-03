@@ -106,6 +106,23 @@ def test_generate_and_sse_streaming_endpoints() -> None:
     assert gen_model.fallbackUsed is True
     assert gen_model.validation.oracleReward == 1.0
 
+    seed_tasks = json.loads(
+        (pathlib.Path(__file__).resolve().parents[2] / "seed" / "demo-data.json").read_text(encoding="utf-8")
+    )["tasks"]
+    generated_by_dim = {
+        t["dimension"]: t["slug"]
+        for t in seed_tasks
+        if t.get("fallbackUsed") is False and t.get("modelUsed") != "curated-blueprint"
+    }
+    # The demo replay shows the factory's own output when a dimension has one.
+    for dim, slug in generated_by_dim.items():
+        replay = client.post("/api/factory/generate", json={"dimension": dim, "demoMode": True})
+        assert replay.status_code == 200
+        body = replay.json()
+        assert body["task"]["slug"] == slug
+        assert body["modelUsed"] != "curated-blueprint"
+        assert body["fallbackUsed"] is True  # still a replay, honestly labelled
+
     for method in ("GET", "POST"):
         if method == "GET":
             stream_resp = client.get(

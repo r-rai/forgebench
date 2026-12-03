@@ -1,5 +1,6 @@
 import { CheckCircle2, Layers, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import type { TaskPackageSummary, VariationMetrics } from "../lib/contracts.ts";
+import { ALL_DIMENSIONS, isGeneratedTaskId } from "../lib/fallbackData.ts";
 
 interface KpiStripProps {
   metrics: VariationMetrics;
@@ -7,6 +8,7 @@ interface KpiStripProps {
 }
 
 export function KpiStrip({ metrics, tasks }: KpiStripProps) {
+  const generatedCount = tasks.filter((t) => isGeneratedTaskId(t.taskId)).length;
   const mutantsKilled = tasks.reduce((sum, t) => sum + t.mutantsKilled, 0);
   const mutantsTotal = tasks.reduce((sum, t) => sum + t.mutantsTotal, 0);
   const avgNop =
@@ -21,8 +23,8 @@ export function KpiStrip({ metrics, tasks }: KpiStripProps) {
   const cards = [
     {
       label: "Verified Tasks",
-      value: `${metrics.totalTasks} / 5`,
-      sub: `${metrics.dimensionsCovered.length} click subsystems`,
+      value: `${metrics.totalTasks}`,
+      sub: `${generatedCount} factory-generated · ${metrics.dimensionsCovered.length}/${ALL_DIMENSIONS.length} click subsystems`,
       icon: Layers,
       accent: "text-cyan-300",
       border: "border-cyan-500/25",

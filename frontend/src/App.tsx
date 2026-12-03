@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BeforeAfterInspector } from "./components/BeforeAfterInspector.tsx";
 import { EvalArena } from "./components/EvalArena.tsx";
 import { EvidenceCard } from "./components/EvidenceCard.tsx";
+import { FactoryRunLedger } from "./components/FactoryRunLedger.tsx";
 import { HeroHeader } from "./components/HeroHeader.tsx";
 import { KpiStrip } from "./components/KpiStrip.tsx";
 import { OrthogonalityGrid } from "./components/OrthogonalityGrid.tsx";
@@ -318,6 +319,14 @@ export function App() {
         />
 
         <KpiStrip metrics={metrics} tasks={tasks} />
+
+        <FactoryRunLedger
+          selectedSlug={selectedTask.slug}
+          onOpenSlug={(slug) => {
+            const match = tasks.find((t) => t.slug === slug);
+            if (match) handleSelectMatrixTask(match);
+          }}
+        />
 
         <PipelineStageBar
           selectedDimension={selectedDimension}

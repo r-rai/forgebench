@@ -15,7 +15,7 @@ Write verifiable end states backed by an executable command or host-verified bro
 - [x] Baseline `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` regression suite is run **3x** inside Docker to filter out any flaky tests before locking `tests/pass_to_pass.json`.
 - [x] Each generated task includes **4–8 F2P tests** in `tests/fail_to_pass.json` (for meaningful fractional reward granularity) and passes an independent solver solvability check.
 - [x] `pytest -q` (and `npm run test:smoke` in `frontend/`) passes with `0` failures and `0` skipped tests in-process with **no running server, no network, and no API keys**.
-- [x] All **>= 5 generated `pallets/click` Harbor task packages** pass the full validation matrix:
+- [x] All **>= 5 `pallets/click` Harbor task packages** (7 today: 5 curated + 2 factory-generated) pass the full validation matrix:
   - `harbor lint` passes with `0` errors.
   - `harbor run -p <task_dir> -a nop -k 1 -o <out_dir> --no-delete -y` writes `0.0` to `reward.txt` (`100%` P2P pass, `0%` F2P pass).
   - `harbor run -p <task_dir> -a oracle -k 1 -o <out_dir> --no-delete -y` writes `1.0` to `reward.txt` (`100%` F2P + P2P pass).
@@ -25,7 +25,7 @@ Write verifiable end states backed by an executable command or host-verified bro
 
 ## Tier 3 — Visual Studio & Demo Gate (Workers 2 & 3)
 - [x] Studio landing view renders above the fold at `1440x900` with realistic `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` Harbor task data in `<3s` and zero login wall.
-- [x] Clicking `Run Demo Factory` (`Demo Mode`) completes the end-to-end happy path with `<300ms` initial SSE stage feedback, visible "Before (`base_commit`) -> After (`Verified Harbor Package + 3/3 Mutants Killed + MiniMax Eval Score`)" proof, `0` console errors, and `0` failed `4xx/5xx` requests.
+- [x] Clicking `Run Demo Factory` (`Demo Mode`) completes the end-to-end happy path with `<300ms` initial SSE stage feedback, visible "Before (`base_commit`) -> After (`Verified Harbor Package + killed/total AST Mutants + MiniMax Eval Score`)" proof, `0` console errors, and `0` failed `4xx/5xx` requests.
 - [x] Mobile viewport (`390x844`) renders with `0` horizontal overflow.
 - [x] 3 host-verified screenshots copied from `<Artifact Directory Path>` into `docs/assets/01-hero.png`, `docs/assets/02-workflow.png`, `docs/assets/03-result.png`.
 

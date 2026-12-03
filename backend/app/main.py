@@ -115,16 +115,31 @@ def _find_task_record(task_id: str) -> dict | None:
     return None
 
 
+def _is_generated_record(task: dict) -> bool:
+    """A seed task that Head 0 + the blind dual heads produced (not a curated blueprint)."""
+    return task.get("fallbackUsed") is False and task.get("modelUsed") not in (
+        None,
+        CURATED_BLUEPRINT_LABEL,
+    )
+
+
+def _pick_replay_task(raw_tasks: list[dict], dimension: VariationDimension) -> dict | None:
+    """Replay the factory's own output when it has one for this dimension, else the curated task."""
+    in_dim = [t for t in raw_tasks if t.get("dimension") == dimension]
+    return (
+        next((t for t in in_dim if _is_generated_record(t)), None)
+        or (in_dim[0] if in_dim else None)
+        or (raw_tasks[0] if raw_tasks else None)
+    )
+
+
 def _build_generate_response(
     dimension: VariationDimension, demo_mode: bool
 ) -> tuple[GenerateTaskResponse, dict[str, str]]:
     t0 = time.monotonic()
     data = _load_seed()
     raw_tasks = data.get("tasks", [])
-    seed_match = next(
-        (t for t in raw_tasks if t.get("dimension") == dimension),
-        raw_tasks[0] if raw_tasks else None,
-    )
+    seed_match = _pick_replay_task(raw_tasks, dimension)
 
     cartographer = ClickCartographer()
 
@@ -146,8 +161,10 @@ def _build_generate_response(
                 f"novelty={detail.validation.noveltyScore}"
             ),
             "stage3": (
-                f"Replayed {seed_match.get('modelUsed') or CURATED_BLUEPRINT_LABEL} package "
-                f"({detail.slug}) from the CLI-verified seed"
+                f"Replayed recorded Head 0 + blind dual-head output ({seed_match.get('modelUsed')}, "
+                f"{detail.slug}) from the CLI-verified seed"
+                if _is_generated_record(seed_match)
+                else f"Replayed {CURATED_BLUEPRINT_LABEL} package ({detail.slug}) from the CLI-verified seed"
             ),
             "stage4": (
                 f"nop={detail.validation.nopReward}, oracle={detail.validation.oracleReward}, "

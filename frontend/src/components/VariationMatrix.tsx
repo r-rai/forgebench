@@ -1,5 +1,18 @@
 import { CheckCircle2, Download, Layers } from "lucide-react";
 import type { TaskPackageSummary, VariationMetrics } from "../lib/contracts.ts";
+import { isGeneratedTaskId } from "../lib/fallbackData.ts";
+
+function OriginBadge({ taskId }: { taskId: string }) {
+  return isGeneratedTaskId(taskId) ? (
+    <span className="ml-1.5 inline-flex items-center rounded-full border border-violet-500/40 bg-violet-500/15 px-1.5 py-0.5 align-middle font-mono text-[10px] font-semibold text-violet-200">
+      factory-generated
+    </span>
+  ) : (
+    <span className="ml-1.5 inline-flex items-center rounded-full border border-slate-600/60 bg-slate-800/60 px-1.5 py-0.5 align-middle font-mono text-[10px] text-slate-300">
+      curated
+    </span>
+  );
+}
 
 interface VariationMatrixProps {
   tasks: TaskPackageSummary[];
@@ -87,7 +100,10 @@ export function VariationMatrix({
                   </td>
 
                   <td className="px-3 py-3 align-middle">
-                    <div className="font-semibold text-slate-100">{task.title}</div>
+                    <div className="font-semibold text-slate-100">
+                      {task.title}
+                      <OriginBadge taskId={task.taskId} />
+                    </div>
                     <div className="mt-0.5 flex flex-wrap gap-1.5 font-mono text-[11px] text-slate-400">
                       {task.targetModules.map((mod) => (
                         <span key={mod} className="text-cyan-300/90">
@@ -195,6 +211,7 @@ export function VariationMatrix({
 
               <div className="mt-2 text-sm font-semibold text-slate-100">
                 {task.title}
+                <OriginBadge taskId={task.taskId} />
               </div>
 
               <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[11px] text-cyan-300/90">

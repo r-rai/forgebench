@@ -30,35 +30,35 @@ export const DIMENSION_META: Record<VariationDimension, DimensionMetadata> = {
     label: "Constraints",
     subsystem: "Core & Decorators",
     modules: ["src/click/core.py", "src/click/decorators.py", "src/click/__init__.py"],
-    summary: "Mutually exclusive CLI option validation evaluated against ParameterSource.COMMANDLINE.",
+    summary: "Option/argument relationship rules, value-source predicates and parse-time validation in Command/Context.",
   },
   param_types: {
     dimension: "param_types",
     label: "Param Types",
     subsystem: "Types & Shell Completion",
     modules: ["src/click/types.py", "src/click/__init__.py"],
-    summary: "Composite Duration ParamType parsing timedelta strings with bounds and shell completions.",
+    summary: "Custom ParamType conversion, normalization, metavars, self.fail() errors and shell completion.",
   },
   formatting: {
     dimension: "formatting",
     label: "Formatting",
     subsystem: "HelpFormatter & Options",
     modules: ["src/click/formatting.py", "src/click/core.py"],
-    summary: "Grouped option help_group sections via HelpFormatter.write_grouped_dl with hidden guards.",
+    summary: "HelpFormatter primitives and option/command help layout: sections, wrapping, alignment.",
   },
   lifecycle: {
     dimension: "lifecycle",
     label: "Lifecycle",
     subsystem: "Command Invocation",
     modules: ["src/click/core.py", "src/click/decorators.py", "src/click/__init__.py"],
-    summary: "Composable @before_invoke and @after_invoke lifecycle hooks with FIFO ordering.",
+    summary: "Command invocation lifecycle: setup/teardown hooks, exception and exit interception.",
   },
   testing: {
     dimension: "testing",
     label: "Testing",
     subsystem: "CliRunner & Result",
     modules: ["src/click/testing.py"],
-    summary: "Structured Result.json()/assert_ok() helpers and CliRunner.invoke_json() history.",
+    summary: "CliRunner invocation utilities, Result inspection, environment/stream capture and recording.",
   },
 };
 
@@ -94,7 +94,7 @@ export const PIPELINE_STAGES: PipelineStageDefinition[] = [
     id: "dual_head_synthesis",
     index: 3,
     label: "3. Blind Dual-Head Synthesis",
-    detail: "feature.patch (Head A) and F2P tests (Head B) kept decoupled; replay loads a curated contract.",
+    detail: "feature.patch (Head A) and F2P tests (Head B) kept decoupled; replay loads the recorded factory output.",
   },
   {
     id: "worktree_mutant_proof",
@@ -204,17 +204,35 @@ export function getFallbackTaskById(taskId: string): TaskPackageDetail {
   return bySlug ?? Object.values(FALLBACK_TASK_DETAILS)[0];
 }
 
+/** True when the package came out of the Head 0 + blind dual-head factory (task.toml `generated` tag). */
+export function isGeneratedTask(detail: TaskPackageDetail): boolean {
+  return /^tags\s*=\s*\[[^\]]*"generated"/m.test(detail.taskToml);
+}
+
+/** Same check by task id, against the CLI-verified seed (summaries carry no task.toml). */
+export function isGeneratedTaskId(taskId: string): boolean {
+  const detail = FALLBACK_TASK_DETAILS[taskId];
+  return detail ? isGeneratedTask(detail) : false;
+}
+
+/** Model credited for a package: task.toml `model_used` for generated tasks, else the curated label. */
+export function taskModelUsed(detail: TaskPackageDetail): string {
+  if (!isGeneratedTask(detail)) return "curated-blueprint";
+  return /^model_used\s*=\s*"([^"]+)"/m.exec(detail.taskToml)?.[1] ?? "MiniMax-M3";
+}
+
 export function getFallbackTaskByDimension(
   dimension: VariationDimension
 ): GenerateTaskResponse {
+  // Same choice as backend/app/main.py::_pick_replay_task: the factory's own output first.
+  const inDim = Object.values(FALLBACK_TASK_DETAILS).filter((t) => t.dimension === dimension);
   const match =
-    Object.values(FALLBACK_TASK_DETAILS).find((t) => t.dimension === dimension) ??
-    Object.values(FALLBACK_TASK_DETAILS)[0];
+    inDim.find(isGeneratedTask) ?? inDim[0] ?? Object.values(FALLBACK_TASK_DETAILS)[0];
   return {
     task: match,
     validation: match.validation,
     latencyMs: 240,
-    modelUsed: "curated-blueprint",
+    modelUsed: taskModelUsed(match),
     fallbackUsed: true,
   };
 }

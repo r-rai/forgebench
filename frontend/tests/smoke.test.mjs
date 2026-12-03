@@ -11,6 +11,7 @@ import {
   getFallbackEval,
   getFallbackTaskByDimension,
   getFallbackTasksResponse,
+  isGeneratedTask,
 } from "../src/lib/fallbackData.ts";
 import {
   REQUEST_TIMEOUT_MS,
@@ -113,6 +114,21 @@ test("SSE frame parser and streamGenerateTask emit immediate progressive stage f
     assert.ok(stagesSeen.some((s) => s.index === 5 && s.status === "completed"));
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("offline demo replay prefers the factory-generated task for a dimension", () => {
+  for (const dim of ALL_DIMENSIONS) {
+    const inDim = Object.values(FALLBACK_TASK_DETAILS).filter((t) => t.dimension === dim);
+    const generated = inDim.find(isGeneratedTask);
+    const res = getFallbackTaskByDimension(dim);
+    assert.equal(res.fallbackUsed, true);
+    if (generated) {
+      assert.equal(res.task.slug, generated.slug);
+      assert.notEqual(res.modelUsed, "curated-blueprint");
+    } else {
+      assert.equal(res.modelUsed, "curated-blueprint");
+    }
   }
 });
 
