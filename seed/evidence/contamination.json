@@ -1,6 +1,6 @@
 {
   "generatedBy": "scripts/contamination_search.py",
-  "searchedAt": "2026-12-03T15:12:13+00:00",
+  "searchedAt": "2026-12-03T17:19:08+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -10,6 +10,194 @@
   "maxHitsStored": 10,
   "interpretation": "hits = prior public upstream discussion of the name, not proof of training-data leakage",
   "tasks": [
+    {
+      "slug": "click-at-least-one-option-requirements",
+      "repo": "pallets/click",
+      "candidates": [
+        "OptionConstraint",
+        "at_least_one_of",
+        "option_constraints",
+        "add_option_constraint",
+        "option_names",
+        "message",
+        "validate",
+        "decorator"
+      ],
+      "excludedAsExistingAtBase": [
+        "message",
+        "validate",
+        "decorator"
+      ],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "OptionConstraint",
+        "at_least_one_of",
+        "option_constraints",
+        "add_option_constraint",
+        "option_names"
+      ],
+      "queries": [
+        {
+          "symbol": "OptionConstraint",
+          "kind": "issue",
+          "query": "\"OptionConstraint\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "OptionConstraint",
+          "kind": "pr",
+          "query": "\"OptionConstraint\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "at_least_one_of",
+          "kind": "issue",
+          "query": "\"at_least_one_of\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "at_least_one_of",
+          "kind": "pr",
+          "query": "\"at_least_one_of\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_constraints",
+          "kind": "issue",
+          "query": "\"option_constraints\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_constraints",
+          "kind": "pr",
+          "query": "\"option_constraints\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "add_option_constraint",
+          "kind": "issue",
+          "query": "\"add_option_constraint\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "add_option_constraint",
+          "kind": "pr",
+          "query": "\"add_option_constraint\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_names",
+          "kind": "issue",
+          "query": "\"option_names\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_names",
+          "kind": "pr",
+          "query": "\"option_names\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
+    {
+      "slug": "click-byte-size-param-type",
+      "repo": "pallets/click",
+      "candidates": [
+        "ByteSize",
+        "min_bytes",
+        "max_bytes",
+        "to_info_dict",
+        "get_metavar",
+        "convert",
+        "split_envvar_value",
+        "shell_complete"
+      ],
+      "excludedAsExistingAtBase": [
+        "to_info_dict",
+        "get_metavar",
+        "convert",
+        "split_envvar_value",
+        "shell_complete"
+      ],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "ByteSize",
+        "min_bytes",
+        "max_bytes"
+      ],
+      "queries": [
+        {
+          "symbol": "ByteSize",
+          "kind": "issue",
+          "query": "\"ByteSize\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "ByteSize",
+          "kind": "pr",
+          "query": "\"ByteSize\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "min_bytes",
+          "kind": "issue",
+          "query": "\"min_bytes\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "min_bytes",
+          "kind": "pr",
+          "query": "\"min_bytes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "max_bytes",
+          "kind": "issue",
+          "query": "\"max_bytes\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "max_bytes",
+          "kind": "pr",
+          "query": "\"max_bytes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
     {
       "slug": "click-command-exception-interceptor",
       "repo": "pallets/click",
@@ -402,6 +590,55 @@
         }
       ],
       "totalHits": 1
+    },
+    {
+      "slug": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "candidates": [
+        "help_order",
+        "write_ranked_dl"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "help_order",
+        "write_ranked_dl"
+      ],
+      "queries": [
+        {
+          "symbol": "help_order",
+          "kind": "issue",
+          "query": "\"help_order\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "help_order",
+          "kind": "pr",
+          "query": "\"help_order\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "write_ranked_dl",
+          "kind": "issue",
+          "query": "\"write_ranked_dl\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "write_ranked_dl",
+          "kind": "pr",
+          "query": "\"write_ranked_dl\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
     },
     {
       "slug": "click-runner-transcript-json",

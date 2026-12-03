@@ -109,17 +109,16 @@ def test_generate_and_sse_streaming_endpoints() -> None:
     seed_tasks = json.loads(
         (pathlib.Path(__file__).resolve().parents[2] / "seed" / "demo-data.json").read_text(encoding="utf-8")
     )["tasks"]
-    generated_by_dim = {
-        t["dimension"]: t["slug"]
-        for t in seed_tasks
-        if t.get("fallbackUsed") is False and t.get("modelUsed") != "curated-blueprint"
-    }
+    generated_by_dim: dict[str, set[str]] = {}
+    for t in seed_tasks:
+        if t.get("fallbackUsed") is False and t.get("modelUsed") != "curated-blueprint":
+            generated_by_dim.setdefault(t["dimension"], set()).add(t["slug"])
     # The demo replay shows the factory's own output when a dimension has one.
-    for dim, slug in generated_by_dim.items():
+    for dim, slugs in generated_by_dim.items():
         replay = client.post("/api/factory/generate", json={"dimension": dim, "demoMode": True})
         assert replay.status_code == 200
         body = replay.json()
-        assert body["task"]["slug"] == slug
+        assert body["task"]["slug"] in slugs
         assert body["modelUsed"] != "curated-blueprint"
         assert body["fallbackUsed"] is True  # still a replay, honestly labelled
 
@@ -1473,4 +1472,41 @@ def test_placeholder_guard_rejects_dummy_literals(monkeypatch) -> None:
         _MockClient(), "MiniMax-M3", BLUEPRINTS["testing"].contract
     )
     assert test_py is None and nodes == [] and repairs == 2 and calls == 3
+
+
+def test_indentation_tolerant_edit_fallback() -> None:
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    # Unique indent-shifted window in src/click/core.py (`def pop(self) -> None:` is indented 8 spaces inside ExitStack/ContextManager or 4 spaces)
+    core_lines = (synth.cartographer._read_repo_file("src/click/core.py") or "").splitlines()
+    # Find a unique single line or 2-line method header with 4-space indentation
+    pair = next(
+        (core_lines[i], core_lines[i + 1])
+        for i in range(len(core_lines) - 1)
+        if core_lines[i].startswith("    def ")
+        and core_lines[i + 1].startswith("        self.")
+        and not core_lines[i + 1].rstrip().endswith(":")
+        and sum(
+            1
+            for j in range(len(core_lines) - 1)
+            if core_lines[j].strip() == core_lines[i].strip()
+            and core_lines[j + 1].strip() == core_lines[i + 1].strip()
+        )
+        == 1
+    )
+    shifted_search = "\n".join(ln[4:] for ln in pair)  # dedented by 4 spaces
+    shifted_replace = f"{pair[0][4:]}\n{pair[1][4:]}\n    _indent_probe = 1"
+    patch_text, err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/core.py", shifted_search, shifted_replace)],
+        allowed_modules=["src/click/core.py"],
+    )
+    assert err is None and patch_text is not None
+    assert "+        _indent_probe = 1" in patch_text
+
+    # Ambiguous stripped line match rejects cleanly with "ambiguous"
+    _, amb_err = synth._apply_edit_blocks_in_worktree(
+        [SearchReplaceEdit("src/click/core.py", "return None", "return None")],
+        allowed_modules=["src/click/core.py"],
+    )
+    assert amb_err is not None and "ambiguous" in amb_err.lower()
+
 

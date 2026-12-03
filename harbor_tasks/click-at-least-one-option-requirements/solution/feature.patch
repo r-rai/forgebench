@@ -1,0 +1,179 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..7681fd8 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -13,9 +13,11 @@ from .core import CommandCollection as CommandCollection
+ from .core import Context as Context
+ from .core import Group as Group
+ from .core import Option as Option
++from .core import OptionConstraint as OptionConstraint
+ from .core import Parameter as Parameter
+ from .core import ParameterSource as ParameterSource
+ from .decorators import argument as argument
++from .decorators import at_least_one_of as at_least_one_of
+ from .decorators import command as command
+ from .decorators import confirmation_option as confirmation_option
+ from .decorators import custom_version_option as custom_version_option
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..6b4e00a 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1032,6 +1032,7 @@ class Command:
+     no_args_is_help: bool
+     hidden: bool
+     deprecated: bool | str
++    option_constraints: list[OptionConstraint]
+ 
+     def __init__(
+         self,
+@@ -1077,6 +1078,13 @@ class Command:
+         self.hidden = hidden
+         self.deprecated = deprecated
+ 
++        #: Constraints validated after this command's options are parsed.
++        self.option_constraints = []
++
++    def add_option_constraint(self, constraint: OptionConstraint) -> None:
++        """Register a constraint to validate after parsing this command."""
++        self.option_constraints.append(constraint)
++
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+             "name": self.name,
+@@ -1384,6 +1392,10 @@ class Command:
+             if value is UNSET:
+                 ctx.params[name] = None
+ 
++        if not ctx.resilient_parsing:
++            for constraint in self.option_constraints:
++                constraint.validate(ctx, self)
++
+         if args and not ctx.allow_extra_args and not ctx.resilient_parsing:
+             ctx.fail(
+                 ngettext(
+@@ -3695,6 +3707,53 @@ class Option(Parameter):
+         return super().process_value(ctx, value)
+ 
+ 
++class OptionConstraint:
++    """A constraint that can be validated across command options."""
++
++    option_names: tuple[str, ...]
++    message: str | None
++
++    def __init__(
++        self, option_names: cabc.Sequence[str], message: str | None = None
++    ) -> None:
++        names = tuple(option_names)
++
++        if not names:
++            raise TypeError("OptionConstraint() requires at least one option name")
++
++        self.option_names = names
++        self.message = message
++
++    def validate(self, ctx: Context, command: Command) -> None:
++        """Validate this constraint against the command's parsed options."""
++        matching_options: dict[str, list[Option]] = {}
++
++        for param in command.get_params(ctx):
++            if isinstance(param, Option):
++                for option_name in (*param.opts, *param.secondary_opts):
++                    matching_options.setdefault(option_name, []).append(param)
++
++        for option_name in self.option_names:
++            if option_name not in matching_options:
++                ctx.fail(f"Unknown option {option_name!r} in option constraint.")
++
++        if any(
++            ctx.get_parameter_source(param.name)
++            in (ParameterSource.COMMANDLINE, ParameterSource.ENVIRONMENT)
++            for option_name in self.option_names
++            for param in matching_options[option_name]
++        ):
++            return
++
++        if self.message is not None:
++            ctx.fail(self.message)
++
++        ctx.fail(
++            "At least one of the following options must be provided: "
++            f"{', '.join(self.option_names)}"
++        )
++
++
+ class Argument(Parameter):
+     """Arguments are positional parameters to a command.  They generally
+     provide fewer features than options but can have infinite ``nargs``
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..46b9886 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -10,6 +10,7 @@ from .core import Command
+ from .core import Context
+ from .core import Group
+ from .core import Option
++from .core import OptionConstraint
+ from .core import Parameter
+ from .globals import get_current_context
+ from .utils import echo
+@@ -247,6 +248,17 @@ def command(
+ 
+         cmd = cls(name=cmd_name, callback=f, params=params, **attrs)
+         cmd.__doc__ = f.__doc__
++
++        try:
++            decorator_constraints = f.__click_option_constraints__  # type: ignore
++        except AttributeError:
++            pass
++        else:
++            del f.__click_option_constraints__  # type: ignore
++
++            for constraint in decorator_constraints:
++                cmd.add_option_constraint(constraint)
++
+         return cmd
+ 
+     if func is not None:
+@@ -377,6 +389,41 @@ def option(
+     return decorator
+ 
+ 
++def _option_constraint_memo(f: FC, constraint: OptionConstraint) -> None:
++    if isinstance(f, Command):
++        f.add_option_constraint(constraint)
++    else:
++        if not hasattr(f, "__click_option_constraints__"):
++            f.__click_option_constraints__ = []  # type: ignore
++
++        f.__click_option_constraints__.append(constraint)  # type: ignore
++
++
++def at_least_one_of(
++    *option_names: str, message: str | None = None
++) -> t.Callable[[FC], FC]:
++    """Require at least one of the given options to be explicitly provided.
++
++    Option names are matched exactly against the ``opts`` and ``secondary_opts``
++    of the command's options. Command-line and environment values count as
++    provided; defaults, default maps, and prompted values do not.
++
++    :param option_names: One or more option declarations, such as ``"--name"``.
++    :param message: An optional complete error message that replaces the
++        default message.
++    """
++    if not option_names:
++        raise TypeError("at_least_one_of() requires at least one option name")
++
++    constraint = OptionConstraint(option_names, message)
++
++    def decorator(f: FC) -> FC:
++        _option_constraint_memo(f, constraint)
++        return f
++
++    return decorator
++
++
+ def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     """Add a ``--yes`` option which shows a prompt before continuing if
+     not passed. If the prompt is declined, the program will exit.

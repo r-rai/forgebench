@@ -1,0 +1,10 @@
+[
+  "tests/test_feature.py::test_write_ranked_dl_sorts_rows_stably_and_matches_write_dl",
+  "tests/test_feature.py::test_write_ranked_dl_rejects_invalid_priorities_before_writing",
+  "tests/test_feature.py::test_write_ranked_dl_column_options_are_keyword_only",
+  "tests/test_feature.py::test_option_and_command_help_order_validation_and_property",
+  "tests/test_feature.py::test_help_order_ranks_options_in_help_output",
+  "tests/test_feature.py::test_help_order_ranks_subcommands_in_help_output",
+  "tests/test_feature.py::test_group_help_order_does_not_change_child_ordering",
+  "tests/test_feature.py::test_default_help_order_preserves_help_output_and_parsing"
+]

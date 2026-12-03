@@ -11,6 +11,36 @@
   },
   "tasks": [
     {
+      "slug": "click-at-least-one-option-requirements",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    {
+      "slug": "click-byte-size-param-type",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    {
       "slug": "click-command-exception-interceptor",
       "label": "medium",
       "reason": null,
@@ -132,6 +162,21 @@
       "formatLimited": true,
       "evalModel": "MiniMax-M3.1-Flash",
       "evalRecordedAt": "2026-12-02T18:39:37+00:00"
+    },
+    {
+      "slug": "click-ranked-help-ordering",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
     },
     {
       "slug": "click-runner-transcript-json",

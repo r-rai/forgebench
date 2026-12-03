@@ -128,34 +128,205 @@ export interface FactoryRun {
 }
 
 export const ORTHOGONALITY: OrthogonalityEvidence | null = {
-  "recordedAt": "2026-12-03T15:12:05+00:00",
+  "recordedAt": "2026-12-03T17:18:33+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
   "tasks": [
+    "click-at-least-one-option-requirements",
+    "click-byte-size-param-type",
     "click-command-exception-interceptor",
     "click-command-lifecycle-hooks",
     "click-duration-paramtype",
     "click-grouped-help-sections",
     "click-mutex-option-groups",
+    "click-ranked-help-ordering",
     "click-runner-transcript-json",
     "click-testing-env-mutation-capture",
     "marshmallow-exact-type-validator",
     "marshmallow-validation-error-json-pointer"
   ],
   "summary": {
-    "taskCount": 9,
-    "diagonalFullPass": 9,
-    "diagonalCells": 9,
-    "offDiagonalCells": 44,
+    "taskCount": 12,
+    "diagonalFullPass": 12,
+    "diagonalCells": 12,
+    "offDiagonalCells": 92,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 264,
+    "offDiagonalTestsTotal": 588,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 54
+    "controlTestsTotal": 76
   },
   "cells": [
     {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-command-exception-interceptor",
       "patchApplied": true,
@@ -192,6 +363,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -213,6 +391,20 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-command-exception-interceptor",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -248,6 +440,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -269,6 +468,20 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-duration-paramtype",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-duration-paramtype",
       "patchOf": "click-command-exception-interceptor",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -304,6 +517,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-duration-paramtype",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-duration-paramtype",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -325,6 +545,20 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-command-exception-interceptor",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -360,6 +594,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -375,6 +616,20 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-grouped-help-sections",
       "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-byte-size-param-type",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -416,6 +671,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -431,6 +693,97 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-byte-size-param-type",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -472,6 +825,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 6,
@@ -487,6 +847,20 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-byte-size-param-type",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -522,6 +896,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-ranked-help-ordering",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -602,6 +983,36 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     "easy": "0.5 < solve rate < 1.0"
   },
   "bySlug": {
+    "click-at-least-one-option-requirements": {
+      "slug": "click-at-least-one-option-requirements",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    "click-byte-size-param-type": {
+      "slug": "click-byte-size-param-type",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
     "click-command-exception-interceptor": {
       "slug": "click-command-exception-interceptor",
       "label": "medium",
@@ -725,6 +1136,21 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalModel": "MiniMax-M3.1-Flash",
       "evalRecordedAt": "2026-12-02T18:39:37+00:00"
     },
+    "click-ranked-help-ordering": {
+      "slug": "click-ranked-help-ordering",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
     "click-runner-transcript-json": {
       "slug": "click-runner-transcript-json",
       "label": "medium",
@@ -807,10 +1233,174 @@ export const DIFFICULTY: DifficultyEvidence | null = {
 };
 
 export const CONTAMINATION: ContaminationEvidence | null = {
-  "searchedAt": "2026-12-03T15:12:13+00:00",
+  "searchedAt": "2026-12-03T17:19:08+00:00",
   "repo": "pallets/click",
   "interpretation": "hits = prior public upstream discussion of the name, not proof of training-data leakage",
   "bySlug": {
+    "click-at-least-one-option-requirements": {
+      "symbols": [
+        "OptionConstraint",
+        "at_least_one_of",
+        "option_constraints",
+        "add_option_constraint",
+        "option_names"
+      ],
+      "excludedAsExistingAtBase": [
+        "message",
+        "validate",
+        "decorator"
+      ],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "OptionConstraint",
+          "kind": "issue",
+          "query": "\"OptionConstraint\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "OptionConstraint",
+          "kind": "pr",
+          "query": "\"OptionConstraint\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "at_least_one_of",
+          "kind": "issue",
+          "query": "\"at_least_one_of\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "at_least_one_of",
+          "kind": "pr",
+          "query": "\"at_least_one_of\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_constraints",
+          "kind": "issue",
+          "query": "\"option_constraints\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_constraints",
+          "kind": "pr",
+          "query": "\"option_constraints\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "add_option_constraint",
+          "kind": "issue",
+          "query": "\"add_option_constraint\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "add_option_constraint",
+          "kind": "pr",
+          "query": "\"add_option_constraint\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_names",
+          "kind": "issue",
+          "query": "\"option_names\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "option_names",
+          "kind": "pr",
+          "query": "\"option_names\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "click-byte-size-param-type": {
+      "symbols": [
+        "ByteSize",
+        "min_bytes",
+        "max_bytes"
+      ],
+      "excludedAsExistingAtBase": [
+        "to_info_dict",
+        "get_metavar",
+        "convert",
+        "split_envvar_value",
+        "shell_complete"
+      ],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "ByteSize",
+          "kind": "issue",
+          "query": "\"ByteSize\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "ByteSize",
+          "kind": "pr",
+          "query": "\"ByteSize\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "min_bytes",
+          "kind": "issue",
+          "query": "\"min_bytes\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "min_bytes",
+          "kind": "pr",
+          "query": "\"min_bytes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "max_bytes",
+          "kind": "issue",
+          "query": "\"max_bytes\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "max_bytes",
+          "kind": "pr",
+          "query": "\"max_bytes\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
     "click-command-exception-interceptor": {
       "symbols": [
         "on_exception"
@@ -1157,6 +1747,49 @@ export const CONTAMINATION: ContaminationEvidence | null = {
           "symbol": "constraint_groups",
           "kind": "pr",
           "query": "\"constraint_groups\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "click-ranked-help-ordering": {
+      "symbols": [
+        "help_order",
+        "write_ranked_dl"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "help_order",
+          "kind": "issue",
+          "query": "\"help_order\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "help_order",
+          "kind": "pr",
+          "query": "\"help_order\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "write_ranked_dl",
+          "kind": "issue",
+          "query": "\"write_ranked_dl\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "write_ranked_dl",
+          "kind": "pr",
+          "query": "\"write_ranked_dl\" repo:pallets/click is:pr",
           "totalCount": 0,
           "incompleteResults": false,
           "hits": []

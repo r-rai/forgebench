@@ -1,0 +1,1325 @@
+{
+  "recordedAt": "2026-12-03T17:02:25+00:00",
+  "mode": "propose",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 8,
+  "acceptedCount": 3,
+  "totalCostUsd": 1.955815,
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "slug": "click-conditional-option-dependencies",
+      "title": "Conditional Option Dependencies",
+      "proposedSymbols": [
+        "option_dependency"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1811,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019743
+        },
+        {
+          "attempt": 2,
+          "slug": "click-conditional-option-dependencies",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17853,
+          "completionTokens": 1937,
+          "reasoningTokens": 299,
+          "costUsd": 0.00768
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 185389,
+            "completionTokens": 35455,
+            "reasoningTokens": 29827,
+            "costUsd": 0.098163,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121848,
+            "completionTokens": 30427,
+            "reasoningTokens": 26031,
+            "costUsd": 0.073066,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 3,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_option_dependency_public_api_signature_and_callback_identity": true,
+            "tests/test_feature.py::test_option_dependency_factory_validates_arguments_immediately": true,
+            "tests/test_feature.py::test_option_dependency_resolves_only_options_on_the_same_command": false,
+            "tests/test_feature.py::test_option_dependency_presence_sources_aliases_and_defaults": false,
+            "tests/test_feature.py::test_option_dependency_messages_rule_order_and_usage_errors": true,
+            "tests/test_feature.py::test_option_dependency_precedence_resilient_parsing_and_help_unchanged": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 187095,
+            "completionTokens": 32349,
+            "reasoningTokens": 27250,
+            "costUsd": 0.094947,
+            "finishReason": "stop",
+            "lastError": "Block #4 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1194. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121848,
+            "completionTokens": 26928,
+            "reasoningTokens": 21752,
+            "costUsd": 0.068868,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: Block #4 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1194. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: Block #4 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1194. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+      "promptTokens": 635844,
+      "completionTokens": 143096,
+      "reasoningTokens": 121159,
+      "estimatedCostUsd": 0.362467,
+      "latencyMs": 734687
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "slug": "click-decimal-range-paramtype",
+      "title": "Exact Decimal Range Parameter Type",
+      "proposedSymbols": [
+        "DecimalRange",
+        "DecimalRangeInfoDict"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1706,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019712
+        },
+        {
+          "attempt": 2,
+          "slug": "click-decimal-range-paramtype",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17748,
+          "completionTokens": 2586,
+          "reasoningTokens": 731,
+          "costUsd": 0.008428
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 74567,
+            "completionTokens": 30586,
+            "reasoningTokens": 27035,
+            "costUsd": 0.059074,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51856,
+            "completionTokens": 25107,
+            "reasoningTokens": 21641,
+            "costUsd": 0.045686,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.1667,
+          "f2pPassed": 1,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_decimal_range_public_surface_signature_and_info_dict": false,
+            "tests/test_feature.py::test_decimal_range_constructor_normalization_and_validation": false,
+            "tests/test_feature.py::test_decimal_range_conversion_preserves_exact_decimal_values": false,
+            "tests/test_feature.py::test_decimal_range_enforces_bounds_and_clamps_to_closed_endpoints": false,
+            "tests/test_feature.py::test_decimal_range_click_defaults_environment_multiple_and_help": true,
+            "tests/test_feature.py::test_decimal_range_shell_completion_uses_only_closed_endpoints": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 72552,
+            "completionTokens": 26109,
+            "reasoningTokens": 22593,
+            "costUsd": 0.053097,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51856,
+            "completionTokens": 24124,
+            "reasoningTokens": 20493,
+            "costUsd": 0.044506,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 3,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_decimal_range_public_surface_and_bound_normalization": true,
+            "tests/test_feature.py::test_decimal_range_constructor_validation_and_ordering": false,
+            "tests/test_feature.py::test_decimal_range_conversion_preserves_decimal_values_and_reports_parse_errors": true,
+            "tests/test_feature.py::test_decimal_range_enforces_bound_semantics_with_exact_failure_messages": false,
+            "tests/test_feature.py::test_decimal_range_information_help_defaults_environment_and_multiple_values": true,
+            "tests/test_feature.py::test_decimal_range_shell_completion_only_suggests_closed_matching_endpoints": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+      "promptTokens": 270285,
+      "completionTokens": 124512,
+      "reasoningTokens": 108492,
+      "estimatedCostUsd": 0.230503,
+      "latencyMs": 672529
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "slug": "click-ranked-help-ordering",
+      "title": "Ranked Help Definition Lists",
+      "proposedSymbols": [
+        "write_ranked_dl",
+        "help_order"
+      ],
+      "targetModules": [
+        "src/click/formatting.py",
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2031,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019809
+        },
+        {
+          "attempt": 2,
+          "slug": "click-ranked-help-ordering",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18073,
+          "completionTokens": 3340,
+          "reasoningTokens": 1989,
+          "costUsd": 0.00943
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 111217,
+            "completionTokens": 21225,
+            "reasoningTokens": 19019,
+            "costUsd": 0.058835,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 111276,
+            "completionTokens": 19903,
+            "reasoningTokens": 17518,
+            "costUsd": 0.057267,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_write_ranked_dl_sorts_rows_stably_and_matches_write_dl": true,
+            "tests/test_feature.py::test_write_ranked_dl_rejects_invalid_priorities_before_writing": true,
+            "tests/test_feature.py::test_write_ranked_dl_column_options_are_keyword_only": true,
+            "tests/test_feature.py::test_option_and_command_help_order_validation_and_property": true,
+            "tests/test_feature.py::test_help_order_ranks_options_in_help_output": true,
+            "tests/test_feature.py::test_help_order_ranks_subcommands_in_help_output": true,
+            "tests/test_feature.py::test_group_help_order_does_not_change_child_ordering": true,
+            "tests/test_feature.py::test_default_help_order_preserves_help_output_and_parsing": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 10,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/core.py:1055)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in help_order (src/click/core.py:1104)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in __init__ (src/click/core.py:1054)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "comparison_flip",
+            "description": "Invert '!=' to '==' in write_ranked_dl (src/click/formatting.py:297)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 30 in write_ranked_dl (src/click/formatting.py:278)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/core.py:3024)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in help_order (src/click/core.py:3086)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __init__ (src/click/core.py:1054)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in write_ranked_dl (src/click/formatting.py:279)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in write_ranked_dl (src/click/formatting.py:295)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in __init__ (src/click/core.py:3023)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in write_ranked_dl (src/click/formatting.py:312)",
+            "reward": 0.25,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.67
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 242597,
+      "completionTokens": 60468,
+      "reasoningTokens": 54526,
+      "estimatedCostUsd": 0.145341,
+      "latencyMs": 353987
+    },
+    {
+      "index": 4,
+      "dimension": "constraints",
+      "slug": "click-require-together-option-bundles",
+      "title": "All-or-None Option Co-Occurrence Bundles",
+      "proposedSymbols": [
+        "require_together"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2115,
+          "completionTokens": 16000,
+          "reasoningTokens": 15621,
+          "costUsd": 0.019835
+        },
+        {
+          "attempt": 2,
+          "slug": "click-require-together-option-bundles",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18156,
+          "completionTokens": 2005,
+          "reasoningTokens": 593,
+          "costUsd": 0.007853
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 184621,
+            "completionTokens": 30682,
+            "reasoningTokens": 26876,
+            "costUsd": 0.092205,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121256,
+            "completionTokens": 26430,
+            "reasoningTokens": 22316,
+            "costUsd": 0.068093,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.1667,
+          "f2pPassed": 1,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_require_together_api_identity_and_constructor_validation": true,
+            "tests/test_feature.py::test_require_together_resolves_only_direct_exposed_option_destinations": false,
+            "tests/test_feature.py::test_require_together_runtime_all_or_none_and_exact_error": false,
+            "tests/test_feature.py::test_require_together_uses_parameter_sources_and_ignores_values": false,
+            "tests/test_feature.py::test_require_together_rule_order_and_command_scopes": false,
+            "tests/test_feature.py::test_require_together_help_and_precedence_interactions": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 183119,
+            "completionTokens": 29948,
+            "reasoningTokens": 25136,
+            "costUsd": 0.090873,
+            "finishReason": "stop",
+            "lastError": "SyntaxError in src/click/decorators.py:244: expected an indented block after 'if' statement on line 243"
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 189899,
+            "completionTokens": 37766,
+            "reasoningTokens": 31484,
+            "costUsd": 0.102289,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: SyntaxError in src/click/decorators.py:244: expected an indented block after 'if' statement on line 243"
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: SyntaxError in src/click/decorators.py:244: expected an indented block after 'if' statement on line 243",
+      "promptTokens": 699166,
+      "completionTokens": 142831,
+      "reasoningTokens": 122026,
+      "estimatedCostUsd": 0.381148,
+      "latencyMs": 711851
+    },
+    {
+      "index": 5,
+      "dimension": "param_types",
+      "slug": "click-byte-size-param-type",
+      "title": "Human-Readable Byte Size ParamType",
+      "proposedSymbols": [
+        "ByteSize"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-byte-size-param-type",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1989,
+          "completionTokens": 14418,
+          "reasoningTokens": 12687,
+          "costUsd": 0.017898
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51897,
+            "completionTokens": 21507,
+            "reasoningTokens": 20039,
+            "costUsd": 0.041378,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51930,
+            "completionTokens": 18917,
+            "reasoningTokens": 16221,
+            "costUsd": 0.03828,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_byte_size_public_api_constructor_metadata_and_signatures": true,
+            "tests/test_feature.py::test_byte_size_converts_valid_values_and_all_supported_units": true,
+            "tests/test_feature.py::test_byte_size_rejects_invalid_values_with_the_exact_syntax_error": true,
+            "tests/test_feature.py::test_byte_size_validates_constructor_bounds_and_checks_inclusive_limits": true,
+            "tests/test_feature.py::test_byte_size_shell_completion_matches_suffixes_in_the_required_order": true,
+            "tests/test_feature.py::test_byte_size_option_usage_help_environment_and_required_value_behavior": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:797)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in __init__ (src/click/types.py:792)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in to_info_dict (src/click/types.py:817)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in __init__ (src/click/types.py:793)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in ByteSize (src/click/types.py:778)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in convert (src/click/types.py:862)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:804)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert '<' to '>=' in __init__ (src/click/types.py:795)",
+            "reward": 0.33,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in get_metavar (src/click/types.py:824)",
+            "reward": 0.67,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in __init__ (src/click/types.py:792)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1000 in ByteSize (src/click/types.py:779)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in convert (src/click/types.py:870)",
+            "reward": 0.5,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.57
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 105816,
+      "completionTokens": 54842,
+      "reasoningTokens": 48947,
+      "estimatedCostUsd": 0.097556,
+      "latencyMs": 441565
+    },
+    {
+      "index": 6,
+      "dimension": "formatting",
+      "slug": "click-audience-aware-help-visibility",
+      "title": "Audience-Aware Help Visibility Policies",
+      "proposedSymbols": [
+        "set_help_visibility",
+        "is_help_visible"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-audience-aware-help-visibility",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2265,
+          "completionTokens": 15923,
+          "reasoningTokens": 14403,
+          "costUsd": 0.019787
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 105319,
+            "completionTokens": 17265,
+            "reasoningTokens": 16396,
+            "costUsd": 0.052314,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 105368,
+            "completionTokens": 23661,
+            "reasoningTokens": 20960,
+            "costUsd": 0.060003,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 3,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_help_visibility_api_install_replace_and_remove": true,
+            "tests/test_feature.py::test_help_visibility_validation_and_error_contract": false,
+            "tests/test_feature.py::test_option_visibility_uses_parameter_candidates_and_visible_widths": false,
+            "tests/test_feature.py::test_group_visibility_uses_registered_names_and_parent_ownership": false,
+            "tests/test_feature.py::test_help_visibility_ownership_and_decorators_are_independent": true,
+            "tests/test_feature.py::test_help_visibility_only_changes_definition_rows_and_preserves_defaults": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 44620,
+            "completionTokens": 12643,
+            "reasoningTokens": 11490,
+            "costUsd": 0.028558,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 105368,
+            "completionTokens": 23493,
+            "reasoningTokens": 20638,
+            "costUsd": 0.059802,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 3,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_set_help_visibility_installs_replaces_and_removes_without_evaluating": true,
+            "tests/test_feature.py::test_help_visibility_validation_order_and_error_contract": true,
+            "tests/test_feature.py::test_option_visibility_filters_rows_and_uses_only_visible_widths": false,
+            "tests/test_feature.py::test_group_visibility_filters_registered_commands_and_omits_section": false,
+            "tests/test_feature.py::test_visibility_policies_are_per_command_and_decorators_preserve_them": true,
+            "tests/test_feature.py::test_visibility_policy_does_not_change_non_help_behavior_or_defaults": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
+      "promptTokens": 362940,
+      "completionTokens": 92985,
+      "reasoningTokens": 83887,
+      "estimatedCostUsd": 0.220464,
+      "latencyMs": 565538
+    },
+    {
+      "index": 7,
+      "dimension": "constraints",
+      "slug": "click-at-least-one-option-requirements",
+      "title": "At-Least-One Option Requirement Groups",
+      "proposedSymbols": [
+        "at_least_one_of",
+        "OptionConstraint",
+        "add_option_constraint"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2409,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019923
+        },
+        {
+          "attempt": 2,
+          "slug": "click-at-least-one-option-requirements",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18451,
+          "completionTokens": 6850,
+          "reasoningTokens": 4995,
+          "costUsd": 0.013755
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 178102,
+            "completionTokens": 22258,
+            "reasoningTokens": 18050,
+            "costUsd": 0.08014,
+            "finishReason": "stop",
+            "lastError": "Block #2 (src/click/core.py): search text not found. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121660,
+            "completionTokens": 20604,
+            "reasoningTokens": 18280,
+            "costUsd": 0.061223,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head A failed: Block #2 (src/click/core.py): search text not found. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121615,
+            "completionTokens": 19633,
+            "reasoningTokens": 17985,
+            "costUsd": 0.060044,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121660,
+            "completionTokens": 22488,
+            "reasoningTokens": 20166,
+            "costUsd": 0.063483,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_at_least_one_of_rejects_empty_option_name_list": true,
+            "tests/test_feature.py::test_at_least_one_of_registers_constraint_on_commands": true,
+            "tests/test_feature.py::test_constraint_failure_reports_usage_error": true,
+            "tests/test_feature.py::test_constraint_referencing_unknown_option_fails": true,
+            "tests/test_feature.py::test_provided_option_sources_are_detected": true,
+            "tests/test_feature.py::test_constraint_error_prints_usage_and_help_hint": true,
+            "tests/test_feature.py::test_constraint_validation_order_and_resilient_parsing": true,
+            "tests/test_feature.py::test_group_subcommand_and_stacked_constraints": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/core.py:3722)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'not in' to 'in' in validate (src/click/core.py:3737)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in parse_args (src/click/core.py:1395)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in parse_args (src/click/core.py:1396)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in decorator (src/click/decorators.py:422)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Bypass self.fail() validation call in validate (src/click/core.py:3738)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'in' to 'not in' in validate (src/click/core.py:3741)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __init__ (src/click/core.py:3721)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in validate (src/click/core.py:3731)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in at_least_one_of (src/click/decorators.py:424)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "raise_drop",
+            "description": "Bypass self.fail() validation call in validate (src/click/core.py:3749)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in validate (src/click/core.py:3748)",
+            "reward": 0.38,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.58
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 563897,
+      "completionTokens": 107833,
+      "reasoningTokens": 95476,
+      "estimatedCostUsd": 0.298568,
+      "latencyMs": 813817
+    },
+    {
+      "index": 8,
+      "dimension": "param_types",
+      "slug": "click-ratio-paramtype",
+      "title": "Ratio Parameter Type",
+      "proposedSymbols": [
+        "Ratio"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2241,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019872
+        },
+        {
+          "attempt": 2,
+          "slug": "click-ratio-paramtype",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18283,
+          "completionTokens": 3397,
+          "reasoningTokens": 1708,
+          "costUsd": 0.009561
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 75070,
+            "completionTokens": 29649,
+            "reasoningTokens": 26455,
+            "costUsd": 0.0581,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51944,
+            "completionTokens": 18581,
+            "reasoningTokens": 16168,
+            "costUsd": 0.037881,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.6667,
+          "f2pPassed": 4,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_ratio_public_surface_and_normalized_bounds": true,
+            "tests/test_feature.py::test_ratio_syntax_conversion_and_error_messages": false,
+            "tests/test_feature.py::test_ratio_enforces_inclusive_bounds_with_exact_messages": true,
+            "tests/test_feature.py::test_ratio_metavar_help_default_and_show_default_behavior": false,
+            "tests/test_feature.py::test_ratio_option_converts_values_and_reports_usage_errors": true,
+            "tests/test_feature.py::test_ratio_info_dictionary_and_shell_completion": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 73763,
+            "completionTokens": 28664,
+            "reasoningTokens": 24305,
+            "costUsd": 0.056526,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 51944,
+            "completionTokens": 18537,
+            "reasoningTokens": 16104,
+            "costUsd": 0.037828,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8333,
+          "f2pPassed": 5,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_ratio_public_api_and_constructor_validation": true,
+            "tests/test_feature.py::test_ratio_converts_valid_tokens_to_fraction": true,
+            "tests/test_feature.py::test_ratio_reports_malformed_input_and_zero_denominators": true,
+            "tests/test_feature.py::test_ratio_enforces_inclusive_bounds_with_exact_messages": false,
+            "tests/test_feature.py::test_ratio_metavar_help_defaults_and_cli_behavior": true,
+            "tests/test_feature.py::test_ratio_info_dict_and_shell_completion": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+      "promptTokens": 273245,
+      "completionTokens": 114828,
+      "reasoningTokens": 100739,
+      "estimatedCostUsd": 0.219768,
+      "latencyMs": 581451
+    }
+  ]
+}

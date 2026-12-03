@@ -1,0 +1,178 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..2399bb3 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -54,6 +54,7 @@ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
++from .types import ByteSize as ByteSize
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..7d07058 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -11,6 +11,7 @@ import uuid
+ from datetime import datetime
+ from gettext import gettext as _
+ from gettext import ngettext
++from typing import Any
+ 
+ from ._compat import _get_argv_encoding
+ from ._compat import open_stream
+@@ -765,6 +766,153 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):
+         return bound + dir
+ 
+ 
++class ByteSize(ParamType[int]):
++    """Convert byte size values to an integer number of bytes."""
++
++    name = "byte_size"
++
++    min_bytes: int | None
++    max_bytes: int | None
++
++    _units: t.ClassVar[tuple[tuple[str, int, str], ...]] = (
++        ("B", 1, "bytes"),
++        ("KB", 1000, "decimal kilobytes (1000 bytes)"),
++        ("KiB", 1024, "binary kibibytes (1024 bytes)"),
++        ("MB", 1000**2, "decimal megabytes (1000^2 bytes)"),
++        ("MiB", 1024**2, "binary mebibytes (1024^2 bytes)"),
++        ("GB", 1000**3, "decimal gigabytes (1000^3 bytes)"),
++        ("GiB", 1024**3, "binary gibibytes (1024^3 bytes)"),
++        ("TB", 1000**4, "decimal terabytes (1000^4 bytes)"),
++        ("TiB", 1024**4, "binary tebibytes (1024^4 bytes)"),
++    )
++
++    def __init__(
++        self, min_bytes: int | None = None, max_bytes: int | None = None
++    ) -> None:
++        if min_bytes is not None and (
++            isinstance(min_bytes, bool)
++            or not isinstance(min_bytes, int)
++            or min_bytes < 0
++        ):
++            raise ValueError("min_bytes must be a non-negative integer")
++
++        if max_bytes is not None and (
++            isinstance(max_bytes, bool)
++            or not isinstance(max_bytes, int)
++            or max_bytes < 0
++        ):
++            raise ValueError("max_bytes must be a non-negative integer")
++
++        if (
++            min_bytes is not None
++            and max_bytes is not None
++            and min_bytes > max_bytes
++        ):
++            raise ValueError("min_bytes must be less than or equal to max_bytes")
++
++        self.min_bytes = min_bytes
++        self.max_bytes = max_bytes
++
++    def to_info_dict(self) -> dict[str, Any]:
++        return {
++            "type": "byte_size",
++            "min": self.min_bytes,
++            "max": self.max_bytes,
++        }
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        return "SIZE"
++
++    def convert(
++        self,
++        value: Any,
++        param: Parameter | None = None,
++        ctx: Context | None = None,
++    ) -> int | None:
++        if value is None:
++            return None
++
++        invalid_message = (
++            "invalid byte size; expected a non-negative integer optionally "
++            "followed by B, KB, KiB, MB, MiB, GB, GiB, TB, or TiB"
++        )
++
++        if isinstance(value, bool):
++            self.fail(invalid_message, param, ctx)
++
++        if isinstance(value, int):
++            if value < 0:
++                self.fail(invalid_message, param, ctx)
++            result = value
++        elif isinstance(value, str):
++            text = value.strip(" \t")
++            digit_end = 0
++
++            while digit_end < len(text) and "0" <= text[digit_end] <= "9":
++                digit_end += 1
++
++            if digit_end == 0:
++                self.fail(invalid_message, param, ctx)
++
++            number_text = text[:digit_end]
++            unit = text[digit_end:].lstrip(" \t")
++            multiplier = 1
++
++            if unit:
++                for suffix, unit_multiplier, _ in self._units:
++                    if unit == suffix:
++                        multiplier = unit_multiplier
++                        break
++                else:
++                    self.fail(invalid_message, param, ctx)
++
++            number = 0
++            for digit in number_text:
++                number = number * 10 + (ord(digit) - ord("0"))
++
++            result = number * multiplier
++        else:
++            self.fail(invalid_message, param, ctx)
++
++        if self.min_bytes is not None and result < self.min_bytes:
++            self.fail(
++                f"byte size is below the minimum of {self.min_bytes} bytes",
++                param,
++                ctx,
++            )
++
++        if self.max_bytes is not None and result > self.max_bytes:
++            self.fail(
++                f"byte size is above the maximum of {self.max_bytes} bytes",
++                param,
++                ctx,
++            )
++
++        return result
++
++    def split_envvar_value(self, rv: str) -> cabc.Sequence[str]:
++        return (rv,)
++
++    def shell_complete(
++        self, ctx: Context, param: Parameter, incomplete: str
++    ) -> list[CompletionItem]:
++        from click.shell_completion import CompletionItem
++
++        digit_end = 0
++        while digit_end < len(incomplete) and "0" <= incomplete[digit_end] <= "9":
++            digit_end += 1
++
++        digits = incomplete[:digit_end]
++        remaining = incomplete[digit_end:]
++        display_prefix = digits or "0"
++
++        return [
++            CompletionItem(f"{display_prefix}{suffix}", help=help_text)
++            for suffix, _, help_text in self._units
++            if suffix.startswith(remaining)
++        ]
++
++
+ class FloatParamType(_NumberParamTypeBase[t.SupportsFloat | t.SupportsIndex, float]):
+     name = "float"
+     _number_class = float

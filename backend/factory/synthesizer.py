@@ -876,23 +876,73 @@ class BlindDualHeadSynthesizer:
                             f"at lines {', '.join(map(str, match_lines))}); include more surrounding context lines.",
                         )
                     else:
-                        first_anchor = next(
-                            (ln.strip() for ln in edit.search.splitlines() if ln.strip()), ""
-                        )
-                        hint = ""
-                        if first_anchor:
-                            cand_lines = [
-                                str(ln_no)
-                                for ln_no, src_ln in enumerate(text.splitlines(), 1)
-                                if first_anchor in src_ln
-                            ][:3]
-                            if cand_lines:
-                                hint = f" First non-empty search line matches near line(s): {', '.join(cand_lines)}."
-                        return (
-                            None,
-                            f"Block #{idx} ({rel}): search text not found.{hint} "
-                            "Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
-                        )
+                        # Safe fallback #2: unique match ignoring leading+trailing indentation per line.
+                        search_raw = edit.search.splitlines()
+                        search_stripped = [ln.strip() for ln in search_raw]
+                        indent_matches: list[int] = []
+                        if any(search_stripped) and len(src_lines) >= len(search_stripped):
+                            src_stripped = [ln.strip() for ln in src_lines]
+                            n_search = len(search_stripped)
+                            for start_i in range(len(src_stripped) - n_search + 1):
+                                if src_stripped[start_i : start_i + n_search] == search_stripped:
+                                    indent_matches.append(start_i)
+
+                        applied_indented = False
+                        if len(indent_matches) == 1:
+                            s_i = indent_matches[0]
+                            e_i = s_i + len(search_stripped)
+                            first_non_empty = next(
+                                (k for k, ln in enumerate(search_stripped) if ln), 0
+                            )
+                            src_first = src_lines[s_i + first_non_empty]
+                            sch_first = search_raw[first_non_empty]
+                            actual_ws = src_first[: len(src_first) - len(src_first.lstrip(" \t"))]
+                            search_ws = sch_first[: len(sch_first) - len(sch_first.lstrip(" \t"))]
+                            if "\t" not in actual_ws and "\t" not in search_ws:
+                                delta = len(actual_ws) - len(search_ws)
+                                reindented: list[str] = []
+                                for rep_ln in edit.replace.splitlines(keepends=True):
+                                    if not rep_ln.strip():
+                                        reindented.append(rep_ln)
+                                    elif delta > 0:
+                                        reindented.append((" " * delta) + rep_ln)
+                                    elif delta < 0:
+                                        cut = min(-delta, len(rep_ln) - len(rep_ln.lstrip(" ")))
+                                        reindented.append(rep_ln[cut:])
+                                    else:
+                                        reindented.append(rep_ln)
+                                repl_body = "".join(reindented)
+                                if src_lines[e_i - 1].endswith("\n") and not repl_body.endswith("\n"):
+                                    repl_body += "\n"
+                                updated = "".join(src_lines[:s_i]) + repl_body + "".join(src_lines[e_i:])
+                                applied_indented = True
+                        elif len(indent_matches) > 1:
+                            match_lines = [i + 1 for i in indent_matches[:5]]
+                            return (
+                                None,
+                                f"Block #{idx} ({rel}): search text is ambiguous "
+                                f"(matched {len(indent_matches)} locations ignoring indentation at lines "
+                                f"{', '.join(map(str, match_lines))}); include exact indentation and more context.",
+                            )
+
+                        if not applied_indented:
+                            first_anchor = next(
+                                (ln.strip() for ln in edit.search.splitlines() if ln.strip()), ""
+                            )
+                            hint = ""
+                            if first_anchor:
+                                cand_lines = [
+                                    str(ln_no)
+                                    for ln_no, src_ln in enumerate(text.splitlines(), 1)
+                                    if first_anchor in src_ln
+                                ][:3]
+                                if cand_lines:
+                                    hint = f" First non-empty search line matches near line(s): {', '.join(cand_lines)}."
+                            return (
+                                None,
+                                f"Block #{idx} ({rel}): search text not found.{hint} "
+                                "Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+                            )
                 else:
                     match_lines = []
                     pos = 0

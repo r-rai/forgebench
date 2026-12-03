@@ -1,0 +1,185 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..ebf450d 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1032,6 +1032,7 @@ class Command:
+     no_args_is_help: bool
+     hidden: bool
+     deprecated: bool | str
++    _help_order: int
+ 
+     def __init__(
+         self,
+@@ -1047,7 +1048,12 @@ class Command:
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        *,
++        help_order: int = 0,
+     ) -> None:
++        if not isinstance(help_order, int) or isinstance(help_order, bool):
++            raise TypeError("help_order must be an integer")
++
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+         #: with this information.  You should instead use the
+@@ -1076,6 +1082,7 @@ class Command:
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self._help_order = help_order
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1091,6 +1098,11 @@ class Command:
+     def __repr__(self) -> str:
+         return f"<{self.__class__.__name__} {self.name}>"
+ 
++    @property
++    def help_order(self) -> int:
++        """The priority used to order this command in a parent's help output."""
++        return self._help_order
++
+     def get_usage(self, ctx: Context) -> str:
+         """Formats the usage line into a string and returns it.
+ 
+@@ -1296,14 +1308,16 @@ class Command:
+     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all the options into the formatter if they exist."""
+         opts = []
++        priorities: list[int] = []
+         for param in self.get_params(ctx):
+             rv = param.get_help_record(ctx)
+             if rv is not None and not isinstance(param, Argument):
+                 opts.append(rv)
++                priorities.append(getattr(param, "help_order", 0))
+ 
+         if opts:
+             with formatter.section(_("Options")):
+-                formatter.write_dl(opts)
++                formatter.write_ranked_dl(opts, priorities)
+ 
+     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:
+         """Writes all arguments into the formatter, if at least one is documented.
+@@ -1980,6 +1994,7 @@ class Group(Command):
+         after the options.
+         """
+         commands = []
++        priorities: list[int] = []
+         for subcommand in self.list_commands(ctx):
+             cmd = self.get_command(ctx, subcommand)
+             # What is this, the tool lied about a command.  Ignore it
+@@ -1989,6 +2004,7 @@ class Group(Command):
+                 continue
+ 
+             commands.append((subcommand, cmd))
++            priorities.append(cmd.help_order)
+ 
+         # allow for 3 times the default spacing
+         if len(commands):
+@@ -2001,7 +2017,7 @@ class Group(Command):
+ 
+             if rows:
+                 with formatter.section(_("Commands")):
+-                    formatter.write_dl(rows)
++                    formatter.write_ranked_dl(rows, priorities)
+ 
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+@@ -2979,6 +2995,7 @@ class Option(Parameter):
+     show_default: bool | str | None
+     show_choices: bool
+     show_envvar: bool
++    _help_order: int
+ 
+     def __init__(
+         self,
+@@ -2999,8 +3016,13 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        *,
++        help_order: int = 0,
+         **attrs: t.Any,
+     ) -> None:
++        if not isinstance(help_order, int) or isinstance(help_order, bool):
++            raise TypeError("help_order must be an integer")
++
+         super().__init__(
+             param_decls,
+             type=type,
+@@ -3009,6 +3031,7 @@ class Option(Parameter):
+             help=help,
+             **attrs,
+         )
++        self._help_order = help_order
+ 
+         # Phase 1: prompt-related attributes. ``_infer_flag_kind`` reads ``self.prompt``
+         # and ``self.prompt_required`` so this must run first.
+@@ -3057,6 +3080,11 @@ class Option(Parameter):
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+ 
++    @property
++    def help_order(self) -> int:
++        """The priority used to order this option in help output."""
++        return self._help_order
++
+     @property
+     def is_bool_flag(self) -> bool:
+         """``True`` when this option is a flag with a boolean type.
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..82558e0 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -270,6 +270,50 @@ class HelpFormatter:
+             else:
+                 self.write("\n")
+ 
++    def write_ranked_dl(
++        self,
++        rows: cabc.Sequence[tuple[str, str]],
++        priorities: cabc.Sequence[int],
++        *,
++        col_max: int = 30,
++        col_spacing: int = 2,
++    ) -> None:
++        """Writes a definition list ordered by ascending priority.
++
++        Rows with the same priority retain their original relative order.
++
++        :param rows: a list of two item tuples for the terms and values.
++        :param priorities: one integer priority for each row.
++        :param col_max: the maximum width of the first column.
++        :param col_spacing: the number of spaces between the first and
++                            second column.
++        """
++        row_values = list(rows)
++        try:
++            priority_values = list(priorities)
++        except TypeError:
++            raise TypeError("help_order values must be integers") from None
++
++        if len(row_values) != len(priority_values):
++            raise ValueError("priority count must match row count")
++
++        if any(
++            not isinstance(priority, int) or isinstance(priority, bool)
++            for priority in priority_values
++        ):
++            raise TypeError("help_order values must be integers")
++
++        if not row_values:
++            return
++
++        ranked_rows = [
++            row
++            for row, _ in sorted(
++                zip(row_values, priority_values), key=lambda item: item[1]
++            )
++        ]
++        self.write_dl(ranked_rows, col_max=col_max, col_spacing=col_spacing)
++
+     @contextmanager
+     def section(self, name: str) -> cabc.Generator[None]:
+         """Helpful context manager that writes a paragraph, a heading,

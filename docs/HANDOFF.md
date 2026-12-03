@@ -3,22 +3,22 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** Score-Plan W2 Done (`marshmallow` 2nd repo validated) → Next: W3 (`click` top-up)
-- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_FAST=1`, `59 passed` pytest + `13` Node tests, 2/2 marshmallow Docker sealed) · **Tag:** `slice`
-- **MiniMax Score-Plan Spend:** `$2.2481 / $15.00` cap (`W1: $0.0000`, `W2: $2.2481` across 3 batches: `$1.4330 + $0.2644 + $0.5507`)
+- **Phase:** Score-Plan W3 Done (`click` top-up 5/5 dimensions covered) → Next: W4 (`v3-edit-blocks` eval)
+- **Last Gate (`./scripts/verify.sh`):** W3 `VERIFY_FAST=1` + `pytest tests/ backend/tests` + Docker `nop=0.0`/`oracle=1.0` PASS · **Tag:** `slice`
+- **MiniMax Score-Plan Spend:** `$4.2039 / $15.00` cap (`W1: $0.0000`, `W2: $2.2481` [3 batches], `W3: $1.9558` [`click` top-up])
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, pending remote push/deploy)
 - **Sponsor / Model API Ping:** PASS (`MiniMax-M3` factory across `click` + `marshmallow`; `MiniMax-M3.1-Flash` evals recorded)
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (to be recaptured in W6)
 
 ## Active Locks (Next Owner Action)
-- **Score-Plan W1 + W2 landed cleanly on `main`:**
-  - **W1:** `RepoProfile` wired end-to-end (`RepoCartographer`, `localClone`/`defaultBranch`/`extraTestDeps`, multi-repo seed merge `factoryRuns[]` + `repos[]`, dynamic `main.py` SSE/health/eval).
-  - **W2 (`marshmallow-code/marshmallow@4.4.0` = `a38b7f684204`, branch `dev`):** `backend/factory/profiles/marshmallow.json` (`1192` 3x P2P tests in 7.9s, `simplejson==4.3.0`, `flit-core==4.2.0`), `Dockerfile` `.cache/marshmallow` pre-clone, multi-repo `orthogonality.py` + `contamination_search.py`, placeholder-literal guard (`_PLACEHOLDER_RE` in `synthesizer.py`).
-  - **W2 Outcome:** **16 proposed → 2 accepted** (`formatting`: `marshmallow-validation-error-json-pointer`, `10/10` mutants, `0.97` novelty; `constraints`: `marshmallow-exact-type-validator`, `12/12` mutants, `0.97` novelty; both Docker `nop=0.0`, `oracle=1.0`, `1192/1192` P2P, `6/6` F2P, `0` contamination hits). Note: Batch 2's `marshmallow-lifecycle-hook-priority` passed Docker (`12/12` mutants) but was disqualified post-seal rather than hand-edited after emitting a banned example Email address (`scripts/verify.sh`), prompting the `_PLACEHOLDER_RE` gate.
+- **Score-Plan W1–W3 landed on `main`:**
+  - **W1 (`5ff798a`):** `RepoProfile` wired end-to-end (`RepoCartographer`, `localClone`/`defaultBranch`/`extraTestDeps`, multi-repo seed merge `factoryRuns[]` + `repos[]`, dynamic `main.py` SSE/health/eval).
+  - **W2 (`68c996d`):** `marshmallow@4.4.0` (`a38b7f684204`, `1192` P2P): **16 proposed → 2 accepted** (`marshmallow-validation-error-json-pointer` [`formatting`, `10/10` mutants], `marshmallow-exact-type-validator` [`constraints`, `12/12` mutants]; Batch 2's `marshmallow-lifecycle-hook-priority` disqualified post-seal for literal placeholder email, adding `_PLACEHOLDER_RE`).
+  - **W3:** Added unique indentation-tolerant fallback in `_apply_edit_blocks_in_worktree` + ran `click` top-up (`8 proposed → 3 accepted`, `$1.9558`: `click-ranked-help-ordering` [`formatting`, `8/8` F2P, `10/12` mutants], `click-byte-size-param-type` [`param_types`, `6/6` F2P, `12/12` mutants], `click-at-least-one-option-requirements` [`constraints`, `8/8` F2P, `12/12` mutants]; all 3 Docker `nop=0.0`/`oracle=1.0`, `0` contamination hits). Model-generated `click` tasks now cover **5/5** dimensions; suite is **12 tasks** (`10 click` + `2 marshmallow`).
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + deploy HF Space + download official Innodata deck template.
-- **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
+- **NEXT (Antigravity):** W4 (`v3-edit-blocks` eval) → W5 (`repeatability.py`) → W6 (Studio + screenshots) → W7 (README, pitch, `VERIFY_SUBMIT=1`).
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
-  - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance (agent cards, context broker + blindness check, write scopes, trace spans, enforcement modes, hash-chained ledger, `GOVERNANCE.md`; all offline, $0) + **Part H** (factory scorecard, trusted facts, Pydantic output models, retrieval-grounded routing, repo-bound memory, parallel calls, Groq Judge, MCP server); `$12` split into sub-caps; replaces the cut order and "Done when".
+  - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance + **Part H** (scorecard, trusted facts, Pydantic output models, retrieval-grounded routing, repo-bound memory, parallel calls, Groq Judge, MCP server); `$12` split into sub-caps; replaces the cut order and "Done when".
   - **H7 Groq judge: APPROVED (3 Dec).** The owner reports `GROQ_API_KEY` was added to `.env` on 3 Dec (not verified by Claude: `.env` reads are denied). Code must fall back to MiniMax if it's absent.
   - **ORCHESTRATION-PLAN is FINAL v1.0 (3 Dec 22:30 IST):** follow its Executive summary schedule (CP1 4 Dec 12:00 → freeze 6 Dec 08:00 → video 6 Dec 12:00 → submit 6 Dec 20:00), its tiers and its worker owners. Change it only through an owner-approved request here.
 
@@ -33,11 +33,10 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - All 4 edited tasks were re-linted and Docker-verified.
 
 ## Add-ons Track (Merged into `main`) — details: `docs/ADDONS-STATUS.md`
-- **9-Task Multi-Repo Evidence:** Orthogonality `9/9` diagonal, `0/264` off-diagonal F2P across 44 same-repo pairs (`7*6 + 2*1`), `0/54` base control (`orthogonality.json`); SWE-bench JSONL `9` rows (`forgebench.swebench.jsonl`); contamination `10` hits on click curated, `0` hits on both click generated & both marshmallow tasks (`contamination.json`).
+- **12-Task Multi-Repo Evidence:** Orthogonality `12/12` diagonal, `0/588` off-diagonal F2P across `92` same-repo pairs (`10*9 + 2*1`), `0/76` control (`orthogonality.json`); `12` SWE-bench rows (`forgebench.swebench.jsonl`); `0` contamination hits on all `5` click generated + `2` marshmallow tasks (`10` curated click hits, `contamination.json`).
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
-- **Stop-hook note (Claude, 3 Dec, not an escalation):** `verify.sh` fails in the main checkout only because uncommitted W3 tasks (`click-ranked-help-ordering`, `click-byte-size-param-type`, `click-at-least-one-option-requirements`, …) are not yet all in the evidence files, which Antigravity is regenerating (5 failures: contamination, difficulty, orthogonality, SWE-bench export ×2). Antigravity: regenerate them before committing W3; Claude did not touch them.
 
 ## Claude Usage Log (Claude Pro 5h + Weekly Cap — Opus: Architecture/Judging | Sonnet: Everything Else)
 | Hour | Window | Model | Task | Size (S/M/L) |
@@ -63,6 +62,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Final review → ORCHESTRATION-PLAN FINAL v1.0: schedule, tiers, owners, `--orchestrated` flag, P15 + rule order, G2/G1/G5/G11/H1/H4/H5/H7 fixes | M |
 
 ## Recent Decisions & Verified Outcomes
-- **[9-Task Multi-Repo Suite (`5` Curated Click + `2` Gen Click + `2` Gen Marshmallow)]:** Added `marshmallow-validation-error-json-pointer` (`formatting`, `10/10` mutants) & `marshmallow-exact-type-validator` (`constraints`, `12/12` mutants). All 9 pass `validate` (`nop=0.0`, `oracle=1.0`, `2434`/`1192` P2P) and sync to `seed/demo-data.json` + Studio snapshots.
-- **[Live Factory Runs (`MiniMax-M3`, `reasoning_effort=medium`)]:** Click Run 1 (`5→2`, `$0.8392`); Marshmallow Run 1 (`8→1`, `$1.4330`), Run 2 (`4→0`, 1 placeholder-disqualified, `$0.2644`), Run 3 (`4→1`, `$0.5507`).
-- **[Hardening & Eval Baseline (`docs/EVAL-MATRIX.md`)]:** Hardened `tests/grade.py` (`3/3` Docker hack probes -> `0.0`); v2 M3.1-Flash unified-diff matrix recorded for 7 click tasks (~`$0.28`).
+- **[12-Task Multi-Repo Suite (`5` Curated Click + `5` Gen Click + `2` Gen Marshmallow)]:** Added W3 click tasks (`click-ranked-help-ordering`, `click-byte-size-param-type`, `click-at-least-one-option-requirements`) covering all 5/5 click dimensions; all 3 Docker `nop=0.0`/`oracle=1.0`.
+- **[Live Factory Runs (`MiniMax-M3`, `reasoning_effort=medium`)]:** Click Run 1 (`5→2`, `$0.8392`), Click Run 2 (`8→3`, `$1.9558`); Marshmallow Run 1 (`8→1`, `$1.4330`), Run 2 (`4→0`, 1 placeholder-disqualified, `$0.2644`), Run 3 (`4→1`, `$0.5507`).
+- **[Hardening & Eval Baseline (`docs/EVAL-MATRIX.md`)]:** Hardened `tests/grade.py` (`3/3` Docker hack probes -> `0.0`); v2 M3.1-Flash unified-diff matrix recorded for 7 click tasks (~`$0.28`), v3 edit-blocks eval next in W4.

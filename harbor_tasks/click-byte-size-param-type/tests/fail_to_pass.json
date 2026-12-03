@@ -1,0 +1,8 @@
+[
+  "tests/test_feature.py::test_byte_size_public_api_constructor_metadata_and_signatures",
+  "tests/test_feature.py::test_byte_size_converts_valid_values_and_all_supported_units",
+  "tests/test_feature.py::test_byte_size_rejects_invalid_values_with_the_exact_syntax_error",
+  "tests/test_feature.py::test_byte_size_validates_constructor_bounds_and_checks_inclusive_limits",
+  "tests/test_feature.py::test_byte_size_shell_completion_matches_suffixes_in_the_required_order",
+  "tests/test_feature.py::test_byte_size_option_usage_help_environment_and_required_value_behavior"
+]

@@ -1,0 +1,10 @@
+[
+  "tests/test_feature.py::test_at_least_one_of_rejects_empty_option_name_list",
+  "tests/test_feature.py::test_at_least_one_of_registers_constraint_on_commands",
+  "tests/test_feature.py::test_constraint_failure_reports_usage_error",
+  "tests/test_feature.py::test_constraint_referencing_unknown_option_fails",
+  "tests/test_feature.py::test_provided_option_sources_are_detected",
+  "tests/test_feature.py::test_constraint_error_prints_usage_and_help_hint",
+  "tests/test_feature.py::test_constraint_validation_order_and_resilient_parsing",
+  "tests/test_feature.py::test_group_subcommand_and_stacked_constraints"
+]
