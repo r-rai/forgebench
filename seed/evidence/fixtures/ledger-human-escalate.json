@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 2,
+  "runId": "fixture-human-escalate-03",
+  "recordedAt": "2026-12-04T00:30:02+00:00",
+  "mode": "request",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "releaseTag": "8.5.1",
+  "taskType": "unclear",
+  "instructionStyle": "business",
+  "status": "escalated",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce",
+    "G2": "enforce",
+    "G4_secret": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "modesSha256": "7d0ec9072ca02332664547f3473c01530039a366bc22c79d6cabf8a56a717d44",
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": "gemini",
+    "blind_solver": "gemini",
+    "judge": "gemini"
+  },
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "proposedCount": 1,
+  "acceptedCount": 0,
+  "escalatedCount": 1,
+  "rejectedCount": 0,
+  "totalCostUsd": 0.002378,
+  "minimaxCostUsd": 0.0,
+  "geminiCostUsd": 0.002378,
+  "groqCostUsd": 0.0,
+  "headHash": "8aa26108604922725805ab9bc2aca36b2f1b7396877c062c06ba884651c27fd1",
+  "entries": [
+    {
+      "itemId": "req-09",
+      "slug": null,
+      "repo": "pallets/click",
+      "profile": "click",
+      "taskType": "unclear",
+      "instructionStyle": "business",
+      "dimension": "lifecycle",
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/exceptions.py"
+      ],
+      "accepted": false,
+      "status": "escalated",
+      "escalationReason": "needs_clarification",
+      "revisionRounds": 0,
+      "policyRule": "P3",
+      "costUsd": 0.002378,
+      "minimaxCostUsd": 0.0,
+      "geminiCostUsd": 0.002378,
+      "latencyMs": 1803
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "itemId": "req-09",
+      "agent": "router",
+      "round": 0,
+      "traceId": "fixture-human-escalate-03",
+      "spanId": "sp-01",
+      "parentSpanId": null,
+      "name": "invoke_agent router",
+      "startTime": "2026-12-04T00:30:00Z",
+      "endTime": "2026-12-04T00:30:02Z",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 1720,
+        "gen_ai.usage.output_tokens": 290,
+        "forgebench.policy_rule": null,
+        "forgebench.cost_usd": 0.002378,
+        "forgebench.mode": "enforce"
+      },
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "inputSha256": "81989062ac6aa643d5c23db3ad756ce7a237fb7cb16dccbfdd5faebcd65ebcd3",
+      "outputSha256": "36760e28a6cf7bd2a5d65d8e09fe2a62b85243187bfa86f1b0fdfedb4cf4120d",
+      "artifactsShown": [
+        {
+          "kind": "request_text",
+          "sha256": "fb4dc9074059de5db2a4ab62696e685e0fe21cdb7a785f0283076c3d0c619b05"
+        },
+        {
+          "kind": "symbol_summary",
+          "sha256": "b5754681fb64503ed8bb9b60f0053f62f1f6270f8839e74a61a6db1044d20a49"
+        },
+        {
+          "kind": "retrieval_scores",
+          "sha256": "c941fae8cb60c9fefede67b9c496a7f67f7245a1749684663396f6b443c8cf68"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "ranked": [
+          {
+            "type": "unclear",
+            "confidence": 0.48
+          },
+          {
+            "type": "feature",
+            "confidence": 0.3
+          },
+          {
+            "type": "bugfix",
+            "confidence": 0.22
+          }
+        ],
+        "restatedRequirement": "Improve CLI behavior when users mistype options or subcommands.",
+        "targetModules": [
+          "src/click/core.py",
+          "src/click/exceptions.py"
+        ],
+        "rationale": "Request could be either a bugfix in fuzzy matching or a new configuration feature; margin and confidence are below threshold.",
+        "clarifyingQuestions": [
+          "Is Click failing to suggest a specific close match today, or do you want a new auto-correct or suppression flag?",
+          "Should mistyped commands still exit with usage error code 2?"
+        ]
+      },
+      "verdict": "unclear",
+      "decision": null,
+      "policyRule": null,
+      "mode": "enforce",
+      "inputsUsed": {},
+      "explanation": null,
+      "costUsd": 0.002378,
+      "tokens": {
+        "input": 1720,
+        "output": 290
+      },
+      "latencyMs": 1800,
+      "error": null,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "788249020e04266e84d317a376a8cce1e41b980cf3fb6b0950a334ffe5d620fd"
+    },
+    {
+      "seq": 2,
+      "itemId": "req-09",
+      "agent": "orchestrator",
+      "round": 0,
+      "traceId": "fixture-human-escalate-03",
+      "spanId": "sp-02",
+      "parentSpanId": "sp-01",
+      "name": "decide P3",
+      "startTime": "2026-12-04T00:30:02Z",
+      "endTime": "2026-12-04T00:30:02Z",
+      "attributes": {
+        "gen_ai.request.model": "deterministic",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P3",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "provider": "deterministic",
+      "model": "deterministic",
+      "inputSha256": "f75dedcb13fc7c92d17303919429ee5b2043b8a69fbe5b246806f9c1fb89c21f",
+      "outputSha256": "0d5a0ca24bbc387b0aa4202aba4dd5ad4eb019695d1c003a50a0605d9ba4d511",
+      "artifactsShown": [
+        {
+          "kind": "router_brief",
+          "sha256": "44ab2069d932d924be91fcbaff205a6b103f68db2f6981ddc48c3bfe8d44a1f0"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "decision": "human",
+        "reason": "needs_clarification",
+        "clarifyingQuestions": [
+          "Is Click failing to suggest a specific close match today, or do you want a new auto-correct or suppression flag?",
+          "Should mistyped commands still exit with usage error code 2?"
+        ]
+      },
+      "verdict": "human",
+      "decision": "human",
+      "policyRule": "P3",
+      "mode": "enforce",
+      "inputsUsed": {
+        "topType": "unclear",
+        "topConfidence": 0.48,
+        "margin": 0.18,
+        "reason": "needs_clarification"
+      },
+      "explanation": "Router classified req-09 as unclear with confidence 0.48 (< 0.60) and margin 0.18 (< 0.20), escalating to human review with 2 clarifying questions (rule P3).",
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "latencyMs": 3,
+      "error": null,
+      "prevHash": "788249020e04266e84d317a376a8cce1e41b980cf3fb6b0950a334ffe5d620fd",
+      "hash": "8aa26108604922725805ab9bc2aca36b2f1b7396877c062c06ba884651c27fd1"
+    }
+  ]
+}
