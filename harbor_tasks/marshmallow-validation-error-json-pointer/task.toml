@@ -3,7 +3,7 @@ artifacts = ["/app"]
 
 [metadata]
 author_name = "ForgeBench"
-difficulty = "medium"
+difficulty = "easy"
 category = "feature-development"
 repo = "https://github.com/marshmallow-code/marshmallow"
 base_commit = "a38b7f6842042e65fd1a485ed152ca99f87880c0"

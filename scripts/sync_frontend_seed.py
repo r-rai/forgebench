@@ -310,6 +310,7 @@ def render_evidence() -> str:
         "  outcomes: Record<string, number>;\n"
         "  formatLimited: boolean;\n"
         "  evalModel: string | null;\n"
+        "  evalHarness?: string | null;\n"
         "  evalRecordedAt: string | null;\n"
         "}\n\n"
         "export interface DifficultyEvidence {\n"

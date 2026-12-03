@@ -580,10 +580,11 @@ def test_live_eval_records_effort_usage_and_cost(monkeypatch) -> None:
     first_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
     task = TaskPackageDetail(**client.get(f"/api/tasks/{first_id}").json())
     usage: dict = {}
-    with pytest.raises(NoRecordedEvalError, match="no diff in reply"):
+    with pytest.raises(NoRecordedEvalError, match="no edit blocks in reply"):
         synth.run_candidate_eval(task, demo_mode=False, seed_record={}, reasoning_effort="medium", usage_out=usage)
     assert seen["reasoning_effort"] == "medium" and seen["max_tokens"] == 16000
     assert usage["reasoningEffort"] == "medium"
+    assert usage["evalHarness"] == "v3-edit-blocks"
     assert usage["reasoningTokens"] == 4200
     assert usage["costUsd"] == estimate_cost_usd(3000, 5000)  # a failed call still costs money
 
@@ -1508,5 +1509,111 @@ def test_indentation_tolerant_edit_fallback() -> None:
         allowed_modules=["src/click/core.py"],
     )
     assert amb_err is not None and "ambiguous" in amb_err.lower()
+
+
+def test_v3_edit_block_candidate_eval_apply_and_errors(monkeypatch) -> None:
+    import hashlib
+    import subprocess
+
+    synth = BlindDualHeadSynthesizer(timeout_seconds=240.0)
+    if not (synth.verifier.repo_path / ".git").exists():
+        pytest.skip("requires .cache/click git clone")
+
+    client = TestClient(app)
+    first_id = client.get("/api/tasks").json()["tasks"][0]["taskId"]
+    task = TaskPackageDetail(**client.get(f"/api/tasks/{first_id}").json())
+
+    # 1. Valid edit block (even in src/click/globals.py outside task.targetModules) applies -> scores 0.0 F2P
+    reply_text = (
+        "FILE: src/click/globals.py\n"
+        "<<<<<<< SEARCH\n"
+        "from threading import local\n"
+        "=======\n"
+        "from threading import local\n"
+        "_W4_EVAL_PROBE = 1\n"
+        ">>>>>>> REPLACE\n"
+    )
+
+    def _mock_client(content_text: str):
+        class _Usage:
+            prompt_tokens = 100
+            completion_tokens = 50
+
+            class completion_tokens_details:
+                reasoning_tokens = 10
+
+        class _Choice:
+            finish_reason = "stop"
+
+            class message:
+                content = content_text
+
+        class _Resp:
+            choices = [_Choice()]
+            usage = _Usage()
+
+        class _Client:
+            class chat:
+                class completions:
+                    @staticmethod
+                    def create(**kwargs):
+                        assert "search/replace edit blocks" in kwargs["messages"][0]["content"]
+                        return _Resp()
+
+        return _Client()
+
+    imp_bytes = subprocess.check_output(
+        ["git", "-C", str(synth.verifier.repo_path), "show", f"{synth.verifier.base_commit}:tests/test_imports.py"]
+    )
+    p2p_cs = {"tests/test_imports.py": hashlib.sha256(imp_bytes).hexdigest()}
+
+    monkeypatch.setattr(synth, "_build_client", lambda: _mock_client(reply_text))
+    usage_ok: dict = {}
+    res_ok = synth.run_candidate_eval(
+        task,
+        demo_mode=False,
+        p2p_files=["tests/test_imports.py"],
+        p2p_checksums=p2p_cs,
+        reasoning_effort="low",
+        usage_out=usage_ok,
+    )
+    assert res_ok.fallbackUsed is False
+    assert "diff --git a/src/click/globals.py" in res_ok.patchDiff
+    assert usage_ok["evalHarness"] == "v3-edit-blocks"
+    assert usage_ok["outcome"] == "applied; new tests failed"
+
+    # 2. Bad search block scores 0.0 honestly without throwing NoRecordedEvalError
+    bad_reply = "FILE: src/click/core.py\n<<<<<<< SEARCH\nnot_in_core_xyz\n=======\npass\n>>>>>>> REPLACE\n"
+    monkeypatch.setattr(synth, "_build_client", lambda: _mock_client(bad_reply))
+    usage_bad: dict = {}
+    res_bad = synth.run_candidate_eval(
+        task,
+        demo_mode=False,
+        p2p_files=["tests/test_imports.py"],
+        p2p_checksums=p2p_cs,
+        reasoning_effort="low",
+        usage_out=usage_bad,
+    )
+    assert res_bad.fallbackUsed is False and res_bad.reward == 0.0
+    assert usage_bad["evalHarness"] == "v3-edit-blocks"
+    assert usage_bad["outcome"] == "patch did not apply"
+    assert "not found" in (usage_bad.get("applyError") or "")
+
+    # 3. Syntax error after applying classifies distinctly
+    syn_reply = "FILE: src/click/globals.py\n<<<<<<< SEARCH\nfrom threading import local\n=======\ndef broken(:\n>>>>>>> REPLACE\n"
+    monkeypatch.setattr(synth, "_build_client", lambda: _mock_client(syn_reply))
+    usage_syn: dict = {}
+    res_syn = synth.run_candidate_eval(
+        task,
+        demo_mode=False,
+        p2p_files=["tests/test_imports.py"],
+        p2p_checksums=p2p_cs,
+        reasoning_effort="low",
+        usage_out=usage_syn,
+    )
+    assert res_syn.fallbackUsed is False and res_syn.reward == 0.0
+    assert usage_syn["outcome"] == "applied; syntax/import error"
+    assert "SyntaxError" in (usage_syn.get("applyError") or "")
+
 
 

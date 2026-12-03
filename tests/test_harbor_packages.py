@@ -207,7 +207,8 @@ def test_seed_demo_data_schema_and_validation_invariants() -> None:
         # A MiniMax score may only appear alongside the real recorded run that produced it.
         if raw_task.get("minimaxReward") is not None:
             assert raw_task.get("evalFallbackUsed") is False
-            assert "diff" in (raw_task.get("candidatePatch") or "")
+            cand_patch = raw_task.get("candidatePatch") or ""
+            assert "diff" in cand_patch or "<<<<<<< SEARCH" in cand_patch
 
 
 def test_python_typescript_contract_parity() -> None:

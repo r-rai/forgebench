@@ -90,6 +90,7 @@ def build(seed: dict, dirs: list[pathlib.Path]) -> dict:
             "outcomes": dict(sorted(outcomes.items())),
             "formatLimited": bool(unsolved) and all(m.get("outcome") == PATCH_FAIL for m in unsolved),
             "evalModel": ((t or {}).get("evalModel") or "").split(" (")[0] or None,
+            "evalHarness": (t or {}).get("evalHarness") or next((m.get("evalHarness") for m in matrix if m.get("evalHarness")), None),
             "evalRecordedAt": (t or {}).get("evalRecordedAt"),
         })
     return {

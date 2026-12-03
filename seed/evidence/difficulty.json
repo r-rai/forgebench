@@ -12,249 +12,309 @@
   "tasks": [
     {
       "slug": "click-at-least-one-option-requirements",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
-      "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
-    },
-    {
-      "slug": "click-byte-size-param-type",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
-      "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
-    },
-    {
-      "slug": "click-command-exception-interceptor",
-      "label": "medium",
+      "label": "easy",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
-      ],
-      "solvedAt": [
-        "low",
         "high"
       ],
-      "solveRate": 0.5,
-      "meanReward": 0.5,
+      "solvedAt": [
+        "medium",
+        "high"
+      ],
+      "solveRate": 0.6667,
+      "meanReward": 0.6667,
       "oracleReward": 1.0,
       "outcomes": {
-        "applied; new tests failed": 1,
-        "no score": 1,
+        "patch did not apply": 1,
         "solved": 2
       },
-      "formatLimited": false,
+      "formatLimited": true,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-03T05:36:06+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:43:33+00:00"
     },
     {
-      "slug": "click-command-lifecycle-hooks",
+      "slug": "click-byte-size-param-type",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
+        "high"
       ],
       "solvedAt": [],
       "solveRate": 0.0,
-      "meanReward": 0.0,
+      "meanReward": 0.6111,
       "oracleReward": 1.0,
       "outcomes": {
-        "patch did not apply": 4
+        "applied; partial": 3
+      },
+      "formatLimited": false,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:48:24+00:00"
+    },
+    {
+      "slug": "click-command-exception-interceptor",
+      "label": "easy",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 0.6667,
+      "meanReward": 0.6667,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "patch did not apply": 1,
+        "solved": 2
       },
       "formatLimited": true,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-02T18:46:34+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:57:31+00:00"
     },
     {
-      "slug": "click-duration-paramtype",
+      "slug": "click-command-lifecycle-hooks",
       "label": "medium",
       "reason": null,
       "currentTaskTomlDifficulty": "medium",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
+        "high"
       ],
       "solvedAt": [
-        "medium",
-        "xhigh"
+        "high"
       ],
-      "solveRate": 0.5,
-      "meanReward": 0.7083,
+      "solveRate": 0.3333,
+      "meanReward": 0.3333,
       "oracleReward": 1.0,
       "outcomes": {
-        "applied; new tests failed": 1,
+        "no score": 1,
+        "patch did not apply": 1,
+        "solved": 1
+      },
+      "formatLimited": false,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:55:31+00:00"
+    },
+    {
+      "slug": "click-duration-paramtype",
+      "label": "easy",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 0.6667,
+      "meanReward": 0.9444,
+      "oracleReward": 1.0,
+      "outcomes": {
         "applied; partial": 1,
         "solved": 2
       },
       "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-02T18:43:02+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:45:05+00:00"
     },
     {
       "slug": "click-grouped-help-sections",
-      "label": "hard",
+      "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "hard",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
+        "high"
       ],
-      "solvedAt": [],
-      "solveRate": 0.0,
-      "meanReward": 0.0,
+      "solvedAt": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
       "outcomes": {
-        "patch did not apply": 4
+        "solved": 3
       },
-      "formatLimited": true,
+      "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-02T18:44:12+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:49:41+00:00"
     },
     {
       "slug": "click-mutex-option-groups",
-      "label": "medium",
+      "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
+        "high"
       ],
       "solvedAt": [
-        "medium"
+        "low",
+        "medium",
+        "high"
       ],
-      "solveRate": 0.25,
-      "meanReward": 0.25,
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
       "outcomes": {
-        "patch did not apply": 3,
-        "solved": 1
+        "solved": 3
       },
-      "formatLimited": true,
+      "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-02T18:39:37+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:40:18+00:00"
     },
     {
       "slug": "click-ranked-help-ordering",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
-      "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
-    },
-    {
-      "slug": "click-runner-transcript-json",
-      "label": "medium",
-      "reason": null,
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [
-        "low",
-        "medium",
-        "high",
-        "xhigh"
-      ],
-      "solvedAt": [
-        "low"
-      ],
-      "solveRate": 0.25,
-      "meanReward": 0.25,
-      "oracleReward": 1.0,
-      "outcomes": {
-        "patch did not apply": 3,
-        "solved": 1
-      },
-      "formatLimited": true,
-      "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-02T18:49:11+00:00"
-    },
-    {
-      "slug": "click-testing-env-mutation-capture",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium",
-        "high",
-        "xhigh"
+        "high"
       ],
       "solvedAt": [],
       "solveRate": 0.0,
-      "meanReward": 0.0,
+      "meanReward": 0.2917,
       "oracleReward": 1.0,
       "outcomes": {
-        "applied; existing tests broke": 1,
-        "patch did not apply": 3
+        "applied; partial": 1,
+        "no score": 1,
+        "patch did not apply": 1
       },
       "formatLimited": false,
       "evalModel": "MiniMax-M3.1-Flash",
-      "evalRecordedAt": "2026-12-03T05:39:11+00:00"
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:51:31+00:00"
+    },
+    {
+      "slug": "click-runner-transcript-json",
+      "label": "reject",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "solved": 3
+      },
+      "formatLimited": false,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T17:58:35+00:00"
+    },
+    {
+      "slug": "click-testing-env-mutation-capture",
+      "label": "easy",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "low",
+        "high"
+      ],
+      "solveRate": 0.6667,
+      "meanReward": 0.9444,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "applied; partial": 1,
+        "solved": 2
+      },
+      "formatLimited": false,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T18:00:09+00:00"
     },
     {
       "slug": "marshmallow-exact-type-validator",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "label": "reject",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "solved": 3
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T18:01:14+00:00"
     },
     {
       "slug": "marshmallow-validation-error-json-pointer",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "label": "easy",
+      "reason": null,
+      "currentTaskTomlDifficulty": "easy",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "medium",
+        "high"
+      ],
+      "solveRate": 0.6667,
+      "meanReward": 0.6667,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "no score": 1,
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-03T18:02:19+00:00"
     }
   ]
 }

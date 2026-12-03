@@ -53,6 +53,7 @@ _RECORDED_EVAL_KEYS = (
     "evalLatencyMs",
     "evalRecordedAt",
     "evalReasoningEffort",
+    "evalHarness",
     "evalMatrix",
 )
 
@@ -103,6 +104,7 @@ def _eval_one_effort(synthesizer, detail, model, effort, p2p_files, p2p_checksum
         res, error = None, "live call failed; replayed recording not counted"
     row = {
         "reasoningEffort": usage.get("reasoningEffort", effort),
+        "evalHarness": usage.get("evalHarness", "v3-edit-blocks"),
         "reward": res.reward if res else None,
         "f2pPassed": res.f2pPassed if res else 0,
         "f2pTotal": res.f2pTotal if res else detail.validation.f2pTotal,
@@ -200,14 +202,12 @@ def _render_eval_report(records: list[dict], profile: RepoProfile | None = None)
         "level can fail at another, or in a rerun). Read the per-level totals as indicative, not as "
         "a ranking of reasoning levels.",
         "",
-        "Method note: the candidate sees the full line-numbered source of every target module and "
-        "a prompt with format-only patch rules (standard unified diff, numeric hunk headers, no "
-        "apply_patch syntax), identical for every level. Two harness revisions were made, each "
-        "once, before this run. (1) Format rules were added after run 1 scored 0/20, mostly because "
-        "replies mixed `git diff` with apply_patch syntax that `git apply` cannot parse. (2) Full "
-        "files replaced 9,000-char excerpts after run 2 (`low` only): patches then parsed but "
-        "failed on context mismatch, because the model saw only ~70-220 lines per file. The "
-        "model's patches are never edited; only `*** Begin/End Patch` envelope lines are stripped.",
+        "Method note: harness `v3-edit-blocks` — the candidate sees the full line-numbered source "
+        "of every target module and emits `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+        "(zero repair turns; allowed edits include any `.py` file under the target package root). "
+        "History: v1 used format-only unified diffs (`0/20` on `apply_patch` mixed syntax); v2 switched to full "
+        "target files + strict unified diff (some context-mismatch failures); v3 eliminates unified-diff line-"
+        "numbering friction by reusing Head A's search/replace applicator.",
         "",
     ]
     return "\n".join(lines)
@@ -916,7 +916,12 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     profile = load_profile(getattr(args, "profile", "click"))
     cartographer = RepoCartographer(profile=profile)
     verifier = WorktreeVerifier(profile=profile)
-    synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier, profile=profile)
+    synthesizer = BlindDualHeadSynthesizer(
+        cartographer=cartographer,
+        verifier=verifier,
+        timeout_seconds=_cli_synth_timeout_seconds() if args.eval else None,
+        profile=profile,
+    )
     packager = HarborPackager(profile=profile)
 
     # Order discovered task directories deterministically by dimension, curated before generated
@@ -1158,6 +1163,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
                         "evalLatencyMs": res.latencyMs,
                         "evalRecordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                         "evalReasoningEffort": headline,
+                        "evalHarness": row.get("evalHarness", "v3-edit-blocks"),
                         "evalMatrix": [r for r, _ in rows],
                     }
                 elif recorded_eval:

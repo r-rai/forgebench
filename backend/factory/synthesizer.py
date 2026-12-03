@@ -1788,6 +1788,36 @@ class BlindDualHeadSynthesizer:
             p2p_checksums=p2p_checksums,
         )
 
+    def _allowed_eval_modules(self, fallback_modules: list[str]) -> list[str]:
+        """List all Python modules under `<src_root>/<package>/` at base_commit."""
+        pkg_prefix = f"{self.profile.src_root.rstrip('/')}/{self.profile.package}"
+        if (self.verifier.repo_path / ".git").exists():
+            proc = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(self.verifier.repo_path),
+                    "ls-tree",
+                    "-r",
+                    "--name-only",
+                    self.verifier.base_commit,
+                    "--",
+                    pkg_prefix,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if proc.returncode == 0:
+                py_files = sorted(
+                    ln.strip()
+                    for ln in proc.stdout.splitlines()
+                    if ln.strip().endswith(".py")
+                )
+                if py_files:
+                    return py_files
+        return list(fallback_modules)
+
     def run_candidate_eval(
         self,
         task_detail: TaskPackageDetail,
@@ -1801,13 +1831,14 @@ class BlindDualHeadSynthesizer:
     ) -> EvalRunResponse:
         """Evaluate a candidate coding model against a Harbor task (10s timeout + honest fallback).
 
-        `usage_out`, if given, is filled with the reasoning effort, token usage and estimated
-        cost of the live call (left with only the effort when no live call was made).
+        `usage_out`, if given, is filled with the reasoning effort, harness ID, token usage and
+        estimated cost of the live call (left with only effort/harness when no live call ran).
         """
         t0 = time.monotonic()
         effort = _eval_reasoning_effort(reasoning_effort)
         if usage_out is not None:
             usage_out["reasoningEffort"] = effort
+            usage_out["evalHarness"] = "v3-edit-blocks"
 
         def _fallback_response(
             patch_diff: str | None = None, reason: str | None = None
@@ -1856,6 +1887,7 @@ class BlindDualHeadSynthesizer:
                 max_chars=_eval_context_chars(),
                 hint_text=task_detail.instructionMd,
             )
+            pkg_dir = f"{self.profile.src_root.rstrip('/')}/{self.profile.package}/"
             resp = client.chat.completions.create(
                 model=candidate_model,
                 messages=[
@@ -1865,17 +1897,31 @@ class BlindDualHeadSynthesizer:
                             f"You are solving a feature benchmark on {self.repo_name} {self.release_label} "
                             f"(commit {task_detail.baseCommit}). Do NOT attempt tool calls, shell commands, "
                             "or file reads—all required line-numbered source excerpts are already provided. "
-                            "Output ONLY a valid unified `git diff` implementing the specification. "
-                            "Do not edit test files.\n\n" + _DIFF_FORMAT_RULES
+                            f"Do NOT emit a unified git diff or apply_patch syntax. Do NOT modify {self.profile.tests_root.rstrip('/')}/.\n\n"
+                            "Output ONLY search/replace edit blocks using this exact format:\n"
+                            "FILE: <relative/path.py>\n"
+                            "<<<<<<< SEARCH\n"
+                            "<exact unmodified source lines with exact indentation>\n"
+                            "=======\n"
+                            "<replacement source lines>\n"
+                            ">>>>>>> REPLACE\n\n"
+                            "Rules:\n"
+                            f"- Only edit files under `{pkg_dir}`.\n"
+                            "- The source excerpts below are prefixed `N: ` with line numbers; NEVER include "
+                            "the `N: ` prefix inside SEARCH or REPLACE blocks.\n"
+                            "- Include at least 3 unchanged context lines in each SEARCH block so every match is unique.\n"
+                            "- Multiple edit blocks per file are allowed (repeat the `<<<<<<< SEARCH ... >>>>>>> REPLACE` block "
+                            "or repeat `FILE: <path>`)."
                         ),
                     },
                     {
                         "role": "user",
                         "content": (
                             f"{task_detail.instructionMd}\n\n"
+                            f"Allowed target modules: {', '.join(task_detail.targetModules)}\n\n"
                             f"Line-numbered target module sources:\n{excerpts}\n\n"
-                            "Return ONLY the unified `git diff` inside a ```diff fenced block, "
-                            "following the patch format rules."
+                            "Return ONLY `FILE:` + `<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+                            "implementing the full specification."
                         ),
                     },
                 ],
@@ -1899,17 +1945,49 @@ class BlindDualHeadSynthesizer:
                     costUsd=estimate_cost_usd(prompt_toks, completion_toks),
                 )
             raw = resp.choices[0].message.content or ""
-            cand_patch = _strip_code_fence(raw, "diff")
-            if "diff --git" not in cand_patch and not (
-                "--- " in cand_patch and "+++ " in cand_patch
-            ):
-                return _fallback_response(reason=f"no diff in reply (finish_reason={finish})")
+            edits, parse_err = parse_search_replace_blocks(raw)
+            if parse_err or not edits:
+                return _fallback_response(
+                    reason=f"no edit blocks in reply (finish_reason={finish})"
+                )
 
             if p2p_files is None or p2p_checksums is None:
                 if (self.verifier.repo_path / ".git").exists():
                     p2p_files, p2p_checksums, _ = self.verifier.filter_stable_p2p_3x(runs=1)
                 else:
-                    return _fallback_response(cand_patch)
+                    return _fallback_response(raw)
+
+            allowed_py_files = self._allowed_eval_modules(list(task_detail.targetModules))
+            cand_patch, apply_err = self._apply_edit_blocks_in_worktree(
+                edits,
+                allowed_modules=allowed_py_files,
+                p2p_files=None,
+            )
+            if cand_patch is None:
+                if apply_err and (
+                    apply_err.startswith("SyntaxError") or apply_err.startswith("Import error")
+                ):
+                    outcome = "applied; syntax/import error"
+                else:
+                    outcome = "patch did not apply"
+                first_err = next(
+                    (ln.strip() for ln in (apply_err or "").splitlines() if ln.strip()),
+                    None,
+                )
+                if usage_out is not None:
+                    usage_out.update(outcome=outcome, applyError=first_err)
+                return EvalRunResponse(
+                    taskId=task_detail.taskId,
+                    reward=0.0,
+                    f2pPassed=0,
+                    f2pTotal=task_detail.validation.f2pTotal,
+                    p2pPassed=0,
+                    p2pTotal=len(p2p_files) or task_detail.validation.p2pTotal,
+                    patchDiff=raw,
+                    latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
+                    modelUsed=candidate_model,
+                    fallbackUsed=False,
+                )
 
             res = self.verifier.evaluate_patch_in_worktree(
                 feature_patch=cand_patch,
@@ -1918,7 +1996,7 @@ class BlindDualHeadSynthesizer:
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
                 run_p2p=True,
-                fuzzy_apply=True,
+                fuzzy_apply=False,
             )
             if usage_out is not None:
                 outcome, apply_error = _classify_eval_outcome(res)
