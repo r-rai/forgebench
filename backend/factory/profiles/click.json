@@ -1,0 +1,58 @@
+{
+  "profileVersion": 1,
+  "name": "click",
+  "language": "python",
+  "repoUrl": "https://github.com/pallets/click",
+  "cloneUrl": "https://github.com/pallets/click.git",
+  "releaseTag": "8.5.1",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "srcRoot": "src",
+  "package": "click",
+  "publicApiModule": "src/click/__init__.py",
+  "testsRoot": "tests",
+  "excludedTestDirs": ["tests/typing"],
+  "testCommand": ["python", "-m", "pytest", "-q"],
+  "testEnv": {"PYTHONPATH": "${worktree}/src"},
+  "pythonVersion": "3.12",
+  "pytestVersion": "8.4.1",
+  "environmentDockerfile": [
+    "FROM python:${python_version}-slim",
+    "",
+    "WORKDIR /app",
+    "",
+    "RUN apt-get update && apt-get install -y --no-install-recommends git less \\",
+    "    && rm -rf /var/lib/apt/lists/*",
+    "",
+    "RUN git clone ${clone_url} /app \\",
+    "    && git checkout ${base_commit} \\",
+    "    && pip install --no-cache-dir -e . pytest==${pytest_version}",
+    ""
+  ],
+  "dimensions": {
+    "constraints": {
+      "subsystem": "Core & Decorators",
+      "modules": ["src/click/core.py", "src/click/decorators.py", "src/click/__init__.py"],
+      "behaviour": "Cross-parameter validation rules checked after parsing: which options may, must or must not be given together, and the usage errors raised when a rule is broken."
+    },
+    "param_types": {
+      "subsystem": "Types & Shell Completion",
+      "modules": ["src/click/types.py", "src/click/__init__.py"],
+      "behaviour": "New ParamType subclasses: converting raw command-line strings to typed values, bounds and error messages, metavars, info dicts and shell-completion items."
+    },
+    "formatting": {
+      "subsystem": "HelpFormatter & Options",
+      "modules": ["src/click/formatting.py", "src/click/core.py"],
+      "behaviour": "How --help output is laid out: sections, definition lists, ordering and visibility of options and commands."
+    },
+    "lifecycle": {
+      "subsystem": "Command Invocation",
+      "modules": ["src/click/core.py", "src/click/decorators.py", "src/click/__init__.py"],
+      "behaviour": "What runs around a command's callback: hooks, ordering, context state and error propagation during invocation."
+    },
+    "testing": {
+      "subsystem": "CliRunner & Result",
+      "modules": ["src/click/testing.py"],
+      "behaviour": "The CliRunner test harness and its Result object: invoking commands in isolation, capturing output and exposing structured assertions."
+    }
+  }
+}

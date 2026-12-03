@@ -1,0 +1,870 @@
+{
+  "generatedBy": "scripts/orthogonality.py",
+  "recordedAt": "2026-12-03T03:12:08+00:00",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "method": "Each row's F2P tests run against each column's oracle feature.patch applied to the base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
+  "durationSec": 162.7,
+  "tasks": [
+    "click-command-exception-interceptor",
+    "click-command-lifecycle-hooks",
+    "click-duration-paramtype",
+    "click-grouped-help-sections",
+    "click-mutex-option-groups",
+    "click-runner-transcript-json",
+    "click-testing-env-mutation-capture"
+  ],
+  "summary": {
+    "taskCount": 7,
+    "diagonalFullPass": 7,
+    "diagonalCells": 7,
+    "offDiagonalCells": 42,
+    "offDiagonalCellsWithAnyPass": 0,
+    "offDiagonalTestsPassed": 0,
+    "offDiagonalTestsTotal": 252,
+    "offDiagonalF2pPassRate": 0.0,
+    "controlTestsPassed": 0,
+    "controlTestsTotal": 42
+  },
+  "cells": [
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": true,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": true,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": true,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": true,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": true,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": true
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": true,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": true,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": true,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": true,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": true,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": true
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": true,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": true,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": true,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": true,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": true,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": true
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": true,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": true,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": true,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": true,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": true,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": true
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": true,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": true,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": true,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": true,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": true,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": true
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": true,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": true,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": true,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": true,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": true,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": true
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 6,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": true,
+        "tests/test_feature.py::test_env_change_kind_property": true,
+        "tests/test_feature.py::test_diff_environment_reports_changes": true,
+        "tests/test_feature.py::test_diff_environment_type_errors": true,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": true,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": true
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    }
+  ]
+}

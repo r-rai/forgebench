@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Behavioral orthogonality matrix (add-on #1).
+
+Runs every task's fail-to-pass (F2P) tests against every other task's oracle
+`solution/feature.patch` (N x N), plus a control column with no patch at the base
+commit. If tasks are behaviorally distinct, only the diagonal passes.
+
+- Tasks come from the filesystem: every `harbor_tasks/<slug>/` that has a `task.toml`,
+  so generated tasks added later are covered by a re-run.
+- Each cell reuses `WorktreeVerifier.evaluate_patch_in_worktree` (isolated git worktree
+  of the base commit, each F2P node run on its own). The pass-to-pass suite is skipped
+  (`run_p2p=False`): the claim here is about F2P cross-passes only.
+- The diagonal must fully pass; otherwise the harness is broken and the script exits 1
+  without writing a misleading grid.
+
+Usage: python3 scripts/orthogonality.py [--out seed/evidence/orthogonality.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import pathlib
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+HARBOR_TASKS_DIR = ROOT / "harbor_tasks"
+DEFAULT_OUT = ROOT / "seed" / "evidence" / "orthogonality.json"
+
+
+def task_dirs(harbor_dir: pathlib.Path = HARBOR_TASKS_DIR) -> list[pathlib.Path]:
+    return sorted(
+        p for p in harbor_dir.iterdir()
+        if p.is_dir() and not p.name.startswith(".") and (p / "task.toml").is_file()
+    )
+
+
+def load_task(task_dir: pathlib.Path) -> dict:
+    tests = task_dir / "tests"
+    return {
+        "slug": task_dir.name,
+        "patch": (task_dir / "solution" / "feature.patch").read_text(encoding="utf-8"),
+        "testFeaturePy": (tests / "test_feature.py").read_text(encoding="utf-8"),
+        "failToPass": json.loads((tests / "fail_to_pass.json").read_text(encoding="utf-8")),
+        "p2pChecksums": json.loads((tests / "p2p_checksums.json").read_text(encoding="utf-8")),
+    }
+
+
+def _evaluate(verifier, patch: str | None, tests_task: dict, attempts: int = 3):
+    """One cell. Retries because `.cache/click` worktree add/prune may race other agents."""
+    last_exc: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            return verifier.evaluate_patch_in_worktree(
+                feature_patch=patch,
+                test_feature_py=tests_task["testFeaturePy"],
+                fail_to_pass_nodes=tests_task["failToPass"],
+                p2p_files=[],
+                p2p_checksums=tests_task["p2pChecksums"],
+                run_p2p=False,
+            )
+        except RuntimeError as exc:  # git worktree add failed (lock contention)
+            last_exc = exc
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"cell failed after {attempts} attempts: {last_exc}")
+
+
+def summarize(slugs: list[str], cells: list[dict]) -> dict:
+    diag = [c for c in cells if c["patchOf"] == c["testsOf"]]
+    off = [c for c in cells if c["patchOf"] is not None and c["patchOf"] != c["testsOf"]]
+    control = [c for c in cells if c["patchOf"] is None]
+    off_passed = sum(c["f2pPassed"] for c in off)
+    off_total = sum(c["f2pTotal"] for c in off)
+    return {
+        "taskCount": len(slugs),
+        "diagonalFullPass": sum(1 for c in diag if c["f2pPassed"] == c["f2pTotal"] and c["f2pTotal"] > 0),
+        "diagonalCells": len(diag),
+        "offDiagonalCells": len(off),
+        "offDiagonalCellsWithAnyPass": sum(1 for c in off if c["f2pPassed"] > 0),
+        "offDiagonalTestsPassed": off_passed,
+        "offDiagonalTestsTotal": off_total,
+        "offDiagonalF2pPassRate": round(off_passed / off_total, 4) if off_total else 0.0,
+        "controlTestsPassed": sum(c["f2pPassed"] for c in control),
+        "controlTestsTotal": sum(c["f2pTotal"] for c in control),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT)
+    args = parser.parse_args()
+
+    from backend.factory.verifier import WorktreeVerifier  # read-only reuse
+
+    tasks = [load_task(d) for d in task_dirs()]
+    if not tasks:
+        print("no harbor_tasks/*/task.toml found", file=sys.stderr)
+        return 1
+    slugs = [t["slug"] for t in tasks]
+    verifier = WorktreeVerifier()
+    cells: list[dict] = []
+    started = time.monotonic()
+
+    for tests_task in tasks:
+        for patch_task in [*tasks, None]:
+            patch_of = patch_task["slug"] if patch_task else None
+            res = _evaluate(verifier, patch_task["patch"] if patch_task else None, tests_task)
+            cell = {
+                "testsOf": tests_task["slug"],
+                "patchOf": patch_of,
+                "patchApplied": res.patch_applied,
+                "f2pPassed": res.f2p_passed,
+                "f2pTotal": res.f2p_total,
+                "f2pResults": res.f2p_results,
+            }
+            cells.append(cell)
+            print(f"tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
+                  f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}", flush=True)
+
+    summary = summarize(slugs, cells)
+    if summary["diagonalFullPass"] != summary["diagonalCells"]:
+        print(f"diagonal not fully passing ({summary['diagonalFullPass']}/{summary['diagonalCells']}); "
+              "harness broken, not writing grid", file=sys.stderr)
+        return 1
+
+    payload = {
+        "generatedBy": "scripts/orthogonality.py",
+        "recordedAt": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
+        "baseCommit": verifier.base_commit,
+        "method": (
+            "Each row's F2P tests run against each column's oracle feature.patch applied to the "
+            "base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, "
+            "run_p2p=False). Column null = no patch (base commit control)."
+        ),
+        "durationSec": round(time.monotonic() - started, 1),
+        "tasks": slugs,
+        "summary": summary,
+        "cells": cells,
+    }
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, indent=2))
+    print(f"Wrote {args.out.relative_to(ROOT) if args.out.is_relative_to(ROOT) else args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

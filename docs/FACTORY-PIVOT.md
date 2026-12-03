@@ -73,19 +73,71 @@ An oracle failure on F2P is ambiguous: we can't tell which head is wrong without
 - **Studio (Worker 2):** replay the recorded generation run, including the rejected proposals with reasons. The hosted Space stays an honestly labelled replay. Show live generation from the CLI in the video.
 - **Docs:** update the README (factory flow, ledger, honest split between curated and generated tasks). The `docs/SPEC.md` amendment goes to `architect` (mutant wording, proposer, profile). Write the README eval section and choose the headline level **after** this step, not before.
 
-## Timeline (internal submit 6 Dec, 21:55 IST)
-- **3 Dec:** Step 0 → gate.
-- **3–4 Dec:** Steps 1–3 + one recorded ledger run.
-- **5 Dec:** Step 4, Studio replay, README/SPEC, GitHub push, HF deploy.
-- **6 Dec:** deck on the **official Innodata template** (mandatory, from the submission tab), 120s video, `judge-auditor`, submit.
+## Add-ons (all 10 approved 3 Dec)
+Rule for every add-on: **no change to `schemas.py` / `contracts.ts`**. New evidence lives in seed-only fields (the same pattern as `evalMatrix`) and reaches the Studio through `scripts/sync_frontend_seed.py`. `scripts/` and `.github/` have no lock owner; they are assigned to Worker 3 below.
 
-## Ownership (decided 3 Dec)
-- **Antigravity implements.**
-  - Worker 1: Steps 0–4.
-  - Worker 2: Step 5 Studio.
-  - Worker 3: README.
-- **Claude, on request only:**
-  - contract-diff gate on the pivot diff
-  - `architect` SPEC amendment
-  - `surgical-debugger` after 2 failed strikes
-- The user approves MiniMax spend before Step 0 (~$0.10–0.50) and before the Step 3 ledger run (~$2–4).
+| # | Add-on | Criterion | Owner | Est. | Depends on | Done when |
+| :--- | :--- | :--- | :--- | ---: | :--- | :--- |
+| 1 | **Behavioral orthogonality matrix.** Run every task's F2P tests against every other task's oracle patch (N×N). | Variation | W3 (`scripts/orthogonality.py`) + W2 (grid) | 2h | none | Grid in the seed + Studio. Off-diagonal F2P pass rate reported (expect ≈ 0). Deterministic; reuses `evaluate_patch_in_worktree`. |
+| 2 | **Harbor CI.** GitHub Actions matrix runs `harbor run -a nop` and `-a oracle` on every task on push; README badge. | Working Impl + Validation | W3 (`.github/workflows/harbor.yml`) | 2h | public GitHub repo | Green run on `main`. Badge shows `N/N nop=0.0 · oracle=1.0`. |
+| 3 | **SWE-bench JSONL export.** `instance_id, repo, base_commit, patch, test_patch, problem_statement, FAIL_TO_PASS, PASS_TO_PASS`. | Impact | W3 (`scripts/export_swebench.py`) + W1 (optional `GET /api/tasks/export-swebench`) | 1–2h | none | `exports/forgebench.swebench.jsonl` for all tasks. A test checks field parity with `harbor_tasks/`. |
+| 4 | **Eval-derived difficulty.** Set `task.toml` `difficulty` from the solve rate across the 4 reasoning levels. Solved at all levels → reject as too easy. Never solved but oracle 1.0 → `hard`. | Originality + Impact | W3 (script) | 1h | none (data exists) | Labels written and marked "indicative (n=1 per level)". `sync_frontend_seed.py` + `harbor lint` re-run. Today no task is solved at all 4 levels, so none is rejected. |
+| 5 | **Test cross-check against multiple implementations.** Head A writes 2–3 independent implementations (different temperatures). Keep an F2P test only if ≥2 valid implementations pass it and the mutants fail it. | Validation + Originality | W1 (inside Step 2) | 3h | Step 0 outcome A/B | Ledger shows per-test keep/drop and drops over-specified tests. Roughly doubles Head A cost. |
+| 6 | **Variation operators.** From one accepted contract, derive rule-changing variants (e.g. mutex → at-least-one → all-or-none → conditional-required). Each variant re-runs every gate. Taxonomy: rule / interaction / new surface. | Variation | W1 | 3h | Step 1 (outcome A) | ≥1 operator family accepted end-to-end. Taxonomy tag per task in the seed. |
+| 7 | **Feedback from rejections.** Ledger rejection reasons go into the proposer as negative examples. | Originality | W1 (Step 3) | 1–1.5h | Step 3 | Two batches recorded; acceptance rate batch 1 vs batch 2 in the ledger (report it honestly even if flat). |
+| 8 | **Human review queue (Innodata's business).** Studio reviewer view: evidence card + accept/reject with a reason code. Decisions go to `localStorage` + downloadable `review.json`. `generate --feedback review.json` feeds the proposer. | Impact | W2 (UI) + W1 (`--feedback`) | 4h | UI: none (start on the curated tasks). Feedback: Step 1 | Works on the hosted replay (no server writes). CLI consumes `review.json`. |
+| 9 | **Unit economics.** $ and minutes per accepted task, from the ledger. | Impact | W3 (README + deck) | 0.5h | Step 3 ledger | One line in the README + one deck slide, from real ledger numbers only. |
+| 10 | **Contamination evidence.** `gh search` over `pallets/click` issues + PRs for each task's key symbols; result recorded in the evidence card. | Validation + Originality | W1 (CLI, cached into the seed) | 1h | none | `0 matches` (or the real hits) per task, with the query + date stored. Runs in the CLI only, never in task tests. |
+
+## Execution plan: Claude `/goal`, sequential milestones (internal submit 6 Dec, 21:55 IST)
+The hour estimates in the add-on table are human estimates. An agent writes the code in minutes. Wall-clock time is set by compute:
+- the P2P suite (2434 tests) per candidate
+- Docker `harbor run` (minutes per task)
+- MiniMax-M3 reasoning latency (30–120 s per call)
+
+Each milestone ends with the gates green and a commit on the branch.
+
+| M | Scope | Wall-clock (mostly compute) | Exit check |
+| :--- | :--- | ---: | :--- |
+| **M0** | Setup: worktree symlinks (`.venv`, `.cache/click`, `frontend/node_modules`, `.env` → main checkout, never read), baseline gates | 5 min | `test-gate` 96/0, submit verify PASS |
+| **M1** | No-model add-ons: #1 orthogonality, #3 SWE-bench export, #4 difficulty, #10 contamination search, with tests | 20–30 min | 5×5 grid + JSONL + labels + search results in the seed; gates green |
+| **M2** | **Step 0 spike → gate A/B/C:** Heads A/B fix, Head A edit blocks → `git diff`, `generate --live` on 2 curated contracts | 30–45 min | Outcome + real numbers logged in HANDOFF |
+| **M3** | Steps 1–3 + #5 cross-check + #7 feedback + #8 `--feedback` (outcome A; on B skip Head 0) | 1–2 h | `generate --propose N --live` runs end-to-end on 1 proposal |
+| **M4** | #6 variation operators (outcome A only) | 30–60 min | ≥1 operator variant evaluated |
+| **M5** | Recorded ledger run (2 batches) + Docker seal of accepted tasks + seed sync | 1–2 h | `docs/FACTORY-RUN.md` with N proposed → K accepted, $ and minutes per accepted task |
+| **M6** | Step 4 repo profile + byte-identity guard | 30–45 min | Non-live `generate` reproduces the committed `harbor_tasks/` byte for byte |
+| **M7** | Studio: Step 5 replay incl. rejections, #8 review UI, cards for #1/#4/#10 | 45–90 min | Frontend build + smoke tests green; a local Studio check shows the new panels |
+| **M8** | #2 `harbor.yml` CI (file only; activates once the repo exists), README (factory flow, ledger, #9, eval matrix), HANDOFF | 20–30 min | Submit verify PASS |
+| **M9** | Final: Docker nop/oracle on every task, all gates, fast-forward `main` | 30–60 min | All green, `main` updated |
+
+**Left for the user / other agents:** GitHub repo + push, HF deploy, screenshots, official-template deck, video, `judge-auditor`.
+
+**If Step 0 = C:** skip M3–M5 and #5/#6/#7. Run #8 on the curated tasks only. Everything else stands. Disclose the curated tasks plainly.
+
+**Cut order if behind** (cut first → last): #6 → Step 4 → #7 → #8 `--feedback` → #5.
+
+**Never cut:** Steps 0–3, #1, #2, #3, the official deck template.
+
+## Ownership: two parallel tracks (revised 3 Dec)
+Antigravity was already partway through Step 0 in the main checkout (uncommitted edits to `cli.py`, `synthesizer.py`, `packager.py`, `test_smoke.py`, `.env.example`). The work is therefore split **by file**, so the two branches merge without conflicts.
+
+| Track | Who / where | Scope | Files it owns |
+| :--- | :--- | :--- | :--- |
+| **Pivot core** | Antigravity, main checkout | M2–M5: Step 0 gate, Steps 1–3, #5, #6, #7, #8 `--feedback`, ledger run | `backend/cli.py`, `backend/factory/synthesizer.py`, `backend/factory/packager.py`, `backend/factory/blueprints.py`, `backend/tests/test_smoke.py`, `.env.example`, `seed/demo-data.json`, `frontend/src/lib/seedSnapshot.ts`, new `harbor_tasks/<generated>/` |
+| **Add-ons** | Claude `/goal`, branch `claude/factory-addons` | #1, #2, #3, #4, #10, #8 review UI, Step 4 profile *module* (not wired in), evidence cards | New `scripts/*.py`, `seed/evidence/*.json`, `.github/workflows/harbor.yml`, new `tests/test_*.py`, new `backend/factory/profile*.py` + `profiles/`, new `frontend/src/components/*`, generated `frontend/src/lib/evidenceSnapshot.ts`, a small mount in `App.tsx` |
+
+**Rules for the add-ons track:**
+- Never edit a file the pivot core owns. Import `verifier.py` / `cartographer.py` read-only; do not modify them.
+- Evidence goes to `seed/evidence/*.json`, never `demo-data.json`. `scripts/sync_frontend_seed.py` gets one extra output, `evidenceSnapshot.ts`.
+- #4 difficulty labels are computed into `seed/evidence/difficulty.json` and written into `task.toml` only at merge time, with Docker re-verify then.
+- Every script also reads any generated tasks under `harbor_tasks/`, so after the merge one re-run covers them.
+
+**Merge (after the M5 ledger run lands on main):**
+1. Rebase `claude/factory-addons` onto `main`.
+2. Re-run the add-on scripts over all tasks.
+3. Apply #4 to `task.toml`, run the seed sync, Docker nop/oracle, both gates.
+4. `--ff-only` `main`.
+5. Then wire in Step 4 (it touches files the pivot core owns, so it waits) → M6–M9.
+
+The user approved MiniMax use for testing; the add-ons track needs almost none (cap $2).
+- The user approves MiniMax spend before Step 0 (~$0.10–0.50) and before the Step 3 ledger run (~$4–8 with #5 cross-check, full M3 price).

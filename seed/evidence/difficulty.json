@@ -1,0 +1,165 @@
+{
+  "generatedBy": "scripts/difficulty_from_eval.py",
+  "source": "seed/demo-data.json tasks[].evalMatrix",
+  "caveat": "indicative, n=1 per level",
+  "rule": {
+    "solved": "reward == 1.0",
+    "reject": "solved at every evaluated level (too easy)",
+    "hard": "solved at 0 levels while oracle reward == 1.0",
+    "medium": "0 < solve rate <= 0.5",
+    "easy": "0.5 < solve rate < 1.0"
+  },
+  "tasks": [
+    {
+      "slug": "click-command-exception-interceptor",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    },
+    {
+      "slug": "click-command-lifecycle-hooks",
+      "label": "hard",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [],
+      "solveRate": 0.0,
+      "meanReward": 0.0,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "patch did not apply": 4
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-02T18:46:34+00:00"
+    },
+    {
+      "slug": "click-duration-paramtype",
+      "label": "medium",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [
+        "medium",
+        "xhigh"
+      ],
+      "solveRate": 0.5,
+      "meanReward": 0.7083,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "applied; new tests failed": 1,
+        "applied; partial": 1,
+        "solved": 2
+      },
+      "formatLimited": false,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-02T18:43:02+00:00"
+    },
+    {
+      "slug": "click-grouped-help-sections",
+      "label": "hard",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [],
+      "solveRate": 0.0,
+      "meanReward": 0.0,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "patch did not apply": 4
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-02T18:44:12+00:00"
+    },
+    {
+      "slug": "click-mutex-option-groups",
+      "label": "medium",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [
+        "medium"
+      ],
+      "solveRate": 0.25,
+      "meanReward": 0.25,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "patch did not apply": 3,
+        "solved": 1
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-02T18:39:37+00:00"
+    },
+    {
+      "slug": "click-runner-transcript-json",
+      "label": "medium",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "solvedAt": [
+        "low"
+      ],
+      "solveRate": 0.25,
+      "meanReward": 0.25,
+      "oracleReward": 1.0,
+      "outcomes": {
+        "patch did not apply": 3,
+        "solved": 1
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M3.1-Flash",
+      "evalRecordedAt": "2026-12-02T18:49:11+00:00"
+    },
+    {
+      "slug": "click-testing-env-mutation-capture",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalRecordedAt": null
+    }
+  ]
+}
