@@ -321,12 +321,229 @@ def _factory_run_view(data: dict | None) -> dict | None:
     }
 
 
+def _scorecard_breakdown(rows_dict: dict | None) -> list[dict]:
+    out = []
+    for k, v in (rows_dict or {}).items():
+        c = v.get("counts") or {}
+        sp = v.get("spend") or {}
+        out.append({
+            "key": k,
+            "label": k,
+            "proposed": c.get("proposed", 0),
+            "accepted": c.get("accepted", 0),
+            "yield": v.get("yield"),
+            "costUsd": sp.get("totalCostUsd"),
+            "costPerAccepted": v.get("costPerAccepted"),
+        })
+    return out
+
+
+def _scorecard_view(data: dict | None) -> dict | None:
+    if not data:
+        return None
+    overall = data.get("overall") or {}
+    counts = overall.get("counts") or {}
+    proposed = counts.get("proposed", 0)
+    accepted = counts.get("accepted", 0)
+    rejected = counts.get("rejected", 0)
+    escalated = counts.get("escalated", 0)
+    spend = overall.get("spend") or {}
+    spend_break = data.get("spendBreakdown") or {}
+    by_run = [
+        {
+            "key": r.get("runId", f"run-{idx}"),
+            "label": r.get("runId", f"run-{idx}"),
+            "proposed": (r.get("counts") or {}).get("proposed", 0),
+            "accepted": (r.get("counts") or {}).get("accepted", 0),
+            "yield": r.get("yield"),
+            "costUsd": (r.get("spend") or {}).get("totalCostUsd"),
+            "costPerAccepted": r.get("costPerAccepted"),
+        }
+        for idx, r in enumerate(data.get("byRun") or [])
+    ]
+    return {
+        "recordedAt": data.get("generatedAt"),
+        "proposedCount": proposed,
+        "acceptedCount": accepted,
+        "yield": overall.get("yield"),
+        "costPerAccepted": overall.get("costPerAccepted"),
+        "minutesPerAccepted": overall.get("minutesPerAccepted"),
+        "firstPassRate": overall.get("firstPassRate"),
+        "gateRejectRate": {
+            "overall": round(rejected / proposed, 4) if proposed else None,
+            "byGate": overall.get("gateRejectRate") or {},
+        },
+        "escalationRate": {
+            "overall": round(escalated / proposed, 4) if proposed else None,
+            "byReason": overall.get("escalationRate") or {},
+        },
+        "humanOverrideRate": overall.get("humanOverrideRate"),
+        "revisionSuccessRate": overall.get("revisionSuccessRate"),
+        "judgeHumanAgreement": overall.get("judgeHumanAgreement"),
+        "routerAccuracy": overall.get("routerAccuracy"),
+        "repeatFailureRate": overall.get("repeatFailureRate"),
+        "spendByProvider": {
+            "minimaxUsd": spend.get("minimaxCostUsd"),
+            "geminiUsd": spend.get("geminiCostUsd"),
+            "groqUsd": spend.get("groqCostUsd"),
+            "totalUsd": spend.get("totalCostUsd"),
+            "minimaxCapUsd": spend_break.get("minimaxV2CapUsd", 12.0),
+            "geminiCapUsd": spend_break.get("geminiCapUsd", 10.0),
+        },
+        "judgeCalibrationSummary": data.get("judgeCalibration"),
+        "byRun": by_run,
+        "byTaskType": _scorecard_breakdown(data.get("byTaskType")),
+        "byRepo": _scorecard_breakdown(data.get("byRepo")),
+        "byStyle": _scorecard_breakdown(data.get("byInstructionStyle")),
+    }
+
+
+def _judge_calibration_view(data: dict | None) -> dict | None:
+    if not data:
+        return None
+    providers_out = {}
+    for pname, pinfo in (data.get("providers") or {}).items():
+        providers_out[pname] = {
+            "provider": pname,
+            "model": pinfo.get("model"),
+            "recall": pinfo.get("recall"),
+            "cleanAcceptRate": pinfo.get("cleanAcceptRate"),
+            "precision": pinfo.get("precision"),
+            "cohensKappa": pinfo.get("cohensKappa"),
+            "mode": pinfo.get("mode", "advisory"),
+            "sampleCount": pinfo.get("sampleCount", 0),
+            "humanAgreement": pinfo.get("humanAgreement"),
+            "byTaskType": pinfo.get("byTaskType"),
+            "byCorruption": pinfo.get("byCorruption"),
+        }
+    return {
+        "recordedAt": data.get("recordedAt") or data.get("generatedAt"),
+        "sampleCount": data.get("sampleCount", 0),
+        "smallSampleCaveat": data.get("smallSampleCaveat"),
+        "providers": providers_out,
+        "pairwiseKappa": data.get("pairwiseKappa"),
+    }
+
+
+def _router_calibration_view(data: dict | None) -> dict | None:
+    if not data:
+        return None
+    return {
+        "recordedAt": data.get("recordedAt") or data.get("generatedAt"),
+        "totalRequests": data.get("totalRequests", 0),
+        "accuracy": data.get("accuracy"),
+        "escalationPrecision": data.get("escalationPrecision"),
+        "retrievalRecallAt5": data.get("retrievalRecallAt5"),
+        "outOfScopePrecision": data.get("outOfScopePrecision"),
+        "inSampleNote": data.get("inSampleNote"),
+        "labels": data.get("labels") or [],
+        "confusionMatrix": data.get("confusionMatrix") or {},
+        "misrouteCaughtCount": data.get("misrouteCaughtCount"),
+        "clarificationCount": data.get("clarificationCount"),
+    }
+
+
+def _orchestrated_ledgers_view() -> list[dict]:
+    if not EVIDENCE_DIR.is_dir():
+        return []
+    ledgers: list[dict] = []
+    for path in sorted(EVIDENCE_DIR.glob("*.json")):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(raw, dict) or raw.get("schemaVersion") != 2 or not raw.get("events"):
+            continue
+        events = raw.get("events") or []
+        by_item: dict[str, list[dict]] = {}
+        for ev in events:
+            iid = str(ev.get("itemId") or ev.get("slug") or "item")
+            by_item.setdefault(iid, []).append(ev)
+        entry_by_id = {str(e.get("itemId") or e.get("slug") or ""): e for e in (raw.get("entries") or [])}
+        items = []
+        for iid, item_events in by_item.items():
+            entry = entry_by_id.get(iid, {})
+            spans = [
+                {
+                    "seq": ev.get("seq", i + 1),
+                    "traceId": ev.get("traceId", raw.get("runId", "")),
+                    "spanId": ev.get("spanId", f"sp-{i + 1}"),
+                    "parentSpanId": ev.get("parentSpanId"),
+                    "name": ev.get("name", ev.get("agent", "step")),
+                    "agent": ev.get("agent", "orchestrator"),
+                    "round": ev.get("round", 0),
+                    "startTime": ev.get("startTime", raw.get("recordedAt", "")),
+                    "endTime": ev.get("endTime", raw.get("recordedAt", "")),
+                    "latencyMs": ev.get("latencyMs", 0),
+                    "costUsd": ev.get("costUsd", 0.0),
+                    "provider": ev.get("provider"),
+                    "model": ev.get("model"),
+                    "policyRule": ev.get("policyRule"),
+                    "mode": ev.get("mode"),
+                    "verdict": ev.get("verdict"),
+                    "decision": ev.get("decision"),
+                    "explanation": ev.get("explanation"),
+                    "inputsUsed": ev.get("inputsUsed"),
+                    "wouldHave": ev.get("wouldHave"),
+                    "blindnessCheck": ev.get("blindnessCheck"),
+                    "artifactsShown": ev.get("artifactsShown"),
+                    "error": ev.get("error"),
+                }
+                for i, ev in enumerate(item_events)
+            ]
+            last_orch = next((s for s in reversed(spans) if s["agent"] == "orchestrator"), None)
+            items.append({
+                "itemId": iid,
+                "slug": entry.get("slug"),
+                "title": entry.get("title"),
+                "repo": entry.get("repo") or raw.get("repo"),
+                "routedType": entry.get("taskType") or "feature",
+                "routeConfidence": entry.get("routeConfidence"),
+                "status": entry.get("status") or "accepted",
+                "policyRule": (last_orch or {}).get("policyRule") or entry.get("policyRule"),
+                "policyMode": (last_orch or {}).get("mode"),
+                "decision": (last_orch or {}).get("decision") or entry.get("status") or "accept",
+                "explanation": (last_orch or {}).get("explanation") or "",
+                "inputsUsed": (last_orch or {}).get("inputsUsed"),
+                "wouldHave": (last_orch or {}).get("wouldHave"),
+                "rounds": entry.get("revisionRounds", 0),
+                "totalCostUsd": entry.get("costUsd", sum(s["costUsd"] for s in spans)),
+                "totalLatencyMs": entry.get("latencyMs", sum(s["latencyMs"] for s in spans)),
+                "gatesPassed": entry.get("gatesPassed", True),
+                "gateReport": entry.get("gateReport") or {"overallPass": True, "checks": []},
+                "spans": spans,
+            })
+        ledgers.append({
+            "schemaVersion": 2,
+            "runId": raw.get("runId", path.stem),
+            "recordedAt": raw.get("recordedAt"),
+            "profile": raw.get("profile"),
+            "repo": raw.get("repo"),
+            "baseCommit": raw.get("baseCommit"),
+            "headHash": raw.get("headHash"),
+            "modesSha256": raw.get("modesSha256"),
+            "modes": raw.get("modes"),
+            "spendByProvider": {
+                "minimaxUsd": raw.get("minimaxCostUsd", 0.0),
+                "geminiUsd": raw.get("geminiCostUsd", 0.0),
+                "groqUsd": raw.get("groqCostUsd", 0.0),
+                "totalUsd": raw.get("totalCostUsd", 0.0),
+            },
+            "items": items,
+        })
+    return ledgers
+
+
 def render_evidence() -> str:
     seed = json.loads(SEED.read_text(encoding="utf-8"))
     ortho = _orthogonality_view(_evidence("orthogonality.json"))
     diff = _difficulty_view(_evidence("difficulty.json"))
     cont = _contamination_view(_evidence("contamination.json"))
     rep = _repeatability_view(_evidence("repeatability.json"))
+    scorecard = _scorecard_view(_evidence("factory-scorecard.json"))
+    judge_cal = _judge_calibration_view(_evidence("judge-calibration.json"))
+    router_cal = _router_calibration_view(_evidence("router-calibration.json"))
+    orch_ledgers = _orchestrated_ledgers_view()
     run = _factory_run_view(seed.get("factoryRun"))
     raw_runs = seed.get("factoryRuns")
     runs = (
@@ -338,8 +555,14 @@ def render_evidence() -> str:
     return (
         "// AUTO-GENERATED by scripts/sync_frontend_seed.py from seed/evidence/*.json.\n"
         "// (+ the `factoryRun` / `factoryRuns` ledgers in seed/demo-data.json). Do not edit by hand:\n"
-        "// re-run scripts/{orthogonality,difficulty_from_eval,contamination_search,repeatability}.py,\n"
+        "// re-run scripts/{orthogonality,difficulty_from_eval,contamination_search,repeatability,factory_scorecard}.py,\n"
         "// then scripts/sync_frontend_seed.py. `null` = evidence not recorded yet.\n\n"
+        "import type {\n"
+        "  FactoryScorecard,\n"
+        "  JudgeCalibration,\n"
+        "  OrchestratedLedger,\n"
+        "  RouterCalibration,\n"
+        "} from \"./orchestrationTypes.ts\";\n\n"
         "export interface OrthogonalityCell {\n"
         "  testsOf: string;\n"
         "  /** null = no patch (base-commit control). */\n"
@@ -537,7 +760,11 @@ def render_evidence() -> str:
         "/** Recorded `generate --propose N --live --harbor` run (docs/FACTORY-RUN.md). */\n"
         f"export const FACTORY_RUN: FactoryRun | null = {dump(run)};\n\n"
         "/** All recorded factory runs across profiles (click + marshmallow). */\n"
-        f"export const FACTORY_RUNS: FactoryRun[] = {dump(runs)};\n"
+        f"export const FACTORY_RUNS: FactoryRun[] = {dump(runs)};\n\n"
+        f"export const FACTORY_SCORECARD: FactoryScorecard | null = {dump(scorecard)};\n\n"
+        f"export const JUDGE_CALIBRATION: JudgeCalibration | null = {dump(judge_cal)};\n\n"
+        f"export const ROUTER_CALIBRATION: RouterCalibration | null = {dump(router_cal)};\n\n"
+        f"export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = {dump(orch_ledgers)};\n"
     )
 
 

@@ -3,28 +3,29 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** **CP1 Met (SCORE-PLAN W1–W6 + W7 prep DONE)** → Next: `/swarm` W8–W12 (H7 provider registry + Tier 0 offline)
-- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_FAST=1`, pytest + 14 Node, `72/72` Docker repeatability `0.0` variance, packaging SHA `d1a76e21cf09`) · **Tag:** `slice`
-- **MiniMax Score-Plan Spend:** `$4.4838 / $15.00` (`W1: $0`, `W2: $2.2481`, `W3: $1.9558`, `W4: $0.2800`, `W5–W7 prep: $0`) · **W8–W12 Cap:** `$12` MiniMax + `$10` Gemini (`$0` Groq)
+- **Phase:** **CP2 Met (H7 + W8 + Tier 0 offline build & smoke DONE, `$0` W8 spend)** → Next: **CP2 → CP3 Live Runs**
+- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_FAST=1`, `57` root + `56` backend = `113` pytest, `20` Node, `12` agent cards fresh, `3/3` fixture ledgers replay exact, `72/72` Docker repeatability `0.0` var)
+- **Budgets:** Score-Plan `$4.4838 / $15.00` · **W8–W12 MiniMax:** `$0.0000 / $12.00` (sub-caps in `modes.json`) · **Gemini:** `$0.0000 / $10.00` · **Groq:** `$0`
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, optional deploy)
-- **Sponsor / Model API Ping:** PASS (`MiniMax-M3` across `click` + `marshmallow`; `MiniMax-M3.1-Flash` v3 evals recorded)
-- **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` re-captured at `1440x900` in W6 (`browser`, 0 console/HTTP errors, 0 mobile overflow)
+- **Sponsor / Model API Ping:** PASS (`MiniMax-M3` across `click` + `marshmallow`; `MiniMax-M3.1-Flash` v3 evals recorded; H7 Gemini/Groq ready)
+- **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified at `1440x900` in W6 (`browser`, 0 console/HTTP errors, 0 mobile overflow)
 
 ## Active Locks (Next Owner Action)
-- **SCORE-PLAN W1–W6 + W7 Prep landed on `main`:**
-  - **W1–W4:** Multi-repo `RepoProfile` (`click@8.5.1` + `marshmallow@4.4.0`), 12 tasks (`5` curated + `5` gen click across 5/5 dims + `2` gen marshmallow), `v3-edit-blocks` eval (`80.6%` apply, `63.9%` solve; `4 reject / 5 easy / 1 medium / 2 hard`, `0/2` hard format-limited).
-  - **W5 (`scripts/repeatability.py`):** `72/72` Docker `harbor run` trials (`3x` nop=`0.0` + `3x` oracle=`1.0` per task, `0.0` variance) + `2x` non-live `generate` identical 75-file SHA-256 (`d1a76e21cf09`) matching committed curated packages.
-  - **W6 (Multi-repo Studio):** Added repo badges/filters, aggregate `FACTORY_RUNS` ledger (`29 → 7`, `$5.04`, `$0.72/task`), v3 difficulty spread, `REPEATABILITY` card, per-repo `OrthogonalityGrid` tabs, and refreshed `docs/assets/01-03*.png`.
-  - **W7 Prep:** `README.md` (<=25-line first screen), `docs/DECK-OUTLINE.md`, `docs/STORYBOARD.md`, `docs/ARCHITECTURE-DETAILS.md`.
+- **CP1 (`b4d5141`) + CP2 (`/swarm` 3-worker merge on `main`) landed:**
+  - **H7 (`backend/factory/providers.py`, `.env.example`):** Multi-provider OpenAI-compatible registry (`minimax`, `gemini` paid `$0.75/$3.75` per 1M + `$10` cap, `groq` free `<=1/60s` + `<=25/day` + 7000-tok trim). `AUTHOR_ROLES` strictly locked to `minimax`.
+  - **Governance (`backend/factory/governance/`):** `modes.json`/`modes.py` (non-configurable `P1`/`G2`/`G4_secrets`/`G4_pii`, calibration-driven `P9`, G5 limits), `access.py` (G1 `ContextBroker` + G2 120-char blindness check + G3 write scopes), `guards.py` (G4), `ledger.py` (G6 OTel spans + G11 SHA-256 chain).
+  - **Orchestrator & Agents (`policy.py`, `orchestrator.py`, `agents/`):** `P1–P15` in exact `RULE_ORDER`, P1 gate veto (incl. human accept), `RouterAgent`, `JudgeAgent` (rubric, citation check, grounding map, H2 contradiction check, panel), H3 Pydantic schemas, 12 G7 cards (`docs/AGENT-CARDS.md`), H6 slot-ordered parallelism, `--orchestrated` flag (`generate --propose` remains legacy default until 1 live proposal passes & replays).
+  - **W8 Framework & Docker Smoke:** `tasktypes/` (`blackbox_gate`, `leak_gate`, `ambiguity`, `templates`), `templates/fb_structure.py`, `retrieval.py` (H4 BM25), `memory.py` (H5 repo-bound), `base_patch` + history-scrubbed bugfix Dockerfile. W8.8 Docker smoke (`click-smoke-bugfix`, `click-smoke-refactor`) passed `harbor lint`, `nop=0.0`, `oracle=1.0`, history scrub, and `fb_structure`.
+  - **Studio, QA & Docs:** `AgentTimeline`, `ScorecardPanel`, `ReviewQueue` "Needs decision" (`escalations[]`), `seed/requests.json` (12 items), 3 v2 fixture ledgers, `scripts/{factory_scorecard,judge_calibration,audit_blindness,render_agent_cards}.py`, `scripts/probe_bugfix_leaks.sh`, `docs/GOVERNANCE.md`.
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + download official Innodata deck template (HF Space optional).
-- **W8–W12 Execution Rules (`docs/ORCHESTRATION-PLAN.md` FINAL v1.2, 4 Dec — single source of truth):**
-  - Run `/swarm` with `workspace: "share"` (W1 backend, W2 frontend, W3 tests/seed/scripts/docs). Build H7 + Tier 0 first, Tier 1 next, Tier 2 only if CP3 met.
-  - Keep `generate --propose` as default; build orchestrator behind `--orchestrated`; flip default only after 1 live proposal passes & replays exactly; keep `--legacy` until freeze (`6 Dec 08:00`).
-  - **Models:** MiniMax is the ONLY author (not configurable). Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL_ID=gemini-3.8-flash` from env) runs checking roles (Router thinking `low`; ambiguity solvers & calibrated Judge thinking `medium`; prices in `modes.json`: `$0.75` in / `$3.75` out per 1M). Groq free tier (`GROQ_API_KEY`, `<=1/min`, `<=25/day`) + MiniMax fallback per H7. Separate `$10` Gemini cap (cost reserved per call).
-  - **Schedule:** CP2 `5 Dec 00:00` → CP3 `5 Dec 12:00` → Freeze `6 Dec 08:00` → Video `6 Dec 12:00` → Claude `judge-auditor` `6 Dec 16:00` → Submit `6 Dec 20:00`.
+- **NEXT (CP2 → CP3 Live Runs, before 5 Dec 12:00 IST):**
+  1. Gemini feature Judge calibration (`scripts/judge_calibration.py --live --provider gemini`, plus Groq/MiniMax if helpful; check recall/clean >= 0.75).
+  2. Router `--route-only` calibration on `seed/requests.json` (`seed/evidence/router-calibration.json`).
+  3. W9 business-style feature run (`>= 3` tasks across `click` + `marshmallow`, `ambiguity` gate recorded).
+  4. 1 request-mode feature task end-to-end (`--orchestrated`), verify exact `simulate_ledger` replay, then flip `--orchestrated` default (keeping `--legacy`).
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- None currently (W6 screenshots re-captured and verified).
+- None currently.
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -40,4 +41,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 ## Recent Decisions & Verified Outcomes
 - **[12-Task Multi-Repo Suite (`5` Curated Click + `5` Gen Click + `2` Gen Marshmallow)]:** `12/12` diagonal, `0/588` off-diagonal F2P (`92` pairs), `0` contamination hits on all `7` generated tasks, `12` SWE-bench rows.
 - **[Live Factory Runs (`MiniMax-M3`)]:** `29 proposed → 7 accepted` (`$5.0431`, `$0.72/task`): Click (`5→2` `$0.84`, `8→3` `$1.96`), Marshmallow (`8→1` `$1.43`, `4→0` `$0.26`, `4→1` `$0.55`).
-- **[Repeatability & Hardening]:** `3/3` Docker hack probes `0.0`; `v3-edit-blocks` eval (`63.9%` solve); `72/72` Docker repeatability (`0.0` variance) + identical packaging tree hash.
+- **[Repeatability & Hardening]:** `3/3` Docker hack probes `0.0`; `v3-edit-blocks` eval (`63.9%` solve); `72/72` Docker repeatability (`0.0` variance) + identical packaging tree hash (`d1a76e21cf09`).

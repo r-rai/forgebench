@@ -14,11 +14,13 @@ import { ValidationEvidencePanel } from "./components/ValidationEvidencePanel.ts
 import { VariationMatrix } from "./components/VariationMatrix.tsx";
 import type {
   EscalationItem,
-  FactoryScorecard,
-  JudgeCalibration,
-  OrchestratedLedger,
-  RouterCalibration,
 } from "./lib/orchestrationTypes.ts";
+import {
+  FACTORY_SCORECARD,
+  JUDGE_CALIBRATION,
+  ORCHESTRATED_LEDGERS,
+  ROUTER_CALIBRATION,
+} from "./lib/evidenceSnapshot.ts";
 import {
   exportSuitePackages,
   exportTaskPackage,
@@ -309,11 +311,10 @@ export function App() {
 
   const currentEval = evalByTaskId[selectedTask.taskId] ?? null;
 
-  // Ready for evidenceSnapshot.ts wiring after merge (null = "not recorded yet").
-  const orchestratedLedger: OrchestratedLedger | null = null;
-  const factoryScorecard: FactoryScorecard | null = null;
-  const judgeCalibration: JudgeCalibration | null = null;
-  const routerCalibration: RouterCalibration | null = null;
+  const orchestratedLedger = ORCHESTRATED_LEDGERS[0] ?? null;
+  const factoryScorecard = FACTORY_SCORECARD;
+  const judgeCalibration = JUDGE_CALIBRATION;
+  const routerCalibration = ROUTER_CALIBRATION;
   const recordedEscalations: EscalationItem[] | null = null;
 
   return (
