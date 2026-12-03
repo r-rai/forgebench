@@ -16,8 +16,10 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - Grader hardened (`grade.py`): rejects symlinks, root `*.py` shadows, tampered `.egg-info`, unchecked `pip install`, and spoofed stdout counts (`3/3` Docker reward-hack probes -> `0.0`); all 7 tasks Docker-verified (`nop=0.0`, `oracle=1.0`).
   - All 7 tasks evaluated across `low,medium,high,xhigh` (`docs/EVAL-MATRIX.md`) + Studio ZIP assets code-split (`seedFilesSnapshot.ts`).
 - **Remaining external step (owner):** Push to GitHub remote (`harbor.yml` CI) + deploy Hugging Face Space + build official Innodata PDF deck.
+- **NEXT (Antigravity, P0): execute `docs/SCORE-PLAN.md` W0→W7** (judge audit 3 Dec: `7.6/10`; target `~8.7`). Second repo = `marshmallow`; MiniMax budget cap `$15` total.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
+- **Worker 1 (post-`freeze`, P3, only on the next live run you'd do anyway):** add a per-attempt raw trace to the Head A/B repair loops in `backend/factory/synthesizer.py`. Today only `repairs` survives. Write JSONL to `seed/evidence/` or a run-output directory, **never** `harbor_tasks/<slug>/` (byte-identity guard, `harbor lint`, sync). Per attempt: head, round, prompt/response SHA-256, parse/apply error fed back, gate outcome, tokens, latency. Exclude headers and the API key. Don't backfill accepted tasks.
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
 - **Review P2 fixes (Claude, 3 Dec, done):**
   - The upstream `main` guard fails closed and records the checked SHA; `generate --fetch-upstream` refreshes `main`.
@@ -48,6 +50,8 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Slice+ | — | `opus` | State check, explainer-video review, factory-pivot scope (`docs/FACTORY-PIVOT.md`) | M |
 | Pivot | — | `opus` | Add-ons track A1–A8 on `claude/factory-addons` (orthogonality, export, difficulty, contamination, Studio panels, Harbor CI, profile) | L |
 | Pivot | — | `opus` | End-to-end review of merged `main` + P0/P1/P2 fixes (README/SPEC pivot copy, Factory Run Ledger panel, KPI `/5`, demo replays generated tasks, upstream guard, footer, difficulty, live-HTTP opt-in), merged to `main` | M |
+| Pivot | — | `opus` | Observability/logging assessment (read-only): no generic stack; optional per-attempt raw I/O trace, post-freeze | S |
+| Pivot | — | `opus` | Judge audit vs. rubric (`7.6/10`, verified tests/regen/Docker/SSE) + `docs/SCORE-PLAN.md` for Antigravity | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[7-Task Suite (`5` Curated + `2` Live Head 0 Generated, Docker-Verified)]:** `click-mutex-option-groups`, `click-duration-paramtype`, `click-grouped-help-sections`, `click-command-lifecycle-hooks`, `click-runner-transcript-json` (curated) + `click-command-exception-interceptor` (`lifecycle`, Round 1, `11/12` mutants, `0.74` novelty) & `click-testing-env-mutation-capture` (`testing`, Round 2 resample, `12/12` mutants, `0.71` novelty). All 7 pass `validate` (`nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`) and sync to `seed/demo-data.json` + `seedSnapshot.ts`.
