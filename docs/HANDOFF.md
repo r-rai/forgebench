@@ -18,9 +18,9 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + deploy HF Space + download official Innodata deck template.
 - **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
+  - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue; `$12` split into sub-caps; replaces the cut order and "Done when".
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- **Worker 1 (post-`freeze`, P3, only on the next live run you'd do anyway):** add a per-attempt raw trace to the Head A/B repair loops in `backend/factory/synthesizer.py`. Today only `repairs` survives. Write JSONL to `seed/evidence/` or a run-output directory, **never** `harbor_tasks/<slug>/` (byte-identity guard, `harbor lint`, sync). Per attempt: head, round, prompt/response SHA-256, parse/apply error fed back, gate outcome, tokens, latency. Exclude headers and the API key. Don't backfill accepted tasks.
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
 - **Review P2 fixes (Claude, 3 Dec, done):**
   - The upstream `main` guard fails closed and records the checked SHA; `generate --fetch-upstream` refreshes `main`.
@@ -54,6 +54,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Observability/logging assessment (read-only): no generic stack; optional per-attempt raw I/O trace, post-freeze | S |
 | Pivot | — | `opus` | Judge audit vs. rubric (`7.6/10`, verified tests/regen/Docker/SSE) + `docs/SCORE-PLAN.md` for Antigravity | M |
 | Pivot | — | `opus` | Task-types design: bug fix / refactor / business-language + ambiguity, black-box, helper-mutation gates (`docs/TASK-TYPES-PLAN.md`) | M |
+| Pivot | — | `opus` | Multi-agent orchestration design: Router → specialists → gates (veto) → Judge → policy → human (`docs/ORCHESTRATION-PLAN.md`); absorbs the per-attempt trace request | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[9-Task Multi-Repo Suite (`5` Curated Click + `2` Gen Click + `2` Gen Marshmallow)]:** Added `marshmallow-validation-error-json-pointer` (`formatting`, `10/10` mutants) & `marshmallow-exact-type-validator` (`constraints`, `12/12` mutants). All 9 pass `validate` (`nop=0.0`, `oracle=1.0`, `2434`/`1192` P2P) and sync to `seed/demo-data.json` + Studio snapshots.

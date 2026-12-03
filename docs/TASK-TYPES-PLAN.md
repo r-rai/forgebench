@@ -1,6 +1,7 @@
 # ForgeBench Task-Types Plan: Bug Fix, Refactor, Business-Language Requirements (W8–W12)
 
 **Owner:** Antigravity, starting after `docs/SCORE-PLAN.md` W7.
+**Amended by `docs/ORCHESTRATION-PLAN.md`:** a deterministic orchestrator drives these workers, with a Router (request mode), a Judge and a human review queue. It adds sections 8.10, 9.6–9.8 and 12.x, splits the $12 into sub-caps, and **replaces the cut order and "Done when" below**. Read it before starting W8.
 **Ordering:**
 - Do W7's deck and video **prep** now, but **record the video and finalise the README numbers after W12**, so both show the new task types.
 - If time runs out, W7 ships as is and this plan is cut in the order given at the bottom.
@@ -191,9 +192,9 @@ Reference functions **by name**, not by line number, because `synthesizer.py` an
    - Record Head A's solve rate as an early difficulty signal.
 6. **Run:**
    ```bash
-   generate --propose 8 --task-types bugfix --live --harbor --ledger-out seed/evidence/factory-run-bugfix.json
+   generate --propose 7 --task-types bugfix --live --harbor --ledger-out seed/evidence/factory-run-bugfix.json
    ```
-   - Do 4 on click and 4 on marshmallow.
+   - Do 4 on click and 3 on marshmallow (cut from 8 to 7 to fund Judge calls).
    - Use about half procedural bugs and half LLM rewrites, and record `bugSource` for each.
 7. **Acceptance:**
    - At least 4 accepted bug-fix tasks, with at least 1 `escaped` and at least 1 per repo.
@@ -248,7 +249,7 @@ Reference functions **by name**, not by line number, because `synthesizer.py` an
 
 ---
 
-## Cut order (first cut → last cut)
+## Cut order (first cut → last cut) — superseded by `docs/ORCHESTRATION-PLAN.md`
 1. W11 refactor
 2. W10 LLM-rewrite bug source (keep procedural bugs)
 3. W9 refine-once loop (keep the ambiguity gate)
@@ -268,7 +269,7 @@ Reference functions **by name**, not by line number, because `synthesizer.py` an
   - update HANDOFF (keep it under 80 lines)
 - **Escalation:** after 2 failed strikes on the same bug, write the escalation in HANDOFF for Claude's `surgical-debugger`.
 
-## Done when
+## Done when (task counts still apply; full list in `docs/ORCHESTRATION-PLAN.md`)
 - [ ] W8: offline tests are green, both smoke packages pass Docker, the bug-fix leak probe passes, and the byte-identity guard is green.
 - [ ] At least 3 business-style feature tasks, with `ambiguity` recorded.
 - [ ] At least 4 bug-fix tasks (at least 1 `escaped`, at least 1 per repo).
