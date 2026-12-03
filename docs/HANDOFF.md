@@ -17,7 +17,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - **W2 Outcome:** **16 proposed → 2 accepted** (`formatting`: `marshmallow-validation-error-json-pointer`, `10/10` mutants, `0.97` novelty; `constraints`: `marshmallow-exact-type-validator`, `12/12` mutants, `0.97` novelty; both Docker `nop=0.0`, `oracle=1.0`, `1192/1192` P2P, `6/6` F2P, `0` contamination hits). Note: Batch 2's `marshmallow-lifecycle-hook-priority` passed Docker (`12/12` mutants) but was disqualified post-seal rather than hand-edited after emitting a banned example Email address (`scripts/verify.sh`), prompting the `_PLACEHOLDER_RE` gate.
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + deploy HF Space + download official Innodata deck template.
 - **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
-- **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: PENDING**).
+- **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Worker 1 (post-`freeze`, P3, only on the next live run you'd do anyway):** add a per-attempt raw trace to the Head A/B repair loops in `backend/factory/synthesizer.py`. Today only `repairs` survives. Write JSONL to `seed/evidence/` or a run-output directory, **never** `harbor_tasks/<slug>/` (byte-identity guard, `harbor lint`, sync). Per attempt: head, round, prompt/response SHA-256, parse/apply error fed back, gate outcome, tokens, latency. Exclude headers and the API key. Don't backfill accepted tasks.
