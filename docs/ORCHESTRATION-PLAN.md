@@ -18,7 +18,7 @@
 
 | When | Checkpoint | If it's missed |
 | :--- | :--- | :--- |
-| **4 Dec 12:00** | **CP1:** SCORE-PLAN W3–W6 done; W7 *prep* done (deck outline, storyboard, README skeleton); W0 owner P0s pushed | Cut SCORE-PLAN items in their own cut order; start W8 anyway at 12:00 |
+| **4 Dec 12:00** | **CP1:** SCORE-PLAN W3–W6 done; W7 *prep* done (deck outline, storyboard, README skeleton); W0 owner: public GitHub repo pushed with CI green, and the official deck template downloaded. **The HF Space is optional** and never blocks this checkpoint. | Cut SCORE-PLAN items in their own cut order; start W8 anyway at 12:00 |
 | 4 Dec 12:00 → 5 Dec 00:00 | Offline build, in parallel: W8 framework and the smoke go/no-go, plus the Tier 0 offline items below | — |
 | **5 Dec 00:00** | **CP2:** Tier 0 offline items green (policy and replay tests, broker and blindness check, cards, Router/Judge schemas, scorecard skeleton). Smoke packages pass Docker. | Drop **all of Tier 2**. If the bug-fix smoke failed, drop W10 too. |
 | 5 Dec 00:00 → 12:00 | Live: Judge calibration, Router route-only calibration, W9 business run, 1 request-mode feature run end to end (runs overnight) | — |
@@ -147,7 +147,7 @@ Shared files (`docs/HANDOFF.md`, `docs/FACTORY-RUN*.md`) are edited by whoever r
 ### Journey line and simulate mode (from the scaler CrewAI `JOURNEY` line and `step0_simulate_flow.py`)
 - After each item, the CLI prints one line, which is also appended to the run's `docs/FACTORY-RUN*.md` report:
   `item=req-04 route=bugfix(0.82) probe=pass gates=pass judge=accept(4.2) rule=P7 rounds=0 cost=$0.21 time=94s`
-- `request --simulate --ledger <ledger.json>` replays a recorded run through the real orchestrator and `policy.py`. It uses the recorded agent outputs and gate results, so it needs no API key and no Docker. It prints the same journey lines and must reach the same decisions; the replay test runs the same code. The hosted Space's Demo Mode uses this to show the full flow at no cost.
+- `request --simulate --ledger <ledger.json>` replays a recorded run through the real orchestrator and `policy.py`. It uses the recorded agent outputs and gate results, so it needs no API key and no Docker. It prints the same journey lines and must reach the same decisions; the replay test runs the same code. The Studio's Demo Mode uses this to show the full flow at no cost: locally, and on the HF Space if the optional deploy happened.
 
 ### Policy table (`backend/factory/policy.py`)
 

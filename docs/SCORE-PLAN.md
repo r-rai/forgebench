@@ -32,7 +32,7 @@ So the biggest lever is to **run the same factory on a second repo (marshmallow)
 1. Create the public `github.com/r-rai/forgebench` and push `main`.
    - Check that `.github/workflows/verify.yml` and `harbor.yml` go green.
    - Check that the README clone URL resolves.
-2. Start the Hugging Face Space deploy from the root `Dockerfile`, which replays recorded runs, and paste the URL into the README.
+2. **Optional (owner decision, 4 Dec):** deploy the Hugging Face Space from the root `Dockerfile`, which replays recorded runs, and paste the URL into the README. Innodata doesn't require it; the required items are the public GitHub link, the demo video and the deck on the official template. Try it once. If the deploy fights you, drop it, and have the README point to the 3-command quickstart and the video. It never blocks CP1.
 3. Download the **official Innodata deck template** from the submission tab now, so it doesn't block W7.
 
 ### W1 — Remove the last click-specific code (Worker 1, ~1.5h, $0)
@@ -168,7 +168,7 @@ So the biggest lever is to **run the same factory on a second repo (marshmallow)
 - **Escalation:** after 2 failed strikes on the same bug, write the escalation in HANDOFF for Claude's `surgical-debugger`.
 
 ## Done when
-- [ ] The public repo is up, CI is green, and the HF Space URL loads.
+- [ ] The public repo is up and CI is green. If the optional HF Space was deployed, its URL loads; if not, the README says how to run it locally.
 - [ ] `profiles/marshmallow.json` exists, with at least 2 Docker-sealed `marshmallow-*` tasks and their ledger.
 - [ ] Generated click tasks cover at least 4 of 5 dimensions, and every run is in `factoryRuns[]`.
 - [ ] Eval harness v3 has been recorded, and `difficulty.json` has no format-limited labels.
