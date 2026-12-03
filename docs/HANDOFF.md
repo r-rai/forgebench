@@ -36,7 +36,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
-- **Stop-hook note (Claude, 3 Dec, not an escalation):** `verify.sh` fails in the main checkout only because the uncommitted W3 tasks `harbor_tasks/click-ranked-help-ordering/` and `harbor_tasks/click-byte-size-param-type/` are not yet in the evidence files (5 failures: contamination, difficulty, orthogonality, SWE-bench export ×2). Antigravity: regenerate them before committing W3; Claude did not touch them.
+- **Stop-hook note (Claude, 3 Dec, not an escalation):** `verify.sh` fails in the main checkout only because uncommitted W3 tasks (`click-ranked-help-ordering`, `click-byte-size-param-type`, `click-at-least-one-option-requirements`, …) are not yet all in the evidence files, which Antigravity is regenerating (5 failures: contamination, difficulty, orthogonality, SWE-bench export ×2). Antigravity: regenerate them before committing W3; Claude did not touch them.
 
 ## Claude Usage Log (Claude Pro 5h + Weekly Cap — Opus: Architecture/Judging | Sonnet: Everything Else)
 | Hour | Window | Model | Task | Size (S/M/L) |
