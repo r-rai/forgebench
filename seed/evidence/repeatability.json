@@ -1,0 +1,281 @@
+{
+  "generatedBy": "scripts/repeatability.py",
+  "recordedAt": "2026-12-03T19:40:53+00:00",
+  "durationSec": 2545.0,
+  "summary": {
+    "taskCount": 12,
+    "trialsPerAgent": 3,
+    "graderZeroVariance": true,
+    "packagingIdentical": true,
+    "matchesCommittedCurated": true
+  },
+  "grader": {
+    "summary": {
+      "taskCount": 12,
+      "trialsPerAgent": 3,
+      "totalRuns": 72,
+      "allNopZero": true,
+      "allOracleOne": true,
+      "zeroVarianceTasks": 12,
+      "maxVariance": 0.0
+    },
+    "tasks": [
+      {
+        "slug": "click-at-least-one-option-requirements",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-byte-size-param-type",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-command-exception-interceptor",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-command-lifecycle-hooks",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-duration-paramtype",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-grouped-help-sections",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-mutex-option-groups",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-ranked-help-ordering",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-runner-transcript-json",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-testing-env-mutation-capture",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "marshmallow-exact-type-validator",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "marshmallow-validation-error-json-pointer",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      }
+    ]
+  },
+  "packaging": {
+    "command": "python -m backend.cli generate --profile click --count 5 --output-dir <dir>",
+    "profile": "click",
+    "packageCount": 5,
+    "fileCount": 75,
+    "packages": [
+      {
+        "slug": "click-command-lifecycle-hooks",
+        "run1Sha256": "bfcf3ab16c770cfdf1a634603134a347043aa73fb7f2cd2097b2acca6bc5c174",
+        "run2Sha256": "bfcf3ab16c770cfdf1a634603134a347043aa73fb7f2cd2097b2acca6bc5c174",
+        "committedSha256": "bfcf3ab16c770cfdf1a634603134a347043aa73fb7f2cd2097b2acca6bc5c174",
+        "identical": true,
+        "matchesCommitted": true
+      },
+      {
+        "slug": "click-duration-paramtype",
+        "run1Sha256": "28e36c74a57b19fe681da499521baafcd6391d6e693e2e03305634b633fa783e",
+        "run2Sha256": "28e36c74a57b19fe681da499521baafcd6391d6e693e2e03305634b633fa783e",
+        "committedSha256": "28e36c74a57b19fe681da499521baafcd6391d6e693e2e03305634b633fa783e",
+        "identical": true,
+        "matchesCommitted": true
+      },
+      {
+        "slug": "click-grouped-help-sections",
+        "run1Sha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
+        "run2Sha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
+        "committedSha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
+        "identical": true,
+        "matchesCommitted": true
+      },
+      {
+        "slug": "click-mutex-option-groups",
+        "run1Sha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
+        "run2Sha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
+        "committedSha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
+        "identical": true,
+        "matchesCommitted": true
+      },
+      {
+        "slug": "click-runner-transcript-json",
+        "run1Sha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
+        "run2Sha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
+        "committedSha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
+        "identical": true,
+        "matchesCommitted": true
+      }
+    ],
+    "run1Sha256": "d1a76e21cf09cef2d8bb346febfb30364e86f30aec21fc44921513eea08f561d",
+    "run2Sha256": "d1a76e21cf09cef2d8bb346febfb30364e86f30aec21fc44921513eea08f561d",
+    "treesIdentical": true,
+    "matchesCommittedCurated": true
+  }
+}
