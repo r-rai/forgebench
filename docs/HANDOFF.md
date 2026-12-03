@@ -3,8 +3,9 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** 7x Harbor `0.25.0` Docker Tasks + Wired `RepoProfile` + Hardened Grader + 7/7 MiniMax Evals + Code-Split Studio
-- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_SUBMIT=1 FORGEBENCH_REQUIRE_5_TASKS=1`) · **Tag:** `slice`
+- **Phase:** Score-Plan W1 Done (RepoProfile fully wired, click-specific code removed) → Next: W2 (`marshmallow`)
+- **Last Gate (`./scripts/verify.sh`):** PASS (`VERIFY_FAST=1`, `58 passed` pytest, byte-identity guard PASS) · **Tag:** `slice`
+- **MiniMax Score-Plan Spend:** `$0.0000 / $15.00` cap (`W1: $0.0000`)
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, pending remote push/deploy)
 - **Sponsor / Model API Ping:** PASS (`MiniMax-M3` factory + `MiniMax-M3.1-Flash` evals recorded for all 7 tasks)
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified via `browser` (`1440x900` + `390x844`, 0 console errors, 0 failed HTTP requests)
@@ -16,7 +17,8 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - Grader hardened (`grade.py`): rejects symlinks, root `*.py` shadows, tampered `.egg-info`, unchecked `pip install`, and spoofed stdout counts (`3/3` Docker reward-hack probes -> `0.0`); all 7 tasks Docker-verified (`nop=0.0`, `oracle=1.0`).
   - All 7 tasks evaluated across `low,medium,high,xhigh` (`docs/EVAL-MATRIX.md`) + Studio ZIP assets code-split (`seedFilesSnapshot.ts`).
 - **Remaining external step (owner):** Push to GitHub remote (`harbor.yml` CI) + deploy Hugging Face Space + build official Innodata PDF deck.
-- **NEXT (Antigravity, P0): execute `docs/SCORE-PLAN.md` W0→W7** (judge audit 3 Dec: `7.6/10`; target `~8.7`). Second repo = `marshmallow`; MiniMax budget cap `$15` total.
+- **SCORE-PLAN W1 complete (Antigravity):** `RepoCartographer`, `localClone`/`defaultBranch`/`extraTestDeps` in `profile.py`, profile-scoped `cli.py` + multi-repo additive seed export, dynamic `main.py` SSE/health/eval, `packager.py` + `synthesizer.py` package-agnostic, `test_all_profiles_load_cleanly`.
+- **NEXT (Antigravity): W2 (`marshmallow`)** under `$15` total MiniMax cap.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Worker 1 (post-`freeze`, P3, only on the next live run you'd do anyway):** add a per-attempt raw trace to the Head A/B repair loops in `backend/factory/synthesizer.py`. Today only `repairs` survives. Write JSONL to `seed/evidence/` or a run-output directory, **never** `harbor_tasks/<slug>/` (byte-identity guard, `harbor lint`, sync). Per attempt: head, round, prompt/response SHA-256, parse/apply error fed back, gate outcome, tokens, latency. Exclude headers and the API key. Don't backfill accepted tasks.

@@ -180,8 +180,8 @@ def _jaccard(a: set[str], b: set[str]) -> float:
     return len(a & b) / len(union)
 
 
-class ClickCartographer:
-    """Parses target repo AST across 5 dimensions and enforces upstream + novelty guards."""
+class RepoCartographer:
+    """Parses target repo AST across dimensions and enforces upstream + novelty guards."""
 
     def __init__(
         self,
@@ -190,7 +190,7 @@ class ClickCartographer:
         profile: RepoProfile | None = None,
     ) -> None:
         self.profile = profile or load_profile("click")
-        self.repo_path = repo_path or DEFAULT_CLICK_REPO
+        self.repo_path = repo_path or self.profile.local_clone_path(ROOT_DIR)
         self.base_commit = base_commit or self.profile.base_commit
         self.dimension_modules = self.profile.dimension_modules()
         self._ast_cache: dict[str, ModuleAstSummary] = {}
@@ -328,9 +328,10 @@ class ClickCartographer:
         self,
         target_paths: Iterable[str],
         proposed_symbols: Iterable[str],
-        ref: str = "main",
+        ref: str | None = None,
     ) -> UpstreamCheckResult:
         """Verify via git show <ref>:<path> that proposed symbols do not exist upstream."""
+        ref = ref or self.profile.default_branch
         symbols = [s.strip() for s in proposed_symbols if s.strip()]
         paths_set = set(target_paths) | {self.profile.public_api_module}
 
@@ -376,7 +377,7 @@ class ClickCartographer:
                 collidingSymbols=[],
                 details=(
                     f"Upstream ref {ref!r} does not resolve in {self.repo_path}; cannot verify "
-                    f"non-existence. Fetch it: git -C {self.repo_path} fetch origin main:main"
+                    f"non-existence. Fetch it: git -C {self.repo_path} fetch origin {ref}:{ref}"
                 ),
             )
         effective_ref = ref
@@ -434,11 +435,12 @@ class ClickCartographer:
         )
 
     def fetch_upstream_main(self) -> tuple[bool, str]:
-        """Refresh the local `main` from origin so the non-existence guard sees current upstream."""
+        """Refresh the local upstream default branch from origin so the guard sees current upstream."""
         if not (self.repo_path / ".git").exists():
             return False, f"no git clone at {self.repo_path}"
+        branch = self.profile.default_branch
         proc = subprocess.run(
-            ["git", "-C", str(self.repo_path), "fetch", "--quiet", "origin", "+main:main"],
+            ["git", "-C", str(self.repo_path), "fetch", "--quiet", "origin", f"+{branch}:{branch}"],
             capture_output=True,
             text=True,
             timeout=120,
@@ -491,3 +493,6 @@ class ClickCartographer:
 
         novelty = max(0.0, min(1.0, 1.0 - max_sim))
         return round(novelty, 2)
+
+
+ClickCartographer = RepoCartographer

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from backend.app.schemas import MutantCheckResult, ValidationEvidence
 
-from .cartographer import BASE_COMMIT, DEFAULT_CLICK_REPO
+from .cartographer import BASE_COMMIT, ROOT_DIR
 from .profile import RepoProfile, load_profile
 
 DEFAULT_RUN_TIMEOUT_SEC = 120
@@ -310,7 +310,7 @@ class WorktreeVerifier:
         profile: RepoProfile | None = None,
     ) -> None:
         self.profile = profile or load_profile("click")
-        self.repo_path = repo_path or DEFAULT_CLICK_REPO
+        self.repo_path = repo_path or self.profile.local_clone_path(ROOT_DIR)
         self.base_commit = base_commit or self.profile.base_commit
         venv_py = pathlib.Path(__file__).resolve().parents[2] / ".venv" / "bin" / "python"
         self.python_executable = python_executable or (

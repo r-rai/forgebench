@@ -47,17 +47,70 @@ class RepoProfile:
     pytest_version: str
     environment_dockerfile_template: str
     dimensions: dict[str, DimensionProfile] = field(default_factory=dict)
+    local_clone: str | None = None
+    default_branch: str = "main"
+    extra_test_deps: tuple[str, ...] = ()
+
+    @property
+    def repo_slug(self) -> str:
+        parts = self.repo_url.rstrip("/").removesuffix(".git").split("/")
+        return f"{parts[-2]}/{parts[-1]}" if len(parts) >= 2 else self.name
+
+    def local_clone_path(self, root_dir: pathlib.Path) -> pathlib.Path:
+        if self.local_clone:
+            return root_dir / self.local_clone
+        return root_dir / ".cache" / self.name
 
     def dimension_modules(self) -> dict[str, list[str]]:
         return {dim: list(d.modules) for dim, d in self.dimensions.items()}
 
     def render_environment_dockerfile(self) -> str:
-        return string.Template(self.environment_dockerfile_template).substitute(
+        extra = (" " + " ".join(self.extra_test_deps)) if self.extra_test_deps else ""
+        if "${extra_test_deps}" in self.environment_dockerfile_template:
+            return string.Template(self.environment_dockerfile_template).substitute(
+                python_version=self.python_version,
+                clone_url=self.clone_url,
+                base_commit=self.base_commit,
+                pytest_version=self.pytest_version,
+                extra_test_deps=extra.strip(),
+            )
+        rendered = string.Template(self.environment_dockerfile_template).substitute(
             python_version=self.python_version,
             clone_url=self.clone_url,
             base_commit=self.base_commit,
             pytest_version=self.pytest_version,
         )
+        if not extra:
+            return rendered
+        lines = rendered.splitlines(keepends=True)
+        out: list[str] = []
+        injected = False
+        for ln in lines:
+            if not injected and "pip install" in ln and "pytest==" in ln:
+                stripped = ln.rstrip("\r\n")
+                ending = ln[len(stripped):]
+                out.append(f"{stripped}{extra}{ending}")
+                injected = True
+            else:
+                out.append(ln)
+        return "".join(out)
+
+    def render_tests_dockerfile(self, base_template: str) -> str:
+        if not self.extra_test_deps:
+            return base_template
+        extra = " " + " ".join(self.extra_test_deps)
+        lines = base_template.splitlines(keepends=True)
+        out: list[str] = []
+        injected = False
+        for ln in lines:
+            if not injected and "pip install" in ln and "pytest==" in ln:
+                stripped = ln.rstrip("\r\n")
+                ending = ln[len(stripped):]
+                out.append(f"{stripped}{extra}{ending}")
+                injected = True
+            else:
+                out.append(ln)
+        return "".join(out)
 
     def render_test_env(self, worktree: pathlib.Path) -> dict[str, str]:
         return {k: string.Template(v).substitute(worktree=str(worktree)) for k, v in self.test_env.items()}
@@ -121,8 +174,26 @@ def load_profile(name: str = "click", profiles_dir: pathlib.Path = PROFILES_DIR)
             dim: DimensionProfile(subsystem=d["subsystem"], modules=tuple(d["modules"]), behaviour=d["behaviour"])
             for dim, d in raw["dimensions"].items()
         },
+        local_clone=raw.get("localClone"),
+        default_branch=raw.get("defaultBranch") or "main",
+        extra_test_deps=tuple(raw.get("extraTestDeps") or ()),
     )
 
 
 def available_profiles(profiles_dir: pathlib.Path = PROFILES_DIR) -> list[str]:
     return sorted(p.stem for p in profiles_dir.glob("*.json"))
+
+
+def _norm_repo_url(url: str) -> str:
+    return url.strip().rstrip("/").removesuffix(".git").lower()
+
+
+def profile_for_repo_url(
+    repo_url: str, profiles_dir: pathlib.Path = PROFILES_DIR
+) -> RepoProfile | None:
+    target = _norm_repo_url(repo_url)
+    for name in available_profiles(profiles_dir):
+        prof = load_profile(name, profiles_dir=profiles_dir)
+        if _norm_repo_url(prof.repo_url) == target or prof.repo_slug.lower() == target:
+            return prof
+    return None

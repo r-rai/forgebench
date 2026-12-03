@@ -15,7 +15,7 @@ from backend.app.schemas import TaskPackageDetail, ValidationEvidence, Variation
 
 from .blueprints import FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT
-from .profile import RepoProfile, load_profile
+from .profile import RepoProfile, load_profile, profile_for_repo_url
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 HARBOR_OUT_ROOT = ROOT_DIR / ".cache" / "harbor-runs"
@@ -245,7 +245,9 @@ class HarborPackager:
         solve_path.write_text(SOLVE_SH, encoding="utf-8")
         os.chmod(solve_path, 0o755)
 
-        (tests_dir / "Dockerfile").write_text(TESTS_DOCKERFILE, encoding="utf-8")
+        (tests_dir / "Dockerfile").write_text(
+            self.profile.render_tests_dockerfile(TESTS_DOCKERFILE), encoding="utf-8"
+        )
         (tests_dir / "test_feature.py").write_text(
             test_feature_py.rstrip() + "\n", encoding="utf-8"
         )
@@ -397,10 +399,18 @@ class HarborPackager:
         return None
 
     @classmethod
-    def load_generated_blueprint(cls, task_dir: pathlib.Path) -> TaskBlueprint:
+    def load_generated_blueprint(
+        cls,
+        task_dir: pathlib.Path,
+        profile: RepoProfile | None = None,
+    ) -> TaskBlueprint:
         """Reconstruct a TaskBlueprint from an on-disk generated Harbor package."""
         toml_data = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8"))
         meta = toml_data.get("metadata", {})
+        resolved_profile = profile or (
+            profile_for_repo_url(str(meta.get("repo", ""))) if meta.get("repo") else None
+        )
+        pkg_name = resolved_profile.package if resolved_profile else "click"
         dim = cls.infer_dimension_from_task_toml(task_dir) or "constraints"
         instruction_md = (task_dir / "instruction.md").read_text(encoding="utf-8")
         feature_patch = (task_dir / "solution" / "feature.patch").read_text(encoding="utf-8")
@@ -429,7 +439,7 @@ class HarborPackager:
                 if sym not in proposed_symbols:
                     proposed_symbols.append(sym)
 
-        tags = [str(t) for t in (meta.get("tags") or ["python", "click", dim, "generated"])]
+        tags = [str(t) for t in (meta.get("tags") or ["python", pkg_name, dim, "generated"])]
         task_id = str(meta.get("task_id") or task_dir.name)
         difficulty = str(meta.get("difficulty") or "medium")
 

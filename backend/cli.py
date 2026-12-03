@@ -12,12 +12,13 @@ import tempfile
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from typing import Sequence
 
 from backend.app.schemas import TaskPackageDetail
 from backend.factory.blueprints import BLUEPRINTS
-from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, ClickCartographer
+from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, RepoCartographer
 from backend.factory.packager import HarborPackager, build_integrity_manifest
-from backend.factory.profile import available_profiles, load_profile
+from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
 from backend.factory.synthesizer import (
     REASONING_EFFORTS,
     BlindDualHeadSynthesizer,
@@ -119,7 +120,7 @@ def _eval_one_effort(synthesizer, detail, model, effort, p2p_files, p2p_checksum
     return row, res
 
 
-def _render_eval_report(records: list[dict]) -> str:
+def _render_eval_report(records: list[dict], profile: RepoProfile | None = None) -> str:
     """Markdown task x reasoning-effort matrix with tokens and estimated cost."""
     matrices = {r["slug"]: r.get("evalMatrix") or [] for r in records}
     efforts = [e for e in REASONING_EFFORTS if any(row["reasoningEffort"] == e for m in matrices.values() for row in m)]
@@ -128,6 +129,19 @@ def _render_eval_report(records: list[dict]) -> str:
     recorded = next((r.get("evalRecordedAt") for r in records if r.get("evalRecordedAt")), "")
     per_in = os.environ.get("MINIMAX_PRICE_INPUT_PER_MTOK", "0.15")
     per_out = os.environ.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", "0.60")
+    repo_label = (
+        f"{profile.repo_slug}@{profile.base_commit[:7]}"
+        if profile is not None
+        else (
+            f"{records[0].get('repo', 'pallets/click')}@{str(records[0].get('baseCommit', BASE_COMMIT))[:7]}"
+            if records
+            else f"pallets/click@{BASE_COMMIT[:7]}"
+        )
+    )
+    p2p_counts = sorted(
+        {int((r.get("validation") or {}).get("p2pTotal") or 0) for r in records if (r.get("validation") or {}).get("p2pTotal")}
+    )
+    p2p_desc = "/".join(str(c) for c in p2p_counts) if p2p_counts else "all"
 
     def cell(row: dict | None) -> str:
         if row is None:
@@ -142,7 +156,7 @@ def _render_eval_report(records: list[dict]) -> str:
         f"# MiniMax Candidate Eval — Reward × Reasoning Effort ({model})",
         "",
         f"Recorded {recorded} by `python -m backend.cli validate --eval --efforts {','.join(efforts)}` "
-        f"on the {len(records)} verified `pallets/click@cf19179` Harbor tasks. Reward = `0.0` if any of the 2434 "
+        f"on the {len(records)} verified `{repo_label}` Harbor tasks. Reward = `0.0` if any of the {p2p_desc} "
         "P2P tests fails, else passed F2P / total F2P. A patch that does not apply scores `0.0`.",
         "",
         "## Reward (F2P passed) per task",
@@ -199,17 +213,20 @@ def _render_eval_report(records: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _parse_dimensions(raw: str, count: int) -> list:
+def _parse_dimensions(
+    raw: str, count: int, allowed_dims: Sequence[str] = DIMENSIONS
+) -> list:
+    dims = list(allowed_dims)
     if not (raw or "").strip():
-        return list(DIMENSIONS[:count])
+        return dims[:count]
     selected = []
     for part in raw.split(","):
         dim = part.strip()
         if not dim:
             continue
-        if dim not in DIMENSIONS:
+        if dim not in dims:
             raise SystemExit(
-                f"--dimensions: unknown dimension {dim!r} (choose from {', '.join(DIMENSIONS)})"
+                f"--dimensions: unknown dimension {dim!r} (choose from {', '.join(dims)})"
             )
         if dim not in selected:
             selected.append(dim)
@@ -225,17 +242,24 @@ def _render_factory_run_report(payload: dict) -> str:
     model = payload.get("modelUsed", "MiniMax-M3")
     effort = payload.get("reasoningEffort", "medium")
     recorded = payload.get("recordedAt", "")
+    repo = payload.get("repo") or "pallets/click"
+    base_commit = str(payload.get("baseCommit") or BASE_COMMIT)[:12]
+    branch = payload.get("defaultBranch") or "main"
+    p2p_n = payload.get("p2pExpectedPassed")
+    p2p_label = f"{p2p_n}/{p2p_n}" if isinstance(p2p_n, int) and p2p_n > 0 else "all"
+    prof_name = payload.get("profile") or ("click" if repo.endswith("/click") else repo)
+    curated_n = 5 if prof_name == "click" else 0
 
     lines = [
-        "# ForgeBench Factory Run Ledger",
+        f"# ForgeBench Factory Run Ledger — {repo}",
         "",
-        f"Recorded {recorded} | Headline: **{proposed} proposed → {accepted} accepted** | "
+        f"Recorded {recorded} | Repo: `{repo}@{base_commit}` | Headline: **{proposed} proposed → {accepted} accepted** | "
         f"Model: `{model}` (`reasoning_effort={effort}`) | Total est. cost: `${cost:.4f}`",
         "",
-        "Each proposal passes through Head 0 contract gates (AST + upstream `BASE_COMMIT`/`main` non-existence + "
+        f"Each proposal passes through Head 0 contract gates (AST + upstream `{base_commit}`/`{branch}` non-existence + "
         "dedupe + anti-leak), blind dual-head synthesis (`Head A` search/replace edit blocks blind to tests, "
         "`Head B` pytest suite blind to Head A, resample once on disagreement), local worktree gates "
-        "(`harbor lint`, `nop=0.0`, `oracle=1.0`, `2434/2434` P2P SHA-256, `4-8` F2P, `>=3` AST mutants, "
+        f"(`harbor lint`, `nop=0.0`, `oracle=1.0`, `{p2p_label}` P2P SHA-256, `4-8` F2P, `>=3` AST mutants, "
         "`novelty >= 0.55`), and optional Docker `harbor run` seal.",
         "",
         "## Proposals",
@@ -284,17 +308,29 @@ def _render_factory_run_report(payload: dict) -> str:
         "",
         "## Suite Composition",
         "",
-        f"- **Curated baseline blueprints:** 5 (`harbor_tasks/` original 5 click tasks)",
+        f"- **Curated baseline blueprints ({prof_name}):** {curated_n}",
         f"- **Live Head 0 + Blind Dual-Head generated tasks accepted in this run:** {accepted}",
         "",
     ]
     return "\n".join(lines)
 
 
+def _task_matches_profile(task_dir: pathlib.Path, profile: RepoProfile) -> bool:
+    toml_path = task_dir / "task.toml"
+    if not toml_path.is_file():
+        return False
+    meta = tomllib.loads(toml_path.read_text(encoding="utf-8")).get("metadata", {})
+    raw_repo = str(meta.get("repo") or "").strip().rstrip("/").removesuffix(".git").lower()
+    target = profile.repo_url.strip().rstrip("/").removesuffix(".git").lower()
+    if not raw_repo:
+        return profile.name == "click"
+    return raw_repo == target or raw_repo == profile.repo_slug.lower()
+
+
 def _cmd_generate_propose(
     args: argparse.Namespace,
     output_dir: pathlib.Path,
-    cartographer: ClickCartographer,
+    cartographer: RepoCartographer,
     verifier: WorktreeVerifier,
     synthesizer: BlindDualHeadSynthesizer,
     packager: HarborPackager,
@@ -306,29 +342,40 @@ def _cmd_generate_propose(
         print("ERROR: --propose requires --live.", file=sys.stderr)
         return 1
 
+    profile = cartographer.profile
+    allowed_dims = list(profile.dimensions.keys())
     propose_count = max(1, int(args.propose))
-    base_dims = _parse_dimensions(getattr(args, "dimensions", ""), len(DIMENSIONS))
+    base_dims = _parse_dimensions(getattr(args, "dimensions", ""), len(allowed_dims), allowed_dims)
     proposal_dims = [base_dims[i % len(base_dims)] for i in range(propose_count)]
 
     model_override = getattr(args, "model", "") or None
     effort_override = getattr(args, "reasoning_effort", "") or None
-    curated_slugs = {bp.contract.slug for bp in BLUEPRINTS.values()}
+    curated_slugs = {bp.contract.slug for bp in BLUEPRINTS.values()} if profile.name == "click" else set()
 
-    existing_contracts = [BLUEPRINTS[d].contract for d in DIMENSIONS]
-    peers: list[dict] = [
-        {
-            "featurePatch": BLUEPRINTS[d].feature_patch,
-            "targetModules": BLUEPRINTS[d].contract.target_modules,
-            "dimension": d,
-        }
-        for d in DIMENSIONS
-    ]
+    existing_contracts = [BLUEPRINTS[d].contract for d in DIMENSIONS] if profile.name == "click" else []
+    peers: list[dict] = (
+        [
+            {
+                "featurePatch": BLUEPRINTS[d].feature_patch,
+                "targetModules": BLUEPRINTS[d].contract.target_modules,
+                "dimension": d,
+            }
+            for d in DIMENSIONS
+        ]
+        if profile.name == "click"
+        else []
+    )
     if output_dir.is_dir():
         for td in sorted(output_dir.iterdir()):
-            if not td.is_dir() or not (td / "task.toml").is_file() or td.name in curated_slugs:
+            if (
+                not td.is_dir()
+                or not (td / "task.toml").is_file()
+                or td.name in curated_slugs
+                or not _task_matches_profile(td, profile)
+            ):
                 continue
             try:
-                gen_bp = packager.load_generated_blueprint(td)
+                gen_bp = packager.load_generated_blueprint(td, profile=profile)
                 existing_contracts.append(gen_bp.contract)
                 peers.append(
                     {
@@ -604,6 +651,12 @@ def _cmd_generate_propose(
     payload = {
         "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "mode": "propose",
+        "profile": profile.name,
+        "repo": profile.repo_slug,
+        "baseCommit": profile.base_commit,
+        "releaseTag": profile.release_tag,
+        "defaultBranch": profile.default_branch,
+        "p2pExpectedPassed": integrity.get("p2p_expected_passed"),
         "modelUsed": model_used,
         "reasoningEffort": effort_used,
         "proposedCount": propose_count,
@@ -638,7 +691,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     profile = load_profile(getattr(args, "profile", "click"))
-    cartographer = ClickCartographer(profile=profile)
+    cartographer = RepoCartographer(profile=profile)
     verifier = WorktreeVerifier(profile=profile)
     timeout_sec = (
         args.timeout_sec
@@ -658,9 +711,9 @@ def _cmd_generate(args: argparse.Namespace) -> int:
         if not ok_fetch:
             print(f"ERROR: --fetch-upstream failed: {fetch_msg}", file=sys.stderr)
             return 1
-    main_probe = cartographer.check_upstream_non_existence([], [], ref="main")
+    main_probe = cartographer.check_upstream_non_existence([], [], ref=profile.default_branch)
     print(
-        f"==> Upstream guard ref: main @ {(main_probe.checkedSha or 'UNRESOLVED')[:12]} "
+        f"==> Upstream guard ref: {profile.default_branch} @ {(main_probe.checkedSha or 'UNRESOLVED')[:12]} "
         f"({main_probe.checkedCommitDate or main_probe.details})"
     )
 
@@ -684,7 +737,9 @@ def _cmd_generate(args: argparse.Namespace) -> int:
             integrity,
         )
 
-    selected_dims = _parse_dimensions(getattr(args, "dimensions", ""), args.count)
+    selected_dims = _parse_dimensions(
+        getattr(args, "dimensions", ""), args.count, list(profile.dimensions.keys())
+    )
     peers: list[dict] = []
     ledger_entries: list[dict] = []
     failures = 0
@@ -859,7 +914,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     profile = load_profile(getattr(args, "profile", "click"))
-    cartographer = ClickCartographer(profile=profile)
+    cartographer = RepoCartographer(profile=profile)
     verifier = WorktreeVerifier(profile=profile)
     synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier, profile=profile)
     packager = HarborPackager(profile=profile)
@@ -868,7 +923,9 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     blueprints_by_slug = {bp.contract.slug: bp for bp in BLUEPRINTS.values()}
     dim_order = {d: i for i, d in enumerate(DIMENSIONS)}
     task_dirs = [
-        d for d in sorted(tasks_dir.iterdir()) if d.is_dir() and (d / "task.toml").is_file()
+        d
+        for d in sorted(tasks_dir.iterdir())
+        if d.is_dir() and (d / "task.toml").is_file() and _task_matches_profile(d, profile)
     ]
     task_dirs.sort(
         key=lambda d: (
@@ -879,10 +936,10 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     )
 
     if not task_dirs:
-        print(f"ERROR: no Harbor tasks found in {tasks_dir}", file=sys.stderr)
+        print(f"ERROR: no Harbor tasks for profile {profile.name!r} found in {tasks_dir}", file=sys.stderr)
         return 1
 
-    print(f"==> Validating {len(task_dirs)} Harbor task package(s) in {tasks_dir}...")
+    print(f"==> Validating {len(task_dirs)} {profile.name} Harbor task package(s) in {tasks_dir}...")
     stable_files, stable_checksums, _ = verifier.filter_stable_p2p_3x(runs=3)
 
     exported_records: list[dict] = []
@@ -892,7 +949,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     for d in task_dirs:
         try:
             task_blueprints[d.name] = (
-                blueprints_by_slug.get(d.name) or packager.load_generated_blueprint(d)
+                blueprints_by_slug.get(d.name)
+                or packager.load_generated_blueprint(d, profile=profile)
             )
         except Exception:
             continue
@@ -911,15 +969,21 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             }
 
     existing_seed: dict[str, dict] = {}
+    prior_tasks_all: list[dict] = []
     prior_factory_run: dict | None = None
+    prior_factory_runs: list[dict] = []
     if args.export_seed and pathlib.Path(args.export_seed).is_file():
         try:
             prior = json.loads(pathlib.Path(args.export_seed).read_text(encoding="utf-8"))
-            existing_seed = {t.get("slug"): t for t in prior.get("tasks", [])}
+            prior_tasks_all = list(prior.get("tasks", []))
+            existing_seed = {t.get("slug"): t for t in prior_tasks_all}
             if isinstance(prior.get("factoryRun"), dict):
                 prior_factory_run = prior["factoryRun"]
+            if isinstance(prior.get("factoryRuns"), list):
+                prior_factory_runs = [r for r in prior["factoryRuns"] if isinstance(r, dict)]
         except (OSError, ValueError):
             existing_seed = {}
+            prior_tasks_all = []
 
     for task_dir in task_dirs:
         dim = packager.infer_dimension_from_task_toml(task_dir)
@@ -967,7 +1031,9 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             continue
 
         upstream = cartographer.check_upstream_non_existence(
-            bp.contract.target_modules, bp.contract.proposed_symbols, ref="main"
+            bp.contract.target_modules,
+            bp.contract.proposed_symbols,
+            ref=profile.default_branch,
         )
         novelty = cartographer.pairwise_novelty(
             feature_patch,
@@ -1107,6 +1173,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         )
         record["fallbackUsed"] = not is_generated
         record["proposedSymbols"] = list(bp.contract.proposed_symbols)
+        record["repo"] = profile.repo_slug
         record["minimaxReward"] = None
         record.update(recorded_eval)
         exported_records.append(record)
@@ -1115,28 +1182,91 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         seed_out = pathlib.Path(args.export_seed).resolve()
         seed_out.parent.mkdir(parents=True, exist_ok=True)
         factory_run = prior_factory_run
+        factory_runs = list(prior_factory_runs)
+        if not factory_runs and factory_run is not None:
+            factory_runs.append(factory_run)
         ledger_path_arg = getattr(args, "factory_ledger", "").strip()
         if ledger_path_arg:
             ledger_file = pathlib.Path(ledger_path_arg)
             if not ledger_file.is_file():
                 print(f"ERROR: --factory-ledger not found: {ledger_file}", file=sys.stderr)
                 return 1
-            factory_run = json.loads(ledger_file.read_text(encoding="utf-8"))
+            new_ledger = json.loads(ledger_file.read_text(encoding="utf-8"))
+            new_ledger.setdefault("profile", profile.name)
+            new_ledger.setdefault("repo", profile.repo_slug)
+            key = (new_ledger.get("recordedAt"), new_ledger.get("repo"))
+            replaced = False
+            for idx, old in enumerate(factory_runs):
+                if (old.get("recordedAt"), old.get("repo", "pallets/click")) == key:
+                    factory_runs[idx] = new_ledger
+                    replaced = True
+                    break
+            if not replaced:
+                factory_runs.append(new_ledger)
+            if factory_run is None:
+                factory_run = new_ledger
+
+        # Merge tasks across repos: preserve valid tasks from other profiles on disk.
+        current_slugs = {r["slug"] for r in exported_records}
+        other_repo_tasks = [
+            t
+            for t in prior_tasks_all
+            if t.get("slug") not in current_slugs
+            and (tasks_dir / str(t.get("slug", "")) / "task.toml").is_file()
+            and not _task_matches_profile(tasks_dir / str(t.get("slug", "")), profile)
+        ]
+        merged_tasks = [*exported_records, *other_repo_tasks]
+        merged_tasks.sort(
+            key=lambda t: (
+                0 if t.get("baseCommit") == BASE_COMMIT else 1,
+                str(t.get("repo") or ""),
+                dim_order.get(str(t.get("dimension") or "testing"), 99),
+                0 if t.get("slug") in blueprints_by_slug else 1,
+                str(t.get("slug") or ""),
+            )
+        )
+        repos_meta: list[dict] = []
+        seen_repos: set[str] = set()
+        for t in merged_tasks:
+            t_dir = tasks_dir / str(t.get("slug", ""))
+            t_prof = None
+            if (t_dir / "task.toml").is_file():
+                t_repo = str(tomllib.loads((t_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {}).get("repo") or "")
+                t_prof = profile_for_repo_url(t_repo) if t_repo else None
+            t_prof = t_prof or profile
+            if t_prof.repo_slug not in seen_repos:
+                seen_repos.add(t_prof.repo_slug)
+                repos_meta.append(
+                    {
+                        "profile": t_prof.name,
+                        "repo": t_prof.repo_slug,
+                        "baseCommit": t_prof.base_commit,
+                        "releaseTag": t_prof.release_tag,
+                    }
+                )
+
+        click_prof = load_profile("click")
         payload = {
-            "repo": "pallets/click",
-            "baseCommit": BASE_COMMIT,
-            "releaseTag": "8.5.1",
-            "tasks": exported_records,
+            "repo": click_prof.repo_slug,
+            "baseCommit": click_prof.base_commit,
+            "releaseTag": click_prof.release_tag,
+            "repos": repos_meta,
+            "tasks": merged_tasks,
         }
         if factory_run is not None:
             payload["factoryRun"] = factory_run
+        if factory_runs:
+            payload["factoryRuns"] = factory_runs
         seed_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        print(f"==> Exported {len(exported_records)} verified task(s) to {seed_out}")
+        print(
+            f"==> Exported {len(exported_records)} {profile.name} task(s) "
+            f"({len(merged_tasks)} total across {len(repos_meta)} repo(s)) to {seed_out}"
+        )
 
     if args.eval_report:
         report = pathlib.Path(args.eval_report).resolve()
         report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(_render_eval_report(exported_records), encoding="utf-8")
+        report.write_text(_render_eval_report(exported_records, profile=profile), encoding="utf-8")
         print(f"==> Wrote MiniMax reasoning-effort matrix to {report}")
 
     return 1 if failures else 0
@@ -1145,7 +1275,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m backend.cli",
-        description="ForgeBench Coding Task Factory CLI (Harbor 0.25.0 + pallets/click@8.5.1)",
+        description="ForgeBench Coding Task Factory CLI (Harbor 0.25.0, profile-driven)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1202,7 +1332,7 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument(
         "--fetch-upstream",
         action="store_true",
-        help="Refresh the local pallets/click `main` from origin before the upstream non-existence guard",
+        help="Refresh the target repo's upstream default branch from origin before the non-existence guard",
     )
     gen.add_argument(
         "--report-out",

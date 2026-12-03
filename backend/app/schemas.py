@@ -20,6 +20,7 @@ class HealthResponse(BaseModel):
     baseCommit: str = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
     minimaxConfigured: bool = False
     harborVersion: str = "0.25.0"
+    repos: list[str] = Field(default_factory=list)
 
 
 class MutantCheckResult(BaseModel):

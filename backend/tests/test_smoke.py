@@ -1374,3 +1374,41 @@ def test_concurrent_worktree_verifier_creation() -> None:
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(_probe, range(4)))
     assert results == [True, True, True, True]
+
+
+def test_w1_profile_generalization_helpers(tmp_path: pathlib.Path) -> None:
+    from backend.cli import _parse_dimensions, _task_matches_profile
+    from backend.factory.cartographer import RepoCartographer
+    from backend.factory.packager import TESTS_DOCKERFILE
+    from backend.factory.profile import load_profile
+
+    assert RepoCartographer is ClickCartographer
+    click_prof = load_profile("click")
+    assert click_prof.repo_slug == "pallets/click"
+    assert click_prof.local_clone_path(tmp_path) == tmp_path / ".cache" / "click"
+    assert click_prof.render_tests_dockerfile(TESTS_DOCKERFILE) == TESTS_DOCKERFILE
+
+    custom = type(click_prof)(
+        **{
+            **click_prof.__dict__,
+            "name": "samplepkg",
+            "local_clone": ".cache/custom-clone",
+            "default_branch": "dev",
+            "extra_test_deps": ("simplejson", "flit-core>=4,<5"),
+        }
+    )
+    assert custom.local_clone_path(tmp_path) == tmp_path / ".cache" / "custom-clone"
+    assert "simplejson flit-core>=4,<5" in custom.render_environment_dockerfile()
+    assert "simplejson flit-core>=4,<5" in custom.render_tests_dockerfile(TESTS_DOCKERFILE)
+
+    assert _parse_dimensions("", 2, ["constraints", "param_types"]) == ["constraints", "param_types"]
+    with pytest.raises(SystemExit):
+        _parse_dimensions("testing", 1, ["constraints", "param_types"])
+
+    tdir = tmp_path / "task-a"
+    tdir.mkdir()
+    (tdir / "task.toml").write_text('[metadata]\nrepo = "https://github.com/pallets/click"\n', encoding="utf-8")
+    assert _task_matches_profile(tdir, click_prof) is True
+    assert _task_matches_profile(tdir, custom) is True
+    (tdir / "task.toml").write_text('[metadata]\nrepo = "https://github.com/other/repo"\n', encoding="utf-8")
+    assert _task_matches_profile(tdir, click_prof) is False

@@ -10,6 +10,7 @@ import os
 import pathlib
 import tempfile
 import time
+import tomllib
 import zipfile
 from typing import AsyncGenerator, Callable
 
@@ -19,7 +20,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.factory.blueprints import BLUEPRINTS
-from backend.factory.cartographer import BASE_COMMIT, ClickCartographer
+from backend.factory.cartographer import BASE_COMMIT, RepoCartographer
 from backend.factory.packager import (
     ENVIRONMENT_DOCKERFILE,
     SOLVE_SH,
@@ -27,6 +28,12 @@ from backend.factory.packager import (
     HarborPackager,
     build_integrity_manifest,
     render_task_toml,
+)
+from backend.factory.profile import (
+    RepoProfile,
+    available_profiles,
+    load_profile,
+    profile_for_repo_url,
 )
 from backend.factory.synthesizer import BlindDualHeadSynthesizer, NoRecordedEvalError
 from backend.factory.verifier import WorktreeVerifier
@@ -126,8 +133,44 @@ def _harbor_version() -> str:
 
 def _load_seed() -> dict:
     if not SEED_PATH.is_file():
-        return {"repo": "pallets/click", "baseCommit": BASE_COMMIT, "tasks": []}
+        return {
+            "repo": "pallets/click",
+            "baseCommit": BASE_COMMIT,
+            "repos": available_profiles(),
+            "tasks": [],
+        }
     return json.loads(SEED_PATH.read_text(encoding="utf-8"))
+
+
+def _profile_for_task(task: dict | TaskPackageDetail | None) -> RepoProfile:
+    repo_val = ""
+    toml_raw = ""
+    slug = ""
+    if isinstance(task, TaskPackageDetail):
+        toml_raw = task.taskToml
+        slug = task.slug
+    elif isinstance(task, dict):
+        repo_val = str(task.get("repo") or "")
+        toml_raw = str(task.get("taskToml") or "")
+        slug = str(task.get("slug") or "")
+
+    if not repo_val and toml_raw:
+        try:
+            repo_val = str(tomllib.loads(toml_raw).get("metadata", {}).get("repo") or "")
+        except Exception:
+            repo_val = ""
+    if not repo_val and slug:
+        toml_file = HARBOR_TASKS_DIR / slug / "task.toml"
+        if toml_file.is_file():
+            try:
+                repo_val = str(tomllib.loads(toml_file.read_text(encoding="utf-8")).get("metadata", {}).get("repo") or "")
+            except Exception:
+                repo_val = ""
+    if repo_val:
+        found = profile_for_repo_url(repo_val)
+        if found is not None:
+            return found
+    return load_profile("click")
 
 
 def _to_task_detail(raw: dict) -> TaskPackageDetail:
@@ -171,7 +214,8 @@ def _build_generate_response(
     raw_tasks = data.get("tasks", [])
     seed_match = _pick_replay_task(raw_tasks, dimension)
 
-    cartographer = ClickCartographer()
+    task_profile = _profile_for_task(seed_match)
+    cartographer = RepoCartographer(profile=task_profile)
 
     if demo_mode or not os.environ.get("MINIMAX_API_KEY") or not _live_http_enabled():
         if seed_match is None:
@@ -185,10 +229,13 @@ def _build_generate_response(
         upstream = cartographer.check_upstream_non_existence(
             detail.targetModules,
             symbols,
-            ref="main",
+            ref=task_profile.default_branch,
         )
         notes = {
-            "stage1": f"Parsed {len(detail.targetModules)} click target module(s) at {BASE_COMMIT[:8]}",
+            "stage1": (
+                f"Parsed {len(detail.targetModules)} {task_profile.package} target module(s) "
+                f"at {detail.baseCommit[:8]}"
+            ),
             "stage2": (
                 f"Upstream main guard {'PASS' if upstream.passed else 'FAIL'} "
                 f"({upstream.checkedRef}, {len(symbols)} symbols); "
@@ -223,11 +270,13 @@ def _build_generate_response(
         if on_stage is not None:
             on_stage(idx, status, detail_msg)
 
-    verifier = WorktreeVerifier()
-    synthesizer = BlindDualHeadSynthesizer(cartographer=cartographer, verifier=verifier)
-    packager = HarborPackager()
-    _notify(1, "completed", f"Parsed click AST at {BASE_COMMIT[:8]}")
-    _notify(2, "active", "Checking upstream main guard & novelty")
+    verifier = WorktreeVerifier(profile=task_profile)
+    synthesizer = BlindDualHeadSynthesizer(
+        cartographer=cartographer, verifier=verifier, profile=task_profile
+    )
+    packager = HarborPackager(profile=task_profile)
+    _notify(1, "completed", f"Parsed {task_profile.package} AST at {task_profile.base_commit[:8]}")
+    _notify(2, "active", f"Checking upstream {task_profile.default_branch} guard & novelty")
     peers = [
         {
             "featurePatch": t.get("featurePatch", ""),
@@ -245,7 +294,7 @@ def _build_generate_response(
     if not synth.fallback_used and (verifier.repo_path / ".git").exists():
         _notify(4, "active", "Running worktree P2P + AST mutation verification")
         stable_files, checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=1)
-        integrity = build_integrity_manifest(verifier.repo_path, BASE_COMMIT, p2p_count)
+        integrity = build_integrity_manifest(verifier.repo_path, task_profile.base_commit, p2p_count)
         with tempfile.TemporaryDirectory(prefix="forgebench-http-lint-", dir="/tmp") as tmp_dir:
             stage_task_dir = packager.write_package(
                 output_dir=pathlib.Path(tmp_dir),
@@ -274,10 +323,12 @@ def _build_generate_response(
             title=synth.contract.title,
             dimension=dimension,
             targetModules=synth.contract.target_modules,
-            baseCommit=BASE_COMMIT,
+            baseCommit=task_profile.base_commit,
             instructionMd=synth.contract.instruction_md,
-            taskToml=render_task_toml(synth.blueprint.difficulty, synth.blueprint.tags),
-            dockerfile=ENVIRONMENT_DOCKERFILE,
+            taskToml=render_task_toml(
+                synth.blueprint.difficulty, synth.blueprint.tags, profile=task_profile
+            ),
+            dockerfile=task_profile.render_environment_dockerfile(),
             featurePatch=synth.feature_patch,
             solveSh=SOLVE_SH,
             testFeaturePy=synth.test_feature_py,
@@ -298,7 +349,7 @@ def _build_generate_response(
         raise HTTPException(status_code=500, detail="Synthesis fallback failed without seed.")
 
     notes = {
-        "stage1": f"Parsed {len(detail.targetModules)} click target module(s) at {BASE_COMMIT[:8]}",
+        "stage1": f"Parsed {len(detail.targetModules)} {task_profile.package} target module(s) at {detail.baseCommit[:8]}",
         "stage2": f"Upstream main guard {'PASS' if synth.upstream_check.passed else 'FAIL'}; novelty={detail.validation.noveltyScore}",
         "stage3": synth.note or f"Synthesized with {synth.model_used}",
         "stage4": (
@@ -349,6 +400,7 @@ def health() -> HealthResponse:
     return HealthResponse(
         minimaxConfigured=bool(os.environ.get("MINIMAX_API_KEY")),
         harborVersion=_harbor_version(),
+        repos=[load_profile(name).repo_slug for name in available_profiles()],
     )
 
 
@@ -481,9 +533,21 @@ async def _sse_factory_stream(
         }
 
     # Emit immediate (<5ms) stage-1 active event for <300ms perceived speed
+    seed_data = _load_seed()
+    replay_task = _pick_replay_task(seed_data.get("tasks", []), dimension)
+    replay_prof = _profile_for_task(replay_task)
+    replay_commit = (
+        str(replay_task.get("baseCommit") or replay_prof.base_commit)
+        if replay_task
+        else replay_prof.base_commit
+    )
     yield _event(
         "stage",
-        _stage_payload(1, "active", f"Inspecting pallets/click@{BASE_COMMIT[:8]} AST for '{dimension}'"),
+        _stage_payload(
+            1,
+            "active",
+            f"Inspecting {replay_prof.repo_slug}@{replay_commit[:8]} AST for '{dimension}'",
+        ),
     )
     await asyncio.sleep(0.02)
 
@@ -557,7 +621,12 @@ def run_eval(req: EvalRunRequest) -> EvalRunResponse:
     if not match:
         raise HTTPException(status_code=404, detail=f"Unknown taskId: {req.taskId}")
     detail = _to_task_detail(match)
-    synthesizer = BlindDualHeadSynthesizer()
+    task_profile = _profile_for_task(detail)
+    synthesizer = BlindDualHeadSynthesizer(
+        cartographer=RepoCartographer(profile=task_profile),
+        verifier=WorktreeVerifier(profile=task_profile),
+        profile=task_profile,
+    )
     disk_tests = HARBOR_TASKS_DIR / detail.slug / "tests"
     p2p_files = None
     p2p_checksums = None

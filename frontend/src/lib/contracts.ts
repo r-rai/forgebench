@@ -13,6 +13,7 @@ export interface HealthResponse {
   baseCommit: string;
   minimaxConfigured: boolean;
   harborVersion: string;
+  repos?: string[];
 }
 
 export interface MutantCheckResult {

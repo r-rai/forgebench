@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from typing import Iterable
 
 from backend.app.schemas import EvalRunResponse, TaskPackageDetail, VariationDimension
 
@@ -111,7 +112,6 @@ _PLACEHOLDER_RE = re.compile(
 )
 _WORD_STOPWORDS = frozenset(
     {
-        "click",
         "feature",
         "public",
         "api",
@@ -493,12 +493,16 @@ def _extract_test_nodes(test_source: str) -> list[str]:
     ]
 
 
-def _word_jaccard(text_a: str, text_b: str) -> float:
+def _word_jaccard(
+    text_a: str, text_b: str, extra_stopwords: Iterable[str] = ()
+) -> float:
+    stopwords = _WORD_STOPWORDS | {w.lower() for w in extra_stopwords if w}
+
     def _tokens(src: str) -> set[str]:
         return {
             w
             for w in re.findall(r"[a-z0-9_]{3,}", src.lower())
-            if w not in _WORD_STOPWORDS
+            if w not in stopwords
         }
 
     a = _tokens(text_a)
@@ -590,7 +594,7 @@ def validate_proposed_contract(
                 )
 
     if not errors:
-        for ref_name in (cartographer.base_commit, "main"):
+        for ref_name in (cartographer.base_commit, prof.default_branch):
             up = cartographer.check_upstream_non_existence(
                 contract.target_modules, contract.proposed_symbols, ref=ref_name
             )
@@ -640,7 +644,7 @@ def validate_proposed_contract(
         errors.append("instruction_md contains placeholder text.")
 
     for prev in existing_contracts:
-        sim = _word_jaccard(instr, prev.instruction_md)
+        sim = _word_jaccard(instr, prev.instruction_md, extra_stopwords=(prof.package,))
         if sim >= 0.45:
             errors.append(
                 f"instruction_md too similar (Jaccard {sim:.2f} >= 0.45) to {prev.slug!r}."
@@ -1327,7 +1331,7 @@ class BlindDualHeadSynthesizer:
                     f"- dimension MUST be \"{dimension}\".\n"
                     f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add {self.profile.public_api_module} only if exporting top-level {pkg_name}.<symbol>).\n"
                     f"- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in {pkg_name}).\n"
-                    f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or to_info_dict() defaults.\n"
+                    f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or public API defaults.\n"
                     "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
                     "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
                     f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
@@ -1479,7 +1483,9 @@ class BlindDualHeadSynthesizer:
 
         self.cartographer.get_dimension_profile(dimension)
         upstream = self.cartographer.check_upstream_non_existence(
-            contract.target_modules, contract.proposed_symbols, ref="main"
+            contract.target_modules,
+            contract.proposed_symbols,
+            ref=self.profile.default_branch,
         )
         synth_model = (
             model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")

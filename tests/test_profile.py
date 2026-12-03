@@ -97,3 +97,23 @@ def test_profile_packager_byte_identical_for_curated_tasks(click, tmp_path):
             repro = out_dir / rel
             assert repro.is_file(), f"Missing reproduced file {bp.contract.slug}/{rel}"
             assert repro.read_bytes() == item.read_bytes(), f"Byte drift in {bp.contract.slug}/{rel}"
+
+
+def test_all_profiles_load_cleanly(tmp_path):
+    names = available_profiles()
+    assert "click" in names
+    for name in names:
+        prof = load_profile(name)
+        assert prof.name == name
+        assert len(prof.base_commit) == 40
+        assert prof.default_branch
+        assert prof.local_clone_path(tmp_path).is_relative_to(tmp_path)
+        env_df = prof.render_environment_dockerfile()
+        assert prof.clone_url in env_df and prof.base_commit in env_df
+        for dep in prof.extra_test_deps:
+            assert dep in env_df
+        tests_df = prof.render_tests_dockerfile(packager.TESTS_DOCKERFILE)
+        for dep in prof.extra_test_deps:
+            assert dep in tests_df
+        if not prof.extra_test_deps:
+            assert tests_df == packager.TESTS_DOCKERFILE
