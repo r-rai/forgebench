@@ -19,7 +19,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **NEXT (Antigravity): W3 (`click` top-up on `constraints,param_types,formatting`)** → W4 (`v3-edit-blocks` eval) → W5 → W6 → W7.
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
   - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance (agent cards, context broker + blindness check, write scopes, trace spans, enforcement modes, hash-chained ledger, `GOVERNANCE.md`; all offline, $0) + **Part H** (factory scorecard, trusted facts, Pydantic output models, retrieval-grounded routing, repo-bound memory, parallel calls, Groq Judge, MCP server); `$12` split into sub-caps; replaces the cut order and "Done when".
-  - **H7 Groq judge: owner approval PENDING** (needs `GROQ_API_KEY` in `.env`; until APPROVED the panel uses MiniMax only).
+  - **H7 Groq judge: APPROVED (3 Dec); key PENDING.** The owner will add `GROQ_API_KEY` to `.env` later. Build H7 behind the key check; until the key exists, the panel uses MiniMax only and no Groq calls are made.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
