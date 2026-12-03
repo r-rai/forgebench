@@ -19,6 +19,9 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Remaining external step (owner):** Push to GitHub remote (`harbor.yml` CI) + deploy Hugging Face Space + build official Innodata PDF deck.
 - **SCORE-PLAN W1 complete (Antigravity):** `RepoCartographer`, `localClone`/`defaultBranch`/`extraTestDeps` in `profile.py`, profile-scoped `cli.py` + multi-repo additive seed export, dynamic `main.py` SSE/health/eval, `packager.py` + `synthesizer.py` package-agnostic, `test_all_profiles_load_cleanly`.
 - **NEXT (Antigravity): W2 (`marshmallow`)** under `$15` total MiniMax cap.
+- **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (bug fix, refactor, business-language + ambiguity gate).
+  - Record W7's video and finalise its README numbers after W12.
+  - Separate `$12` MiniMax cap: **owner approval: PENDING** (no live runs for W9–W11 until this reads APPROVED).
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Worker 1 (post-`freeze`, P3, only on the next live run you'd do anyway):** add a per-attempt raw trace to the Head A/B repair loops in `backend/factory/synthesizer.py`. Today only `repairs` survives. Write JSONL to `seed/evidence/` or a run-output directory, **never** `harbor_tasks/<slug>/` (byte-identity guard, `harbor lint`, sync). Per attempt: head, round, prompt/response SHA-256, parse/apply error fed back, gate outcome, tokens, latency. Exclude headers and the API key. Don't backfill accepted tasks.
@@ -54,6 +57,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | End-to-end review of merged `main` + P0/P1/P2 fixes (README/SPEC pivot copy, Factory Run Ledger panel, KPI `/5`, demo replays generated tasks, upstream guard, footer, difficulty, live-HTTP opt-in), merged to `main` | M |
 | Pivot | — | `opus` | Observability/logging assessment (read-only): no generic stack; optional per-attempt raw I/O trace, post-freeze | S |
 | Pivot | — | `opus` | Judge audit vs. rubric (`7.6/10`, verified tests/regen/Docker/SSE) + `docs/SCORE-PLAN.md` for Antigravity | M |
+| Pivot | — | `opus` | Task-types design: bug fix / refactor / business-language + ambiguity, black-box, helper-mutation gates (`docs/TASK-TYPES-PLAN.md`) | M |
 
 ## Recent Decisions & Verified Outcomes
 - **[7-Task Suite (`5` Curated + `2` Live Head 0 Generated, Docker-Verified)]:** `click-mutex-option-groups`, `click-duration-paramtype`, `click-grouped-help-sections`, `click-command-lifecycle-hooks`, `click-runner-transcript-json` (curated) + `click-command-exception-interceptor` (`lifecycle`, Round 1, `11/12` mutants, `0.74` novelty) & `click-testing-env-mutation-capture` (`testing`, Round 2 resample, `12/12` mutants, `0.71` novelty). All 7 pass `validate` (`nop=0.0`, `oracle=1.0`, `P2P=2434/2434`, `F2P=6/6`) and sync to `seed/demo-data.json` + `seedSnapshot.ts`.

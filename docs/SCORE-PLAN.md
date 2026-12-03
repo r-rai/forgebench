@@ -138,6 +138,11 @@ So the biggest lever is to **run the same factory on a second repo (marshmallow)
 3. **Video:** 120s, following README §Storyboard. Update it to show the marshmallow run.
 4. **Final gate:** run `VERIFY_SUBMIT=1 ./scripts/verify.sh`, then tag `freeze`.
 
+### W8–W12 — Bug-fix, refactor and business-language task types → `docs/TASK-TYPES-PLAN.md`
+- Start after W7.
+- **Do W7 deck/video prep now; record the video and finalise README numbers after W12.**
+- Has its own $12 MiniMax cap, which needs owner approval in HANDOFF before any live run.
+
 ## Cut order if late (first cut → last cut)
 1. W3 indentation fallback
 2. W6 repo filter
