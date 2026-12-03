@@ -139,7 +139,7 @@ So the biggest lever is to **run the same factory on a second repo (marshmallow)
 4. **Final gate:** run `VERIFY_SUBMIT=1 ./scripts/verify.sh`, then tag `freeze`.
 
 ### W8–W12 — Bug-fix, refactor and business-language task types → `docs/TASK-TYPES-PLAN.md`
-- Start after W7 prep, at **4 Dec 12:00 IST at the latest** (checkpoint CP1 in `docs/ORCHESTRATION-PLAN.md`, FINAL v1.0, which sets the schedule, tiers and owners).
+- Start after W7 prep, at **4 Dec 12:00 IST at the latest** (checkpoint CP1 in `docs/ORCHESTRATION-PLAN.md`, FINAL (latest version), which sets the schedule, tiers and owners).
 - **Do W7 deck/video prep now. Record the video at 6 Dec 12:00 IST whatever state the work is in; finalise README numbers after the 6 Dec 08:00 feature freeze.**
 - Has its own $12 MiniMax cap, approved by the owner on 3 Dec. The Groq Judge (H7) is approved and free-tier.
 

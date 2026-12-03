@@ -1,10 +1,10 @@
 # ForgeBench Orchestration Plan: Router → Specialists → Gates → Judge → Human
 
-**Status: FINAL v1.0 (3 Dec 2026, 22:30 IST).** Change this plan only through a request line in `docs/HANDOFF.md` that the owner approves. If any other doc contradicts this one, this one wins for W8–W12.
+**Status: FINAL v1.1 (3 Dec 2026).** v1.1, approved by the owner: Groq stays on its free tier, and H7 gains a provider registry with a dormant Gemini provision. Change this plan only through a request line in `docs/HANDOFF.md` that the owner approves. If any other doc contradicts this one, this one wins for W8–W12.
 
 **Owner:** Antigravity, as the 3 swarm workers. This is an **amendment to `docs/TASK-TYPES-PLAN.md`**, not a second pipeline. It adds sections 8.10, 9.6–9.8, 12.x and Parts G and H to the existing workstreams, and it replaces that plan's cut order and "Done when". Build one loop only: the orchestrator below **drives** the workers TASK-TYPES-PLAN already defines.
 
-**Budget:** inside the approved **$12** cap, split into sub-caps (see "Budget" below). Judge and router calls are charged to the run that triggers them. Groq (H7) is free-tier and approved.
+**Budget:** inside the approved **$12** cap, split into sub-caps (see "Budget" below). Judge and router calls are charged to the run that triggers them. Groq (H7) is approved on its free tier, and Gemini is approved as a dormant provider that switches on when its key exists (v1.1); both are $0 by policy.
 
 ## Executive summary (read this first)
 
@@ -34,7 +34,7 @@
 | Tier | Meaning | Items |
 | :--- | :--- | :--- |
 | **Tier 0** | Ship these, or the plan has failed | W8 smoke go/no-go; 8.10 orchestrator, `policy.py`, replay test and journey line (behind `--orchestrated`); P1 gate veto and the human-accept re-check; Judge with citation check, rubric definitions and **feature** calibration (9.6, 9.7); G1 broker and G2 blindness check; G3 write scopes; G7 cards (at least the fields G1/G3 read); H3 output models for Router and Judge; Router, request set and route-only calibration (9.8); **1 request-mode feature task end to end**; W9 business run (≥3 tasks); H1 scorecard; G10 `GOVERNANCE.md`; README disclosure |
-| **Tier 1** | Strongly wanted; cut only after a missed checkpoint | W10 procedural bug fixes (≥4); grounding map; H2 trusted facts and contradiction check; G9 modes; G11 hash chain, status and `quarantine`; G4 input guard; G5 limits; G8 explanations; H4 retrieval routing; H6 parallel calls; `review.json` escalations and `resume`; Studio "Needs decision" and agent timeline; `--simulate` and hosted Demo Mode; H7 Groq panel |
+| **Tier 1** | Strongly wanted; cut only after a missed checkpoint | W10 procedural bug fixes (≥4); grounding map; H2 trusted facts and contradiction check; G9 modes; G11 hash chain, status and `quarantine`; G4 input guard; G5 limits; G8 explanations; H4 retrieval routing; H6 parallel calls; `review.json` escalations and `resume`; Studio "Needs decision" and agent timeline; `--simulate` and hosted Demo Mode; H7 provider registry with the Groq panel and the dormant Gemini provision |
 | **Tier 2** | Cut first, in this order | H8 MCP server → G6 OTLP export → factory-level agent card → Studio Agents panel → W11 refactor → request-mode bug fix and refactor execution → W10 LLM-rewrite bugs → H5 memory → W9 refine loop → Studio filters |
 
 **Safety rules inside a feature that ships are never cut** (if the feature ships, these ship with it):
@@ -193,7 +193,7 @@ There is a test for each adjacent pair in this order.
 
 **Models:**
 - **Primary Judge:** MiniMax-M3 at `reasoning_effort=medium`, temperature 0.
-- **Panel samples (P10) when the Groq key is present (H7):** Groq `openai/gpt-oss-120b` plus `MiniMax-M3.1-Flash`.
+- **Panel samples (P10):** chosen by H7's role table. With Groq only: Groq `openai/gpt-oss-120b` plus `MiniMax-M3.1-Flash`. With Groq and Gemini: **Groq plus Gemini**.
 - **Without the Groq key:** `MiniMax-M3.1-Flash` plus an M3 sample at temperature 0.7.
 - **If Flash is also unavailable:** two M3 samples at temperatures 0.4 and 0.7.
 
@@ -517,6 +517,7 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
   | Prompt injection through requests | G4, plus G3 (agents have no tools) | `test_guards` results |
   | Budget overrun | P11, G5 | ledger totals |
   | Tampered evidence | G11 hash chain | `test_ledger_integrity` |
+  | Task content sent to third-party model providers (Groq, Gemini free tiers) | only public repo code and generated task text; G4 guard on request text; never `.env`, secrets or personal data | `test_guards` results, the provider tests |
   | Unauthorised spend through the hosted API (the scaler checklist: no unauthenticated endpoint outside a demo) | Live model calls are opt-in through `FORGEBENCH_ALLOW_LIVE_HTTP`, off on the HF Space; the MCP `build_task` needs `--allow-live` | Space config, plus a test that live endpoints refuse without the opt-in |
   | A real-bug request whose "bug" is intended behaviour | assertion-only probe, the Expected-section check, human approval before publishing | the request-mode ledger |
 
@@ -556,10 +557,10 @@ python3 -m backend.cli resume --review review.json --ledger seed/evidence/reques
 | Workstream | Items |
 | :--- | :--- |
 | W8 | H3, H5 (the store), H6 |
-| W9 | H2, H4, H5 (used by Head 0), H7 (only if approved) |
+| W9 | H2, H4, H5 (used by Head 0), H7 (provider registry; Groq now, Gemini when its key exists) |
 | W12 | H1, H8 (stretch) |
 
-All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
+All of Part H is $0. H7 uses only free tiers (Groq now, Gemini when its key exists) and was approved by the owner on 3 Dec.
 
 #### H1. Factory scorecard (section 7: session-level goal success plus per-step metrics on a fixed test set; never cut)
 - `scripts/factory_scorecard.py` reads every ledger and the human decisions, and writes `seed/evidence/factory-scorecard.json`. It breaks down by run × task type × repo × instruction style, and also gives an overall total.
@@ -643,21 +644,51 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 - **Ordering stays deterministic:** each parallel call gets its `spanId` and `seq` from its **planned slot index** before it starts. Results are written in slot order, not in the order they finish, so replay (8.10) and the hash chain (G11) are unaffected. A test runs stub agents with random delays and checks the ledger is identical every time.
 - **Budget:** P11 and G5 reserve each call's estimated cost before it starts, so parallel calls can't overshoot a sub-cap.
 
-#### H7. A Judge from a different model family (the course's Groq and Ollama editions; **owner approval required**)
-- **Why:** the authors and the Judge are all MiniMax, so the Judge may favour its own model's style. One of the 2 extra panel opinions (P10) and one extra calibration pass (9.7) come from a different family: **Groq `openai/gpt-oss-120b`** (free tier), or a local **Ollama** model with the same OpenAI-compatible interface.
-- **Status:** approved (HANDOFF). The owner reports that `GROQ_API_KEY` was added to `.env` on 3 Dec. Code reads it from the environment only and never prints or logs it. **No agent reads or probes `.env` directly.**
-- Add `GROQ_API_KEY=` and `GROQ_MODEL_ID=openai/gpt-oss-120b` to `.env.example` with a comment, and add Groq to the README attributions.
-- **Fallback:** if the key is missing or Groq fails, the panel falls back to MiniMax samples (9.6). The README says which panel was actually used. A test runs the panel with the key absent and checks the fallback.
-- **Client:** Groq's OpenAI-compatible endpoint (`https://api.groq.com/openai/v1`), with JSON-object response mode, `reasoning_effort: "low"` (gpt-oss reasoning tokens count toward the limits), a 60s timeout and 1 retry on rate limiting.
-- **Free-tier limits (documented in the scaler course):**
-  - about **8,000 tokens per minute**, so a single request over that is rejected;
-  - about **200,000 tokens per day per model**.
+#### H7. Second-family checkers: Groq free tier now, Gemini when its key is present (the course's Groq and Ollama editions; **approved, v1.1**)
+- **Why:** the authors and the Judge are all MiniMax, so the Judge may favour its own model's style. Checks from **other model families** give a more independent second opinion. **Owner decision (3 Dec):** use **Groq on its free tier for now**, and build a **provision for a Gemini API key**, so Gemini can be switched on without code changes.
 
-  So: **at most 1 Groq call every 60 seconds and at most 25 calls a day**, enforced by the H6 per-provider limiter and recorded in the ledger.
-  - Judge input over 7,000 tokens is trimmed in this order: patch context lines, then test docstrings. If it's still too large, skip the Groq sample and log `provider_skip`.
-  - If the daily cap is reached, fall back to MiniMax for the rest of the day and log `provider_cap`.
-  - Only public open-source repo content and generated task text are sent. Request text passes the G4 input guard first.
-- **Evidence:** `judge-calibration.json` reports each provider separately, plus how often the two agree (Cohen's κ, an agreement score that corrects for chance). A Groq Judge card (G7) records the model and its limits. Groq's calibration pass is 20 calls, so it fits one day's cap. Run it the day before the panel needs Groq.
+**Provider registry:** `backend/factory/providers.py`, one small client per provider. All three use the same OpenAI-compatible chat interface, so the code is shared.
+
+| Provider | Endpoint | Key and model (from the environment only) | Status |
+| :--- | :--- | :--- | :--- |
+| `minimax` | existing client | existing | always on; **the only author** |
+| `groq` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY`, `GROQ_MODEL_ID` (default `openai/gpt-oss-120b`) | **on now, free tier.** The owner reports the key was added on 3 Dec. |
+| `gemini` | Google's OpenAI-compatible endpoint, `https://generativelanguage.googleapis.com/v1beta/openai/` | `GEMINI_API_KEY`, `GEMINI_MODEL_ID` (**no default**: the owner sets a current Gemini model) | **dormant until both variables exist.** If only one is set, log `provider_misconfigured` and keep Gemini off. |
+
+- **Keys:** code reads keys from the environment only, and never prints or logs them. **No agent reads or probes `.env` directly.**
+- **`.env.example`:** add `GROQ_API_KEY=`, `GROQ_MODEL_ID=openai/gpt-oss-120b`, `GEMINI_API_KEY=` and `GEMINI_MODEL_ID=`, each with a one-line comment.
+- **README:** add Groq and Gemini to the attributions.
+
+**Which provider does which job** (`roleProviders` in `modes.json`, recorded in the ledger header):
+
+| Role | Default now | When the Gemini key is present | Configurable? |
+| :--- | :--- | :--- | :--- |
+| Head 0, Head A reference solution, Head B, Head R, Bug Smith (the **authors**) | MiniMax | MiniMax | **No.** MiniMax is the sponsor model, so every task, test and reference solution comes from it. A test asserts this can't be changed (same rule as G9's always-`enforce` list). |
+| Primary Judge (9.6) | MiniMax-M3 | MiniMax-M3 | Yes, but moving it to `gemini` needs an owner-approved HANDOFF line **and** that provider's calibration passing (P12). |
+| Panel (P10), 2 extra opinions | Groq + MiniMax-M3.1-Flash | **Groq + Gemini**: two other families, the most independent pair | automatic, by key presence |
+| Ambiguity blind solvers (W9, k=3) and the Router | MiniMax | MiniMax | Yes, can move to `gemini` with an owner-approved HANDOFF line, to save live-run time. Not Groq while it's on the free tier: too many calls. |
+| Candidate eval (`--eval`) | MiniMax-M3.1-Flash | unchanged | No change in this plan. |
+
+**Fallback chain for each panel slot:** the provider for that slot, then the other non-MiniMax provider, then MiniMax (Flash, then M3 at temperature 0.7). Every hop is logged (`provider_skip`, `provider_cap`, `provider_error`), and the README says which panel was actually used. **Tests:**
+- no extra keys → MiniMax only;
+- Groq only;
+- Groq and Gemini;
+- Groq daily cap reached → Gemini takes over;
+- a misconfigured Gemini (only one of its two variables) → Gemini stays off;
+- author roles can't be reassigned.
+
+**Rate limits (per provider, from `modes.json`, enforced by the H6 limiter):**
+- **Groq free tier** (documented in the scaler course: about 8,000 tokens per minute and about 200,000 tokens per day per model, with gpt-oss reasoning tokens counting): **at most 1 call every 60 seconds and 25 calls a day.** Use JSON-object response mode, `reasoning_effort: "low"`, a 60s timeout and 1 retry on rate limiting. Judge input over 7,000 tokens is trimmed (patch context lines first, then test docstrings); if it's still too large, the slot falls back.
+- **Gemini:** limits depend on the owner's tier and model. **Default to a conservative 5 calls a minute and 100 a day.** The owner may raise these in `modes.json` from the limits shown in Google's console, and the change is recorded in HANDOFF. Use JSON response mode and a 60s timeout.
+- **Spend:** both are **$0 by policy**, on free tiers only. If either provider ever bills, stop and ask the owner. MiniMax's $12 is unchanged.
+
+**Data boundary:** only public open-source repo content and generated task text are sent to Groq or Gemini. Request text passes the G4 input guard first. Free-tier providers may keep or use what they receive, so never send secrets, personal data or anything from `.env`. This is a risk-register row in G10.
+
+**Calibration and modes:**
+- Run calibration (9.7) for each provider that judges. `judge-calibration.json` reports each provider separately, plus Cohen's κ (an agreement score that corrects for chance) for every pair that both ran.
+- P12 modes are kept **per task type and per provider**. A provider that hasn't been calibrated may still sit on the panel, but its verdict counts as `uncertain` until it is calibrated.
+- Groq's calibration pass is 20 calls, which fits one day's cap; run it the day before the panel needs Groq. Gemini's pass runs whenever its key appears.
+- There is one agent card (G7) per provider-role pair actually in use, e.g. `judge-groq` and `judge-gemini`.
 
 #### H8. ForgeBench as an MCP server (section 5 MCP basics and the section 6 gateway; stretch, cut first)
 - **File:** `backend/mcp_server.py`, using the official `mcp` Python SDK as an **optional** dependency (`pip install .[mcp]`). The core runtime doesn't need it.
@@ -687,10 +718,10 @@ All of Part H is $0 except H7, which uses Groq's free tier and needs approval.
 | W11 refactor run, including Judge calls | $2.00 |
 | Request-mode demo (3 requests end to end) | $1.00 |
 | Buffer (owner approval required in HANDOFF before use) | $1.50 |
-| Groq Judge (H7): free tier, at most 25 calls a day | $0.00 |
+| Groq and Gemini checkers (H7): free tiers only, under the H7 rate limits | $0.00 |
 | **Total** | **$12.00** |
 
-The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`. Part G and Part H are $0, apart from the H4 Router context, which is counted in the calibration and demo lines above. H7 uses Groq's free tier, which costs nothing but needs approval.
+The orchestrator enforces each sub-cap (P11) from the ledger's `totalCostUsd`. Part G and Part H are $0, apart from the H4 Router context, which is counted in the calibration and demo lines above. H7 uses only free tiers. If either provider starts billing, stop and ask the owner.
 
 ## Build order, cut order and must-ship items
 These are defined **once**, in the Executive summary: the **Schedule** (build order and checkpoints) and the **Tiers** (what is cut first and what must ship). Neither TASK-TYPES-PLAN's cut order nor SCORE-PLAN's applies to W8–W12.
@@ -715,7 +746,7 @@ These are defined **once**, in the Executive summary: the **Schedule** (build or
 - [ ] `router-calibration.json` reports retrieval recall@5 and the P14 out-of-scope precision, marked in-sample (H4).
 - [ ] Memory lessons are per repo, every one points at a real ledger event, a test proves click lessons never reach a marshmallow prompt, and `repeatFailureRate` is reported (H5).
 - [ ] The parallel-call ledger is identical across 5 runs with random stub delays (H6).
-- [ ] H7: either per-provider calibration and κ are reported, or the fallback to MiniMax is disclosed; the key-absent fallback test passes. H8: either `test_mcp_server.py` passes, or the cut is disclosed.
+- [ ] H7: the provider registry and the fallback chain pass all 6 tests; author roles are proven fixed to MiniMax; calibration and κ are reported for each provider that judged, or the fallback is disclosed; `.env.example` lists the Groq and Gemini variables. H8: either `test_mcp_server.py` passes, or the cut is disclosed.
 - [ ] `--orchestrated` passed one live proposal end to end with an exact replay before it became the default; `--legacy` still worked until the freeze.
 - [ ] Checks for the fixes in this final version: P15 and the rule evaluation order are tested; the G2 shared-Interface fixture passes; the Judge mode is recorded per type; request-mode bug fixes wait for a human `accept`; the count tests use `published`.
 - [ ] `VERIFY_SUBMIT=1 ./scripts/verify.sh` passes, and the byte-identity guard is green.

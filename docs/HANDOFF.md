@@ -19,8 +19,9 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **NEXT (Antigravity):** W4 (`v3-edit-blocks` eval) → W5 (`repeatability.py`) → W6 (Studio + screenshots) → W7 (README, pitch, `VERIFY_SUBMIT=1`).
 - **QUEUED after W7: `docs/TASK-TYPES-PLAN.md` W8–W12** (separate `$12` cap — **owner approval: APPROVED (3 Dec)**).
   - **Amended by `docs/ORCHESTRATION-PLAN.md`** (read first): deterministic orchestrator + Router (request mode) + Judge (cited, calibrated) + human review queue + **Part G** boundaries/visibility/governance + **Part H** (scorecard, trusted facts, Pydantic output models, retrieval-grounded routing, repo-bound memory, parallel calls, Groq Judge, MCP server); `$12` split into sub-caps; replaces the cut order and "Done when".
+  - **v1.1 (owner, 3 Dec):** Groq stays on its **free tier**. H7 becomes a provider registry with a **dormant Gemini provision** (`GEMINI_API_KEY` + `GEMINI_MODEL_ID`, $0 free tier). Authors stay MiniMax-only. Moving the Judge, ambiguity solvers or Router to Gemini needs a separate owner line here.
   - **H7 Groq judge: APPROVED (3 Dec).** The owner reports `GROQ_API_KEY` was added to `.env` on 3 Dec (not verified by Claude: `.env` reads are denied). Code must fall back to MiniMax if it's absent.
-  - **ORCHESTRATION-PLAN is FINAL v1.0 (3 Dec 22:30 IST):** follow its Executive summary schedule (CP1 4 Dec 12:00 → freeze 6 Dec 08:00 → video 6 Dec 12:00 → submit 6 Dec 20:00), its tiers and its worker owners. Change it only through an owner-approved request here.
+  - **ORCHESTRATION-PLAN is FINAL v1.1 (3 Dec):** follow its Executive summary schedule (CP1 4 Dec 12:00 → freeze 6 Dec 08:00 → video 6 Dec 12:00 → submit 6 Dec 20:00), its tiers and its worker owners. Change it only through an owner-approved request here.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Owner:** re-capture `docs/assets/01-03*.png`: the Studio now opens with the Factory Run Ledger, 7 tasks with generated/curated badges, and a KPI tile without the "/ 5" cap.
@@ -60,6 +61,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Scaler multi-agent review → ORCHESTRATION-PLAN Part G (boundaries, visibility, governance) + Judge rubric definitions, grounding map, P13, journey line, `--simulate` | M |
 | Pivot | — | `opus` | Rest of the scaler course → ORCHESTRATION-PLAN Part H (H1–H8) + P14 | M |
 | Pivot | — | `opus` | Final review → ORCHESTRATION-PLAN FINAL v1.0: schedule, tiers, owners, `--orchestrated` flag, P15 + rule order, G2/G1/G5/G11/H1/H4/H5/H7 fixes | M |
+| Pivot | — | `opus` | v1.1: Groq free tier kept; H7 provider registry + dormant Gemini provision, authors fixed to MiniMax | S |
 
 ## Recent Decisions & Verified Outcomes
 - **[12-Task Multi-Repo Suite (`5` Curated Click + `5` Gen Click + `2` Gen Marshmallow)]:** Added W3 click tasks (`click-ranked-help-ordering`, `click-byte-size-param-type`, `click-at-least-one-option-requirements`) covering all 5/5 click dimensions; all 3 Docker `nop=0.0`/`oracle=1.0`.
