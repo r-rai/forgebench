@@ -86,6 +86,12 @@ COMMIT_ANNOTATIONS: dict[str, tuple[str, str, str, str]] = {
         "Claude E2E review item R8: resolve `task.toml` vs `difficulty.json` mismatches and fix copy-pasted feature wording in bugfix footers.",
         "`sync_frontend_seed.py` + `scripts/repeatability.py` (`114/114` Docker `0.000` var) + `VERIFY_SUBMIT=1 bash scripts/verify.sh`.",
     ),
+    "40c6375": (
+        "Manual / agent post-emission fix",
+        "Changed `category = \"feature-development\"` to `category = \"bug-fix\"` in `task.toml` across all 4 out-of-scope bug-fix packages (and updated `backend/factory/packager.py` `render_task_toml`).",
+        "Sprint step S8: align `task.toml` category metadata with `task_type = \"bugfix\"`.",
+        "`harbor lint` 4/4 + Docker `nop=0.0`/`oracle=1.0` on all 4 bugfix tasks + `scripts/repeatability.py` (`114/114` Docker `0.000` var) + `sync_frontend_seed.py`.",
+    ),
 }
 
 
@@ -152,8 +158,7 @@ def render() -> str:
         "1. **Run 1 `## Grading Rules` footer normalization (`60a12a5`):** Standardized the `## Grading Rules` checksum/test-suite warning on the first 2 generated click tasks (`click-command-exception-interceptor`, `click-testing-env-mutation-capture`) so all tasks match the template footer; both were re-verified with `harbor lint` and Docker `nop=0.0`/`oracle=1.0`.",
         "2. **Eval-derived `difficulty` & `saturated` tag sync (`60a12a5`, `1909284`, `9b47777`):** Updated `task.toml` `difficulty` fields from empirical candidate evaluation results (`seed/evidence/difficulty.json`) and tagged the `6` saturated feature tasks (`reject` in `difficulty.json` -> `difficulty = \"easy\"` + `\"saturated\"` tag in Harbor `0.25.0` `task.toml`).",
         "3. **Bug-fix footer wording fix (`9b47777`):** Replaced `\"Implement the feature in ...\"` with `\"Fix the bug in ...\"` in `instruction.md` across the `4` out-of-scope bug-fix packages, refreshed seed/SHA hashes, and re-verified `114/114` Docker repeatability (`0.000` variance).",
-        "",
-        "> **Known unapplied item (if S8 is deferred):** All `4` out-of-scope `bugfix` `task.toml` files still carry `category = \"feature-development\"` unless updated to `\"bug-fix\"` and re-verified.",
+        "4. **Bug-fix `task.toml` category label fix (`40c6375`):** Changed `category` from `\"feature-development\"` to `\"bug-fix\"` across all `4` out-of-scope bug-fix packages (and `backend/factory/packager.py`), re-verified `harbor lint`, Docker `nop=0.0`/`oracle=1.0`, and refreshed `114/114` repeatability (`0.000` variance).",
         "",
         f"## Full `harbor_tasks/` Commit Ledger (`{BASE_FREEZE_SHA}..HEAD`)",
         "",
