@@ -1,18 +1,71 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-04T03:07:51.985902+00:00",
-  "runsAudited": 19,
-  "totalChecks": 29,
+  "auditedAt": "2026-12-04T05:53:43.032546+00:00",
+  "runsAudited": 23,
+  "totalChecks": 37,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
     "head0",
     "headA",
     "headB",
+    "headR",
     "judge",
     "router"
   ],
   "runs": [
+    {
+      "runId": "run-0b3b11826069",
+      "source": "seed/evidence/factory-run-bugfix-click-2.json",
+      "recordedAt": "2026-12-04T05:39:48+00:00",
+      "profile": "click",
+      "checks": 3,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "headR",
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-42944cb42295",
+      "source": "seed/evidence/factory-run-bugfix-click.json",
+      "recordedAt": "2026-12-04T05:15:42+00:00",
+      "profile": "click",
+      "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-301d66de1140",
+      "source": "seed/evidence/factory-run-bugfix-marshmallow-2.json",
+      "recordedAt": "2026-12-04T04:18:56+00:00",
+      "profile": "marshmallow",
+      "checks": 3,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "headR",
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-d737a6c78629",
+      "source": "seed/evidence/factory-run-bugfix-marshmallow.json",
+      "recordedAt": "2026-12-04T03:59:40+00:00",
+      "profile": "marshmallow",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
     {
       "runId": "run-46086559eb4a",
       "source": "seed/evidence/factory-run-business-click-5.json",

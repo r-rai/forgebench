@@ -138,6 +138,13 @@ _INTERFACE_SECTION_RE = re.compile(
     r"^##[ \t]+interface[ \t]*$\n(.*?)(?=^##[ \t]|\Z)",
     re.IGNORECASE | re.MULTILINE | re.DOTALL,
 )
+_REPRO_SECTION_RE = re.compile(
+    r"^##[ \t]+steps to reproduce[ \t]*$\n(.*?)(?=^##[ \t]|\Z)",
+    re.IGNORECASE | re.MULTILINE | re.DOTALL,
+)
+_TEST_ASSERT_LINE_RE = re.compile(
+    r"^\s*(?:def\s+test_|assert\b|pytest\.raises\b|with\s+pytest\.raises\b)"
+)
 
 
 class AccessDenied(PermissionError):
@@ -319,6 +326,12 @@ class ContextBroker:
             if instr_text:
                 for m in _INTERFACE_SECTION_RE.finditer(instr_text):
                     exempt_sources.append(m.group(1))
+                for m in _REPRO_SECTION_RE.finditer(instr_text):
+                    safe_repro = "\n".join(
+                        ln for ln in m.group(1).splitlines() if not _TEST_ASSERT_LINE_RE.match(ln)
+                    )
+                    if safe_repro.strip():
+                        exempt_sources.append(safe_repro)
 
             exempt_windows: set[str] = set()
             for ex in exempt_sources:

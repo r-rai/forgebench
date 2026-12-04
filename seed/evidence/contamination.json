@@ -1,6 +1,6 @@
 {
   "generatedBy": "scripts/contamination_search.py",
-  "searchedAt": "2026-12-04T03:07:51+00:00",
+  "searchedAt": "2026-12-04T05:42:23+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -118,6 +118,16 @@
           "hits": []
         }
       ],
+      "totalHits": 0
+    },
+    {
+      "slug": "click-badparameter-explicit-param-overwritten",
+      "repo": "pallets/click",
+      "candidates": [],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [],
+      "queries": [],
       "totalHits": 0
     },
     {
@@ -798,6 +808,16 @@
       "totalHits": 0
     },
     {
+      "slug": "click-string-fails-to-decode-bytes-with",
+      "repo": "pallets/click",
+      "candidates": [],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [],
+      "queries": [],
+      "totalHits": 0
+    },
+    {
       "slug": "click-testing-env-mutation-capture",
       "repo": "pallets/click",
       "candidates": [
@@ -932,6 +952,26 @@
           "hits": []
         }
       ],
+      "totalHits": 0
+    },
+    {
+      "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [],
+      "queries": [],
+      "totalHits": 0
+    },
+    {
+      "slug": "marshmallow-register-false-schema-registration",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [],
+      "queries": [],
       "totalHits": 0
     },
     {

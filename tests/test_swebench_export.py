@@ -35,8 +35,11 @@ def test_one_row_per_task_dir_with_exact_fields():
     rows = _rows()
     assert len(rows) == len(exp.task_dirs()) >= 1
     assert len({r["instance_id"] for r in rows}) == len(rows)
+    by_slug = {exp.build_row(d)["instance_id"]: d for d in exp.task_dirs()}
     for r in rows:
-        assert tuple(r) == exp.FIELDS
+        d = by_slug[r["instance_id"]]
+        expected_fields = (*exp.FIELDS, "base_patch") if (d / "environment" / "base.patch").is_file() else exp.FIELDS
+        assert tuple(r) == expected_fields
 
 
 def test_rows_match_on_disk_package_bytes():
@@ -50,6 +53,8 @@ def test_rows_match_on_disk_package_bytes():
         assert r["base_commit"] == meta["base_commit"]
         assert r["patch"].encode() == (d / "solution" / "feature.patch").read_bytes()
         assert r["problem_statement"].encode() == (d / "instruction.md").read_bytes()
+        if (d / "environment" / "base.patch").is_file():
+            assert r["base_patch"].encode() == (d / "environment" / "base.patch").read_bytes()
         rebuilt = exp.file_from_new_file_diff(r["test_patch"])
         assert rebuilt.encode() == (d / "tests" / "test_feature.py").read_bytes()
         assert r["FAIL_TO_PASS"] == json.loads((d / "tests" / "fail_to_pass.json").read_text())

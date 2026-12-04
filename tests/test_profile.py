@@ -35,6 +35,8 @@ def test_profile_renders_environment_dockerfile_byte_for_byte(click):
 
 
 def test_profile_matches_every_click_task_package(click):
+    from backend.factory.packager import render_bugfix_environment_dockerfile
+
     seed = json.loads((ROOT / "seed" / "demo-data.json").read_text(encoding="utf-8"))
     assert click.release_tag == seed["releaseTag"]
     for d in sorted(HARBOR_TASKS_DIR.iterdir()):
@@ -44,7 +46,12 @@ def test_profile_matches_every_click_task_package(click):
         if meta["repo"] != click.repo_url:
             continue
         assert meta["base_commit"] == click.base_commit, d.name
-        assert (d / "environment" / "Dockerfile").read_text(encoding="utf-8") == click.render_environment_dockerfile(), d.name
+        expected_dockerfile = (
+            render_bugfix_environment_dockerfile(click)
+            if (d / "environment" / "base.patch").is_file()
+            else click.render_environment_dockerfile()
+        )
+        assert (d / "environment" / "Dockerfile").read_text(encoding="utf-8") == expected_dockerfile, d.name
 
 
 def test_profile_paths_and_test_command(click, tmp_path):

@@ -198,9 +198,10 @@ def test_seed_demo_data_schema_and_validation_invariants() -> None:
         assert evidence.oracleReward == 1.0
         assert evidence.p2pSha256Verified is True
         # Honest mutation score: every evaluated mutant is listed, killed or survived.
+        min_mutants = 3 if (detail.taskType or "feature") == "feature" else 0
         assert len(evidence.mutants) == evidence.mutantsTotal
         assert evidence.mutantsKilled == sum(1 for m in evidence.mutants if m.killed)
-        assert 3 <= evidence.mutantsKilled <= evidence.mutantsTotal
+        assert min_mutants <= evidence.mutantsKilled <= evidence.mutantsTotal
         for mutant in evidence.mutants:
             assert mutant.killed is (mutant.reward < 1.0)
 

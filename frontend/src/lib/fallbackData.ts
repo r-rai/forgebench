@@ -183,6 +183,8 @@ export function toTaskSummary(
     mutantsTotal: detail.validation.mutantsTotal,
     noveltyScore: detail.validation.noveltyScore,
     minimaxReward,
+    taskType: detail.taskType ?? null,
+    instructionStyle: detail.instructionStyle ?? null,
   };
 }
 

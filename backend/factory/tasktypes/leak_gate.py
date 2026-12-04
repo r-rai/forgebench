@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import keyword
 import re
 from dataclasses import dataclass, field
 from typing import Iterable
@@ -29,7 +30,11 @@ def extract_diff_only_identifiers(
             changed_idents.update(_IDENT_RE.findall(line[1:]))
         else:
             context_idents.update(_IDENT_RE.findall(line))
-    return {ident for ident in changed_idents if ident not in context_idents and len(ident) >= 4}
+    return {
+        ident
+        for ident in changed_idents
+        if ident not in context_idents and len(ident) >= 4 and not keyword.iskeyword(ident)
+    }
 
 
 @dataclass

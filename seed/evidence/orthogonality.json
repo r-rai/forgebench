@@ -1,11 +1,12 @@
 {
   "generatedBy": "scripts/orthogonality.py",
-  "recordedAt": "2026-12-04T03:01:08+00:00",
+  "recordedAt": "2026-12-04T05:53:42+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
-  "durationSec": 582.0,
+  "durationSec": 704.2,
   "tasks": [
     "click-at-least-one-option-requirements",
+    "click-badparameter-explicit-param-overwritten",
     "click-byte-size-param-type",
     "click-command-exception-interceptor",
     "click-command-lifecycle-hooks",
@@ -15,9 +16,12 @@
     "click-ranked-help-ordering",
     "click-result-channel-aware-output-assertions",
     "click-runner-transcript-json",
+    "click-string-fails-to-decode-bytes-with",
     "click-testing-env-mutation-capture",
     "marshmallow-canonical-error-json",
     "marshmallow-exact-type-validator",
+    "marshmallow-long-malformed-urls-are-rejected-more",
+    "marshmallow-register-false-schema-registration",
     "marshmallow-semver-validator",
     "marshmallow-validation-error-json-pointer"
   ],
@@ -35,19 +39,21 @@
         "click-ranked-help-ordering",
         "click-result-channel-aware-output-assertions",
         "click-runner-transcript-json",
-        "click-testing-env-mutation-capture"
+        "click-testing-env-mutation-capture",
+        "click-badparameter-explicit-param-overwritten",
+        "click-string-fails-to-decode-bytes-with"
       ],
       "summary": {
-        "taskCount": 11,
-        "diagonalFullPass": 11,
-        "diagonalCells": 11,
-        "offDiagonalCells": 110,
+        "taskCount": 13,
+        "diagonalFullPass": 13,
+        "diagonalCells": 13,
+        "offDiagonalCells": 112,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 710,
+        "offDiagonalTestsTotal": 714,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 71
+        "controlTestsTotal": 75
       }
     },
     "marshmallow-code/marshmallow": {
@@ -56,33 +62,35 @@
         "marshmallow-canonical-error-json",
         "marshmallow-exact-type-validator",
         "marshmallow-semver-validator",
-        "marshmallow-validation-error-json-pointer"
+        "marshmallow-validation-error-json-pointer",
+        "marshmallow-long-malformed-urls-are-rejected-more",
+        "marshmallow-register-false-schema-registration"
       ],
       "summary": {
-        "taskCount": 4,
-        "diagonalFullPass": 4,
-        "diagonalCells": 4,
-        "offDiagonalCells": 12,
+        "taskCount": 6,
+        "diagonalFullPass": 6,
+        "diagonalCells": 6,
+        "offDiagonalCells": 14,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 81,
+        "offDiagonalTestsTotal": 85,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 27
+        "controlTestsTotal": 31
       }
     }
   },
   "summary": {
-    "taskCount": 15,
-    "diagonalFullPass": 15,
-    "diagonalCells": 15,
-    "offDiagonalCells": 122,
+    "taskCount": 19,
+    "diagonalFullPass": 19,
+    "diagonalCells": 19,
+    "offDiagonalCells": 126,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 791,
+    "offDiagonalTestsTotal": 799,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 98
+    "controlTestsTotal": 106
   },
   "cells": [
     {
@@ -2258,6 +2266,78 @@
       }
     },
     {
+      "testsOf": "click-badparameter-explicit-param-overwritten",
+      "patchOf": "click-badparameter-explicit-param-overwritten",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter": true,
+        "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter": true
+      }
+    },
+    {
+      "testsOf": "click-badparameter-explicit-param-overwritten",
+      "patchOf": "click-string-fails-to-decode-bytes-with",
+      "repo": "pallets/click",
+      "patchApplied": false,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter": false,
+        "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter": false
+      }
+    },
+    {
+      "testsOf": "click-badparameter-explicit-param-overwritten",
+      "patchOf": null,
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter": false,
+        "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter": false
+      }
+    },
+    {
+      "testsOf": "click-string-fails-to-decode-bytes-with",
+      "patchOf": "click-badparameter-explicit-param-overwritten",
+      "repo": "pallets/click",
+      "patchApplied": false,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding": false,
+        "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding": false
+      }
+    },
+    {
+      "testsOf": "click-string-fails-to-decode-bytes-with",
+      "patchOf": "click-string-fails-to-decode-bytes-with",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding": true,
+        "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding": true
+      }
+    },
+    {
+      "testsOf": "click-string-fails-to-decode-bytes-with",
+      "patchOf": null,
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding": false,
+        "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding": false
+      }
+    },
+    {
       "testsOf": "marshmallow-canonical-error-json",
       "patchOf": "marshmallow-canonical-error-json",
       "repo": "marshmallow-code/marshmallow",
@@ -2590,6 +2670,78 @@
         "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": false,
         "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": false,
         "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-long-malformed-urls-are-rejected-more",
+      "patchOf": "marshmallow-long-malformed-urls-are-rejected-more",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split": true,
+        "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-long-malformed-urls-are-rejected-more",
+      "patchOf": "marshmallow-register-false-schema-registration",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": false,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split": false,
+        "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-long-malformed-urls-are-rejected-more",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split": false,
+        "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-register-false-schema-registration",
+      "patchOf": "marshmallow-long-malformed-urls-are-rejected-more",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": false,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_schema_with_register_false_is_not_added_to_class_registry": false,
+        "tests/test_feature.py::test_schema_from_dict_is_not_added_to_class_registry": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-register-false-schema-registration",
+      "patchOf": "marshmallow-register-false-schema-registration",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_schema_with_register_false_is_not_added_to_class_registry": true,
+        "tests/test_feature.py::test_schema_from_dict_is_not_added_to_class_registry": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-register-false-schema-registration",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 2,
+      "f2pResults": {
+        "tests/test_feature.py::test_schema_with_register_false_is_not_added_to_class_registry": false,
+        "tests/test_feature.py::test_schema_from_dict_is_not_added_to_class_registry": false
       }
     }
   ]

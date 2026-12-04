@@ -33,16 +33,17 @@ test("fallback suite covers all 5 orthogonal click dimensions with Harbor 0.25.0
   );
 
   for (const summary of res.tasks) {
+    const isFeature = (summary.taskType ?? "feature") === "feature";
     assert.equal(summary.baseCommit.length, 40);
     assert.equal(summary.nopReward, 0);
     assert.equal(summary.oracleReward, 1);
-    assert.ok(summary.mutantsKilled >= 3);
+    assert.ok(summary.mutantsKilled >= (isFeature ? 3 : 0));
     assert.ok(summary.mutantsTotal >= summary.mutantsKilled);
     assert.ok(summary.noveltyScore >= 0.5);
 
     const detail = FALLBACK_TASK_DETAILS[summary.taskId];
     assert.ok(detail, `Missing detail for ${summary.taskId}`);
-    assert.ok(detail.failToPass.length >= 4);
+    assert.ok(detail.failToPass.length >= (isFeature ? 4 : 2));
     assert.ok(detail.instructionMd.length > 50);
     assert.ok(detail.featurePatch.includes("diff --git"));
     assert.ok(detail.taskToml.includes('schema_version = "1.4"'));

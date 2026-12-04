@@ -1,0 +1,42 @@
+schema_version = "1.4"
+artifacts = ["/app"]
+
+[metadata]
+author_name = "ForgeBench"
+difficulty = "medium"
+category = "feature-development"
+repo = "https://github.com/marshmallow-code/marshmallow"
+base_commit = "a38b7f6842042e65fd1a485ed152ca99f87880c0"
+task_id = "marshmallow-long-malformed-urls-are-rejected-more"
+proposed_symbols = []
+model_used = "MiniMax-M3"
+bug_source = "procedural"
+bug_class = "escaped"
+bug_site = "src/marshmallow/validate.py::URL.__call__"
+bug_category = "boundary_shift"
+task_type = "bugfix"
+instruction_style = "business"
+tags = ["python", "marshmallow", "constraints", "generated", "bugfix", "escaped"]
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 600.0
+os = "linux"
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

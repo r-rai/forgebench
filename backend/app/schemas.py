@@ -59,6 +59,8 @@ class TaskPackageSummary(BaseModel):
     mutantsTotal: int
     noveltyScore: float
     minimaxReward: float | None = None
+    taskType: str | None = None
+    instructionStyle: str | None = None
 
 
 class TaskPackageDetail(BaseModel):
@@ -78,6 +80,11 @@ class TaskPackageDetail(BaseModel):
     failToPass: list[str]
     passToPassCount: int
     validation: ValidationEvidence
+    taskType: str | None = None
+    instructionStyle: str | None = None
+    basePatch: str | None = None
+    bugSource: str | None = None
+    bugClass: str | None = None
 
 
 class VariationMetrics(BaseModel):

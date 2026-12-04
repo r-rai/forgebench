@@ -119,6 +119,14 @@ def test_leak_gate_and_templates() -> None:
     assert check_leak_gate(clean_bug, task_type="bugfix", base_patch=patch).passed
     assert validate_instruction_template(clean_bug, task_type="bugfix").passed
 
+    # Python keywords introduced by mutations (e.g. `pass`, `None`) must not block prose words
+    kw_patch = "@@ -1,2 +1,2 @@\n def f():\n-    raise RuntimeError('err')\n+    pass\n"
+    assert check_leak_gate(
+        clean_bug.replace("Breaks zero-arg CLI commands.", "Cannot pass None without raising."),
+        task_type="bugfix",
+        base_patch=kw_patch,
+    ).passed
+
     # Business template validation
     biz = (
         "## Context\nSupport CLI teams.\n"

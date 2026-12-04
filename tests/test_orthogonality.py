@@ -39,12 +39,14 @@ def test_orthogonality_grid_covers_every_task_pair_plus_control():
     data = _load("orthogonality.json")
     slugs = _slugs()
     assert data["tasks"] == slugs, "re-run scripts/orthogonality.py"
-    by_repo: dict[str, list[str]] = {}
+    by_group: dict[tuple[str, str], list[str]] = {}
     for s in slugs:
-        repo = str(tomllib.loads((HARBOR_TASKS_DIR / s / "task.toml").read_text())["metadata"]["repo"])
-        by_repo.setdefault(repo, []).append(s)
+        meta = tomllib.loads((HARBOR_TASKS_DIR / s / "task.toml").read_text())["metadata"]
+        repo = str(meta["repo"])
+        ttype = str(meta.get("task_type") or "feature")
+        by_group.setdefault((repo, ttype), []).append(s)
     expected = set()
-    for group in by_repo.values():
+    for group in by_group.values():
         for t in group:
             for p in [*group, None]:
                 expected.add((t, p))
@@ -53,13 +55,20 @@ def test_orthogonality_grid_covers_every_task_pair_plus_control():
 
 
 def test_orthogonality_cells_are_consistent_with_packages():
+    import tomllib
+
     data = _load("orthogonality.json")
+    task_types = {
+        s: str(tomllib.loads((HARBOR_TASKS_DIR / s / "task.toml").read_text())["metadata"].get("task_type") or "feature")
+        for s in data["tasks"]
+    }
     for c in data["cells"]:
         f2p = json.loads((HARBOR_TASKS_DIR / c["testsOf"] / "tests" / "fail_to_pass.json").read_text())
         assert sorted(c["f2pResults"]) == sorted(f2p)
         assert c["f2pTotal"] == len(f2p)
         assert c["f2pPassed"] == sum(c["f2pResults"].values())
-        assert c["patchApplied"] is True
+        if c["patchOf"] is None or c["patchOf"] == c["testsOf"] or task_types.get(c["testsOf"]) != "bugfix":
+            assert c["patchApplied"] is True
         if c["patchOf"] == c["testsOf"]:
             assert c["f2pPassed"] == c["f2pTotal"], f"diagonal must fully pass: {c['testsOf']}"
         if c["patchOf"] is None:

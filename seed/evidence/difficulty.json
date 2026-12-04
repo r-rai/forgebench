@@ -37,6 +37,22 @@
       "evalRecordedAt": "2026-12-03T17:43:33+00:00"
     },
     {
+      "slug": "click-badparameter-explicit-param-overwritten",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
+    {
       "slug": "click-byte-size-param-type",
       "label": "hard",
       "reason": null,
@@ -255,6 +271,22 @@
       "evalRecordedAt": "2026-12-03T17:58:35+00:00"
     },
     {
+      "slug": "click-string-fails-to-decode-bytes-with",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
+    {
       "slug": "click-testing-env-mutation-capture",
       "label": "easy",
       "reason": null,
@@ -321,6 +353,38 @@
       "evalModel": "MiniMax-M3.1-Flash",
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T18:01:14+00:00"
+    },
+    {
+      "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
+    {
+      "slug": "marshmallow-register-false-schema-registration",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
     },
     {
       "slug": "marshmallow-semver-validator",

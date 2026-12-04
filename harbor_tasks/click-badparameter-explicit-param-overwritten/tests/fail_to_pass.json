@@ -1,0 +1,4 @@
+[
+  "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter",
+  "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter"
+]

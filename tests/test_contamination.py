@@ -35,12 +35,16 @@ def _load(name: str) -> dict:
 
 
 def test_contamination_cache_covers_every_task():
+    import tomllib
+
     data = _load("contamination.json")
     assert [t["slug"] for t in data["tasks"]] == _slugs(), "re-run scripts/contamination_search.py"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T.*", data["searchedAt"])
     for t in data["tasks"]:
+        meta = tomllib.loads((HARBOR_TASKS_DIR / t["slug"] / "task.toml").read_text())["metadata"]
         task_repo = t.get("repo") or data["repo"]
-        assert t["symbols"], f"no key symbols for {t['slug']}"
+        if str(meta.get("task_type") or "feature") != "bugfix":
+            assert t["symbols"], f"no key symbols for {t['slug']}"
         assert {q["symbol"] for q in t["queries"]} == set(t["symbols"])
         for q in t["queries"]:
             assert q["query"].startswith(f'"{q["symbol"]}" repo:{task_repo}')

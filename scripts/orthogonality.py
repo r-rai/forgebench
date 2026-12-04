@@ -44,14 +44,23 @@ def task_dirs(harbor_dir: pathlib.Path = HARBOR_TASKS_DIR) -> list[pathlib.Path]
 def load_task(task_dir: pathlib.Path) -> dict:
     tests = task_dir / "tests"
     meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
+    base_patch_file = task_dir / "environment" / "base.patch"
+    fb_struct_file = tests / "fb_structure.py"
     return {
         "slug": task_dir.name,
         "repoUrl": str(meta.get("repo") or ""),
         "baseCommit": str(meta.get("base_commit") or ""),
+        "taskType": str(meta.get("task_type") or "feature"),
+        "basePatch": base_patch_file.read_text(encoding="utf-8") if base_patch_file.is_file() else None,
         "patch": (task_dir / "solution" / "feature.patch").read_text(encoding="utf-8"),
         "testFeaturePy": (tests / "test_feature.py").read_text(encoding="utf-8"),
         "failToPass": json.loads((tests / "fail_to_pass.json").read_text(encoding="utf-8")),
         "p2pChecksums": json.loads((tests / "p2p_checksums.json").read_text(encoding="utf-8")),
+        "extraTestFiles": (
+            {"fb_structure.py": fb_struct_file.read_text(encoding="utf-8")}
+            if fb_struct_file.is_file()
+            else None
+        ),
     }
 
 
@@ -67,6 +76,8 @@ def _evaluate(verifier, patch: str | None, tests_task: dict, attempts: int = 3):
                 p2p_files=[],
                 p2p_checksums=tests_task["p2pChecksums"],
                 run_p2p=False,
+                base_patch=tests_task.get("basePatch"),
+                extra_test_files=tests_task.get("extraTestFiles"),
             )
         except RuntimeError as exc:  # git worktree add failed (lock contention)
             last_exc = exc
@@ -108,19 +119,22 @@ def main() -> int:
         return 1
     slugs = [t["slug"] for t in tasks]
 
-    # Group tasks by repo profile so we only pair tasks from the same repo (+ base control).
-    by_profile: dict[str, tuple[object, list[dict]]] = {}
+    # Group tasks by (repo profile, taskType) so features, bugfixes, and refactors pair cleanly (+ base control).
+    by_group: dict[tuple[str, str], tuple[object, list[dict]]] = {}
+    repo_profiles: dict[str, object] = {}
     for t in tasks:
         prof = profile_for_repo_url(t["repoUrl"]) or load_profile("click")
-        by_profile.setdefault(prof.repo_slug, (prof, []))[1].append(t)
+        repo_profiles[prof.repo_slug] = prof
+        by_group.setdefault((prof.repo_slug, t["taskType"]), (prof, []))[1].append(t)
 
     cells: list[dict] = []
     repos_meta: dict[str, dict] = {}
+    repo_cells_map: dict[str, list[dict]] = {}
+    repo_slugs_map: dict[str, list[str]] = {}
     started = time.monotonic()
 
-    for repo_slug, (prof, group_tasks) in by_profile.items():
+    for (repo_slug, _task_type), (prof, group_tasks) in by_group.items():
         verifier = WorktreeVerifier(profile=prof)
-        group_cells: list[dict] = []
         for tests_task in group_tasks:
             for patch_task in [*group_tasks, None]:
                 patch_of = patch_task["slug"] if patch_task else None
@@ -135,14 +149,17 @@ def main() -> int:
                     "f2pResults": res.f2p_results,
                 }
                 cells.append(cell)
-                group_cells.append(cell)
+                repo_cells_map.setdefault(repo_slug, []).append(cell)
                 print(f"[{repo_slug}] tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
                       f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}", flush=True)
-        group_slugs = [t["slug"] for t in group_tasks]
+        repo_slugs_map.setdefault(repo_slug, []).extend(t["slug"] for t in group_tasks)
+
+    for repo_slug, group_slugs in repo_slugs_map.items():
+        prof = repo_profiles[repo_slug]
         repos_meta[repo_slug] = {
             "baseCommit": prof.base_commit,
             "tasks": group_slugs,
-            "summary": summarize(group_slugs, group_cells),
+            "summary": summarize(group_slugs, repo_cells_map.get(repo_slug, [])),
         }
 
     summary = summarize(slugs, cells)

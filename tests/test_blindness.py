@@ -102,3 +102,40 @@ def test_blindness_audit_report_has_zero_violations() -> None:
     assert audit["totalChecks"] >= 10
     assert audit["totalViolations"] == 0
     assert audit["passed"] is True
+
+
+def test_bug_report_repro_setup_exempt_while_test_assertions_remain_blocked() -> None:
+    repro_setup = (
+        "@click.command()\n"
+        "@click.option('--count', type=int, help='Number of greetings.')\n"
+        "def cli_command_repro(count):\n"
+        "    click.echo(f'count={count}')\n"
+    )
+    bug_report = f"# Bug Report\n\n## Summary\nExplicit parameter target overwritten.\n\n## Steps to reproduce\n```python\n{repro_setup}```\n"
+    test_body = (
+        f"{repro_setup}"
+        "def test_explicit_parameter_error_preserves_target():\n"
+        "    runner = CliRunner()\n"
+        "    result = runner.invoke(cli_command_repro, ['--count', 'bad'])\n"
+        "    assert 'Invalid value for' in result.output and result.exit_code == 2\n"
+    )
+    bundle = ContextBroker.build(
+        "headA",
+        {"instruction": bug_report, "buggy_source": "def augment_usage_errors(): pass\n"},
+        secrets={"tests": test_body},
+    )
+    assert bundle.blindness_check == "pass"
+
+    # Leaking assertions or test_* definitions inside Steps to reproduce still fails G2
+    leaked_assertions = (
+        "def test_leaked_regression_check():\n"
+        "    result = CliRunner().invoke(cli_command_repro, ['--count', 'bad'])\n"
+        "    assert result.exit_code == 2 and 'Invalid value for' in result.output\n"
+    )
+    leaky_report = f"# Bug Report\n\n## Steps to reproduce\n```python\n{leaked_assertions}```\n"
+    with pytest.raises(AccessDenied, match="blindness_violation"):
+        ContextBroker.build(
+            "headA",
+            {"instruction": leaky_report, "buggy_source": "def augment_usage_errors(): pass\n"},
+            secrets={"tests": leaked_assertions},
+        )

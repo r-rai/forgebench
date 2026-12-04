@@ -1,0 +1,978 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-d737a6c78629",
+  "traceId": "36d26a9206ce41ba80a8f88882de2587",
+  "recordedAt": "2026-12-04T03:59:40+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.07212,
+  "geminiCostUsd": 0.093306,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.165426,
+  "headHash": "4d29d78646f6effa8224e30789424c00b0f6d0c11bf34ee980ea906d2f9997dc",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "constraints",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-url-validator-string-subclass",
+      "title": "URL validator rejects string subclasses with one-separator parsing",
+      "proposedSymbols": [],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": 1,
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 3,
+            "repairs": 0,
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 3,
+          "f2pTotal": 3
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 3,
+        "f2pTotal": 3,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 1.0
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?",
+      "promptTokens": 30587,
+      "completionTokens": 13465,
+      "reasoningTokens": 5385,
+      "estimatedCostUsd": 0.035646,
+      "latencyMs": 148131,
+      "bugSource": "procedural",
+      "bugClass": "escaped"
+    },
+    {
+      "index": 2,
+      "itemId": "prop-02",
+      "dimension": "param_types",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-decimal-places-rounding",
+      "title": "fields.Decimal quantizes to 0.02 instead of 0.01",
+      "proposedSymbols": [],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": 1,
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 0,
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 1.0
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined",
+      "promptTokens": 87036,
+      "completionTokens": 22422,
+      "reasoningTokens": 14932,
+      "estimatedCostUsd": 0.081514,
+      "latencyMs": 251737,
+      "bugSource": "procedural",
+      "bugClass": "escaped"
+    },
+    {
+      "index": 3,
+      "itemId": "prop-03",
+      "dimension": "lifecycle",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-meta-register-false-schemas-are-incorrectly",
+      "title": "Meta register=False schemas are incorrectly registered",
+      "proposedSymbols": [],
+      "targetModules": [
+        "src/marshmallow/schema.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": 1,
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 2,
+            "repairs": 0,
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 2,
+          "f2pTotal": 2
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 1.0
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1",
+      "promptTokens": 52698,
+      "completionTokens": 12536,
+      "reasoningTokens": 2550,
+      "estimatedCostUsd": 0.048266,
+      "latencyMs": 150254,
+      "bugSource": "procedural",
+      "bugClass": "ci_red"
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "bugfix"
+      },
+      "costUsd": 0.018614,
+      "tokens": {
+        "input": 30587,
+        "output": 13465
+      },
+      "seq": 1,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:48:40.869+00:00",
+      "endTime": "2026-12-04T03:48:40.869+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 30587,
+        "gen_ai.usage.output_tokens": 13465,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.018614,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "04fea86a9f0dcc364a62fbbc5a15753deaa4bc0d4400d5f48eee658f39e19785"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "costUsd": 0.017032,
+      "seq": 2,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:48:40.869+00:00",
+      "endTime": "2026-12-04T03:48:40.869+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.017032,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "04fea86a9f0dcc364a62fbbc5a15753deaa4bc0d4400d5f48eee658f39e19785",
+      "hash": "a478682b5d1b28bf786f0f83258a9f6c5ae8316f3b5c96966f7d78de73a8562f"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "3/3",
+        "p2p": "1192/1192",
+        "mutantsKilled": 0,
+        "noveltyScore": 1.0,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:48:40.869+00:00",
+      "endTime": "2026-12-04T03:48:40.869+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "a478682b5d1b28bf786f0f83258a9f6c5ae8316f3b5c96966f7d78de73a8562f",
+      "hash": "90c733c8aaed12bcff3a92f26b4e15e52fa48768355f89d85e6a03f7fe2c0eec"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\\nTraceback (most recent call last):\\n  File \"<stdin>\", line 1, in <module>\\nNameError: name \\'value\\' is not defined. Did you mean: \\'False\\'?', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:48:40.870+00:00",
+      "endTime": "2026-12-04T03:48:40.870+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "90c733c8aaed12bcff3a92f26b4e15e52fa48768355f89d85e6a03f7fe2c0eec",
+      "hash": "af5bff7ec90d3af39155e52d6af72f2dbeccae64403c900fe7e9e7076ff249ff"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "bugfix"
+      },
+      "costUsd": 0.034116,
+      "tokens": {
+        "input": 87036,
+        "output": 22422
+      },
+      "seq": 5,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:55:11.023+00:00",
+      "endTime": "2026-12-04T03:55:11.023+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 87036,
+        "gen_ai.usage.output_tokens": 22422,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.034116,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "af5bff7ec90d3af39155e52d6af72f2dbeccae64403c900fe7e9e7076ff249ff",
+      "hash": "2da7343a14c212355f318cff8aeeade3697a622be34c42e6b0854e95f534bf8a"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "costUsd": 0.047398,
+      "seq": 6,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:55:11.024+00:00",
+      "endTime": "2026-12-04T03:55:11.024+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.047398,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2da7343a14c212355f318cff8aeeade3697a622be34c42e6b0854e95f534bf8a",
+      "hash": "7e693659762f0ccef0b125a425effa93cd057c0c3f29a06145ac8cdec82e1efa"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "6/6",
+        "p2p": "1192/1192",
+        "mutantsKilled": 0,
+        "noveltyScore": 1.0,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:55:11.024+00:00",
+      "endTime": "2026-12-04T03:55:11.024+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7e693659762f0ccef0b125a425effa93cd057c0c3f29a06145ac8cdec82e1efa",
+      "hash": "1532642732a718aa4e828ae7c07962e40bd71e393b7925bd872d5550f6b444e9"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\\nTraceback (most recent call last):\\n  File \"<stdin>\", line 1, in <module>\\nNameError: name \\'places\\' is not defined', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 8,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:55:11.025+00:00",
+      "endTime": "2026-12-04T03:55:11.025+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1532642732a718aa4e828ae7c07962e40bd71e393b7925bd872d5550f6b444e9",
+      "hash": "6cd53ca6fafaf87172fc9282af0803d37b47599d4a97f0daa7035437e7bc3e26"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "bugfix"
+      },
+      "costUsd": 0.01939,
+      "tokens": {
+        "input": 52698,
+        "output": 12536
+      },
+      "seq": 9,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:59:40.208+00:00",
+      "endTime": "2026-12-04T03:59:40.208+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 52698,
+        "gen_ai.usage.output_tokens": 12536,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.01939,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6cd53ca6fafaf87172fc9282af0803d37b47599d4a97f0daa7035437e7bc3e26",
+      "hash": "bde05c96646dbe4fa1472a1b82ed12cf4509d49eebbfa49866e8145cb08ae237"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "costUsd": 0.028876,
+      "seq": 10,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:59:40.208+00:00",
+      "endTime": "2026-12-04T03:59:40.208+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.028876,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "bde05c96646dbe4fa1472a1b82ed12cf4509d49eebbfa49866e8145cb08ae237",
+      "hash": "4acb4ab82a146091ba8b0c25b7ed4aab50e0ff0eb1c796afc39dd5824410002a"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "2/2",
+        "p2p": "1192/1192",
+        "mutantsKilled": 0,
+        "noveltyScore": 1.0,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 11,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:59:40.209+00:00",
+      "endTime": "2026-12-04T03:59:40.209+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "4acb4ab82a146091ba8b0c25b7ed4aab50e0ff0eb1c796afc39dd5824410002a",
+      "hash": "bc7f9a5e88528926d84677f6b7b6a41064906bda20a78d0f033ff4653ccf7bd9"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\\n  File \"<stdin>\", line 1\\n    if name and cls.opts.register:\\nIndentationError: expected an indented block after \\'if\\' statement on line 1', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 12,
+      "traceId": "36d26a9206ce41ba80a8f88882de2587",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T03:59:40.209+00:00",
+      "endTime": "2026-12-04T03:59:40.209+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "bc7f9a5e88528926d84677f6b7b6a41064906bda20a78d0f033ff4653ccf7bd9",
+      "hash": "4d29d78646f6effa8224e30789424c00b0f6d0c11bf34ee980ea906d2f9997dc"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 0
+}

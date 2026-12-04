@@ -1,0 +1,13 @@
+diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py
+index f68da9d2..7ac2474c 100644
+--- a/src/marshmallow/schema.py
++++ b/src/marshmallow/schema.py
+@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):
+ 
+     def __init__(cls, name, bases, attrs):
+         super().__init__(name, bases, attrs)
+-        if name and cls.opts.register:
++        if name or cls.opts.register:
+             class_registry.register(name, cls)
+         cls._hooks = cls.resolve_hooks()
+ 

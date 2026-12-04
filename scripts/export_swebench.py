@@ -84,7 +84,7 @@ def build_row(task_dir: pathlib.Path) -> dict:
     repo = repo_slug(meta["repo"])
     owner, name = repo.split("/")
     read = lambda rel: (task_dir / rel).read_bytes().decode("utf-8")  # noqa: E731 exact bytes
-    return {
+    row = {
         "instance_id": f"{owner}__{name}-{task_dir.name.removeprefix(name + '-')}",
         "repo": repo,
         "base_commit": meta["base_commit"],
@@ -94,11 +94,16 @@ def build_row(task_dir: pathlib.Path) -> dict:
         "FAIL_TO_PASS": json.loads(read("tests/fail_to_pass.json")),
         "PASS_TO_PASS": json.loads(read("tests/pass_to_pass.json")),
     }
+    base_patch_file = task_dir / "environment" / "base.patch"
+    if base_patch_file.is_file():
+        row["base_patch"] = read("environment/base.patch")
+    return row
 
 
 def render(harbor_dir: pathlib.Path = HARBOR_TASKS_DIR) -> str:
     rows = sorted((build_row(d) for d in task_dirs(harbor_dir)), key=lambda r: r["instance_id"])
-    return "".join(json.dumps({k: r[k] for k in FIELDS}, ensure_ascii=False) + "\n" for r in rows)
+    all_fields = (*FIELDS, "base_patch")
+    return "".join(json.dumps({k: r[k] for k in all_fields if k in r}, ensure_ascii=False) + "\n" for r in rows)
 
 
 def main() -> int:

@@ -1,0 +1,13 @@
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..6e0d718 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):
+                 return value.decode(enc)
+             except UnicodeError:
+                 fs_enc = sys.getfilesystemencoding()
+-                if fs_enc != enc:
++                if fs_enc == enc:
+                     try:
+                         return value.decode(fs_enc)
+                     except UnicodeError:

@@ -137,7 +137,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.58
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-at-least-one-option-requirements": {
     "taskId": "click-at-least-one-option-requirements",
@@ -266,7 +268,48 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.58
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
+  },
+  "click-badparameter-explicit-param-overwritten": {
+    "taskId": "click-badparameter-explicit-param-overwritten",
+    "slug": "click-badparameter-explicit-param-overwritten",
+    "title": "Bug Report: BadParameter replaces an explicitly supplied parameter",
+    "dimension": "constraints",
+    "targetModules": [],
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "instructionMd": "# Bug Report: BadParameter replaces an explicitly supplied parameter\n\n## Summary\n\nIn Click 8.5.1, an option callback that raises `click.BadParameter` with an explicit `param` loses that parameter and reports the option currently being processed instead. The exception's `param` attribute and formatted error therefore identify the wrong command-line option.\n\n## Environment\n\n- Repository: `pallets/click`\n- Release: `8.5.1`\n\n## Steps to reproduce\n\n1. Create a command with `--country` and `--region` options. The `--country` callback raises a `BadParameter` for France and explicitly associates the error with the `--region` option.\n2. Invoke the command without standalone exception handling so that the raised exception can be inspected.\n\n```python\nimport click\nfrom click.testing import CliRunner\n\ndef validate_country(ctx, param, value):\n    if value == 'France':\n        region = next(\n            parameter for parameter in ctx.command.params\n            if parameter.name == 'region'\n        )\n        raise click.BadParameter('region is required for France', param=region)\n\n@click.command()\n@click.option('--country', callback=validate_country)\n@click.option('--region')\ndef demo(country, region):\n    pass\n\nresult = CliRunner().invoke(\n    demo, ['--country', 'France'], standalone_mode=False\n)\nprint(result.exception.param.name)\nprint(result.exception.format_message())\n```\n\n3. Inspect the parameter name and formatted message returned by the raised `BadParameter`.\n\n## Expected\n\nThe `BadParameter` retains the explicitly supplied `--region` option. The output is:\n\n```text\nregion\nInvalid value for '--region': region is required for France\n```\n\n## Actual\n\nThe `BadParameter` is incorrectly attributed to `--country`. The output is:\n\n```text\ncountry\nInvalid value for '--country': region is required for France\n```\n\n## Impact\n\nUsers receive misleading validation errors that direct them to the wrong option. Applications inspecting `BadParameter.param` may also take incorrect action based on the wrong command-line argument.\n\n## Grading Rules\n- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `click` test suite must still pass.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-badparameter-explicit-param-overwritten\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/click/core.py::augment_usage_errors\"\nbug_category = \"bool_negate\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"click\", \"constraints\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/pallets/click.git /app && cd /app && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+    "featurePatch": "diff --git b/src/click/core.py a/src/click/core.py\nindex 4a81242..e4b6b57 100644\n--- b/src/click/core.py\n+++ a/src/click/core.py\n@@ -135,7 +135,7 @@ def augment_usage_errors(\n     except BadParameter as e:\n         if e.ctx is None:\n             e.ctx = ctx\n-        if param is not None or e.param is None:\n+        if param is not None and e.param is None:\n             e.param = param\n         raise\n     except UsageError as e:\n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import click\nfrom click.testing import CliRunner\n\n\ndef test_bad_parameter_retains_explicitly_supplied_parameter():\n    def validate_country(ctx, param, value):\n        if value == \"France\":\n            region = next(\n                parameter\n                for parameter in ctx.command.params\n                if parameter.name == \"region\"\n            )\n            raise click.BadParameter(\"region is required for France\", param=region)\n        return value\n\n    @click.command()\n    @click.option(\"--country\", callback=validate_country)\n    @click.option(\"--region\")\n    def shipping_options(country, region):\n        pass\n\n    result = CliRunner().invoke(\n        shipping_options, [\"--country\", \"France\"], standalone_mode=False\n    )\n\n    assert isinstance(result.exception, click.BadParameter)\n    expected_region = next(\n        parameter\n        for parameter in shipping_options.params\n        if parameter.name == \"region\"\n    )\n    assert result.exception.param is expected_region\n    assert result.exception.param.name == \"region\"\n    assert result.exception.param.opts == [\"--region\"]\n\n\ndef test_bad_parameter_message_uses_explicitly_supplied_parameter():\n    def validate_country(ctx, param, value):\n        if value == \"France\":\n            region = next(\n                parameter\n                for parameter in ctx.command.params\n                if parameter.name == \"region\"\n            )\n            raise click.BadParameter(\"region is required for France\", param=region)\n        return value\n\n    @click.command()\n    @click.option(\"--country\", callback=validate_country)\n    @click.option(\"--region\")\n    def shipping_options(country, region):\n        pass\n\n    result = CliRunner().invoke(\n        shipping_options, [\"--country\", \"France\"], standalone_mode=False\n    )\n\n    assert isinstance(result.exception, click.BadParameter)\n    assert (\n        result.exception.format_message()\n        == \"Invalid value for '--region': region is required for France\"\n    )\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter",
+      "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter"
+    ],
+    "passToPassCount": 2434,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "p2pPassed": 2434,
+      "p2pTotal": 2434,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 0,
+      "mutantsTotal": 0,
+      "mutants": [],
+      "noveltyScore": 0.84
+    },
+    "taskType": "bugfix",
+    "instructionStyle": "business",
+    "basePatch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..4a81242 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -135,7 +135,7 @@ def augment_usage_errors(\n     except BadParameter as e:\n         if e.ctx is None:\n             e.ctx = ctx\n-        if param is not None and e.param is None:\n+        if param is not None or e.param is None:\n             e.param = param\n         raise\n     except UsageError as e:\n",
+    "bugSource": "procedural",
+    "bugClass": "escaped"
   },
   "click-duration-paramtype-02": {
     "taskId": "click-duration-paramtype-02",
@@ -392,7 +435,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.57
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-byte-size-param-type": {
     "taskId": "click-byte-size-param-type",
@@ -518,7 +563,48 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.57
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
+  },
+  "click-string-fails-to-decode-bytes-with": {
+    "taskId": "click-string-fails-to-decode-bytes-with",
+    "slug": "click-string-fails-to-decode-bytes-with",
+    "title": "Bug Report: click.STRING fails to decode bytes with the filesystem encoding",
+    "dimension": "param_types",
+    "targetModules": [],
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "instructionMd": "# Bug Report: click.STRING fails to decode bytes with the filesystem encoding\n\n## Summary\n\nWhen click.STRING converts a bytes value on a system using a non-UTF-8 filesystem encoding, bytes valid in that encoding are replaced instead of decoded correctly. For example, in an ISO-8859-1 environment, the bytes for \"caf\u00e9\" are returned as \"caf\ufffd\".\n\n## Environment\n\n- Repository: pallets/click\n- Release: 8.5.1\n- Operating environment: POSIX with an ISO-8859-1 locale and filesystem encoding\n\n## Steps to reproduce\n\n1. Start Python with an ISO-8859-1 locale and confirm that `sys.getfilesystemencoding()` returns `ISO-8859-1`.\n2. Evaluate `click.STRING.convert(b\"caf\\xe9\", None, None)` and inspect the returned string.\n\n## Expected\n\n`click.STRING.convert` returns `\"caf\u00e9\"` by decoding the bytes with the configured filesystem encoding.\n\n## Actual\n\n`click.STRING.convert` returns `\"caf\ufffd\"`. The E9 byte is replaced with the Unicode replacement character instead of producing `\"\u00e9\"`.\n\n## Impact\n\nApplications using the public string conversion for byte values can receive corrupted text on non-UTF-8 systems. This affects custom parameter handling and byte-valued configuration data that relies on click.STRING to produce text.\n\n## Grading Rules\n- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `click` test suite must still pass.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-string-fails-to-decode-bytes-with\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/click/types.py::StringParamType.convert\"\nbug_category = \"comparison_flip\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"click\", \"param_types\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/pallets/click.git /app && cd /app && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+    "featurePatch": "diff --git b/src/click/types.py a/src/click/types.py\nindex 6e0d718..b6e98a9 100644\n--- b/src/click/types.py\n+++ a/src/click/types.py\n@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):\n                 return value.decode(enc)\n             except UnicodeError:\n                 fs_enc = sys.getfilesystemencoding()\n-                if fs_enc == enc:\n+                if fs_enc != enc:\n                     try:\n                         return value.decode(fs_enc)\n                     except UnicodeError:\n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import locale\nimport sys\n\nimport click\n\n\ndef test_string_convert_decodes_bytes_using_filesystem_encoding(monkeypatch):\n    monkeypatch.setattr(sys, \"getfilesystemencoding\", lambda: \"ISO-8859-1\")\n    monkeypatch.setattr(\n        locale, \"getpreferredencoding\", lambda *args, **kwargs: \"utf-8\"\n    )\n\n    if hasattr(locale, \"getencoding\"):\n        monkeypatch.setattr(locale, \"getencoding\", lambda: \"utf-8\")\n\n    assert click.STRING.convert(b\"caf\\xe9\", None, None) == \"caf\u00e9\"\n\n\ndef test_string_option_default_decodes_bytes_using_filesystem_encoding(monkeypatch):\n    from click.testing import CliRunner\n\n    monkeypatch.setattr(sys, \"getfilesystemencoding\", lambda: \"ISO-8859-1\")\n    monkeypatch.setattr(\n        locale, \"getpreferredencoding\", lambda *args, **kwargs: \"utf-8\"\n    )\n\n    if hasattr(locale, \"getencoding\"):\n        monkeypatch.setattr(locale, \"getencoding\", lambda: \"utf-8\")\n\n    converted_values = []\n\n    @click.command()\n    @click.option(\"--display-name\", type=click.STRING, default=b\"caf\\xe9\")\n    def command(display_name):\n        converted_values.append(display_name)\n\n    result = CliRunner().invoke(command, [])\n\n    assert result.exit_code == 0, result.output\n    assert result.exception is None\n    assert converted_values == [\"caf\u00e9\"]\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding",
+      "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding"
+    ],
+    "passToPassCount": 2434,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "p2pPassed": 2434,
+      "p2pTotal": 2434,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 0,
+      "mutantsTotal": 0,
+      "mutants": [],
+      "noveltyScore": 0.85
+    },
+    "taskType": "bugfix",
+    "instructionStyle": "business",
+    "basePatch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..6e0d718 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):\n                 return value.decode(enc)\n             except UnicodeError:\n                 fs_enc = sys.getfilesystemencoding()\n-                if fs_enc != enc:\n+                if fs_enc == enc:\n                     try:\n                         return value.decode(fs_enc)\n                     except UnicodeError:\n",
+    "bugSource": "procedural",
+    "bugClass": "escaped"
   },
   "click-grouped-help-sections-03": {
     "taskId": "click-grouped-help-sections-03",
@@ -630,7 +716,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.67
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-ranked-help-ordering": {
     "taskId": "click-ranked-help-ordering",
@@ -758,7 +846,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.67
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-command-lifecycle-hooks-04": {
     "taskId": "click-command-lifecycle-hooks-04",
@@ -885,7 +975,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.74
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-command-exception-interceptor": {
     "taskId": "click-command-exception-interceptor",
@@ -1010,7 +1102,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.74
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-runner-transcript-json-05": {
     "taskId": "click-runner-transcript-json-05",
@@ -1121,7 +1215,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.66
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "click-result-channel-aware-output-assertions": {
     "taskId": "click-result-channel-aware-output-assertions",
@@ -1240,7 +1336,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.66
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "business"
   },
   "click-testing-env-mutation-capture": {
     "taskId": "click-testing-env-mutation-capture",
@@ -1365,7 +1463,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.69
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
   },
   "marshmallow-exact-type-validator": {
     "taskId": "marshmallow-exact-type-validator",
@@ -1490,7 +1590,48 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.54
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
+  },
+  "marshmallow-long-malformed-urls-are-rejected-more": {
+    "taskId": "marshmallow-long-malformed-urls-are-rejected-more",
+    "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+    "title": "Bug Report: Long malformed URLs are rejected more slowly by URL validation",
+    "dimension": "constraints",
+    "targetModules": [],
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "instructionMd": "# Bug Report: Long malformed URLs are rejected more slowly by URL validation\n\n## Summary\n\nPassing a long malformed value with two literal `://` sequences to the public `URL` validator causes an additional search across the entire gap before the URL format check runs. Both values are still rejected, but the repeated-delimiter value takes longer to reject, so the cost grows with user-controlled input size.\n\n## Environment\n\n- Repository: `marshmallow-code/marshmallow`\n- Release: `4.4.0`\n\n## Steps to reproduce\n\nUse the public `URL` validator with two large malformed values:\n\n```python\nfrom time import perf_counter\n\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.validate import URL\n\nvalidator = URL()\nvalidator(\"https://www.python.org/\")\n\ncontrol_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)\ntest_value = control_value + \"://docs.python.org/3/\"\n\n\ndef elapsed(value):\n    started = perf_counter()\n    try:\n        validator(value)\n    except ValidationError:\n        return perf_counter() - started\n    return None\n\n\nprint(elapsed(control_value))\nprint(elapsed(test_value))\n```\n\nRun each measurement in a fresh process after the warm-up call. Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.\n\n## Expected\n\nThe repeated-delimiter value should not incur an additional search through the 10 MB gap. Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.\n\n## Actual\n\nThe `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check. Consequently, `test_value` takes longer to reject than `control_value`, and enlarging the gap increases the difference, although the validation result is unchanged.\n\n## Impact\n\nApplications validating large, user-controlled URL strings can incur avoidable CPU consumption and higher rejection latency. Repeated or concurrent submissions can amplify the cost; valid URL acceptance and the final validation results are unaffected.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-long-malformed-urls-are-rejected-more\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/marshmallow/validate.py::URL.__call__\"\nbug_category = \"boundary_shift\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"marshmallow\", \"constraints\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app && cd /app && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+    "featurePatch": "diff --git b/src/marshmallow/validate.py a/src/marshmallow/validate.py\nindex 4f3636fe..35c0e8bc 100644\n--- b/src/marshmallow/validate.py\n+++ a/src/marshmallow/validate.py\n@@ -223,7 +223,7 @@ class URL(Validator):\n         # Check first if the scheme is valid\n         scheme = None\n         if \"://\" in value:\n-            scheme = value.split(\"://\", maxsplit=2)[0].lower()\n+            scheme = value.split(\"://\", maxsplit=1)[0].lower()\n             if scheme not in self.schemes:\n                 raise ValidationError(message)\n \n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import pytest\n\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.validate import URL\n\n\ndef test_url_rejects_long_malformed_repeated_delimiter_without_second_split():\n    split_results = []\n\n    class AuditedURL(str):\n        def split(self, sep=None, maxsplit=-1):\n            parts = super().split(sep, maxsplit)\n            split_results.append(parts)\n            return parts\n\n    path_segment = \"alpha_item/\" * 100_000\n    control_value = AuditedURL(\n        \"https://www.python.org/ \" + path_segment\n    )\n    repeated_delimiter_value = AuditedURL(\n        \"https://www.python.org/ \"\n        + path_segment\n        + \"://docs.python.org/3/\"\n    )\n\n    validator = URL()\n\n    with pytest.raises(ValidationError) as control_error:\n        validator(control_value)\n\n    with pytest.raises(ValidationError) as repeated_error:\n        validator(repeated_delimiter_value)\n\n    assert control_error.value.messages == [\"Not a valid URL.\"]\n    assert repeated_error.value.messages == [\"Not a valid URL.\"]\n\n    # Extracting the scheme only requires the first delimiter. A third split\n    # component means the validator unnecessarily searched for the second one.\n    assert all(len(parts) <= 2 for parts in split_results)\n\n\ndef test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan():\n    class FirstDelimiterOnlyURL(str):\n        def split(self, sep=None, maxsplit=-1):\n            parts = super().split(sep, maxsplit)\n            if sep == \"://\" and len(parts) > 2:\n                raise AssertionError(\n                    \"URL validation searched beyond the first URL delimiter\"\n                )\n            return parts\n\n    malformed_value = FirstDelimiterOnlyURL(\n        \"https://api.marshmallow.test/ \"\n        + \"alpha_item/\" * 100_000\n        + \"://docs.python.org/3/\"\n    )\n    validator = URL(schemes={\"https\"})\n\n    with pytest.raises(ValidationError) as error:\n        validator(malformed_value)\n\n    assert error.value.messages == [\"Not a valid URL.\"]\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+      "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+    ],
+    "passToPassCount": 1192,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "p2pPassed": 1192,
+      "p2pTotal": 1192,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 0,
+      "mutantsTotal": 0,
+      "mutants": [],
+      "noveltyScore": 0.83
+    },
+    "taskType": "bugfix",
+    "instructionStyle": "business",
+    "basePatch": "diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py\nindex 35c0e8bc..4f3636fe 100644\n--- a/src/marshmallow/validate.py\n+++ b/src/marshmallow/validate.py\n@@ -223,7 +223,7 @@ class URL(Validator):\n         # Check first if the scheme is valid\n         scheme = None\n         if \"://\" in value:\n-            scheme = value.split(\"://\", maxsplit=1)[0].lower()\n+            scheme = value.split(\"://\", maxsplit=2)[0].lower()\n             if scheme not in self.schemes:\n                 raise ValidationError(message)\n \n",
+    "bugSource": "procedural",
+    "bugClass": "escaped"
   },
   "marshmallow-semver-validator": {
     "taskId": "marshmallow-semver-validator",
@@ -1617,7 +1758,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.54
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "business"
   },
   "marshmallow-canonical-error-json": {
     "taskId": "marshmallow-canonical-error-json",
@@ -1744,7 +1887,9 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.69
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "business"
   },
   "marshmallow-validation-error-json-pointer": {
     "taskId": "marshmallow-validation-error-json-pointer",
@@ -1856,7 +2001,48 @@ export const SEED_TASK_DETAILS: Record<string, TaskPackageDetail> = {
         }
       ],
       "noveltyScore": 0.69
-    }
+    },
+    "taskType": "feature",
+    "instructionStyle": "technical"
+  },
+  "marshmallow-register-false-schema-registration": {
+    "taskId": "marshmallow-register-false-schema-registration",
+    "slug": "marshmallow-register-false-schema-registration",
+    "title": "Bug Report: Schemas with register=False are still added to the class registry",
+    "dimension": "lifecycle",
+    "targetModules": [],
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "instructionMd": "# Bug Report: Schemas with register=False are still added to the class registry\n\n## Summary\n\nA Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry. `Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.\n\n## Environment\n\n- Repository: marshmallow-code/marshmallow\n- Release: 4.4.0\n\n## Steps to reproduce\n\n1. Define a schema that explicitly disables registration:\n\n   ```python\n   from marshmallow import Schema, fields\n\n   class CustomerSchema(Schema):\n       class Meta:\n           register = False\n\n       email = fields.Email()\n   ```\n\n2. Resolve the schema through the public class registry:\n\n   ```python\n   from marshmallow.class_registry import get_class\n\n   get_class(\"CustomerSchema\")\n   ```\n\n3. Generate a schema with a concrete name:\n\n   ```python\n   generated = Schema.from_dict(\n       {\"order_id\": fields.Int()},\n       name=\"GeneratedOrderSchema\",\n   )\n   ```\n\n4. Resolve the generated schema by name:\n\n   ```python\n   get_class(\"GeneratedOrderSchema\")\n   ```\n\n## Expected\n\n`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration. Likewise, `get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.\n\n## Actual\n\n`get_class(\"CustomerSchema\")` returns the `CustomerSchema` class despite `Meta.register = False`. `get_class(\"GeneratedOrderSchema\")` also returns the generated class instead of raising `RegistryError`.\n\n## Impact\n\nApplications that use `Meta.register = False` to keep schemas out of the global class registry can have those schemas unexpectedly discovered by name. Generated schemas also become globally resolvable, potentially causing unintended class resolution or naming conflicts.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n",
+    "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-register-false-schema-registration\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"ci_red\"\nbug_site = \"src/marshmallow/schema.py::SchemaMeta.__init__\"\nbug_category = \"bool_negate\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"marshmallow\", \"lifecycle\", \"generated\", \"bugfix\", \"ci_red\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+    "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app && cd /app && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+    "featurePatch": "diff --git b/src/marshmallow/schema.py a/src/marshmallow/schema.py\nindex 7ac2474c..f68da9d2 100644\n--- b/src/marshmallow/schema.py\n+++ a/src/marshmallow/schema.py\n@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):\n \n     def __init__(cls, name, bases, attrs):\n         super().__init__(name, bases, attrs)\n-        if name or cls.opts.register:\n+        if name and cls.opts.register:\n             class_registry.register(name, cls)\n         cls._hooks = cls.resolve_hooks()\n \n",
+    "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+    "testFeaturePy": "import pytest\nfrom marshmallow import Schema, fields\nfrom marshmallow.class_registry import get_class\nfrom marshmallow.exceptions import RegistryError\n\n\ndef test_schema_with_register_false_is_not_added_to_class_registry():\n    class RegistryIsolationCustomerSchema(Schema):\n        class Meta:\n            register = False\n\n        email = fields.Email()\n\n    with pytest.raises(RegistryError):\n        get_class(\"RegistryIsolationCustomerSchema\")\n\n\ndef test_schema_from_dict_is_not_added_to_class_registry():\n    generated_schema = Schema.from_dict(\n        {\"order_id\": fields.Int()},\n        name=\"RegistryIsolationGeneratedOrderSchema\",\n    )\n\n    assert generated_schema.__name__ == \"RegistryIsolationGeneratedOrderSchema\"\n\n    with pytest.raises(RegistryError):\n        get_class(\"RegistryIsolationGeneratedOrderSchema\")\n",
+    "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+    "failToPass": [
+      "tests/test_feature.py::test_schema_with_register_false_is_not_added_to_class_registry",
+      "tests/test_feature.py::test_schema_from_dict_is_not_added_to_class_registry"
+    ],
+    "passToPassCount": 1192,
+    "validation": {
+      "harborLintPassed": true,
+      "nopReward": 0.0,
+      "oracleReward": 1.0,
+      "f2pPassed": 2,
+      "f2pTotal": 2,
+      "p2pPassed": 1192,
+      "p2pTotal": 1192,
+      "p2pSha256Verified": true,
+      "mutantsKilled": 0,
+      "mutantsTotal": 0,
+      "mutants": [],
+      "noveltyScore": 0.99
+    },
+    "taskType": "bugfix",
+    "instructionStyle": "business",
+    "basePatch": "diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py\nindex f68da9d2..7ac2474c 100644\n--- a/src/marshmallow/schema.py\n+++ b/src/marshmallow/schema.py\n@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):\n \n     def __init__(cls, name, bases, attrs):\n         super().__init__(name, bases, attrs)\n-        if name and cls.opts.register:\n+        if name or cls.opts.register:\n             class_registry.register(name, cls)\n         cls._hooks = cls.resolve_hooks()\n \n",
+    "bugSource": "procedural",
+    "bugClass": "ci_red"
   }
 };
 

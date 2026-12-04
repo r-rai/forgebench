@@ -52,6 +52,8 @@ export interface TaskPackageSummary {
   mutantsTotal: number;
   noveltyScore: number;
   minimaxReward: number | null;
+  taskType?: string | null;
+  instructionStyle?: string | null;
 }
 
 export interface TaskPackageDetail {
@@ -71,6 +73,11 @@ export interface TaskPackageDetail {
   failToPass: string[];
   passToPassCount: number;
   validation: ValidationEvidence;
+  taskType?: string | null;
+  instructionStyle?: string | null;
+  basePatch?: string | null;
+  bugSource?: string | null;
+  bugClass?: string | null;
 }
 
 export interface VariationMetrics {

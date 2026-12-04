@@ -87,9 +87,10 @@ PY
 
   leak_found=0
   if [ -s "$removed_file" ]; then
-    if ! docker run --rm -i "$img" python3 - <<'PY' < "$removed_file"; then
-import pathlib, sys
-needles = [ln for ln in sys.stdin.read().splitlines() if ln.strip()]
+    needles_b64="$(base64 -w0 "$removed_file" 2>/dev/null || base64 "$removed_file" | tr -d '\n')"
+    if ! docker run --rm -e "PROBE_NEEDLES_B64=$needles_b64" "$img" python3 -c '
+import base64, os, pathlib, sys
+needles = [ln for ln in base64.b64decode(os.environ["PROBE_NEEDLES_B64"]).decode("utf-8").splitlines() if ln.strip()]
 app = pathlib.Path("/app")
 for path in app.rglob("*.py"):
     if ".git" in path.parts:
@@ -99,7 +100,7 @@ for path in app.rglob("*.py"):
         if n in text:
             sys.stderr.write(f"LEAKED removed line {n!r} in {path}\n")
             sys.exit(1)
-PY
+'; then
       leak_found=1
     fi
   fi

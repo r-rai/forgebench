@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/repeatability.py",
-  "recordedAt": "2026-12-04T02:38:44+00:00",
-  "durationSec": 179.1,
+  "recordedAt": "2026-12-04T05:45:41+00:00",
+  "durationSec": 258.4,
   "summary": {
-    "taskCount": 15,
+    "taskCount": 19,
     "trialsPerAgent": 3,
     "graderZeroVariance": true,
     "packagingIdentical": true,
@@ -11,17 +11,34 @@
   },
   "grader": {
     "summary": {
-      "taskCount": 15,
+      "taskCount": 19,
       "trialsPerAgent": 3,
-      "totalRuns": 90,
+      "totalRuns": 114,
       "allNopZero": true,
       "allOracleOne": true,
-      "zeroVarianceTasks": 15,
+      "zeroVarianceTasks": 19,
       "maxVariance": 0.0
     },
     "tasks": [
       {
         "slug": "click-at-least-one-option-requirements",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-badparameter-explicit-param-overwritten",
         "repo": "pallets/click",
         "nopRewards": [
           0.0,
@@ -191,6 +208,23 @@
         "zeroVariance": true
       },
       {
+        "slug": "click-string-fails-to-decode-bytes-with",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
         "slug": "click-testing-env-mutation-capture",
         "repo": "pallets/click",
         "nopRewards": [
@@ -226,6 +260,40 @@
       },
       {
         "slug": "marshmallow-exact-type-validator",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "marshmallow-register-false-schema-registration",
         "repo": "marshmallow-code/marshmallow",
         "nopRewards": [
           0.0,

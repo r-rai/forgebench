@@ -394,6 +394,9 @@ class HarborPackager:
         f2p_list = json.loads(
             (task_dir / "tests" / "fail_to_pass.json").read_text(encoding="utf-8")
         )
+        toml_meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
+        base_patch_file = task_dir / "environment" / "base.patch"
+        base_patch_txt = base_patch_file.read_text(encoding="utf-8") if base_patch_file.is_file() else None
         return TaskPackageDetail(
             taskId=contract.task_id,
             slug=contract.slug,
@@ -417,6 +420,11 @@ class HarborPackager:
             failToPass=f2p_list,
             passToPassCount=validation.p2pTotal or len(p2p_list),
             validation=validation,
+            taskType=str(toml_meta.get("task_type") or getattr(contract, "task_type", "feature")),
+            instructionStyle=str(toml_meta.get("instruction_style") or getattr(contract, "instruction_style", "technical")),
+            basePatch=base_patch_txt,
+            bugSource=str(toml_meta["bug_source"]) if toml_meta.get("bug_source") else None,
+            bugClass=str(toml_meta["bug_class"]) if toml_meta.get("bug_class") else None,
         )
 
     @staticmethod

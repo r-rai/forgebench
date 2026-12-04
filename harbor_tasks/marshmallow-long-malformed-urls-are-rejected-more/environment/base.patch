@@ -1,0 +1,13 @@
+diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py
+index 35c0e8bc..4f3636fe 100644
+--- a/src/marshmallow/validate.py
++++ b/src/marshmallow/validate.py
+@@ -223,7 +223,7 @@ class URL(Validator):
+         # Check first if the scheme is valid
+         scheme = None
+         if "://" in value:
+-            scheme = value.split("://", maxsplit=1)[0].lower()
++            scheme = value.split("://", maxsplit=2)[0].lower()
+             if scheme not in self.schemes:
+                 raise ValidationError(message)
+ 

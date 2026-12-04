@@ -737,9 +737,23 @@ class BlindDualHeadSynthesizer:
         )
 
     def _read_module_excerpts(
-        self, modules: list[str], max_chars: int = 9000, hint_text: str = ""
+        self,
+        modules: list[str],
+        max_chars: int = 9000,
+        hint_text: str = "",
+        base_patch: str | None = None,
     ) -> str:
-        srcs = [(rel, self.cartographer._read_repo_file(rel) or "") for rel in modules]
+        if base_patch and base_patch.strip():
+            wt_dir = self.verifier._create_worktree(prefix="forgebench-wt-excerpts-", base_patch=base_patch)
+            try:
+                srcs = [
+                    (rel, (wt_dir / rel).read_text(encoding="utf-8") if (wt_dir / rel).is_file() else "")
+                    for rel in modules
+                ]
+            finally:
+                self.verifier._cleanup_worktree(wt_dir)
+        else:
+            srcs = [(rel, self.cartographer._read_repo_file(rel) or "") for rel in modules]
         # Allocate smallest files first so large files receive leftover budget while preserving module order
         remaining = max_chars
         budgets: dict[str, int] = {}
@@ -1143,6 +1157,7 @@ class BlindDualHeadSynthesizer:
             contract.target_modules,
             max_chars=context_chars if context_chars is not None else _synth_context_chars(),
             hint_text=contract.instruction_md,
+            base_patch=base_patch,
         )
         artifacts: dict[str, str] = {
             "instruction": contract.instruction_md,
@@ -1151,7 +1166,8 @@ class BlindDualHeadSynthesizer:
         if contract.interface:
             artifacts["interface"] = "\n".join(contract.interface)
         if base_patch:
-            artifacts["buggy_source"] = base_patch
+            # Never expose raw base_patch diff (which contains clean fixed lines); pass buggy excerpt only.
+            artifacts["buggy_source"] = excerpts
         if judge_feedback_names:
             artifacts["judge_feedback_names"] = judge_feedback_names
         ctx = ContextBroker.build(
@@ -1467,6 +1483,7 @@ class BlindDualHeadSynthesizer:
         telemetry_out: dict | None = None,
         base_patch: str | None = None,
         secrets: dict[str, str] | None = None,
+        extra_feedback: str = "",
     ) -> tuple[str | None, list[str], int]:
         """Head B: sees ONLY FeatureContract + base source via ContextBroker, never Head A patch or edits."""
         effort = _synth_reasoning_effort(reasoning_effort)
@@ -1475,6 +1492,7 @@ class BlindDualHeadSynthesizer:
             contract.target_modules,
             max_chars=_synth_context_chars(),
             hint_text=contract.instruction_md,
+            base_patch=base_patch,
         )
         artifacts_b: dict[str, str] = {
             "instruction": contract.instruction_md,
@@ -1484,6 +1502,8 @@ class BlindDualHeadSynthesizer:
             artifacts_b["interface"] = "\n".join(contract.interface)
         if contract.acceptance_criteria:
             artifacts_b["acceptance_criteria"] = "\n".join(contract.acceptance_criteria)
+        if extra_feedback:
+            artifacts_b["judge_feedback_full"] = extra_feedback
         ctx_b = ContextBroker.build(
             "headB",
             artifacts_b,
@@ -1492,14 +1512,29 @@ class BlindDualHeadSynthesizer:
         )
         spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
         instr_style = getattr(contract, "instruction_style", "technical")
+        is_bugfix = spec.name == "bugfix"
         biz_scope_rule = (
             "- Business-style scope rule: Assert ONLY behaviors, defaults, and error conditions explicitly stated in "
             "`## Acceptance criteria` and `## Interface`; do not assert unstated exception message wording or unrequested "
             "edge-case quirks that an independent engineer reading only the specification could reasonably implement differently. "
             "Prefer 5 to 6 focused, atomic `def test_*():` functions — roughly one clean test per Acceptance Criterion — "
             "avoiding multi-clause compound tests.\n"
-            if instr_style == "business"
+            if (instr_style == "business" and not is_bugfix)
             else ""
+        )
+        bugfix_rule = (
+            "- Bug-fix regression rule: Test ONLY through the public API (`"
+            + self.profile.package
+            + "` public symbols, classes, CLI commands, and functions). Never import private `_` helpers. "
+            "Each test MUST reproduce the symptom described in the bug report (so it FAILS on the buggy source below) "
+            "and assert the standard documented/expected behavior (so it PASSES once fixed without inventing new APIs).\n"
+            if is_bugfix
+            else ""
+        )
+        fail_rule = (
+            "- Every test MUST fail on the current buggy source and pass once the defect is fixed."
+            if is_bugfix
+            else "- Every test MUST fail on the untouched base commit and pass on any compliant implementation of the specification."
         )
         messages = [
             {
@@ -1519,16 +1554,17 @@ class BlindDualHeadSynthesizer:
                     "`__annotations__` or annotation-string equality): `typing.Callable` and "
                     "`collections.abc.Callable` are both correct. Signature checks may cover parameter names, "
                     "kinds and defaults only.\n"
-                    f"{biz_scope_rule}"
-                    "- Every test MUST fail on the untouched base commit and pass on any compliant implementation of the specification."
+                    f"{biz_scope_rule}{bugfix_rule}"
+                    f"{fail_rule}"
                 ),
             },
             {
                 "role": "user",
                 "content": (
                     f"{ctx_b['instruction']}\n\n"
-                    f"Line-numbered target module sources at base commit:\n{ctx_b['symbol_summary']}\n\n"
-                    "Write independent pytest tests covering every requirement and error contract. "
+                    f"Line-numbered target module sources{' (buggy state)' if is_bugfix else ' at base commit'}:\n{ctx_b['symbol_summary']}\n\n"
+                    + (f"Previous oracle check failure summary (names/outcomes only):\n{ctx_b['judge_feedback_full']}\n\n" if "judge_feedback_full" in ctx_b else "")
+                    + "Write independent pytest tests covering every requirement and error contract. "
                     "Return only Python code in a ```python fenced block."
                 ),
             },
@@ -1601,6 +1637,211 @@ class BlindDualHeadSynthesizer:
                 },
             ]
         return None, [], repairs
+
+    def synthesize_bugfix_tests(
+        self,
+        contract: FeatureContract,
+        *,
+        base_patch: str,
+        fix_patch: str,
+        bug_notes: str = "",
+        p2p_files: list[str] | None = None,
+        p2p_checksums: dict[str, str] | None = None,
+        model_override: str | None = None,
+        reasoning_effort: str | None = None,
+        client_override=None,
+    ) -> SynthesisResult:
+        """Run blind Head B test synthesis against a buggy codebase + fixed oracle verification."""
+        t0 = time.monotonic()
+        synth_model = (
+            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+        ).strip()
+        effort = _synth_reasoning_effort(reasoning_effort)
+        upstream = UpstreamCheckResult(
+            passed=True,
+            checkedRef=self.profile.default_branch,
+            details="n/a for bugfix",
+        )
+        client = client_override or self._build_client()
+        if client is None:
+            bp = TaskBlueprint(
+                contract=contract,
+                difficulty="medium",
+                tags=["python", self.profile.package, contract.dimension, "generated", "bugfix"],
+                feature_patch=fix_patch,
+                test_feature_py="",
+                fail_to_pass=[],
+            )
+            return SynthesisResult(
+                contract=contract,
+                blueprint=bp,
+                feature_patch=fix_patch,
+                test_feature_py="",
+                fail_to_pass=[],
+                upstream_check=upstream,
+                novelty_score=1.0,
+                model_used=synth_model,
+                fallback_used=True,
+                latency_ms=int((time.monotonic() - t0) * 1000),
+                accepted=False,
+                rejection_reason="MINIMAX_API_KEY not set for Head B",
+            )
+
+        if p2p_files is None or p2p_checksums is None:
+            p2p_files, p2p_checksums, _ = self.verifier.filter_stable_p2p_3x(runs=1)
+
+        total_in = 0
+        total_out = 0
+        total_reason = 0
+        total_cost = 0.0
+        live_rounds: list[dict] = []
+        extra_fb = ""
+        last_err = "Bugfix Head B synthesis failed"
+
+        for r_idx, temp in enumerate((0.1, 0.2), 1):
+            hb_tel: dict = {}
+            try:
+                test_py, nodes, repairs = self._synthesize_head_b(
+                    client,
+                    synth_model,
+                    contract,
+                    reasoning_effort=effort,
+                    temperature=temp,
+                    telemetry_out=hb_tel,
+                    base_patch=base_patch,
+                    secrets={
+                        "reference_patch": fix_patch,
+                        "bug_notes": bug_notes,
+                        "bug_diff": base_patch,
+                    },
+                    extra_feedback=extra_fb,
+                )
+            except Exception as exc:  # pragma: no cover - network/timeout path
+                test_py, nodes, repairs = None, [], 0
+                hb_tel["lastError"] = f"{type(exc).__name__}: {exc}"
+            total_in += int(hb_tel.get("promptTokens", 0) or 0)
+            total_out += int(hb_tel.get("completionTokens", 0) or 0)
+            total_reason += int(hb_tel.get("reasoningTokens", 0) or 0)
+            total_cost = round(total_cost + float(hb_tel.get("costUsd", 0.0) or 0.0), 6)
+
+            if test_py is None or not nodes:
+                last_err = str(hb_tel.get("lastError") or "Head B failed to produce valid regression tests")
+                live_rounds.append(
+                    {
+                        "round": r_idx,
+                        "temperature": temp,
+                        "reasoningEffort": effort,
+                        "headA": {"applied": True, "repairs": 0, "lastError": None},
+                        "headB": {"valid": False, "nodeCount": 0, "repairs": repairs, "lastError": last_err},
+                        "nopReward": None,
+                        "oracleReward": None,
+                        "f2pPassed": 0,
+                        "f2pTotal": 0,
+                    }
+                )
+                continue
+
+            ora_r = self.verifier.evaluate_patch_in_worktree(
+                feature_patch=fix_patch,
+                test_feature_py=test_py,
+                fail_to_pass_nodes=nodes,
+                p2p_files=p2p_files,
+                p2p_checksums=p2p_checksums,
+                run_p2p=True,
+                base_patch=base_patch,
+            )
+            passed_ok = (
+                ora_r.reward == 1.0
+                and ora_r.p2p_ok
+                and ora_r.f2p_total > 0
+                and ora_r.f2p_passed == ora_r.f2p_total
+            )
+            live_rounds.append(
+                {
+                    "round": r_idx,
+                    "temperature": temp,
+                    "reasoningEffort": effort,
+                    "headA": {"applied": True, "repairs": 0, "lastError": None},
+                    "headB": {"valid": True, "nodeCount": len(nodes), "repairs": repairs, "lastError": None},
+                    "nopReward": 0.0,
+                    "oracleReward": ora_r.reward,
+                    "f2pPassed": ora_r.f2p_passed,
+                    "f2pTotal": ora_r.f2p_total,
+                }
+            )
+            if passed_ok:
+                bp = TaskBlueprint(
+                    contract=contract,
+                    difficulty="medium",
+                    tags=["python", self.profile.package, contract.dimension, "generated", "bugfix"],
+                    feature_patch=fix_patch,
+                    test_feature_py=test_py,
+                    fail_to_pass=nodes,
+                )
+                return SynthesisResult(
+                    contract=contract,
+                    blueprint=bp,
+                    feature_patch=fix_patch,
+                    test_feature_py=test_py,
+                    fail_to_pass=nodes,
+                    upstream_check=upstream,
+                    novelty_score=1.0,
+                    model_used=synth_model,
+                    fallback_used=False,
+                    latency_ms=int((time.monotonic() - t0) * 1000),
+                    repair_attempts=repairs,
+                    note="ok",
+                    accepted=True,
+                    head_a_applied=True,
+                    head_b_valid=True,
+                    live_rounds=live_rounds,
+                    total_prompt_tokens=total_in,
+                    total_completion_tokens=total_out,
+                    total_reasoning_tokens=total_reason,
+                    estimated_cost_usd=total_cost,
+                )
+
+            failing_names = [n for n, ok in ora_r.f2p_results.items() if not ok]
+            last_err = (
+                f"oracle on fixed codebase failed: F2P={ora_r.f2p_passed}/{ora_r.f2p_total} "
+                f"(failing={failing_names})"
+            )
+            extra_fb = (
+                f"On the fixed codebase, {ora_r.f2p_passed}/{ora_r.f2p_total} tests passed; "
+                f"these test names failed against the fixed public API: {', '.join(failing_names)}. "
+                "Adjust assertions to match only the exact public API behavior described in the bug report."
+            )
+
+        bp_fail = TaskBlueprint(
+            contract=contract,
+            difficulty="medium",
+            tags=["python", self.profile.package, contract.dimension, "generated", "bugfix"],
+            feature_patch=fix_patch,
+            test_feature_py="",
+            fail_to_pass=[],
+        )
+        return SynthesisResult(
+            contract=contract,
+            blueprint=bp_fail,
+            feature_patch=fix_patch,
+            test_feature_py="",
+            fail_to_pass=[],
+            upstream_check=upstream,
+            novelty_score=1.0,
+            model_used=synth_model,
+            fallback_used=False,
+            latency_ms=int((time.monotonic() - t0) * 1000),
+            note=last_err,
+            accepted=False,
+            head_a_applied=True,
+            head_b_valid=False,
+            rejection_reason=last_err,
+            live_rounds=live_rounds,
+            total_prompt_tokens=total_in,
+            total_completion_tokens=total_out,
+            total_reasoning_tokens=total_reason,
+            estimated_cost_usd=total_cost,
+        )
 
     def _build_head0_context(self, dimension: VariationDimension) -> str:
         dim_mods = self.profile.dimension_modules().get(dimension, DIMENSION_MODULES[dimension])
@@ -2215,6 +2456,7 @@ class BlindDualHeadSynthesizer:
         p2p_checksums: dict[str, str] | None = None,
         reasoning_effort: str | None = None,
         usage_out: dict | None = None,
+        base_patch: str | None = None,
     ) -> EvalRunResponse:
         """Evaluate a candidate coding model against a Harbor task (10s timeout + honest fallback).
 
@@ -2269,10 +2511,12 @@ class BlindDualHeadSynthesizer:
             return _fallback_response(reason="MINIMAX_API_KEY not set")
 
         try:
+            eff_base_patch = base_patch if base_patch is not None else getattr(task_detail, "basePatch", None)
             excerpts = self._read_module_excerpts(
                 task_detail.targetModules,
                 max_chars=_eval_context_chars(),
                 hint_text=task_detail.instructionMd,
+                base_patch=eff_base_patch,
             )
             cand_ctx = ContextBroker.build(
                 "candidate",
@@ -2361,6 +2605,7 @@ class BlindDualHeadSynthesizer:
                 edits,
                 allowed_modules=allowed_py_files,
                 p2p_files=None,
+                base_patch=eff_base_patch,
             )
             if cand_patch is None:
                 if apply_err and (
@@ -2396,6 +2641,7 @@ class BlindDualHeadSynthesizer:
                 p2p_checksums=p2p_checksums,
                 run_p2p=True,
                 fuzzy_apply=False,
+                base_patch=eff_base_patch,
             )
             if usage_out is not None:
                 outcome, apply_error = _classify_eval_outcome(res)

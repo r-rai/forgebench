@@ -316,7 +316,7 @@ class Orchestrator:
         self.judge = judge or JudgeAgent(registry=self.registry, modes=self.modes)
         self.specialists: dict[str, Specialist] = specialists or {
             "feature": FeatureSpecialist(profile=self.profile),
-            "bugfix": BugfixSpecialist(),
+            "bugfix": BugfixSpecialist(profile=self.profile),
             "refactor": RefactorSpecialist(),
         }
 

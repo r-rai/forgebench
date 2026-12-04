@@ -8,6 +8,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -364,9 +365,19 @@ def _package_and_verify_gates(
     p2p_checksums: dict[str, str],
     integrity: dict,
     run_docker: bool = False,
+    base_patch: str | None = None,
+    extra_tags: list[str] | None = None,
+    extra_metadata: dict | None = None,
 ) -> tuple[pathlib.Path, object, list[str], dict | None]:
     """Write a staging Harbor package, check all deterministic gates, and optionally run Docker seal."""
     contract = blueprint.contract
+    merged_meta = {
+        "task_id": contract.task_id,
+        "proposed_symbols": contract.proposed_symbols,
+        "model_used": model_used,
+    }
+    if extra_metadata:
+        merged_meta.update(extra_metadata)
     stage_task_dir = packager.write_package(
         output_dir=stage_root,
         blueprint=blueprint,
@@ -376,12 +387,9 @@ def _package_and_verify_gates(
         p2p_files=p2p_files,
         p2p_checksums=p2p_checksums,
         integrity=integrity,
-        extra_tags=["generated"],
-        extra_metadata={
-            "task_id": contract.task_id,
-            "proposed_symbols": contract.proposed_symbols,
-            "model_used": model_used,
-        },
+        extra_tags=extra_tags or ["generated"],
+        extra_metadata=merged_meta,
+        base_patch=base_patch,
     )
     lint_ok, lint_out = packager.run_harbor_lint(stage_task_dir)
     ev, _, _ = verifier.verify_task_package(
@@ -393,6 +401,7 @@ def _package_and_verify_gates(
         p2p_files=p2p_files,
         p2p_checksums=p2p_checksums,
         expected_p2p_passed=integrity.get("p2p_expected_passed"),
+        base_patch=base_patch,
     )
 
     spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
@@ -409,7 +418,7 @@ def _package_and_verify_gates(
         gate_failures.append(f"F2P={ev.f2pPassed}/{ev.f2pTotal}")
     if ev.mutantsKilled < spec.min_mutants_killed:
         gate_failures.append(f"mutantsKilled={ev.mutantsKilled} < {spec.min_mutants_killed}")
-    if ev.noveltyScore < 0.55:
+    if spec.name == "feature" and ev.noveltyScore < 0.55:
         gate_failures.append(f"noveltyScore={ev.noveltyScore} < 0.55")
 
     docker_summary: dict | None = None
@@ -432,6 +441,18 @@ def _package_and_verify_gates(
                 f"Docker seal failed (nop={docker_summary['nopReward']}, "
                 f"oracle={docker_summary['oracleReward']})"
             )
+        elif spec.uses_base_patch and base_patch and base_patch.strip():
+            probe_script = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "probe_bugfix_leaks.sh"
+            probe = subprocess.run(
+                ["bash", str(probe_script), str(stage_task_dir)],
+                capture_output=True,
+                text=True,
+                timeout=180,
+            )
+            if probe.returncode != 0:
+                gate_failures.append(
+                    f"probe_bugfix_leaks failed: {(probe.stdout + probe.stderr).strip()[-400:]}"
+                )
     return stage_task_dir, ev, gate_failures, docker_summary
 
 
@@ -507,6 +528,403 @@ def _run_ambiguity_for_contract(
     return amb, latest_contract, round(solver_cost, 6), round(refine_cost, 6), solver_provider, total_in, total_out
 
 
+def _append_early_p1_reject(
+    ledger: dict | None,
+    *,
+    item_id: str,
+    round_no: int,
+    agent: str,
+    event_name: str,
+    provider: str,
+    model: str,
+    reason: str,
+    cost_usd: float,
+    prompt_tokens: int,
+    completion_tokens: int,
+    parsed_output: dict | None = None,
+    artifacts_shown: list | None = None,
+) -> None:
+    """Append an agent reject event + paired orchestrator decide P1 event for exact --simulate replay."""
+    if ledger is None:
+        return
+    ev = {
+        "itemId": item_id,
+        "agent": agent,
+        "round": round_no,
+        "name": event_name,
+        "provider": provider,
+        "model": model,
+        "verdict": "reject",
+        "blindnessCheck": "pass",
+        "parsedOutput": parsed_output or {"passed": False, "reason": reason},
+        "costUsd": cost_usd,
+        "tokens": {"input": prompt_tokens, "output": completion_tokens},
+    }
+    if artifacts_shown is not None:
+        ev["artifactsShown"] = artifacts_shown
+    append_event(ledger, ev)
+    append_event(
+        ledger,
+        {
+            "itemId": item_id,
+            "agent": "orchestrator",
+            "round": round_no,
+            "name": "decide P1",
+            "policyRule": "P1",
+            "decision": "reject",
+            "verdict": "reject",
+            "inputsUsed": {
+                "gatesEvaluated": True,
+                "gatesPassed": False,
+                "failedGate": reason,
+            },
+            "explanation": f"Rejected under P1 (early contract/synthesis failure): {reason}",
+            "costUsd": 0.0,
+        },
+    )
+
+
+def _run_bugfix_proposal_slot(
+    *,
+    idx: int,
+    item_id: str,
+    dim: str,
+    profile: RepoProfile,
+    verifier: WorktreeVerifier,
+    synthesizer: BlindDualHeadSynthesizer,
+    p2p_files: list[str],
+    p2p_checksums: dict[str, str],
+    seen_sites: set[tuple[str, str]],
+    existing_slugs: set[str],
+    registry: ProviderRegistry | None,
+    use_orchestrated: bool,
+    ledger: dict | None,
+    model_override: str | None,
+    effort_override: str | None,
+    sub_cap_bucket: str,
+) -> tuple[dict | None, dict | None]:
+    """Execute one W10 procedural bugfix slot (BugSmith -> Head R -> Head B -> Blind Solver)."""
+    from backend.factory.governance.access import AccessDenied  # noqa: PLC0415
+    from backend.factory.tasktypes.blackbox_gate import collect_public_package_exports  # noqa: PLC0415
+    from backend.factory.tasktypes.bugsmith import select_procedural_bug  # noqa: PLC0415
+    from backend.factory.tasktypes.reporter import generate_bug_report  # noqa: PLC0415
+
+    t0 = time.monotonic()
+    prefer_escaped = (idx % 2) == 1
+    bug = select_procedural_bug(
+        verifier,
+        profile,
+        dim,
+        p2p_files=p2p_files,
+        seen_sites=seen_sites,
+        prefer_escaped=prefer_escaped,
+    )
+    if bug is None:
+        reason = f"BugSmith: no procedural candidate found for {profile.name}/{dim}"
+        print(f"    BugSmith REJECTED: {reason}")
+        if use_orchestrated:
+            _append_early_p1_reject(
+                ledger,
+                item_id=item_id,
+                round_no=0,
+                agent="bugsmith",
+                event_name="bugsmith_reject",
+                provider="local",
+                model="ast-mutator",
+                reason=reason,
+                cost_usd=0.0,
+                prompt_tokens=0,
+                completion_tokens=0,
+            )
+        return None, {
+            "index": idx,
+            "dimension": dim,
+            "taskType": "bugfix",
+            "instructionStyle": "business",
+            "slug": None,
+            "title": None,
+            "modelUsed": model_override or "MiniMax-M3",
+            "contractGatePassed": False,
+            "proposalAttempts": 1,
+            "headAApplied": False,
+            "headBValid": False,
+            "accepted": False,
+            "rejectionReason": reason,
+            "promptTokens": 0,
+            "completionTokens": 0,
+            "reasoningTokens": 0,
+            "estimatedCostUsd": 0.0,
+            "latencyMs": int((time.monotonic() - t0) * 1000),
+        }
+
+    seen_sites.add((bug.target_file, bug.target_qualname))
+    print(
+        f"    BugSmith PASS [{bug.bug_class}/{bug.bug_source}]: {bug.target_file}::{bug.target_qualname} "
+        f"(cat={bug.bug_category}, lines={bug.changed_lines}, failing_p2p={len(bug.failing_p2p_nodes)})"
+    )
+
+    pkg_dir = synthesizer.cartographer.repo_path / profile.src_root / profile.package
+    pub_api = collect_public_package_exports(pkg_dir) if pkg_dir.is_dir() else set()
+    rep = generate_bug_report(
+        bug,
+        profile=profile,
+        dimension=dim,
+        existing_slugs=existing_slugs,
+        public_api_exports=pub_api,
+        model_override=model_override,
+        reasoning_effort=effort_override,
+        timeout_seconds=synthesizer.timeout_seconds,
+    )
+    if not rep.passed or rep.contract is None:
+        reason = f"Head R leak/template gate: {rep.rejection_reason}"
+        print(f"    Head R REJECTED: {reason} (cost=${rep.cost_usd:.4f})")
+        if use_orchestrated:
+            _append_early_p1_reject(
+                ledger,
+                item_id=item_id,
+                round_no=0,
+                agent="headR",
+                event_name="headR_reject",
+                provider="minimax",
+                model=rep.model_used,
+                reason=reason,
+                cost_usd=rep.cost_usd,
+                prompt_tokens=rep.prompt_tokens,
+                completion_tokens=rep.completion_tokens,
+            )
+        return None, {
+            "index": idx,
+            "dimension": dim,
+            "taskType": "bugfix",
+            "instructionStyle": "business",
+            "bugSource": bug.bug_source,
+            "bugClass": bug.bug_class,
+            "slug": rep.slug or None,
+            "title": rep.title or None,
+            "modelUsed": rep.model_used,
+            "contractGatePassed": False,
+            "proposalAttempts": rep.attempts,
+            "headAApplied": False,
+            "headBValid": False,
+            "accepted": False,
+            "rejectionReason": reason,
+            "promptTokens": rep.prompt_tokens,
+            "completionTokens": rep.completion_tokens,
+            "reasoningTokens": 0,
+            "estimatedCostUsd": rep.cost_usd,
+            "latencyMs": int((time.monotonic() - t0) * 1000),
+        }
+
+    contract = rep.contract
+    existing_slugs.add(contract.slug)
+    print(
+        f"    Head R PASS: {contract.slug} ({contract.title}) | site={bug.target_file}::{bug.target_qualname} "
+        f"(tok={rep.prompt_tokens:,}/{rep.completion_tokens:,}, cost=${rep.cost_usd:.4f})"
+    )
+
+    synth = synthesizer.synthesize_bugfix_tests(
+        contract,
+        base_patch=bug.base_patch,
+        fix_patch=bug.fix_patch,
+        bug_notes=bug.bug_notes,
+        p2p_files=p2p_files,
+        p2p_checksums=p2p_checksums,
+        model_override=model_override,
+        reasoning_effort=effort_override,
+    )
+    for rnd in synth.live_rounds:
+        hb = rnd["headB"]
+        print(
+            f"    Round {rnd['round']} (temp={rnd['temperature']}): HeadB valid={hb['valid']} "
+            f"(nodes={hb['nodeCount']}, rep={hb['repairs']}, err={hb.get('lastError')!r}) | "
+            f"nop={rnd['nopReward']} | oracle={rnd['oracleReward']} | F2P={rnd['f2pPassed']}/{rnd['f2pTotal']}"
+        )
+
+    tot_in = rep.prompt_tokens + synth.total_prompt_tokens
+    tot_out = rep.completion_tokens + synth.total_completion_tokens
+    tot_reason = synth.total_reasoning_tokens
+    synth_cost = round(rep.cost_usd + synth.estimated_cost_usd, 6)
+    tot_cost = synth_cost
+    tot_lat = int((time.monotonic() - t0) * 1000)
+
+    if synth.fallback_used or not synth.accepted:
+        reason = synth.rejection_reason or synth.note
+        print(f"    REJECTED (bugfix Head B): {reason}")
+        if use_orchestrated:
+            _append_early_p1_reject(
+                ledger,
+                item_id=item_id,
+                round_no=1,
+                agent="specialist",
+                event_name="dual_head_reject",
+                provider="minimax",
+                model=synth.model_used,
+                reason=reason,
+                cost_usd=synth_cost,
+                prompt_tokens=tot_in,
+                completion_tokens=tot_out,
+                parsed_output={"taskType": "bugfix", "reason": reason},
+            )
+        return None, {
+            "index": idx,
+            "dimension": dim,
+            "taskType": "bugfix",
+            "instructionStyle": "business",
+            "bugSource": bug.bug_source,
+            "bugClass": bug.bug_class,
+            "slug": contract.slug,
+            "title": contract.title,
+            "proposedSymbols": [],
+            "targetModules": contract.target_modules,
+            "modelUsed": synth.model_used,
+            "contractGatePassed": True,
+            "proposalAttempts": rep.attempts,
+            "headAApplied": True,
+            "headBValid": synth.head_b_valid,
+            "rounds": synth.live_rounds,
+            "accepted": False,
+            "rejectionReason": reason,
+            "promptTokens": tot_in,
+            "completionTokens": tot_out,
+            "reasoningTokens": tot_reason,
+            "estimatedCostUsd": tot_cost,
+            "latencyMs": tot_lat,
+        }
+
+    # W10 Blind Solver solvability gate: k=2, at least 1 passes from bug report + buggy source only
+    ambiguity_summary: dict | None = None
+    amb_solver_cost = 0.0
+    amb_solver_provider = "gemini"
+    amb_in = 0
+    amb_out = 0
+    if use_orchestrated and registry is not None:
+        valid_samples = 0
+        passed_samples = 0
+        sample_rows: list[dict] = []
+        for s_idx, temp in enumerate((0.2, 0.5), 1):
+            try:
+                s_res = synthesizer.run_blind_solver_sample(
+                    contract,
+                    temperature=temp,
+                    provider_registry=registry,
+                    p2p_files=p2p_files,
+                    p2p_checksums=p2p_checksums,
+                    test_feature_py=synth.test_feature_py,
+                    fail_to_pass=synth.fail_to_pass,
+                    sub_cap_bucket=sub_cap_bucket,
+                    base_patch=bug.base_patch,
+                )
+            except AccessDenied as exc:
+                reason = f"G2 blindness check failed in blind solver: {exc}"
+                print(f"    REJECTED (bugfix G2 blindness): {reason}")
+                tot_cost = round(synth_cost + amb_solver_cost, 6)
+                tot_in += amb_in
+                tot_out += amb_out
+                if use_orchestrated:
+                    _append_early_p1_reject(
+                        ledger,
+                        item_id=item_id,
+                        round_no=1,
+                        agent="headA",
+                        event_name="blindness_reject",
+                        provider="minimax",
+                        model=synth.model_used,
+                        reason=reason,
+                        cost_usd=tot_cost,
+                        prompt_tokens=tot_in,
+                        completion_tokens=tot_out,
+                        parsed_output={"taskType": "bugfix", "reason": reason},
+                    )
+                return None, {
+                    "index": idx,
+                    "dimension": dim,
+                    "taskType": "bugfix",
+                    "instructionStyle": "business",
+                    "bugSource": bug.bug_source,
+                    "bugClass": bug.bug_class,
+                    "slug": contract.slug,
+                    "title": contract.title,
+                    "proposedSymbols": [],
+                    "targetModules": contract.target_modules,
+                    "modelUsed": synth.model_used,
+                    "contractGatePassed": True,
+                    "proposalAttempts": rep.attempts,
+                    "headAApplied": True,
+                    "headBValid": synth.head_b_valid,
+                    "rounds": synth.live_rounds,
+                    "accepted": False,
+                    "rejectionReason": reason,
+                    "promptTokens": tot_in,
+                    "completionTokens": tot_out,
+                    "reasoningTokens": tot_reason,
+                    "estimatedCostUsd": tot_cost,
+                    "latencyMs": tot_lat,
+                }
+            amb_solver_cost += float(s_res.get("costUsd") or 0.0)
+            if s_res.get("provider"):
+                amb_solver_provider = str(s_res["provider"])
+            amb_in += int(s_res.get("promptTokens") or 0)
+            amb_out += int(s_res.get("completionTokens") or 0)
+            is_valid = bool(s_res.get("applied") and s_res.get("p2pOk"))
+            if is_valid:
+                valid_samples += 1
+                if s_res.get("f2pAllPassed"):
+                    passed_samples += 1
+            sample_rows.append(
+                {
+                    "slot": s_idx,
+                    "temperature": temp,
+                    "applied": bool(s_res.get("applied")),
+                    "p2pOk": bool(s_res.get("p2pOk")),
+                    "f2pAllPassed": bool(s_res.get("f2pAllPassed")),
+                    "error": s_res.get("error"),
+                }
+            )
+        passed_gate = passed_samples >= 1
+        ambiguity_summary = {
+            "k": 2,
+            "valid": valid_samples,
+            "passed": passed_samples,
+            "minPass": 1,
+            "refined": False,
+            "passedGate": passed_gate,
+            "earlyDifficultyRate": round(passed_samples / 2, 3),
+            "samples": sample_rows,
+        }
+        tot_cost = round(synth_cost + amb_solver_cost, 6)
+        tot_in += amb_in
+        tot_out += amb_out
+        print(
+            f"    Bugfix Blind Solver [{contract.slug}]: valid={valid_samples}/2 "
+            f"passed={passed_samples}/2 (rate={ambiguity_summary['earlyDifficultyRate']}) pass={passed_gate}"
+        )
+
+    return {
+        "contract": contract,
+        "synth": synth,
+        "prop_attempts": rep.attempts,
+        "base_patch": bug.base_patch,
+        "extra_tags": ["generated", "bugfix", bug.bug_class],
+        "extra_metadata": {
+            "bug_source": bug.bug_source,
+            "bug_class": bug.bug_class,
+            "bug_site": f"{bug.target_file}::{bug.target_qualname}",
+            "bug_category": bug.bug_category,
+        },
+        "bug_source": bug.bug_source,
+        "bug_class": bug.bug_class,
+        "tot_in": tot_in,
+        "tot_out": tot_out,
+        "tot_reason": tot_reason,
+        "synth_cost": synth_cost,
+        "tot_cost": tot_cost,
+        "tot_lat": tot_lat,
+        "ambiguity_summary": ambiguity_summary,
+        "amb_solver_cost": round(amb_solver_cost, 6),
+        "amb_solver_provider": amb_solver_provider,
+    }, None
+
+
 def _cmd_generate_propose(
     args: argparse.Namespace,
     output_dir: pathlib.Path,
@@ -559,6 +977,8 @@ def _cmd_generate_propose(
     curated_slugs = {bp.contract.slug for bp in BLUEPRINTS.values()} if profile.name == "click" else set()
 
     existing_contracts = [BLUEPRINTS[d].contract for d in DIMENSIONS] if profile.name == "click" else []
+    existing_slugs: set[str] = set(curated_slugs)
+    seen_bug_sites: set[tuple[str, str]] = set()
     peers: list[dict] = (
         [
             {
@@ -576,9 +996,19 @@ def _cmd_generate_propose(
             if (
                 not td.is_dir()
                 or not (td / "task.toml").is_file()
-                or td.name in curated_slugs
                 or not _task_matches_profile(td, profile)
             ):
+                continue
+            existing_slugs.add(td.name)
+            try:
+                toml_meta = tomllib.loads((td / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
+                bsite = str(toml_meta.get("bug_site") or "").strip()
+                if "::" in bsite:
+                    bfile, bqual = bsite.split("::", 1)
+                    seen_bug_sites.add((bfile.strip(), bqual.strip()))
+            except Exception:
+                pass
+            if td.name in curated_slugs:
                 continue
             try:
                 gen_bp = packager.load_generated_blueprint(td, profile=profile)
@@ -609,287 +1039,284 @@ def _cmd_generate_propose(
     for idx, (slot_type, slot_style, dim) in enumerate(proposal_slots, 1):
         item_t0 = time.monotonic()
         item_id = f"prop-{idx:02d}"
-        sub_cap_bucket = "w9_business" if slot_style == "business" else "calibration"
-        print(
-            f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract "
-            f"(type={slot_type}, style={slot_style})..."
+        sub_cap_bucket = (
+            "w10_bugfix"
+            if slot_type == "bugfix"
+            else ("w9_business" if slot_style == "business" else "calibration")
         )
-        prop = synthesizer.propose_contract(
-            dim,
-            existing_contracts=existing_contracts,
-            model_override=model_override,
-            reasoning_effort=effort_override,
-            negative_feedback=negative_feedback,
-            instruction_style=slot_style,
-        )
-        if not prop.passed or prop.contract is None:
-            print(
-                f"    Head 0 REJECTED: {prop.rejection_reason} "
-                f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
-            )
-            if use_orchestrated and ledger is not None:
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "head0",
-                        "round": 0,
-                        "name": "head0_reject",
-                        "provider": "minimax",
-                        "model": prop.model_used,
-                        "verdict": "reject",
-                        "artifactsShown": [{"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}],
-                        "blindnessCheck": "pass",
-                        "parsedOutput": {"passed": False, "reason": prop.rejection_reason},
-                        "costUsd": prop.cost_usd,
-                        "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
-                    },
-                )
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "orchestrator",
-                        "round": 0,
-                        "name": "decide P1",
-                        "policyRule": "P1",
-                        "decision": "reject",
-                        "verdict": "reject",
-                        "inputsUsed": {
-                            "gatesEvaluated": True,
-                            "gatesPassed": False,
-                            "failedGate": prop.rejection_reason,
-                        },
-                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {prop.rejection_reason}",
-                        "costUsd": 0.0,
-                    },
-                )
-            entries.append(
-                {
-                    "index": idx,
-                    "dimension": dim,
-                    "taskType": slot_type,
-                    "instructionStyle": slot_style,
-                    "slug": None,
-                    "title": None,
-                    "modelUsed": prop.model_used,
-                    "contractGatePassed": False,
-                    "proposalAttempts": prop.attempts,
-                    "headAApplied": False,
-                    "headBValid": False,
-                    "accepted": False,
-                    "rejectionReason": f"Head 0 contract gate: {prop.rejection_reason}",
-                    "promptTokens": prop.prompt_tokens,
-                    "completionTokens": prop.completion_tokens,
-                    "reasoningTokens": prop.reasoning_tokens,
-                    "estimatedCostUsd": prop.cost_usd,
-                    "latencyMs": prop.latency_ms,
-                }
-            )
-            continue
+        base_patch: str | None = None
+        extra_tags: list[str] | None = None
+        extra_metadata: dict | None = None
+        bug_source: str | None = None
+        bug_class: str | None = None
 
-        contract = prop.contract
-        existing_contracts.append(contract)
-        print(
-            f"    Head 0 PASS: {contract.slug} ({contract.title}) | "
-            f"modules={contract.target_modules} | symbols={contract.proposed_symbols} "
-            f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
-        )
-
-        if contract.slug in curated_slugs:
-            reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
-            print(f"    REJECTED: {reason}")
-            if use_orchestrated and ledger is not None:
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "head0",
-                        "round": 0,
-                        "name": "head0_slug_collision",
-                        "provider": "minimax",
-                        "model": prop.model_used,
-                        "verdict": "reject",
-                        "artifactsShown": [{"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}],
-                        "blindnessCheck": "pass",
-                        "parsedOutput": {"passed": False, "slug": contract.slug, "reason": reason},
-                        "costUsd": prop.cost_usd,
-                        "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
-                    },
-                )
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "orchestrator",
-                        "round": 0,
-                        "name": "decide P1",
-                        "policyRule": "P1",
-                        "decision": "reject",
-                        "verdict": "reject",
-                        "inputsUsed": {
-                            "gatesEvaluated": True,
-                            "gatesPassed": False,
-                            "failedGate": reason,
-                        },
-                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {reason}",
-                        "costUsd": 0.0,
-                    },
-                )
-            entries.append(
-                {
-                    "index": idx,
-                    "dimension": dim,
-                    "taskType": getattr(contract, "task_type", slot_type),
-                    "instructionStyle": getattr(contract, "instruction_style", slot_style),
-                    "profile": profile.name,
-                    "slug": contract.slug,
-                    "title": contract.title,
-                    "modelUsed": prop.model_used,
-                    "contractGatePassed": False,
-                    "proposalAttempts": prop.attempts,
-                    "headAApplied": False,
-                    "headBValid": False,
-                    "accepted": False,
-                    "rejectionReason": reason,
-                    "promptTokens": prop.prompt_tokens,
-                    "completionTokens": prop.completion_tokens,
-                    "reasoningTokens": prop.reasoning_tokens,
-                    "estimatedCostUsd": prop.cost_usd,
-                    "latencyMs": prop.latency_ms,
-                }
-            )
-            continue
-
-        synth = synthesizer.synthesize_contract(
-            contract,
-            blueprint=None,
-            demo_mode=False,
-            peer_tasks=peers,
-            model_override=model_override,
-            reasoning_effort=effort_override,
-            p2p_files=p2p_files,
-            p2p_checksums=p2p_checksums,
-        )
-        for rnd in synth.live_rounds:
-            ha = rnd["headA"]
-            hb = rnd["headB"]
-            print(
-                f"    Round {rnd['round']} (temp={rnd['temperature']}, effort={rnd['reasoningEffort']}): "
-                f"HeadA applied={ha['applied']} (rep={ha['repairs']}, err={ha.get('lastError')!r}) | "
-                f"HeadB valid={hb['valid']} (nodes={hb['nodeCount']}, rep={hb['repairs']}, err={hb.get('lastError')!r}) | "
-                f"nop={rnd['nopReward']} | oracle={rnd['oracleReward']} | F2P={rnd['f2pPassed']}/{rnd['f2pTotal']}"
-            )
-
-        tot_in = prop.prompt_tokens + synth.total_prompt_tokens
-        tot_out = prop.completion_tokens + synth.total_completion_tokens
-        tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
-        synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
-        tot_cost = synth_cost
-        tot_lat = prop.latency_ms + synth.latency_ms
-
-        if synth.fallback_used or not synth.accepted:
-            reason = synth.rejection_reason or synth.note
-            negative_feedback.append(
-                {"slug": contract.slug, "reason": reason, "source": "run_rejection"}
-            )
-            print(f"    REJECTED (dual-head): {reason}")
-            if use_orchestrated and ledger is not None:
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "specialist",
-                        "round": 1,
-                        "name": "dual_head_reject",
-                        "provider": "minimax",
-                        "model": synth.model_used,
-                        "verdict": "reject",
-                        "parsedOutput": {"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
-                        "costUsd": synth_cost,
-                        "tokens": {"input": tot_in, "output": tot_out},
-                    },
-                )
-                append_event(
-                    ledger,
-                    {
-                        "itemId": item_id,
-                        "agent": "orchestrator",
-                        "round": 1,
-                        "name": "decide P1",
-                        "policyRule": "P1",
-                        "decision": "reject",
-                        "verdict": "reject",
-                        "inputsUsed": {
-                            "gatesEvaluated": True,
-                            "gatesPassed": False,
-                            "failedGate": reason,
-                        },
-                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {reason}",
-                        "costUsd": 0.0,
-                    },
-                )
-            entries.append(
-                {
-                    "index": idx,
-                    "dimension": dim,
-                    "taskType": getattr(contract, "task_type", slot_type),
-                    "instructionStyle": getattr(contract, "instruction_style", slot_style),
-                    "profile": profile.name,
-                    "slug": contract.slug,
-                    "title": contract.title,
-                    "proposedSymbols": contract.proposed_symbols,
-                    "targetModules": contract.target_modules,
-                    "modelUsed": synth.model_used,
-                    "contractGatePassed": True,
-                    "proposalAttempts": prop.attempts,
-                    "headAApplied": synth.head_a_applied,
-                    "headBValid": synth.head_b_valid,
-                    "rounds": synth.live_rounds,
-                    "accepted": False,
-                    "rejectionReason": reason,
-                    "promptTokens": tot_in,
-                    "completionTokens": tot_out,
-                    "reasoningTokens": tot_reason,
-                    "estimatedCostUsd": tot_cost,
-                    "latencyMs": tot_lat,
-                }
-            )
-            continue
-
-        ambiguity_summary: dict | None = None
-        amb_solver_cost = 0.0
-        amb_solver_provider = "gemini"
-        amb_refine_cost = 0.0
-        active_contract = contract
-        active_bp = synth.blueprint
-        if use_orchestrated and registry is not None and slot_style == "business":
-            amb, refined_contract, amb_solver_cost, amb_refine_cost, amb_solver_provider, amb_in, amb_out = _run_ambiguity_for_contract(
-                synthesizer,
-                active_contract,
-                test_feature_py=synth.test_feature_py,
-                fail_to_pass=synth.fail_to_pass,
+        if slot_type == "bugfix":
+            print(f"==> [{idx}/{propose_count}] BugSmith generating procedural bugfix '{dim}'...")
+            bf_res, bf_rej = _run_bugfix_proposal_slot(
+                idx=idx,
+                item_id=item_id,
+                dim=dim,
+                profile=profile,
+                verifier=verifier,
+                synthesizer=synthesizer,
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
+                seen_sites=seen_bug_sites,
+                existing_slugs=existing_slugs,
                 registry=registry,
-                existing_contracts=existing_contracts,
-                negative_feedback=negative_feedback,
+                use_orchestrated=use_orchestrated,
+                ledger=ledger,
                 model_override=model_override,
                 effort_override=effort_override,
                 sub_cap_bucket=sub_cap_bucket,
             )
-            ambiguity_summary = amb.to_summary()
-            synth_cost = round(synth_cost + amb_refine_cost, 6)
-            tot_cost = round(synth_cost + amb_solver_cost, 6)
-            tot_in += amb_in
-            tot_out += amb_out
-            if amb.refined:
-                active_contract = refined_contract
-                active_bp = dc_replace(active_bp, contract=active_contract)
+            if bf_res is None:
+                if bf_rej is not None:
+                    entries.append(bf_rej)
+                continue
+            contract = bf_res["contract"]
+            synth = bf_res["synth"]
+            prop_attempts = int(bf_res["prop_attempts"])
+            base_patch = bf_res["base_patch"]
+            extra_tags = bf_res["extra_tags"]
+            extra_metadata = bf_res["extra_metadata"]
+            bug_source = bf_res["bug_source"]
+            bug_class = bf_res["bug_class"]
+            tot_in = int(bf_res["tot_in"])
+            tot_out = int(bf_res["tot_out"])
+            tot_reason = int(bf_res["tot_reason"])
+            synth_cost = float(bf_res["synth_cost"])
+            tot_cost = float(bf_res["tot_cost"])
+            tot_lat = int(bf_res["tot_lat"])
+            ambiguity_summary = bf_res["ambiguity_summary"]
+            amb_solver_cost = float(bf_res["amb_solver_cost"])
+            amb_solver_provider = str(bf_res["amb_solver_provider"])
+            active_contract = contract
+            active_bp = synth.blueprint
+        else:
             print(
-                f"    Ambiguity Gate [{active_contract.slug}]: valid={amb.valid}/{amb.k} "
-                f"passed={amb.passed}/{amb.k} refined={amb.refined} pass={amb.passed_gate}"
+                f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract "
+                f"(type={slot_type}, style={slot_style})..."
             )
+            prop = synthesizer.propose_contract(
+                dim,
+                existing_contracts=existing_contracts,
+                model_override=model_override,
+                reasoning_effort=effort_override,
+                negative_feedback=negative_feedback,
+                instruction_style=slot_style,
+            )
+            if not prop.passed or prop.contract is None:
+                print(
+                    f"    Head 0 REJECTED: {prop.rejection_reason} "
+                    f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
+                )
+                if use_orchestrated:
+                    _append_early_p1_reject(
+                        ledger,
+                        item_id=item_id,
+                        round_no=0,
+                        agent="head0",
+                        event_name="head0_reject",
+                        provider="minimax",
+                        model=prop.model_used,
+                        reason=prop.rejection_reason or "Head 0 rejected",
+                        cost_usd=prop.cost_usd,
+                        prompt_tokens=prop.prompt_tokens,
+                        completion_tokens=prop.completion_tokens,
+                        artifacts_shown=[
+                            {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
+                        ],
+                    )
+                entries.append(
+                    {
+                        "index": idx,
+                        "dimension": dim,
+                        "taskType": slot_type,
+                        "instructionStyle": slot_style,
+                        "slug": None,
+                        "title": None,
+                        "modelUsed": prop.model_used,
+                        "contractGatePassed": False,
+                        "proposalAttempts": prop.attempts,
+                        "headAApplied": False,
+                        "headBValid": False,
+                        "accepted": False,
+                        "rejectionReason": f"Head 0 contract gate: {prop.rejection_reason}",
+                        "promptTokens": prop.prompt_tokens,
+                        "completionTokens": prop.completion_tokens,
+                        "reasoningTokens": prop.reasoning_tokens,
+                        "estimatedCostUsd": prop.cost_usd,
+                        "latencyMs": prop.latency_ms,
+                    }
+                )
+                continue
+
+            contract = prop.contract
+            existing_contracts.append(contract)
+            existing_slugs.add(contract.slug)
+            print(
+                f"    Head 0 PASS: {contract.slug} ({contract.title}) | "
+                f"modules={contract.target_modules} | symbols={contract.proposed_symbols} "
+                f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
+            )
+
+            if contract.slug in curated_slugs:
+                reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
+                print(f"    REJECTED: {reason}")
+                if use_orchestrated:
+                    _append_early_p1_reject(
+                        ledger,
+                        item_id=item_id,
+                        round_no=0,
+                        agent="head0",
+                        event_name="head0_slug_collision",
+                        provider="minimax",
+                        model=prop.model_used,
+                        reason=reason,
+                        cost_usd=prop.cost_usd,
+                        prompt_tokens=prop.prompt_tokens,
+                        completion_tokens=prop.completion_tokens,
+                        parsed_output={"passed": False, "slug": contract.slug, "reason": reason},
+                        artifacts_shown=[
+                            {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
+                        ],
+                    )
+                entries.append(
+                    {
+                        "index": idx,
+                        "dimension": dim,
+                        "taskType": getattr(contract, "task_type", slot_type),
+                        "instructionStyle": getattr(contract, "instruction_style", slot_style),
+                        "profile": profile.name,
+                        "slug": contract.slug,
+                        "title": contract.title,
+                        "modelUsed": prop.model_used,
+                        "contractGatePassed": False,
+                        "proposalAttempts": prop.attempts,
+                        "headAApplied": False,
+                        "headBValid": False,
+                        "accepted": False,
+                        "rejectionReason": reason,
+                        "promptTokens": prop.prompt_tokens,
+                        "completionTokens": prop.completion_tokens,
+                        "reasoningTokens": prop.reasoning_tokens,
+                        "estimatedCostUsd": prop.cost_usd,
+                        "latencyMs": prop.latency_ms,
+                    }
+                )
+                continue
+
+            synth = synthesizer.synthesize_contract(
+                contract,
+                blueprint=None,
+                demo_mode=False,
+                peer_tasks=peers,
+                model_override=model_override,
+                reasoning_effort=effort_override,
+                p2p_files=p2p_files,
+                p2p_checksums=p2p_checksums,
+            )
+            for rnd in synth.live_rounds:
+                ha = rnd["headA"]
+                hb = rnd["headB"]
+                print(
+                    f"    Round {rnd['round']} (temp={rnd['temperature']}, effort={rnd['reasoningEffort']}): "
+                    f"HeadA applied={ha['applied']} (rep={ha['repairs']}, err={ha.get('lastError')!r}) | "
+                    f"HeadB valid={hb['valid']} (nodes={hb['nodeCount']}, rep={hb['repairs']}, err={hb.get('lastError')!r}) | "
+                    f"nop={rnd['nopReward']} | oracle={rnd['oracleReward']} | F2P={rnd['f2pPassed']}/{rnd['f2pTotal']}"
+                )
+
+            prop_attempts = prop.attempts
+            tot_in = prop.prompt_tokens + synth.total_prompt_tokens
+            tot_out = prop.completion_tokens + synth.total_completion_tokens
+            tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
+            synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
+            tot_cost = synth_cost
+            tot_lat = prop.latency_ms + synth.latency_ms
+
+            if synth.fallback_used or not synth.accepted:
+                reason = synth.rejection_reason or synth.note
+                negative_feedback.append(
+                    {"slug": contract.slug, "reason": reason, "source": "run_rejection"}
+                )
+                print(f"    REJECTED (dual-head): {reason}")
+                if use_orchestrated:
+                    _append_early_p1_reject(
+                        ledger,
+                        item_id=item_id,
+                        round_no=1,
+                        agent="specialist",
+                        event_name="dual_head_reject",
+                        provider="minimax",
+                        model=synth.model_used,
+                        reason=reason,
+                        cost_usd=synth_cost,
+                        prompt_tokens=tot_in,
+                        completion_tokens=tot_out,
+                        parsed_output={"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
+                    )
+                entries.append(
+                    {
+                        "index": idx,
+                        "dimension": dim,
+                        "taskType": getattr(contract, "task_type", slot_type),
+                        "instructionStyle": getattr(contract, "instruction_style", slot_style),
+                        "profile": profile.name,
+                        "slug": contract.slug,
+                        "title": contract.title,
+                        "proposedSymbols": contract.proposed_symbols,
+                        "targetModules": contract.target_modules,
+                        "modelUsed": synth.model_used,
+                        "contractGatePassed": True,
+                        "proposalAttempts": prop_attempts,
+                        "headAApplied": synth.head_a_applied,
+                        "headBValid": synth.head_b_valid,
+                        "rounds": synth.live_rounds,
+                        "accepted": False,
+                        "rejectionReason": reason,
+                        "promptTokens": tot_in,
+                        "completionTokens": tot_out,
+                        "reasoningTokens": tot_reason,
+                        "estimatedCostUsd": tot_cost,
+                        "latencyMs": tot_lat,
+                    }
+                )
+                continue
+
+            ambiguity_summary = None
+            amb_solver_cost = 0.0
+            amb_solver_provider = "gemini"
+            amb_refine_cost = 0.0
+            active_contract = contract
+            active_bp = synth.blueprint
+            if use_orchestrated and registry is not None and slot_style == "business":
+                amb, refined_contract, amb_solver_cost, amb_refine_cost, amb_solver_provider, amb_in, amb_out = _run_ambiguity_for_contract(
+                    synthesizer,
+                    active_contract,
+                    test_feature_py=synth.test_feature_py,
+                    fail_to_pass=synth.fail_to_pass,
+                    p2p_files=p2p_files,
+                    p2p_checksums=p2p_checksums,
+                    registry=registry,
+                    existing_contracts=existing_contracts,
+                    negative_feedback=negative_feedback,
+                    model_override=model_override,
+                    effort_override=effort_override,
+                    sub_cap_bucket=sub_cap_bucket,
+                )
+                ambiguity_summary = amb.to_summary()
+                synth_cost = round(synth_cost + amb_refine_cost, 6)
+                tot_cost = round(synth_cost + amb_solver_cost, 6)
+                tot_in += amb_in
+                tot_out += amb_out
+                if amb.refined:
+                    active_contract = refined_contract
+                    active_bp = dc_replace(active_bp, contract=active_contract)
+                print(
+                    f"    Ambiguity Gate [{active_contract.slug}]: valid={amb.valid}/{amb.k} "
+                    f"passed={amb.passed}/{amb.k} refined={amb.refined} pass={amb.passed_gate}"
+                )
 
         with tempfile.TemporaryDirectory(prefix="forgebench-stage-", dir="/tmp") as tmp_dir:
             stage_root = pathlib.Path(tmp_dir)
@@ -908,6 +1335,9 @@ def _cmd_generate_propose(
                 p2p_checksums=p2p_checksums,
                 integrity=integrity,
                 run_docker=want_docker,
+                base_patch=base_patch,
+                extra_tags=extra_tags,
+                extra_metadata=extra_metadata,
             )
             if ambiguity_summary is not None and not ambiguity_summary.get("passedGate", True):
                 gate_failures.append(
@@ -1117,7 +1547,7 @@ def _cmd_generate_propose(
                         item_events.append(ev_dec)
                         _apply_event_to_state(item_state, ev_dec)
 
-                        if dec.action == "revise" and rev_round == 1:
+                        if dec.action == "revise" and rev_round == 1 and slot_type != "bugfix":
                             fb_safe = rewrite_feedback_blind_safe(
                                 j_res.output.feedback if j_res.output else dec.feedback
                             )
@@ -1292,38 +1722,41 @@ def _cmd_generate_propose(
                 )
                 print(f"    REJECTED (seal gate): {reason_str}")
 
-            entries.append(
-                {
-                    "index": idx,
-                    "itemId": item_id,
-                    "dimension": dim,
-                    "taskType": getattr(active_contract, "task_type", slot_type),
-                    "instructionStyle": getattr(active_contract, "instruction_style", slot_style),
-                    "profile": profile.name,
-                    "slug": active_contract.slug,
-                    "title": active_contract.title,
-                    "proposedSymbols": active_contract.proposed_symbols,
-                    "targetModules": active_contract.target_modules,
-                    "modelUsed": synth.model_used,
-                    "contractGatePassed": True,
-                    "proposalAttempts": prop.attempts,
-                    "headAApplied": synth.head_a_applied,
-                    "headBValid": synth.head_b_valid,
-                    "rounds": synth.live_rounds,
-                    "validation": ev.model_dump(),
-                    "docker": docker_summary,
-                    "ambiguity": ambiguity_summary,
-                    "judge": judge_summary,
-                    "policyRule": policy_rule,
-                    "accepted": accepted_task,
-                    "rejectionReason": None if accepted_task else "; ".join(gate_failures),
-                    "promptTokens": tot_in,
-                    "completionTokens": tot_out,
-                    "reasoningTokens": tot_reason,
-                    "estimatedCostUsd": tot_cost,
-                    "latencyMs": tot_lat,
-                }
-            )
+            entry_rec = {
+                "index": idx,
+                "itemId": item_id,
+                "dimension": dim,
+                "taskType": getattr(active_contract, "task_type", slot_type),
+                "instructionStyle": getattr(active_contract, "instruction_style", slot_style),
+                "profile": profile.name,
+                "slug": active_contract.slug,
+                "title": active_contract.title,
+                "proposedSymbols": active_contract.proposed_symbols,
+                "targetModules": active_contract.target_modules,
+                "modelUsed": synth.model_used,
+                "contractGatePassed": True,
+                "proposalAttempts": prop_attempts,
+                "headAApplied": synth.head_a_applied,
+                "headBValid": synth.head_b_valid,
+                "rounds": synth.live_rounds,
+                "validation": ev.model_dump(),
+                "docker": docker_summary,
+                "ambiguity": ambiguity_summary,
+                "judge": judge_summary,
+                "policyRule": policy_rule,
+                "accepted": accepted_task,
+                "rejectionReason": None if accepted_task else "; ".join(gate_failures),
+                "promptTokens": tot_in,
+                "completionTokens": tot_out,
+                "reasoningTokens": tot_reason,
+                "estimatedCostUsd": tot_cost,
+                "latencyMs": tot_lat,
+            }
+            if bug_source is not None:
+                entry_rec["bugSource"] = bug_source
+            if bug_class is not None:
+                entry_rec["bugClass"] = bug_class
+            entries.append(entry_rec)
 
     accepted_cnt = sum(1 for e in entries if e["accepted"])
     total_cost = round(sum(e["estimatedCostUsd"] for e in entries), 6)

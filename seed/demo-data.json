@@ -143,6 +143,11 @@
         ],
         "noveltyScore": 0.58
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -341,6 +346,11 @@
         ],
         "noveltyScore": 0.58
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -411,6 +421,50 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "click-badparameter-explicit-param-overwritten",
+      "slug": "click-badparameter-explicit-param-overwritten",
+      "title": "Bug Report: BadParameter replaces an explicitly supplied parameter",
+      "dimension": "constraints",
+      "targetModules": [],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# Bug Report: BadParameter replaces an explicitly supplied parameter\n\n## Summary\n\nIn Click 8.5.1, an option callback that raises `click.BadParameter` with an explicit `param` loses that parameter and reports the option currently being processed instead. The exception's `param` attribute and formatted error therefore identify the wrong command-line option.\n\n## Environment\n\n- Repository: `pallets/click`\n- Release: `8.5.1`\n\n## Steps to reproduce\n\n1. Create a command with `--country` and `--region` options. The `--country` callback raises a `BadParameter` for France and explicitly associates the error with the `--region` option.\n2. Invoke the command without standalone exception handling so that the raised exception can be inspected.\n\n```python\nimport click\nfrom click.testing import CliRunner\n\ndef validate_country(ctx, param, value):\n    if value == 'France':\n        region = next(\n            parameter for parameter in ctx.command.params\n            if parameter.name == 'region'\n        )\n        raise click.BadParameter('region is required for France', param=region)\n\n@click.command()\n@click.option('--country', callback=validate_country)\n@click.option('--region')\ndef demo(country, region):\n    pass\n\nresult = CliRunner().invoke(\n    demo, ['--country', 'France'], standalone_mode=False\n)\nprint(result.exception.param.name)\nprint(result.exception.format_message())\n```\n\n3. Inspect the parameter name and formatted message returned by the raised `BadParameter`.\n\n## Expected\n\nThe `BadParameter` retains the explicitly supplied `--region` option. The output is:\n\n```text\nregion\nInvalid value for '--region': region is required for France\n```\n\n## Actual\n\nThe `BadParameter` is incorrectly attributed to `--country`. The output is:\n\n```text\ncountry\nInvalid value for '--country': region is required for France\n```\n\n## Impact\n\nUsers receive misleading validation errors that direct them to the wrong option. Applications inspecting `BadParameter.param` may also take incorrect action based on the wrong command-line argument.\n\n## Grading Rules\n- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `click` test suite must still pass.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-badparameter-explicit-param-overwritten\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/click/core.py::augment_usage_errors\"\nbug_category = \"bool_negate\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"click\", \"constraints\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/pallets/click.git /app && cd /app && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+      "featurePatch": "diff --git b/src/click/core.py a/src/click/core.py\nindex 4a81242..e4b6b57 100644\n--- b/src/click/core.py\n+++ a/src/click/core.py\n@@ -135,7 +135,7 @@ def augment_usage_errors(\n     except BadParameter as e:\n         if e.ctx is None:\n             e.ctx = ctx\n-        if param is not None or e.param is None:\n+        if param is not None and e.param is None:\n             e.param = param\n         raise\n     except UsageError as e:\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "import click\nfrom click.testing import CliRunner\n\n\ndef test_bad_parameter_retains_explicitly_supplied_parameter():\n    def validate_country(ctx, param, value):\n        if value == \"France\":\n            region = next(\n                parameter\n                for parameter in ctx.command.params\n                if parameter.name == \"region\"\n            )\n            raise click.BadParameter(\"region is required for France\", param=region)\n        return value\n\n    @click.command()\n    @click.option(\"--country\", callback=validate_country)\n    @click.option(\"--region\")\n    def shipping_options(country, region):\n        pass\n\n    result = CliRunner().invoke(\n        shipping_options, [\"--country\", \"France\"], standalone_mode=False\n    )\n\n    assert isinstance(result.exception, click.BadParameter)\n    expected_region = next(\n        parameter\n        for parameter in shipping_options.params\n        if parameter.name == \"region\"\n    )\n    assert result.exception.param is expected_region\n    assert result.exception.param.name == \"region\"\n    assert result.exception.param.opts == [\"--region\"]\n\n\ndef test_bad_parameter_message_uses_explicitly_supplied_parameter():\n    def validate_country(ctx, param, value):\n        if value == \"France\":\n            region = next(\n                parameter\n                for parameter in ctx.command.params\n                if parameter.name == \"region\"\n            )\n            raise click.BadParameter(\"region is required for France\", param=region)\n        return value\n\n    @click.command()\n    @click.option(\"--country\", callback=validate_country)\n    @click.option(\"--region\")\n    def shipping_options(country, region):\n        pass\n\n    result = CliRunner().invoke(\n        shipping_options, [\"--country\", \"France\"], standalone_mode=False\n    )\n\n    assert isinstance(result.exception, click.BadParameter)\n    assert (\n        result.exception.format_message()\n        == \"Invalid value for '--region': region is required for France\"\n    )\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_bad_parameter_retains_explicitly_supplied_parameter",
+        "tests/test_feature.py::test_bad_parameter_message_uses_explicitly_supplied_parameter"
+      ],
+      "passToPassCount": 2434,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 0.84
+      },
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "basePatch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..4a81242 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -135,7 +135,7 @@ def augment_usage_errors(\n     except BadParameter as e:\n         if e.ctx is None:\n             e.ctx = ctx\n-        if param is not None and e.param is None:\n+        if param is not None or e.param is None:\n             e.param = param\n         raise\n     except UsageError as e:\n",
+      "bugSource": "procedural",
+      "bugClass": "escaped",
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [],
+      "repo": "pallets/click",
+      "minimaxReward": null
     },
     {
       "taskId": "click-duration-paramtype-02",
@@ -537,6 +591,11 @@
         ],
         "noveltyScore": 0.57
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -732,6 +791,11 @@
         ],
         "noveltyScore": 0.57
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -800,6 +864,50 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "click-string-fails-to-decode-bytes-with",
+      "slug": "click-string-fails-to-decode-bytes-with",
+      "title": "Bug Report: click.STRING fails to decode bytes with the filesystem encoding",
+      "dimension": "param_types",
+      "targetModules": [],
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "instructionMd": "# Bug Report: click.STRING fails to decode bytes with the filesystem encoding\n\n## Summary\n\nWhen click.STRING converts a bytes value on a system using a non-UTF-8 filesystem encoding, bytes valid in that encoding are replaced instead of decoded correctly. For example, in an ISO-8859-1 environment, the bytes for \"caf\u00e9\" are returned as \"caf\ufffd\".\n\n## Environment\n\n- Repository: pallets/click\n- Release: 8.5.1\n- Operating environment: POSIX with an ISO-8859-1 locale and filesystem encoding\n\n## Steps to reproduce\n\n1. Start Python with an ISO-8859-1 locale and confirm that `sys.getfilesystemencoding()` returns `ISO-8859-1`.\n2. Evaluate `click.STRING.convert(b\"caf\\xe9\", None, None)` and inspect the returned string.\n\n## Expected\n\n`click.STRING.convert` returns `\"caf\u00e9\"` by decoding the bytes with the configured filesystem encoding.\n\n## Actual\n\n`click.STRING.convert` returns `\"caf\ufffd\"`. The E9 byte is replaced with the Unicode replacement character instead of producing `\"\u00e9\"`.\n\n## Impact\n\nApplications using the public string conversion for byte values can receive corrupted text on non-UTF-8 systems. This affects custom parameter handling and byte-valued configuration data that relies on click.STRING to produce text.\n\n## Grading Rules\n- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `click` test suite must still pass.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/pallets/click\"\nbase_commit = \"cf19179e8e2fd54c601378cec9e0d21bb12b6fb1\"\ntask_id = \"click-string-fails-to-decode-bytes-with\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/click/types.py::StringParamType.convert\"\nbug_category = \"comparison_flip\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"click\", \"param_types\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/pallets/click.git /app && cd /app && git checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1\n",
+      "featurePatch": "diff --git b/src/click/types.py a/src/click/types.py\nindex 6e0d718..b6e98a9 100644\n--- b/src/click/types.py\n+++ a/src/click/types.py\n@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):\n                 return value.decode(enc)\n             except UnicodeError:\n                 fs_enc = sys.getfilesystemencoding()\n-                if fs_enc == enc:\n+                if fs_enc != enc:\n                     try:\n                         return value.decode(fs_enc)\n                     except UnicodeError:\n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "import locale\nimport sys\n\nimport click\n\n\ndef test_string_convert_decodes_bytes_using_filesystem_encoding(monkeypatch):\n    monkeypatch.setattr(sys, \"getfilesystemencoding\", lambda: \"ISO-8859-1\")\n    monkeypatch.setattr(\n        locale, \"getpreferredencoding\", lambda *args, **kwargs: \"utf-8\"\n    )\n\n    if hasattr(locale, \"getencoding\"):\n        monkeypatch.setattr(locale, \"getencoding\", lambda: \"utf-8\")\n\n    assert click.STRING.convert(b\"caf\\xe9\", None, None) == \"caf\u00e9\"\n\n\ndef test_string_option_default_decodes_bytes_using_filesystem_encoding(monkeypatch):\n    from click.testing import CliRunner\n\n    monkeypatch.setattr(sys, \"getfilesystemencoding\", lambda: \"ISO-8859-1\")\n    monkeypatch.setattr(\n        locale, \"getpreferredencoding\", lambda *args, **kwargs: \"utf-8\"\n    )\n\n    if hasattr(locale, \"getencoding\"):\n        monkeypatch.setattr(locale, \"getencoding\", lambda: \"utf-8\")\n\n    converted_values = []\n\n    @click.command()\n    @click.option(\"--display-name\", type=click.STRING, default=b\"caf\\xe9\")\n    def command(display_name):\n        converted_values.append(display_name)\n\n    result = CliRunner().invoke(command, [])\n\n    assert result.exit_code == 0, result.output\n    assert result.exception is None\n    assert converted_values == [\"caf\u00e9\"]\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding",
+        "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding"
+      ],
+      "passToPassCount": 2434,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 0.85
+      },
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "basePatch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..6e0d718 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):\n                 return value.decode(enc)\n             except UnicodeError:\n                 fs_enc = sys.getfilesystemencoding()\n-                if fs_enc != enc:\n+                if fs_enc == enc:\n                     try:\n                         return value.decode(fs_enc)\n                     except UnicodeError:\n",
+      "bugSource": "procedural",
+      "bugClass": "escaped",
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [],
+      "repo": "pallets/click",
+      "minimaxReward": null
     },
     {
       "taskId": "click-grouped-help-sections-03",
@@ -912,6 +1020,11 @@
         ],
         "noveltyScore": 0.67
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -1109,6 +1222,11 @@
         ],
         "noveltyScore": 0.67
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -1305,6 +1423,11 @@
         ],
         "noveltyScore": 0.74
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -1501,6 +1624,11 @@
         ],
         "noveltyScore": 0.74
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -1680,6 +1808,11 @@
         ],
         "noveltyScore": 0.66
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -1871,6 +2004,11 @@
         ],
         "noveltyScore": 0.66
       },
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2004,6 +2142,11 @@
         ],
         "noveltyScore": 0.69
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2199,6 +2342,11 @@
         ],
         "noveltyScore": 0.54
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2267,6 +2415,50 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "marshmallow-long-malformed-urls-are-rejected-more",
+      "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+      "title": "Bug Report: Long malformed URLs are rejected more slowly by URL validation",
+      "dimension": "constraints",
+      "targetModules": [],
+      "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+      "instructionMd": "# Bug Report: Long malformed URLs are rejected more slowly by URL validation\n\n## Summary\n\nPassing a long malformed value with two literal `://` sequences to the public `URL` validator causes an additional search across the entire gap before the URL format check runs. Both values are still rejected, but the repeated-delimiter value takes longer to reject, so the cost grows with user-controlled input size.\n\n## Environment\n\n- Repository: `marshmallow-code/marshmallow`\n- Release: `4.4.0`\n\n## Steps to reproduce\n\nUse the public `URL` validator with two large malformed values:\n\n```python\nfrom time import perf_counter\n\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.validate import URL\n\nvalidator = URL()\nvalidator(\"https://www.python.org/\")\n\ncontrol_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)\ntest_value = control_value + \"://docs.python.org/3/\"\n\n\ndef elapsed(value):\n    started = perf_counter()\n    try:\n        validator(value)\n    except ValidationError:\n        return perf_counter() - started\n    return None\n\n\nprint(elapsed(control_value))\nprint(elapsed(test_value))\n```\n\nRun each measurement in a fresh process after the warm-up call. Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.\n\n## Expected\n\nThe repeated-delimiter value should not incur an additional search through the 10 MB gap. Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.\n\n## Actual\n\nThe `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check. Consequently, `test_value` takes longer to reject than `control_value`, and enlarging the gap increases the difference, although the validation result is unchanged.\n\n## Impact\n\nApplications validating large, user-controlled URL strings can incur avoidable CPU consumption and higher rejection latency. Repeated or concurrent submissions can amplify the cost; valid URL acceptance and the final validation results are unaffected.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-long-malformed-urls-are-rejected-more\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"escaped\"\nbug_site = \"src/marshmallow/validate.py::URL.__call__\"\nbug_category = \"boundary_shift\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"marshmallow\", \"constraints\", \"generated\", \"bugfix\", \"escaped\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app && cd /app && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+      "featurePatch": "diff --git b/src/marshmallow/validate.py a/src/marshmallow/validate.py\nindex 4f3636fe..35c0e8bc 100644\n--- b/src/marshmallow/validate.py\n+++ a/src/marshmallow/validate.py\n@@ -223,7 +223,7 @@ class URL(Validator):\n         # Check first if the scheme is valid\n         scheme = None\n         if \"://\" in value:\n-            scheme = value.split(\"://\", maxsplit=2)[0].lower()\n+            scheme = value.split(\"://\", maxsplit=1)[0].lower()\n             if scheme not in self.schemes:\n                 raise ValidationError(message)\n \n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "import pytest\n\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.validate import URL\n\n\ndef test_url_rejects_long_malformed_repeated_delimiter_without_second_split():\n    split_results = []\n\n    class AuditedURL(str):\n        def split(self, sep=None, maxsplit=-1):\n            parts = super().split(sep, maxsplit)\n            split_results.append(parts)\n            return parts\n\n    path_segment = \"alpha_item/\" * 100_000\n    control_value = AuditedURL(\n        \"https://www.python.org/ \" + path_segment\n    )\n    repeated_delimiter_value = AuditedURL(\n        \"https://www.python.org/ \"\n        + path_segment\n        + \"://docs.python.org/3/\"\n    )\n\n    validator = URL()\n\n    with pytest.raises(ValidationError) as control_error:\n        validator(control_value)\n\n    with pytest.raises(ValidationError) as repeated_error:\n        validator(repeated_delimiter_value)\n\n    assert control_error.value.messages == [\"Not a valid URL.\"]\n    assert repeated_error.value.messages == [\"Not a valid URL.\"]\n\n    # Extracting the scheme only requires the first delimiter. A third split\n    # component means the validator unnecessarily searched for the second one.\n    assert all(len(parts) <= 2 for parts in split_results)\n\n\ndef test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan():\n    class FirstDelimiterOnlyURL(str):\n        def split(self, sep=None, maxsplit=-1):\n            parts = super().split(sep, maxsplit)\n            if sep == \"://\" and len(parts) > 2:\n                raise AssertionError(\n                    \"URL validation searched beyond the first URL delimiter\"\n                )\n            return parts\n\n    malformed_value = FirstDelimiterOnlyURL(\n        \"https://api.marshmallow.test/ \"\n        + \"alpha_item/\" * 100_000\n        + \"://docs.python.org/3/\"\n    )\n    validator = URL(schemes={\"https\"})\n\n    with pytest.raises(ValidationError) as error:\n        validator(malformed_value)\n\n    assert error.value.messages == [\"Not a valid URL.\"]\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+        "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+      ],
+      "passToPassCount": 1192,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 0.83
+      },
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "basePatch": "diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py\nindex 35c0e8bc..4f3636fe 100644\n--- a/src/marshmallow/validate.py\n+++ b/src/marshmallow/validate.py\n@@ -223,7 +223,7 @@ class URL(Validator):\n         # Check first if the scheme is valid\n         scheme = None\n         if \"://\" in value:\n-            scheme = value.split(\"://\", maxsplit=1)[0].lower()\n+            scheme = value.split(\"://\", maxsplit=2)[0].lower()\n             if scheme not in self.schemes:\n                 raise ValidationError(message)\n \n",
+      "bugSource": "procedural",
+      "bugClass": "escaped",
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [],
+      "repo": "marshmallow-code/marshmallow",
+      "minimaxReward": null
     },
     {
       "taskId": "marshmallow-semver-validator",
@@ -2394,6 +2586,11 @@
         ],
         "noveltyScore": 0.54
       },
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2528,6 +2725,11 @@
         ],
         "noveltyScore": 0.69
       },
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2647,6 +2849,11 @@
         ],
         "noveltyScore": 0.69
       },
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "basePatch": null,
+      "bugSource": null,
+      "bugClass": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2715,6 +2922,50 @@
           "error": null
         }
       ]
+    },
+    {
+      "taskId": "marshmallow-register-false-schema-registration",
+      "slug": "marshmallow-register-false-schema-registration",
+      "title": "Bug Report: Schemas with register=False are still added to the class registry",
+      "dimension": "lifecycle",
+      "targetModules": [],
+      "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+      "instructionMd": "# Bug Report: Schemas with register=False are still added to the class registry\n\n## Summary\n\nA Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry. `Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.\n\n## Environment\n\n- Repository: marshmallow-code/marshmallow\n- Release: 4.4.0\n\n## Steps to reproduce\n\n1. Define a schema that explicitly disables registration:\n\n   ```python\n   from marshmallow import Schema, fields\n\n   class CustomerSchema(Schema):\n       class Meta:\n           register = False\n\n       email = fields.Email()\n   ```\n\n2. Resolve the schema through the public class registry:\n\n   ```python\n   from marshmallow.class_registry import get_class\n\n   get_class(\"CustomerSchema\")\n   ```\n\n3. Generate a schema with a concrete name:\n\n   ```python\n   generated = Schema.from_dict(\n       {\"order_id\": fields.Int()},\n       name=\"GeneratedOrderSchema\",\n   )\n   ```\n\n4. Resolve the generated schema by name:\n\n   ```python\n   get_class(\"GeneratedOrderSchema\")\n   ```\n\n## Expected\n\n`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration. Likewise, `get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.\n\n## Actual\n\n`get_class(\"CustomerSchema\")` returns the `CustomerSchema` class despite `Meta.register = False`. `get_class(\"GeneratedOrderSchema\")` also returns the generated class instead of raising `RegistryError`.\n\n## Impact\n\nApplications that use `Meta.register = False` to keep schemas out of the global class registry can have those schemas unexpectedly discovered by name. Generated schemas also become globally resolvable, potentially causing unintended class resolution or naming conflicts.\n\n## Grading Rules\n- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.\n- The full existing `marshmallow` test suite must still pass.\n",
+      "taskToml": "schema_version = \"1.4\"\nartifacts = [\"/app\"]\n\n[metadata]\nauthor_name = \"ForgeBench\"\ndifficulty = \"medium\"\ncategory = \"feature-development\"\nrepo = \"https://github.com/marshmallow-code/marshmallow\"\nbase_commit = \"a38b7f6842042e65fd1a485ed152ca99f87880c0\"\ntask_id = \"marshmallow-register-false-schema-registration\"\nproposed_symbols = []\nmodel_used = \"MiniMax-M3\"\nbug_source = \"procedural\"\nbug_class = \"ci_red\"\nbug_site = \"src/marshmallow/schema.py::SchemaMeta.__init__\"\nbug_category = \"bool_negate\"\ntask_type = \"bugfix\"\ninstruction_style = \"business\"\ntags = [\"python\", \"marshmallow\", \"lifecycle\", \"generated\", \"bugfix\", \"ci_red\"]\n\n[verifier]\ntimeout_sec = 300.0\nenvironment_mode = \"separate\"\ncollect = []\n\n[verifier.env]\n\n[agent]\ntimeout_sec = 600.0\n\n[environment]\nnetwork_mode = \"no-network\"\nbuild_timeout_sec = 600.0\nos = \"linux\"\ncpus = 2\nmemory_mb = 2048\nstorage_mb = 4096\nmcp_servers = []\n\n[environment.env]\n\n[solution.env]\n",
+      "dockerfile": "FROM python:3.12-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends git less \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY base.patch /tmp/base.patch\nRUN git clone https://github.com/marshmallow-code/marshmallow.git /app && cd /app && git checkout a38b7f6842042e65fd1a485ed152ca99f87880c0 \\\n    && git apply /tmp/base.patch && rm /tmp/base.patch \\\n    && rm -rf .git && git init -q && git add -A \\\n    && git -c user.name=ForgeBench -c user.email=forgebench@localhost commit -qm \"Initial import\" \\\n    && pip install --no-cache-dir -e . pytest==8.4.1 simplejson==4.3.0 flit-core==4.2.0\n",
+      "featurePatch": "diff --git b/src/marshmallow/schema.py a/src/marshmallow/schema.py\nindex 7ac2474c..f68da9d2 100644\n--- b/src/marshmallow/schema.py\n+++ a/src/marshmallow/schema.py\n@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):\n \n     def __init__(cls, name, bases, attrs):\n         super().__init__(name, bases, attrs)\n-        if name or cls.opts.register:\n+        if name and cls.opts.register:\n             class_registry.register(name, cls)\n         cls._hooks = cls.resolve_hooks()\n \n",
+      "solveSh": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd /app\ngit apply /solution/feature.patch\n",
+      "testFeaturePy": "import pytest\nfrom marshmallow import Schema, fields\nfrom marshmallow.class_registry import get_class\nfrom marshmallow.exceptions import RegistryError\n\n\ndef test_schema_with_register_false_is_not_added_to_class_registry():\n    class RegistryIsolationCustomerSchema(Schema):\n        class Meta:\n            register = False\n\n        email = fields.Email()\n\n    with pytest.raises(RegistryError):\n        get_class(\"RegistryIsolationCustomerSchema\")\n\n\ndef test_schema_from_dict_is_not_added_to_class_registry():\n    generated_schema = Schema.from_dict(\n        {\"order_id\": fields.Int()},\n        name=\"RegistryIsolationGeneratedOrderSchema\",\n    )\n\n    assert generated_schema.__name__ == \"RegistryIsolationGeneratedOrderSchema\"\n\n    with pytest.raises(RegistryError):\n        get_class(\"RegistryIsolationGeneratedOrderSchema\")\n",
+      "testSh": "#!/usr/bin/env bash\nset -uo pipefail\n\nmkdir -p /logs/verifier\ncd /tests\npython3 -I /tests/grade.py\n",
+      "failToPass": [
+        "tests/test_feature.py::test_schema_with_register_false_is_not_added_to_class_registry",
+        "tests/test_feature.py::test_schema_from_dict_is_not_added_to_class_registry"
+      ],
+      "passToPassCount": 1192,
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 0.99
+      },
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "basePatch": "diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py\nindex f68da9d2..7ac2474c 100644\n--- a/src/marshmallow/schema.py\n+++ b/src/marshmallow/schema.py\n@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):\n \n     def __init__(cls, name, bases, attrs):\n         super().__init__(name, bases, attrs)\n-        if name and cls.opts.register:\n+        if name or cls.opts.register:\n             class_registry.register(name, cls)\n         cls._hooks = cls.resolve_hooks()\n \n",
+      "bugSource": "procedural",
+      "bugClass": "ci_red",
+      "modelUsed": "MiniMax-M3",
+      "fallbackUsed": false,
+      "proposedSymbols": [],
+      "repo": "marshmallow-code/marshmallow",
+      "minimaxReward": null
     }
   ],
   "factoryRun": {
@@ -10464,6 +10715,3641 @@
           },
           "prevHash": "21477380d4dcd1e6ee24dd32fa58b6e20d0032fa564b6a06180d5b0aecae84c0",
           "hash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb"
+        }
+      ],
+      "releaseTag": "8.5.1",
+      "defaultBranch": "main",
+      "p2pExpectedPassed": 2434,
+      "modelUsed": "MiniMax-M3",
+      "reasoningEffort": "medium",
+      "proposedCount": 3,
+      "acceptedCount": 1
+    },
+    {
+      "schemaVersion": 2,
+      "runId": "run-301d66de1140",
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "recordedAt": "2026-12-04T04:18:56+00:00",
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+      "modes": {
+        "P1": "enforce",
+        "P2": "enforce",
+        "P3": "enforce",
+        "P4": "enforce",
+        "P5": "enforce",
+        "P6": "enforce",
+        "P7": "enforce",
+        "P8": "enforce",
+        "P9": "advisory",
+        "P10": "enforce",
+        "P11": "enforce",
+        "P12": "enforce",
+        "P13": "enforce",
+        "P14": "enforce",
+        "P15": "enforce"
+      },
+      "guards": {
+        "G2": "enforce",
+        "G4_secrets": "enforce",
+        "G4_pii": "enforce",
+        "G4_prompt_injection": "log_only"
+      },
+      "judgeModes": {
+        "feature": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "bugfix": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "refactor": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        }
+      },
+      "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+      "limits": {
+        "maxCalls": 30,
+        "maxRevisionRounds": 2,
+        "maxReroutes": 1,
+        "maxCostUsd": 0.6,
+        "maxWallClockMinutes": 60,
+        "maxConcurrency": 3
+      },
+      "roleProviders": {
+        "head0": "minimax",
+        "headA_ref": "minimax",
+        "headB": "minimax",
+        "headR": "minimax",
+        "bugsmith": "minimax",
+        "router": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "solver": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "judge": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ],
+          "requireCalibratedPrimary": true
+        },
+        "panel": {
+          "primaryGemini": [
+            "groq",
+            "minimax"
+          ],
+          "primaryMinimax": [
+            "groq",
+            "gemini"
+          ],
+          "fallback": [
+            "minimax-flash",
+            "minimax"
+          ]
+        },
+        "eval": "minimax-flash"
+      },
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "minimaxCostUsd": 0.064527,
+      "geminiCostUsd": 0.04621,
+      "groqCostUsd": 0.0,
+      "totalCostUsd": 0.110737,
+      "headHash": "b42b8e8b38bda6f6a068a6b39220426cd8445789bce42032beb34536cb0e127a",
+      "entries": [
+        {
+          "index": 1,
+          "itemId": "prop-01",
+          "dimension": "constraints",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "marshmallow",
+          "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+          "title": "Long malformed URLs are rejected more slowly by URL validation",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/marshmallow/validate.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 2,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 2,
+              "f2pTotal": 2
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 2,
+            "f2pTotal": 2,
+            "p2pPassed": 1192,
+            "p2pTotal": 1192,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 4,
+              "clarity": 4,
+              "traceability": 4,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 4
+            },
+            "feedback": [
+              {
+                "target": "head0",
+                "criterion": "clarity",
+                "issue": "The report states that both values raise ValidationError, but it never spells out the expected error message text that the tests assert verbatim; a reader must know the validator's existing default message.",
+                "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix",
+                "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+              },
+              {
+                "target": "head0",
+                "criterion": "traceability",
+                "issue": "The exact assertion `error.value.messages == [\"Not a valid URL.\"]` is only implicitly backed by the instruction's mention of ValidationError, so that assertion is weakly mapped rather than explicitly stated.",
+                "quote": "with pytest.raises(ValidationError) as control_error:",
+                "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+              },
+              {
+                "target": "head0",
+                "criterion": "traceability",
+                "issue": "The second test constructs the validator with a restricted scheme set (`URL(schemes={\"https\"})`) that is not mentioned in the reproduction steps, so the parameter under test is unstated even though the outcome is identical to the default configuration.",
+                "quote": "validator = URL(schemes={\"https\"})",
+                "test": "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+              },
+              {
+                "target": "head0",
+                "criterion": "leakage",
+                "issue": "The 'Actual' section describes the validator's internal searching behavior rather than only the observable latency symptom, which mildly hints at the mechanism behind the fix, though it names no API, helper, or patch line.",
+                "quote": "The `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check.",
+                "test": ""
+              },
+              {
+                "target": "head0",
+                "criterion": "realism",
+                "issue": "The performance concern is genuine and matches the repository's public `URL` validator, but the framing as a 10 MB timing reproduction reads more like a generated stress scenario than an organic maintainer ticket.",
+                "quote": "control_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)",
+                "test": ""
+              },
+              {
+                "target": "head0",
+                "criterion": "scope",
+                "issue": "The fix is a focused, self-contained change in `src/marshmallow/validate.py`, though the actual code change is very small and the surrounding effort is mostly diagnosis.",
+                "quote": "Implement the feature in `src/marshmallow/` only.",
+                "test": ""
+              }
+            ],
+            "grounding": [
+              {
+                "requirement": "A malformed value containing a second literal `://` must not cause the validator to search the whole gap for that second delimiter (no additional split beyond the first delimiter).",
+                "quote": "The repeated-delimiter value should not incur an additional search through the 10 MB gap.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+                  "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+                ]
+              },
+              {
+                "requirement": "Both the control and the repeated-delimiter values must still be rejected with a ValidationError raised by the public `URL` validator.",
+                "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+                  "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+                ]
+              },
+              {
+                "requirement": "Rejection timing for the repeated-delimiter value should remain comparable to the control value because the invalid character appears at the same position.",
+                "quote": "Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+                ]
+              },
+              {
+                "requirement": "The change must be confined to `src/marshmallow/` and must not alter the existing test suite or packaging/pytest configuration.",
+                "quote": "Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+                "tests": []
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "policyRule": "P7",
+          "accepted": true,
+          "rejectionReason": null,
+          "promptTokens": 42119,
+          "completionTokens": 35241,
+          "reasoningTokens": 15448,
+          "estimatedCostUsd": 0.065422,
+          "latencyMs": 287356,
+          "bugSource": "procedural",
+          "bugClass": "escaped"
+        },
+        {
+          "index": 2,
+          "dimension": "param_types",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "bugSource": "procedural",
+          "bugClass": "escaped",
+          "slug": null,
+          "title": null,
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": false,
+          "proposalAttempts": 1,
+          "headAApplied": false,
+          "headBValid": false,
+          "accepted": false,
+          "rejectionReason": "Head R leak/template gate: APITimeoutError: Request timed out.",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "reasoningTokens": 0,
+          "estimatedCostUsd": 0.0,
+          "latencyMs": 249991
+        },
+        {
+          "index": 3,
+          "itemId": "prop-03",
+          "dimension": "lifecycle",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "marshmallow",
+          "slug": "marshmallow-register-false-schema-registration",
+          "title": "Schemas with register=False are still added to the class registry",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/marshmallow/schema.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 2,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 2,
+              "f2pTotal": 2
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 2,
+            "f2pTotal": 2,
+            "p2pPassed": 1192,
+            "p2pTotal": 1192,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "A Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry.",
+                "tests": [
+                  "test_schema_with_register_false_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration.",
+                "tests": [
+                  "test_schema_with_register_false_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "`Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.",
+                "tests": [
+                  "test_schema_from_dict_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ4",
+                "quote": "`get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.",
+                "tests": [
+                  "test_schema_from_dict_is_not_added_to_class_registry"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "policyRule": "P7",
+          "accepted": true,
+          "rejectionReason": null,
+          "promptTokens": 55848,
+          "completionTokens": 9286,
+          "reasoningTokens": 2199,
+          "estimatedCostUsd": 0.045315,
+          "latencyMs": 102841,
+          "bugSource": "procedural",
+          "bugClass": "ci_red"
+        }
+      ],
+      "events": [
+        {
+          "itemId": "prop-01",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.038507,
+          "tokens": {
+            "input": 30951,
+            "output": 30044
+          },
+          "seq": 1,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000001",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:08:59.095+00:00",
+          "endTime": "2026-12-04T04:08:59.095+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 30951,
+            "gen_ai.usage.output_tokens": 30044,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.038507,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "528ba13aff3f155e32ae951ba6803b7a1cfbac683d1809a4b7362ac559f5c2a5"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.017328,
+          "seq": 2,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000002",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:08:59.096+00:00",
+          "endTime": "2026-12-04T04:08:59.096+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.017328,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "528ba13aff3f155e32ae951ba6803b7a1cfbac683d1809a4b7362ac559f5c2a5",
+          "hash": "e06c7098981fcb77d38fec2a7fb9e5a5ac799846f976e0e553c28184a074e863"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "2/2",
+            "p2p": "1192/1192",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 3,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000003",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:08:59.096+00:00",
+          "endTime": "2026-12-04T04:08:59.096+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "e06c7098981fcb77d38fec2a7fb9e5a5ac799846f976e0e553c28184a074e863",
+          "hash": "deee17be7a7a9ca526775428494c9e09856703c144b8f035763b6923ea950699"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 4,
+              "clarity": 4,
+              "traceability": 4,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 4
+            },
+            "feedback": [
+              {
+                "target": "head0",
+                "criterion": "clarity",
+                "issue": "The report states that both values raise ValidationError, but it never spells out the expected error message text that the tests assert verbatim; a reader must know the validator's existing default message.",
+                "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix",
+                "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+              },
+              {
+                "target": "head0",
+                "criterion": "traceability",
+                "issue": "The exact assertion `error.value.messages == [\"Not a valid URL.\"]` is only implicitly backed by the instruction's mention of ValidationError, so that assertion is weakly mapped rather than explicitly stated.",
+                "quote": "with pytest.raises(ValidationError) as control_error:",
+                "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+              },
+              {
+                "target": "head0",
+                "criterion": "traceability",
+                "issue": "The second test constructs the validator with a restricted scheme set (`URL(schemes={\"https\"})`) that is not mentioned in the reproduction steps, so the parameter under test is unstated even though the outcome is identical to the default configuration.",
+                "quote": "validator = URL(schemes={\"https\"})",
+                "test": "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+              },
+              {
+                "target": "head0",
+                "criterion": "leakage",
+                "issue": "The 'Actual' section describes the validator's internal searching behavior rather than only the observable latency symptom, which mildly hints at the mechanism behind the fix, though it names no API, helper, or patch line.",
+                "quote": "The `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check.",
+                "test": ""
+              },
+              {
+                "target": "head0",
+                "criterion": "realism",
+                "issue": "The performance concern is genuine and matches the repository's public `URL` validator, but the framing as a 10 MB timing reproduction reads more like a generated stress scenario than an organic maintainer ticket.",
+                "quote": "control_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)",
+                "test": ""
+              },
+              {
+                "target": "head0",
+                "criterion": "scope",
+                "issue": "The fix is a focused, self-contained change in `src/marshmallow/validate.py`, though the actual code change is very small and the surrounding effort is mostly diagnosis.",
+                "quote": "Implement the feature in `src/marshmallow/` only.",
+                "test": ""
+              }
+            ],
+            "grounding": [
+              {
+                "requirement": "A malformed value containing a second literal `://` must not cause the validator to search the whole gap for that second delimiter (no additional split beyond the first delimiter).",
+                "quote": "The repeated-delimiter value should not incur an additional search through the 10 MB gap.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+                  "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+                ]
+              },
+              {
+                "requirement": "Both the control and the repeated-delimiter values must still be rejected with a ValidationError raised by the public `URL` validator.",
+                "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+                  "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+                ]
+              },
+              {
+                "requirement": "Rejection timing for the repeated-delimiter value should remain comparable to the control value because the invalid character appears at the same position.",
+                "quote": "Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.",
+                "tests": [
+                  "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+                ]
+              },
+              {
+                "requirement": "The change must be confined to `src/marshmallow/` and must not alter the existing test suite or packaging/pytest configuration.",
+                "quote": "Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+                "tests": []
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "fce9158476a2e93c7021be7b89faf466af537d03b0ce1d6637403e9b3b787270"
+            },
+            {
+              "kind": "tests",
+              "sha256": "38d04de4ee12bb194a3a6c2abe2da53128967f733d7c6c0c2ea89e1ee70652fd"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "13524c0f8ea7b1451459eb4d70de26b1a9a81faa25bbee15460eb7913177f951"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "e93e1667a6bbf7831331d1de05cbd12076d0438b9b38089b084f4ed4eba58a4f"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "0b2763ccb3fb69d86296ea9554e5f12af74de3227aa2a63f772c419a64e99efc"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "f3f77505899dd195fb5e3dd9071c9f003b660f7382e7f12bc098a68b14b82357"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.009587,
+          "tokens": {
+            "input": 11168,
+            "output": 5197
+          },
+          "latencyMs": 69244,
+          "error": null,
+          "seq": 4,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000004",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:10:08.355+00:00",
+          "endTime": "2026-12-04T04:10:08.355+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 11168,
+            "gen_ai.usage.output_tokens": 5197,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.009587,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "deee17be7a7a9ca526775428494c9e09856703c144b8f035763b6923ea950699",
+          "hash": "a80f87a163da0b53d4afee7fc54fe195e41dc087b9a0de40966c9f33b0a46c5b"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P7",
+          "decision": "accept",
+          "verdict": "accept",
+          "policyRule": "P7",
+          "reason": "judge_accept",
+          "mode": "enforce",
+          "inputsUsed": {
+            "gates": "all_pass",
+            "verdict": "accept",
+            "minScore": 4,
+            "meanScore": 4.17
+          },
+          "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=4, mean=4.17).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 5,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000005",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:10:08.355+00:00",
+          "endTime": "2026-12-04T04:10:08.355+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P7",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "a80f87a163da0b53d4afee7fc54fe195e41dc087b9a0de40966c9f33b0a46c5b",
+          "hash": "03e0f78f1151c8cf7f7bb9e007b50b5152df5fc36ce02b714dc40cc5053bfda6"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "headR",
+          "round": 0,
+          "name": "headR_reject",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "verdict": "reject",
+          "blindnessCheck": "pass",
+          "parsedOutput": {
+            "passed": false,
+            "reason": "Head R leak/template gate: APITimeoutError: Request timed out."
+          },
+          "costUsd": 0.0,
+          "tokens": {
+            "input": 0,
+            "output": 0
+          },
+          "seq": 6,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000006",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:14:18.354+00:00",
+          "endTime": "2026-12-04T04:14:18.354+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "03e0f78f1151c8cf7f7bb9e007b50b5152df5fc36ce02b714dc40cc5053bfda6",
+          "hash": "58ca3a5934b9389078bcdc24affbe041c336c2ec5ae777f6d928b1fa1f12796a"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "orchestrator",
+          "round": 0,
+          "name": "decide P1",
+          "policyRule": "P1",
+          "decision": "reject",
+          "verdict": "reject",
+          "inputsUsed": {
+            "gatesEvaluated": true,
+            "gatesPassed": false,
+            "failedGate": "Head R leak/template gate: APITimeoutError: Request timed out."
+          },
+          "explanation": "Rejected under P1 (early contract/synthesis failure): Head R leak/template gate: APITimeoutError: Request timed out.",
+          "costUsd": 0.0,
+          "seq": 7,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000007",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:14:18.354+00:00",
+          "endTime": "2026-12-04T04:14:18.354+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P1",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "58ca3a5934b9389078bcdc24affbe041c336c2ec5ae777f6d928b1fa1f12796a",
+          "hash": "bd56959a3778cb37fb1721e90718bd649cb9f9c0ebb54c47c2358d388c876884"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.011602,
+          "tokens": {
+            "input": 52685,
+            "output": 6051
+          },
+          "seq": 8,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000008",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:18:01.845+00:00",
+          "endTime": "2026-12-04T04:18:01.845+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 52685,
+            "gen_ai.usage.output_tokens": 6051,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.011602,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "bd56959a3778cb37fb1721e90718bd649cb9f9c0ebb54c47c2358d388c876884",
+          "hash": "5ed94916272d12513cfaa85bd81f2fa15dc512fcd87b790fecdbe9ce83ce681f"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.028882,
+          "seq": 9,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "0000000000000009",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:18:01.845+00:00",
+          "endTime": "2026-12-04T04:18:01.845+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.028882,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "5ed94916272d12513cfaa85bd81f2fa15dc512fcd87b790fecdbe9ce83ce681f",
+          "hash": "1b0059971e071fcd141be64c44da46186be75425fa514837dd97ae0749c8ba28"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "2/2",
+            "p2p": "1192/1192",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 10,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "000000000000000a",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:18:01.845+00:00",
+          "endTime": "2026-12-04T04:18:01.845+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "1b0059971e071fcd141be64c44da46186be75425fa514837dd97ae0749c8ba28",
+          "hash": "380c3015cb0f85d878e2e2c36054a470b53c312a419bb820cf96476518400da9"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "A Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry.",
+                "tests": [
+                  "test_schema_with_register_false_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration.",
+                "tests": [
+                  "test_schema_with_register_false_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "`Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.",
+                "tests": [
+                  "test_schema_from_dict_is_not_added_to_class_registry"
+                ]
+              },
+              {
+                "requirement": "REQ4",
+                "quote": "`get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.",
+                "tests": [
+                  "test_schema_from_dict_is_not_added_to_class_registry"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "9ce509638ef9923c3a8faa41304d53a8197ca933fb324fed07a548da07a509ac"
+            },
+            {
+              "kind": "tests",
+              "sha256": "2a9a73ee168d8f32dcb118c4718c8429b960b1732428a4e62c4b73b7b43c3fba"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "c692a84e5acbc4d3fe809eaba70c72ed019fabbe196ca6888838ed64bb1c28c7"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "e93e1667a6bbf7831331d1de05cbd12076d0438b9b38089b084f4ed4eba58a4f"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "0b2763ccb3fb69d86296ea9554e5f12af74de3227aa2a63f772c419a64e99efc"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "a5d3f8bd9ccd08e1a0a22aaaae7aa483045fb60f56c180a7b2b5559b800f4183"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.004831,
+          "tokens": {
+            "input": 3163,
+            "output": 3235
+          },
+          "latencyMs": 54946,
+          "error": null,
+          "seq": 11,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "000000000000000b",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:18:56.796+00:00",
+          "endTime": "2026-12-04T04:18:56.796+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 3163,
+            "gen_ai.usage.output_tokens": 3235,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.004831,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "380c3015cb0f85d878e2e2c36054a470b53c312a419bb820cf96476518400da9",
+          "hash": "7ce4527317d78dc90436b26beb5fe6cc14108eb21357ee0df1a5deda18a2e201"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P7",
+          "decision": "accept",
+          "verdict": "accept",
+          "policyRule": "P7",
+          "reason": "judge_accept",
+          "mode": "enforce",
+          "inputsUsed": {
+            "gates": "all_pass",
+            "verdict": "accept",
+            "minScore": 5,
+            "meanScore": 5.0
+          },
+          "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 12,
+          "traceId": "11dfd96df7324dcfae88009aa326c92f",
+          "spanId": "000000000000000c",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:18:56.796+00:00",
+          "endTime": "2026-12-04T04:18:56.796+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P7",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "7ce4527317d78dc90436b26beb5fe6cc14108eb21357ee0df1a5deda18a2e201",
+          "hash": "b42b8e8b38bda6f6a068a6b39220426cd8445789bce42032beb34536cb0e127a"
+        }
+      ],
+      "releaseTag": "4.4.0",
+      "defaultBranch": "dev",
+      "p2pExpectedPassed": 1192,
+      "modelUsed": "MiniMax-M3",
+      "reasoningEffort": "medium",
+      "proposedCount": 3,
+      "acceptedCount": 2
+    },
+    {
+      "schemaVersion": 2,
+      "runId": "run-42944cb42295",
+      "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+      "recordedAt": "2026-12-04T05:15:42+00:00",
+      "mode": "orchestrated",
+      "profile": "click",
+      "repo": "pallets/click",
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "modes": {
+        "P1": "enforce",
+        "P2": "enforce",
+        "P3": "enforce",
+        "P4": "enforce",
+        "P5": "enforce",
+        "P6": "enforce",
+        "P7": "enforce",
+        "P8": "enforce",
+        "P9": "advisory",
+        "P10": "enforce",
+        "P11": "enforce",
+        "P12": "enforce",
+        "P13": "enforce",
+        "P14": "enforce",
+        "P15": "enforce"
+      },
+      "guards": {
+        "G2": "enforce",
+        "G4_secrets": "enforce",
+        "G4_pii": "enforce",
+        "G4_prompt_injection": "log_only"
+      },
+      "judgeModes": {
+        "feature": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "bugfix": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "refactor": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        }
+      },
+      "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+      "limits": {
+        "maxCalls": 30,
+        "maxRevisionRounds": 2,
+        "maxReroutes": 1,
+        "maxCostUsd": 0.6,
+        "maxWallClockMinutes": 60,
+        "maxConcurrency": 3
+      },
+      "roleProviders": {
+        "head0": "minimax",
+        "headA_ref": "minimax",
+        "headB": "minimax",
+        "headR": "minimax",
+        "bugsmith": "minimax",
+        "router": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "solver": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "judge": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ],
+          "requireCalibratedPrimary": true
+        },
+        "panel": {
+          "primaryGemini": [
+            "groq",
+            "minimax"
+          ],
+          "primaryMinimax": [
+            "groq",
+            "gemini"
+          ],
+          "fallback": [
+            "minimax-flash",
+            "minimax"
+          ]
+        },
+        "eval": "minimax-flash"
+      },
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "minimaxCostUsd": 0.198434,
+      "geminiCostUsd": 0.181787,
+      "groqCostUsd": 0.0,
+      "totalCostUsd": 0.380221,
+      "headHash": "d8be3524da8be8858ec75c216791fda8e0055a2440e0155db39d08f2fd15ca0d",
+      "entries": [
+        {
+          "index": 1,
+          "itemId": "prop-01",
+          "dimension": "constraints",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "click",
+          "slug": "click-badparameter-explicit-param-overwritten",
+          "title": "BadParameter replaces an explicitly supplied parameter",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/core.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 2,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 2,
+              "f2pTotal": 2
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 2,
+            "f2pTotal": 2,
+            "p2pPassed": 2434,
+            "p2pTotal": 2434,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "The `BadParameter` retains the explicitly supplied `--region` option.",
+                "tests": [
+                  "test_bad_parameter_retains_explicitly_supplied_parameter"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "Invalid value for '--region': region is required for France",
+                "tests": [
+                  "test_bad_parameter_message_uses_explicitly_supplied_parameter"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+                "tests": [
+                  "test_bad_parameter_retains_explicitly_supplied_parameter",
+                  "test_bad_parameter_message_uses_explicitly_supplied_parameter"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "policyRule": "P7",
+          "accepted": true,
+          "rejectionReason": null,
+          "promptTokens": 170757,
+          "completionTokens": 18538,
+          "reasoningTokens": 3489,
+          "estimatedCostUsd": 0.12565,
+          "latencyMs": 145362,
+          "bugSource": "procedural",
+          "bugClass": "escaped"
+        },
+        {
+          "index": 2,
+          "dimension": "param_types",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "bugSource": "procedural",
+          "bugClass": "escaped",
+          "slug": "click-string-param-type-filesystem-encoding-fallback",
+          "title": "StringParamType fails to decode bytes using the filesystem encoding",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/types.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": false,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 3,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 0.0,
+              "f2pPassed": 0,
+              "f2pTotal": 3
+            },
+            {
+              "round": 2,
+              "temperature": 0.2,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 5,
+                "repairs": 1,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 0.0,
+              "f2pPassed": 0,
+              "f2pTotal": 5
+            }
+          ],
+          "accepted": false,
+          "rejectionReason": "oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])",
+          "promptTokens": 64331,
+          "completionTokens": 46946,
+          "reasoningTokens": 42294,
+          "estimatedCostUsd": 0.075634,
+          "latencyMs": 428471
+        },
+        {
+          "index": 3,
+          "itemId": "prop-03",
+          "dimension": "formatting",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "click",
+          "slug": "click-wrap-text-loses-indentation-across-wrapped",
+          "title": "wrap_text loses indentation across wrapped paragraph lines",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/formatting.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 2,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 2,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 2,
+              "f2pTotal": 2
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 2,
+            "f2pTotal": 2,
+            "p2pPassed": 2434,
+            "p2pTotal": 2434,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 0,
+            "passed": 0,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": false,
+            "earlyDifficultyRate": 0.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": false,
+                "f2pAllPassed": false,
+                "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x724c3a9d80e0>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.96s"
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": false,
+                "f2pAllPassed": false,
+                "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x7a11dd0a6210>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.89s"
+              }
+            ]
+          },
+          "judge": null,
+          "policyRule": "P1",
+          "accepted": false,
+          "rejectionReason": "ambiguity=0/0 passed",
+          "promptTokens": 17058,
+          "completionTokens": 32772,
+          "reasoningTokens": 3768,
+          "estimatedCostUsd": 0.04961,
+          "latencyMs": 338383,
+          "bugSource": "procedural",
+          "bugClass": "escaped"
+        },
+        {
+          "index": 4,
+          "itemId": "prop-04",
+          "dimension": "lifecycle",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "click",
+          "slug": "click-context-object-propagation",
+          "title": "Nested commands do not inherit the parent context object",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/core.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 2,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 3,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 3,
+              "f2pTotal": 3
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 3,
+            "f2pTotal": 3,
+            "p2pPassed": 2434,
+            "p2pTotal": 2434,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [
+              {
+                "target": "router",
+                "criterion": "scope",
+                "issue": "The work is coherently limited to one module and one context-propagation behavior, although the likely implementation effort is fairly small.",
+                "quote": "Implement the feature in `src/click/` only.",
+                "test": ""
+              }
+            ],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "Nested commands do not receive the object assigned to their parent group's context when no separate object is supplied.",
+                "tests": [
+                  "test_nested_command_inherits_parent_context_object"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "The nested command inherits the group's context object and prints `shared-config`.",
+                "tests": [
+                  "test_nested_command_inherits_parent_context_object"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "When the parent stores a dictionary, a child that reads a dictionary key raises `TypeError` because the object is missing.",
+                "tests": [
+                  "test_nested_command_can_read_inherited_mapping_object"
+                ]
+              },
+              {
+                "requirement": "REQ4",
+                "quote": "def test_nested_command_inherits_object_through_intermediate_group():",
+                "tests": [
+                  "test_nested_command_inherits_object_through_intermediate_group"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": true,
+            "ungroundedTests": [
+              "test_nested_command_inherits_object_through_intermediate_group"
+            ],
+            "untestedRequirements": [
+              "REQ4"
+            ],
+            "provider": "minimax"
+          },
+          "policyRule": "P15",
+          "accepted": false,
+          "rejectionReason": "Judge/Policy P15: revise (grounding_cap_revise)",
+          "promptTokens": 173554,
+          "completionTokens": 21082,
+          "reasoningTokens": 6343,
+          "estimatedCostUsd": 0.129327,
+          "latencyMs": 241990,
+          "bugSource": "procedural",
+          "bugClass": "ci_red"
+        }
+      ],
+      "events": [
+        {
+          "itemId": "prop-01",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.030145,
+          "tokens": {
+            "input": 159782,
+            "output": 14069
+          },
+          "seq": 1,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000001",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:52:30.188+00:00",
+          "endTime": "2026-12-04T04:52:30.188+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 159782,
+            "gen_ai.usage.output_tokens": 14069,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.030145,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "7a08ac6055ae5a26f29ff5a08b37effa92163cad655d257d137500cbc5ad611e"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.08685,
+          "seq": 2,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000002",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:52:30.188+00:00",
+          "endTime": "2026-12-04T04:52:30.188+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.08685,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "7a08ac6055ae5a26f29ff5a08b37effa92163cad655d257d137500cbc5ad611e",
+          "hash": "888bfa19fde9d73654412fea1d9f5aa794142292d57b613fa36ed424f0cc995c"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "2/2",
+            "p2p": "2434/2434",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 3,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000003",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:52:30.188+00:00",
+          "endTime": "2026-12-04T04:52:30.188+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "888bfa19fde9d73654412fea1d9f5aa794142292d57b613fa36ed424f0cc995c",
+          "hash": "befb269e7a8ef9e90c109a8a2ee9a7a081fec945052c12e41c770e9b59c481e4"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "The `BadParameter` retains the explicitly supplied `--region` option.",
+                "tests": [
+                  "test_bad_parameter_retains_explicitly_supplied_parameter"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "Invalid value for '--region': region is required for France",
+                "tests": [
+                  "test_bad_parameter_message_uses_explicitly_supplied_parameter"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+                "tests": [
+                  "test_bad_parameter_retains_explicitly_supplied_parameter",
+                  "test_bad_parameter_message_uses_explicitly_supplied_parameter"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "0944158957da359395eb787fadbba3481d86e7e107527d061113eb4ded16f760"
+            },
+            {
+              "kind": "tests",
+              "sha256": "b7ff4d60ca542b374e7cdc45195e64d14e59fd0da2a8631871dd4290a8beb0b9"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "3878a4a6897e814f77ee0def78b76041214cccb1cd5c02dc699f229ae07c63ef"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "978cf208722648e05a72c271f8defdef5b66c83116fe4e80d426c87f76f204f2"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "5f02a7e72d44f3e5e4d5575d2a25c0589292f8d821e690a049c7fee2ef8b69b7"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "dd244b67f74382d0d7811ca2c3b7b402f98e57f836dbbc0331895cbe8f899d75"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.008655,
+          "tokens": {
+            "input": 10975,
+            "output": 4469
+          },
+          "latencyMs": 44015,
+          "error": null,
+          "seq": 4,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000004",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:53:14.215+00:00",
+          "endTime": "2026-12-04T04:53:14.215+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 10975,
+            "gen_ai.usage.output_tokens": 4469,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.008655,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "befb269e7a8ef9e90c109a8a2ee9a7a081fec945052c12e41c770e9b59c481e4",
+          "hash": "bead136bd17ef4292e792187a8f26df5b0887bb39852b62c8356df6c9b709724"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P7",
+          "decision": "accept",
+          "verdict": "accept",
+          "policyRule": "P7",
+          "reason": "judge_accept",
+          "mode": "enforce",
+          "inputsUsed": {
+            "gates": "all_pass",
+            "verdict": "accept",
+            "minScore": 4,
+            "meanScore": 4.83
+          },
+          "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=4, mean=4.83).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 5,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000005",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T04:53:14.216+00:00",
+          "endTime": "2026-12-04T04:53:14.216+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P7",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "bead136bd17ef4292e792187a8f26df5b0887bb39852b62c8356df6c9b709724",
+          "hash": "63803de20902bbd136a8e71ab7ccf5ff686ff6ac0279c3d1e936b9886e3ed20f"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "specialist",
+          "round": 1,
+          "name": "dual_head_reject",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "verdict": "reject",
+          "blindnessCheck": "pass",
+          "parsedOutput": {
+            "taskType": "bugfix",
+            "reason": "oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])"
+          },
+          "costUsd": 0.075634,
+          "tokens": {
+            "input": 64331,
+            "output": 46946
+          },
+          "seq": 6,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000006",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:00:22.691+00:00",
+          "endTime": "2026-12-04T05:00:22.691+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 64331,
+            "gen_ai.usage.output_tokens": 46946,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.075634,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "63803de20902bbd136a8e71ab7ccf5ff686ff6ac0279c3d1e936b9886e3ed20f",
+          "hash": "262dd6a63673eb300bb58447a762cdaf19fe4f62d2df1cf7a0b8e79594c0e1ff"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P1",
+          "policyRule": "P1",
+          "decision": "reject",
+          "verdict": "reject",
+          "inputsUsed": {
+            "gatesEvaluated": true,
+            "gatesPassed": false,
+            "failedGate": "oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])"
+          },
+          "explanation": "Rejected under P1 (early contract/synthesis failure): oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])",
+          "costUsd": 0.0,
+          "seq": 7,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000007",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:00:22.691+00:00",
+          "endTime": "2026-12-04T05:00:22.691+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P1",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "262dd6a63673eb300bb58447a762cdaf19fe4f62d2df1cf7a0b8e79594c0e1ff",
+          "hash": "604b5728d59a743e2465be954feba50b11838d0dc3dfdf9677e6d642e568458b"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.041177,
+          "tokens": {
+            "input": 17058,
+            "output": 32772
+          },
+          "seq": 8,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000008",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:08:29.096+00:00",
+          "endTime": "2026-12-04T05:08:29.096+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 17058,
+            "gen_ai.usage.output_tokens": 32772,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.041177,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "604b5728d59a743e2465be954feba50b11838d0dc3dfdf9677e6d642e568458b",
+          "hash": "3de5e6be7aa51b865d677b2b4708b2ca60087a9f3196f9a765a64713167e01ef"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "fail",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 0,
+            "passed": 0,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": false,
+            "earlyDifficultyRate": 0.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": false,
+                "f2pAllPassed": false,
+                "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x724c3a9d80e0>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.96s"
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": false,
+                "f2pAllPassed": false,
+                "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x7a11dd0a6210>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.89s"
+              }
+            ]
+          },
+          "costUsd": 0.008433,
+          "seq": 9,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000009",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:08:29.097+00:00",
+          "endTime": "2026-12-04T05:08:29.097+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.008433,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "3de5e6be7aa51b865d677b2b4708b2ca60087a9f3196f9a765a64713167e01ef",
+          "hash": "021336660c4bc6b6ff53fa3e8487dcd18f44c74cde71f3ff198dec76181ec8bc"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "fail",
+          "parsedOutput": {
+            "passed": false,
+            "failedGate": "ambiguity=0/0 passed",
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "2/2",
+            "p2p": "2434/2434",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 0,
+              "passed": 0,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": false,
+              "earlyDifficultyRate": 0.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": false,
+                  "f2pAllPassed": false,
+                  "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x724c3a9d80e0>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.96s"
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": false,
+                  "f2pAllPassed": false,
+                  "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x7a11dd0a6210>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.89s"
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 10,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000a",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:08:29.097+00:00",
+          "endTime": "2026-12-04T05:08:29.097+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "021336660c4bc6b6ff53fa3e8487dcd18f44c74cde71f3ff198dec76181ec8bc",
+          "hash": "b39120f13ddc3a7b2f36c0e8f87d5daf658d11a27ac85f9394dddc0b32d984d1"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P1",
+          "decision": "reject",
+          "verdict": "reject",
+          "policyRule": "P1",
+          "reason": "ambiguity=0/0 passed",
+          "mode": "enforce",
+          "inputsUsed": {
+            "gatesEvaluated": true,
+            "gatesPassed": false,
+            "failedGate": "ambiguity=0/0 passed",
+            "humanDecision": null
+          },
+          "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/0 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/0 passed', 'humanDecision': None}).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 11,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000b",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:08:29.098+00:00",
+          "endTime": "2026-12-04T05:08:29.098+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P1",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "b39120f13ddc3a7b2f36c0e8f87d5daf658d11a27ac85f9394dddc0b32d984d1",
+          "hash": "5a9054581239b635eb1419504b0f21e9b11fed70ac1ae7a59aec540167e3767f"
+        },
+        {
+          "itemId": "prop-04",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.032831,
+          "tokens": {
+            "input": 162892,
+            "output": 15421
+          },
+          "seq": 12,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000c",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:14:54.255+00:00",
+          "endTime": "2026-12-04T05:14:54.255+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 162892,
+            "gen_ai.usage.output_tokens": 15421,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.032831,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "5a9054581239b635eb1419504b0f21e9b11fed70ac1ae7a59aec540167e3767f",
+          "hash": "8b310f6a7f48df278a25324c3b4bf2058ee7704317c0613c8bf5bcb43c1bab34"
+        },
+        {
+          "itemId": "prop-04",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.086504,
+          "seq": 13,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000d",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:14:54.255+00:00",
+          "endTime": "2026-12-04T05:14:54.255+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.086504,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "8b310f6a7f48df278a25324c3b4bf2058ee7704317c0613c8bf5bcb43c1bab34",
+          "hash": "110348e182792f89bc60e40bc8521663005d9b76301536d7708e9245f4292567"
+        },
+        {
+          "itemId": "prop-04",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "3/3",
+            "p2p": "2434/2434",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 14,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000e",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:14:54.256+00:00",
+          "endTime": "2026-12-04T05:14:54.256+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "110348e182792f89bc60e40bc8521663005d9b76301536d7708e9245f4292567",
+          "hash": "425741bdaea6d794426e1f5e2dce9e909e8dbfe6b3ca2b19f05203319e718939"
+        },
+        {
+          "itemId": "prop-04",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [
+              {
+                "target": "router",
+                "criterion": "scope",
+                "issue": "The work is coherently limited to one module and one context-propagation behavior, although the likely implementation effort is fairly small.",
+                "quote": "Implement the feature in `src/click/` only.",
+                "test": ""
+              }
+            ],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "Nested commands do not receive the object assigned to their parent group's context when no separate object is supplied.",
+                "tests": [
+                  "test_nested_command_inherits_parent_context_object"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "The nested command inherits the group's context object and prints `shared-config`.",
+                "tests": [
+                  "test_nested_command_inherits_parent_context_object"
+                ]
+              },
+              {
+                "requirement": "REQ3",
+                "quote": "When the parent stores a dictionary, a child that reads a dictionary key raises `TypeError` because the object is missing.",
+                "tests": [
+                  "test_nested_command_can_read_inherited_mapping_object"
+                ]
+              },
+              {
+                "requirement": "REQ4",
+                "quote": "def test_nested_command_inherits_object_through_intermediate_group():",
+                "tests": [
+                  "test_nested_command_inherits_object_through_intermediate_group"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": true,
+            "ungroundedTests": [
+              "test_nested_command_inherits_object_through_intermediate_group"
+            ],
+            "untestedRequirements": [
+              "REQ4"
+            ],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "689150338b083dd288ba8ba41149f716ae3f34cb18a2d72e47af4cb125eb9617"
+            },
+            {
+              "kind": "tests",
+              "sha256": "d21881d08256776497c046e6cd3c055ea19d6ea6bbfa355828febb711f5c3350"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "756ce3a2fb6c90a85c6590b6714356e7fa8dd18d67bc89041e06800d32192a45"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "02d71e04d5a79b66e530496619bd02a209fcbf978824c7731da912b8a6a539ed"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "205fdd661633f75a563f5681589ffebb547e2bd1f7586e0e7a17b6eef8628204"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "dd244b67f74382d0d7811ca2c3b7b402f98e57f836dbbc0331895cbe8f899d75"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.009992,
+          "tokens": {
+            "input": 10662,
+            "output": 5661
+          },
+          "latencyMs": 48308,
+          "error": null,
+          "seq": 15,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "000000000000000f",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:15:42.575+00:00",
+          "endTime": "2026-12-04T05:15:42.575+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 10662,
+            "gen_ai.usage.output_tokens": 5661,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.009992,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "425741bdaea6d794426e1f5e2dce9e909e8dbfe6b3ca2b19f05203319e718939",
+          "hash": "e1167be5d006148de5cb4ca2e89ede1ce3299c8b1eecbb67396cc764ad247029"
+        },
+        {
+          "itemId": "prop-04",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P15",
+          "decision": "revise",
+          "verdict": "revise",
+          "policyRule": "P15",
+          "reason": "grounding_cap_revise",
+          "mode": "enforce",
+          "inputsUsed": {
+            "verdict": "accept",
+            "minScore": 2,
+            "groundingCapped": true,
+            "revisionRounds": 0
+          },
+          "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 0}).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 16,
+          "traceId": "2ad7a8752b4e4a6dae859111bc96fb08",
+          "spanId": "0000000000000010",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:15:42.575+00:00",
+          "endTime": "2026-12-04T05:15:42.575+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P15",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "e1167be5d006148de5cb4ca2e89ede1ce3299c8b1eecbb67396cc764ad247029",
+          "hash": "d8be3524da8be8858ec75c216791fda8e0055a2440e0155db39d08f2fd15ca0d"
+        }
+      ],
+      "releaseTag": "8.5.1",
+      "defaultBranch": "main",
+      "p2pExpectedPassed": 2434,
+      "modelUsed": "MiniMax-M3",
+      "reasoningEffort": "medium",
+      "proposedCount": 4,
+      "acceptedCount": 1
+    },
+    {
+      "schemaVersion": 2,
+      "runId": "run-0b3b11826069",
+      "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+      "recordedAt": "2026-12-04T05:39:48+00:00",
+      "mode": "orchestrated",
+      "profile": "click",
+      "repo": "pallets/click",
+      "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "modes": {
+        "P1": "enforce",
+        "P2": "enforce",
+        "P3": "enforce",
+        "P4": "enforce",
+        "P5": "enforce",
+        "P6": "enforce",
+        "P7": "enforce",
+        "P8": "enforce",
+        "P9": "advisory",
+        "P10": "enforce",
+        "P11": "enforce",
+        "P12": "enforce",
+        "P13": "enforce",
+        "P14": "enforce",
+        "P15": "enforce"
+      },
+      "guards": {
+        "G2": "enforce",
+        "G4_secrets": "enforce",
+        "G4_pii": "enforce",
+        "G4_prompt_injection": "log_only"
+      },
+      "judgeModes": {
+        "feature": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "bugfix": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        },
+        "refactor": {
+          "minimax": "advisory",
+          "gemini": "advisory",
+          "groq": "advisory"
+        }
+      },
+      "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+      "limits": {
+        "maxCalls": 30,
+        "maxRevisionRounds": 2,
+        "maxReroutes": 1,
+        "maxCostUsd": 0.6,
+        "maxWallClockMinutes": 60,
+        "maxConcurrency": 3
+      },
+      "roleProviders": {
+        "head0": "minimax",
+        "headA_ref": "minimax",
+        "headB": "minimax",
+        "headR": "minimax",
+        "bugsmith": "minimax",
+        "router": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "solver": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ]
+        },
+        "judge": {
+          "primary": "gemini",
+          "fallback": [
+            "minimax"
+          ],
+          "requireCalibratedPrimary": true
+        },
+        "panel": {
+          "primaryGemini": [
+            "groq",
+            "minimax"
+          ],
+          "primaryMinimax": [
+            "groq",
+            "gemini"
+          ],
+          "fallback": [
+            "minimax-flash",
+            "minimax"
+          ]
+        },
+        "eval": "minimax-flash"
+      },
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "minimaxCostUsd": 0.097244,
+      "geminiCostUsd": 0.039556,
+      "groqCostUsd": 0.0,
+      "totalCostUsd": 0.1368,
+      "headHash": "1d905051fe8ce49573617e14110b0d0b898350c48f3555923c1993768e5d848b",
+      "entries": [
+        {
+          "index": 1,
+          "dimension": "constraints",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "bugSource": "procedural",
+          "bugClass": "escaped",
+          "slug": null,
+          "title": null,
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": false,
+          "proposalAttempts": 3,
+          "headAApplied": false,
+          "headBValid": false,
+          "accepted": false,
+          "rejectionReason": "Head R leak/template gate: Bug report leaks diff-only identifiers: pass",
+          "promptTokens": 6096,
+          "completionTokens": 19943,
+          "reasoningTokens": 0,
+          "estimatedCostUsd": 0.02576,
+          "latencyMs": 478596
+        },
+        {
+          "index": 2,
+          "itemId": "prop-02",
+          "dimension": "param_types",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "click",
+          "slug": "click-string-fails-to-decode-bytes-with",
+          "title": "click.STRING fails to decode bytes with the filesystem encoding",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/types.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 2,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 2,
+              "f2pTotal": 2
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 2,
+            "f2pTotal": 2,
+            "p2pPassed": 2434,
+            "p2pTotal": 2434,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "`click.STRING.convert` returns `\"caf\u00e9\"` by decoding the bytes with the configured filesystem encoding.",
+                "tests": [
+                  "test_string_convert_decodes_bytes_using_filesystem_encoding"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "This affects custom parameter handling and byte-valued configuration data that relies on click.STRING to produce text.",
+                "tests": [
+                  "test_string_option_default_decodes_bytes_using_filesystem_encoding"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "policyRule": "P7",
+          "accepted": true,
+          "rejectionReason": null,
+          "promptTokens": 60020,
+          "completionTokens": 25471,
+          "reasoningTokens": 11108,
+          "estimatedCostUsd": 0.067558,
+          "latencyMs": 263294,
+          "bugSource": "procedural",
+          "bugClass": "escaped"
+        },
+        {
+          "index": 3,
+          "itemId": "prop-03",
+          "dimension": "formatting",
+          "taskType": "bugfix",
+          "instructionStyle": "business",
+          "profile": "click",
+          "slug": "click-paragraph-wrap-indentation",
+          "title": "Paragraph wrapping drops first-line indentation",
+          "proposedSymbols": [],
+          "targetModules": [
+            "src/click/formatting.py"
+          ],
+          "modelUsed": "MiniMax-M3",
+          "contractGatePassed": true,
+          "proposalAttempts": 1,
+          "headAApplied": true,
+          "headBValid": true,
+          "rounds": [
+            {
+              "round": 1,
+              "temperature": 0.1,
+              "reasoningEffort": "medium",
+              "headA": {
+                "applied": true,
+                "repairs": 0,
+                "lastError": null
+              },
+              "headB": {
+                "valid": true,
+                "nodeCount": 3,
+                "repairs": 0,
+                "lastError": null
+              },
+              "nopReward": 0.0,
+              "oracleReward": 1.0,
+              "f2pPassed": 3,
+              "f2pTotal": 3
+            }
+          ],
+          "validation": {
+            "harborLintPassed": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2pPassed": 3,
+            "f2pTotal": 3,
+            "p2pPassed": 2434,
+            "p2pTotal": 2434,
+            "p2pSha256Verified": true,
+            "mutantsKilled": 0,
+            "mutantsTotal": 0,
+            "mutants": [],
+            "noveltyScore": 1.0
+          },
+          "docker": {
+            "nopReward": 0.0,
+            "nopReturncode": 0,
+            "oracleReward": 1.0,
+            "oracleReturncode": 0
+          },
+          "ambiguity": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "judge": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "The two-space indentation from the paragraph's first line should be applied to every line of the wrapped paragraph",
+                "tests": [
+                  "test_wrap_text_preserves_first_line_indentation",
+                  "test_wrap_text_applies_first_line_indentation_to_every_wrapped_line",
+                  "test_wrap_text_detects_each_paragraphs_first_line_indentation"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "test_wrap_text_detects_each_paragraphs_first_line_indentation",
+                "tests": [
+                  "test_wrap_text_detects_each_paragraphs_first_line_indentation"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": true,
+            "ungroundedTests": [],
+            "untestedRequirements": [
+              "REQ2"
+            ],
+            "provider": "minimax"
+          },
+          "policyRule": "P15",
+          "accepted": false,
+          "rejectionReason": "Judge/Policy P15: revise (grounding_cap_revise)",
+          "promptTokens": 17622,
+          "completionTokens": 27721,
+          "reasoningTokens": 10114,
+          "estimatedCostUsd": 0.043482,
+          "latencyMs": 262069,
+          "bugSource": "procedural",
+          "bugClass": "escaped"
+        }
+      ],
+      "events": [
+        {
+          "itemId": "prop-01",
+          "agent": "headR",
+          "round": 0,
+          "name": "headR_reject",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "verdict": "reject",
+          "blindnessCheck": "pass",
+          "parsedOutput": {
+            "passed": false,
+            "reason": "Head R leak/template gate: Bug report leaks diff-only identifiers: pass"
+          },
+          "costUsd": 0.02576,
+          "tokens": {
+            "input": 6096,
+            "output": 19943
+          },
+          "seq": 1,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000001",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:24:40.214+00:00",
+          "endTime": "2026-12-04T05:24:40.214+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 6096,
+            "gen_ai.usage.output_tokens": 19943,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.02576,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+          "hash": "1ed0cdcc135ef424c93c0c6f1e00738c33f73ad78fcc1b4d626a2c67310f8a58"
+        },
+        {
+          "itemId": "prop-01",
+          "agent": "orchestrator",
+          "round": 0,
+          "name": "decide P1",
+          "policyRule": "P1",
+          "decision": "reject",
+          "verdict": "reject",
+          "inputsUsed": {
+            "gatesEvaluated": true,
+            "gatesPassed": false,
+            "failedGate": "Head R leak/template gate: Bug report leaks diff-only identifiers: pass"
+          },
+          "explanation": "Rejected under P1 (early contract/synthesis failure): Head R leak/template gate: Bug report leaks diff-only identifiers: pass",
+          "costUsd": 0.0,
+          "seq": 2,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000002",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:24:40.214+00:00",
+          "endTime": "2026-12-04T05:24:40.214+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P1",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "1ed0cdcc135ef424c93c0c6f1e00738c33f73ad78fcc1b4d626a2c67310f8a58",
+          "hash": "14dc55d8a3f9012c1ec47b3492246d1bad8593b4460affabb1a4a5f4f6fa53cd"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.031504,
+          "tokens": {
+            "input": 56829,
+            "output": 22449
+          },
+          "seq": 3,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000003",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:31:56.536+00:00",
+          "endTime": "2026-12-04T05:31:56.536+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 56829,
+            "gen_ai.usage.output_tokens": 22449,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.031504,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "14dc55d8a3f9012c1ec47b3492246d1bad8593b4460affabb1a4a5f4f6fa53cd",
+          "hash": "1a1df02fac042fdff79d81d7d3fa3d6f994c496f382ab8b72346044f3087f67e"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.03147,
+          "seq": 4,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000004",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:31:56.536+00:00",
+          "endTime": "2026-12-04T05:31:56.536+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.03147,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "1a1df02fac042fdff79d81d7d3fa3d6f994c496f382ab8b72346044f3087f67e",
+          "hash": "ebfb03a7c6d4bfeb2fe9d5a90a9fca1df20c4c1bc0975d7d04744e24e23c04d1"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "2/2",
+            "p2p": "2434/2434",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 5,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000005",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:31:56.536+00:00",
+          "endTime": "2026-12-04T05:31:56.536+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "ebfb03a7c6d4bfeb2fe9d5a90a9fca1df20c4c1bc0975d7d04744e24e23c04d1",
+          "hash": "90d12617287a871fa259f85355c7f59c5ab3f4b2094e65002ee9beb891d1d27e"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 5,
+              "scope": 5,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "`click.STRING.convert` returns `\"caf\u00e9\"` by decoding the bytes with the configured filesystem encoding.",
+                "tests": [
+                  "test_string_convert_decodes_bytes_using_filesystem_encoding"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "This affects custom parameter handling and byte-valued configuration data that relies on click.STRING to produce text.",
+                "tests": [
+                  "test_string_option_default_decodes_bytes_using_filesystem_encoding"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": false,
+            "ungroundedTests": [],
+            "untestedRequirements": [],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "cbc5bb94a2e5e149867e0adeb0e0f4c31b7b7d8ce780a597637833806e0c7d63"
+            },
+            {
+              "kind": "tests",
+              "sha256": "0c44ec7bba9b334153d5ed039564d672ca2551fb014d4aa857190ea2666ca62a"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "5f6e64e25bd97a1f747a37d6355134948e4beb8e84f32697374ccdf5750b0caf"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "978cf208722648e05a72c271f8defdef5b66c83116fe4e80d426c87f76f204f2"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "5f02a7e72d44f3e5e4d5575d2a25c0589292f8d821e690a049c7fee2ef8b69b7"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "a72a3a049faf501657c1d679f9f655dbc348108d16167375fabced16f7cae867"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.004584,
+          "tokens": {
+            "input": 3191,
+            "output": 3022
+          },
+          "latencyMs": 19230,
+          "error": null,
+          "seq": 6,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000006",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:32:15.776+00:00",
+          "endTime": "2026-12-04T05:32:15.776+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 3191,
+            "gen_ai.usage.output_tokens": 3022,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.004584,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "90d12617287a871fa259f85355c7f59c5ab3f4b2094e65002ee9beb891d1d27e",
+          "hash": "fdbc791a50624b4ca2273ab7fd759a74975bb86c0df2850822f910ed6196abe6"
+        },
+        {
+          "itemId": "prop-02",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P7",
+          "decision": "accept",
+          "verdict": "accept",
+          "policyRule": "P7",
+          "reason": "judge_accept",
+          "mode": "enforce",
+          "inputsUsed": {
+            "gates": "all_pass",
+            "verdict": "accept",
+            "minScore": 5,
+            "meanScore": 5.0
+          },
+          "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 7,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000007",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:32:15.777+00:00",
+          "endTime": "2026-12-04T05:32:15.777+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P7",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "fdbc791a50624b4ca2273ab7fd759a74975bb86c0df2850822f910ed6196abe6",
+          "hash": "d3126b893878dfbd072552b23c2c31b3a790293da594e6ef2ecbec925d3542ed"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "specialist",
+          "round": 1,
+          "name": "propose_and_synthesize",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "parsedOutput": {
+            "taskType": "bugfix"
+          },
+          "costUsd": 0.031057,
+          "tokens": {
+            "input": 14346,
+            "output": 24924
+          },
+          "seq": 8,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000008",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:39:24.664+00:00",
+          "endTime": "2026-12-04T05:39:24.664+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 14346,
+            "gen_ai.usage.output_tokens": 24924,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.031057,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "d3126b893878dfbd072552b23c2c31b3a790293da594e6ef2ecbec925d3542ed",
+          "hash": "47e54c986e5d09343b6b3cc15047e31b53086c3349469862d3801e4c2fafa1ad"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "ambiguity_solver",
+          "round": 1,
+          "name": "ambiguity_gate",
+          "provider": "gemini",
+          "verdict": "pass",
+          "parsedOutput": {
+            "k": 2,
+            "valid": 2,
+            "passed": 2,
+            "minPass": 1,
+            "refined": false,
+            "passedGate": true,
+            "earlyDifficultyRate": 1.0,
+            "samples": [
+              {
+                "slot": 1,
+                "temperature": 0.2,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              },
+              {
+                "slot": 2,
+                "temperature": 0.5,
+                "applied": true,
+                "p2pOk": true,
+                "f2pAllPassed": true,
+                "error": null
+              }
+            ]
+          },
+          "costUsd": 0.008086,
+          "seq": 9,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "0000000000000009",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:39:24.665+00:00",
+          "endTime": "2026-12-04T05:39:24.665+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.008086,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "47e54c986e5d09343b6b3cc15047e31b53086c3349469862d3801e4c2fafa1ad",
+          "hash": "4b08a459e747635ba57d44a96f17da1b708ea33ff3016a74431b1fee713aa08f"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "gates",
+          "round": 1,
+          "name": "deterministic_gates",
+          "verdict": "pass",
+          "parsedOutput": {
+            "passed": true,
+            "failedGate": null,
+            "harborLint": true,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "f2p": "3/3",
+            "p2p": "2434/2434",
+            "mutantsKilled": 0,
+            "noveltyScore": 1.0,
+            "docker": {
+              "nopReward": 0.0,
+              "nopReturncode": 0,
+              "oracleReward": 1.0,
+              "oracleReturncode": 0
+            },
+            "ambiguity": {
+              "k": 2,
+              "valid": 2,
+              "passed": 2,
+              "minPass": 1,
+              "refined": false,
+              "passedGate": true,
+              "earlyDifficultyRate": 1.0,
+              "samples": [
+                {
+                  "slot": 1,
+                  "temperature": 0.2,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                },
+                {
+                  "slot": 2,
+                  "temperature": 0.5,
+                  "applied": true,
+                  "p2pOk": true,
+                  "f2pAllPassed": true,
+                  "error": null
+                }
+              ]
+            }
+          },
+          "costUsd": 0.0,
+          "seq": 10,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "000000000000000a",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:39:24.665+00:00",
+          "endTime": "2026-12-04T05:39:24.665+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "4b08a459e747635ba57d44a96f17da1b708ea33ff3016a74431b1fee713aa08f",
+          "hash": "cabc36665244d79759406e225762da73d1e93e47f519d4f144d975d861deb435"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "judge",
+          "round": 1,
+          "name": "invoke_agent judge",
+          "provider": "minimax",
+          "model": "MiniMax-M3",
+          "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+          "parsedOutput": {
+            "verdict": "accept",
+            "scores": {
+              "realism": 5,
+              "clarity": 5,
+              "traceability": 2,
+              "scope": 4,
+              "type_fit": 5,
+              "leakage": 5
+            },
+            "feedback": [],
+            "grounding": [
+              {
+                "requirement": "REQ1",
+                "quote": "The two-space indentation from the paragraph's first line should be applied to every line of the wrapped paragraph",
+                "tests": [
+                  "test_wrap_text_preserves_first_line_indentation",
+                  "test_wrap_text_applies_first_line_indentation_to_every_wrapped_line",
+                  "test_wrap_text_detects_each_paragraphs_first_line_indentation"
+                ]
+              },
+              {
+                "requirement": "REQ2",
+                "quote": "test_wrap_text_detects_each_paragraphs_first_line_indentation",
+                "tests": [
+                  "test_wrap_text_detects_each_paragraphs_first_line_indentation"
+                ]
+              }
+            ],
+            "citationsValid": true,
+            "groundingCapped": true,
+            "ungroundedTests": [],
+            "untestedRequirements": [
+              "REQ2"
+            ],
+            "provider": "minimax"
+          },
+          "artifactsShown": [
+            {
+              "kind": "instruction",
+              "sha256": "1dc57b6d89e8377b02fcd7b6b27b5d96a542f36682d38f9d93fbec2072da944d"
+            },
+            {
+              "kind": "tests",
+              "sha256": "c12e8e77c45204f4215341c28e3d3c721c8306c79e2375fcd1bc8ae38807afe7"
+            },
+            {
+              "kind": "reference_patch",
+              "sha256": "8951172271c74a7391d7657d1e785ffdcf4d1d1a62ff633d19cd9487de5dd7e8"
+            },
+            {
+              "kind": "gate_report",
+              "sha256": "02d71e04d5a79b66e530496619bd02a209fcbf978824c7731da912b8a6a539ed"
+            },
+            {
+              "kind": "trusted_facts",
+              "sha256": "205fdd661633f75a563f5681589ffebb547e2bd1f7586e0e7a17b6eef8628204"
+            },
+            {
+              "kind": "router_brief",
+              "sha256": "1efef077cdb1f69964f79b71e0c46908f881d323134401bfce1437ccd9d4c066"
+            }
+          ],
+          "blindnessCheck": "pass",
+          "costUsd": 0.004339,
+          "tokens": {
+            "input": 3276,
+            "output": 2797
+          },
+          "latencyMs": 23743,
+          "error": null,
+          "seq": 11,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "000000000000000b",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:39:48.415+00:00",
+          "endTime": "2026-12-04T05:39:48.415+00:00",
+          "attributes": {
+            "gen_ai.request.model": "MiniMax-M3",
+            "gen_ai.usage.input_tokens": 3276,
+            "gen_ai.usage.output_tokens": 2797,
+            "forgebench.policy_rule": "",
+            "forgebench.cost_usd": 0.004339,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "cabc36665244d79759406e225762da73d1e93e47f519d4f144d975d861deb435",
+          "hash": "3950a3cb8a52b43536535714661000ab935ded5f12a28835dd0160e637d0cab9"
+        },
+        {
+          "itemId": "prop-03",
+          "agent": "orchestrator",
+          "round": 1,
+          "name": "decide P15",
+          "decision": "revise",
+          "verdict": "revise",
+          "policyRule": "P15",
+          "reason": "grounding_cap_revise",
+          "mode": "enforce",
+          "inputsUsed": {
+            "verdict": "accept",
+            "minScore": 2,
+            "groundingCapped": true,
+            "revisionRounds": 0
+          },
+          "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 0}).",
+          "wouldHave": null,
+          "costUsd": 0.0,
+          "seq": 12,
+          "traceId": "ab45dafbacf146f5b363693d3ad1f30c",
+          "spanId": "000000000000000c",
+          "parentSpanId": null,
+          "startTime": "2026-12-04T05:39:48.415+00:00",
+          "endTime": "2026-12-04T05:39:48.415+00:00",
+          "attributes": {
+            "gen_ai.request.model": "",
+            "gen_ai.usage.input_tokens": 0,
+            "gen_ai.usage.output_tokens": 0,
+            "forgebench.policy_rule": "P15",
+            "forgebench.cost_usd": 0.0,
+            "forgebench.mode": "enforce"
+          },
+          "prevHash": "3950a3cb8a52b43536535714661000ab935ded5f12a28835dd0160e637d0cab9",
+          "hash": "1d905051fe8ce49573617e14110b0d0b898350c48f3555923c1993768e5d848b"
         }
       ],
       "releaseTag": "8.5.1",

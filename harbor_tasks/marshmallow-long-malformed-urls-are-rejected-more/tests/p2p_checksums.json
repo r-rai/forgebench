@@ -1,0 +1,15 @@
+{
+  "tests/conftest.py": "8a6e204dade8798c79bd6f51b5343c7f439316afe7a9e5225265ddec4d185057",
+  "tests/test_context.py": "bc61a1b174d0d7989271d03a7f1f0a3b87de30432d659110ce19aa8c5d6450e7",
+  "tests/test_decorators.py": "3a54f3f7811a0e887d54a625fba273b4c3d5bcb9c14fca538e3bd04e0b99bb31",
+  "tests/test_deserialization.py": "ae87c28a37a91c8fb88c5e3de5c4aeb9567b35daf7a159f63d36363640cb0b93",
+  "tests/test_error_store.py": "2a853840c2ea55199ecf3378e5f8b959653062ac3b97edcbac41bed316d8a5f9",
+  "tests/test_exceptions.py": "bf954d10a9e9f04b0ee3fcfff18489853fa8f3ccf3f88cc84f35d96655609b77",
+  "tests/test_fields.py": "9e38263a61a18ca553987c5d54fc907ec002a3b2a6a9a8b17bbae292e2504f95",
+  "tests/test_options.py": "fa082be0d94ac0aefea9e3a3776ae825fdde936aeb09b722cb3d759a3b9dca06",
+  "tests/test_registry.py": "78ae8b05c788c3612a4a71f6f2f6f6b7b0660f9f171f12f52d223e06d8dbfcfa",
+  "tests/test_schema.py": "6fbcb8b2e2cd16584f71ebac4532f63bb6bf0a5605055928ad37483beb49cad8",
+  "tests/test_serialization.py": "a32d3cfca7594db21a0c530205518092715f751ea41ea57e9c09680ebfea3235",
+  "tests/test_utils.py": "3f6d5a22032a1196a2dc35739b8c77175e80d98673e5359ac26ba36d8f9330f8",
+  "tests/test_validate.py": "b7ad44c81288170e1b45743269bf7c00f2b76f95b8d17404bf282fe0288e828e"
+}

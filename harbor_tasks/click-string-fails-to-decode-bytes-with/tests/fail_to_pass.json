@@ -1,0 +1,4 @@
+[
+  "tests/test_feature.py::test_string_convert_decodes_bytes_using_filesystem_encoding",
+  "tests/test_feature.py::test_string_option_default_decodes_bytes_using_filesystem_encoding"
+]

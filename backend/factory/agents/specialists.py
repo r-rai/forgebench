@@ -169,18 +169,107 @@ class FeatureSpecialist(Specialist):
 
 
 class BugfixSpecialist(Specialist):
-    """Placeholder Bugfix specialist returning type_unsupported until W10 lands."""
+    """W10 Procedural Bugfix specialist wrapping BugSmith, Head R reporter, and blind Head B tests."""
 
     task_type = "bugfix"
 
+    def __init__(
+        self,
+        profile: RepoProfile | None = None,
+        synthesizer: BlindDualHeadSynthesizer | None = None,
+        cartographer: RepoCartographer | None = None,
+    ) -> None:
+        self.profile = profile or load_profile("click")
+        self.cartographer = cartographer or RepoCartographer(profile=self.profile)
+        self.synthesizer = synthesizer or BlindDualHeadSynthesizer(
+            cartographer=self.cartographer, profile=self.profile
+        )
+
     def build(self, brief: dict[str, Any], feedback: list[dict[str, Any]] | None = None) -> Candidate:
-        return Candidate(task_type="bugfix", status="type_unsupported", error="W10 bugfix specialist not yet active")
+        from backend.factory.tasktypes.blackbox_gate import collect_public_package_exports  # noqa: PLC0415
+        from backend.factory.tasktypes.bugsmith import BugCandidate, select_procedural_bug  # noqa: PLC0415
+        from backend.factory.tasktypes.reporter import generate_bug_report  # noqa: PLC0415
+
+        dim_map = self.profile.dimension_modules()
+        dimension = brief.get("dimension") or next(iter(self.profile.dimensions.keys()))
+        if not brief.get("dimension") and brief.get("targetModules") and dim_map:
+            tmods = set(brief.get("targetModules") or [])
+            dimension = max(dim_map.keys(), key=lambda d: len(tmods & set(dim_map[d])), default=dimension)
+
+        bug: BugCandidate | None = brief.get("bug_candidate")
+        if bug is None:
+            bug = select_procedural_bug(
+                self.synthesizer.verifier,
+                self.profile,
+                dimension,
+                p2p_files=brief.get("p2p_files"),
+                seen_sites=brief.get("seen_sites"),
+                prefer_escaped=bool(brief.get("prefer_escaped", False)),
+            )
+        if bug is None:
+            return Candidate(
+                task_type="bugfix",
+                status="failed",
+                error=f"No procedural bug candidate found for {self.profile.name}/{dimension}",
+            )
+
+        pkg_dir = self.cartographer.repo_path / self.profile.src_root / self.profile.package
+        pub_api = collect_public_package_exports(pkg_dir) if pkg_dir.is_dir() else set()
+        rep = generate_bug_report(
+            bug,
+            profile=self.profile,
+            dimension=dimension,
+            existing_slugs=brief.get("existing_slugs"),
+            public_api_exports=pub_api,
+            timeout_seconds=self.synthesizer.timeout_seconds,
+            client=brief.get("reporter_client"),
+        )
+        if not rep.passed or rep.contract is None:
+            return Candidate(
+                task_type="bugfix",
+                status="failed",
+                base_patch=bug.base_patch,
+                cost_usd=rep.cost_usd,
+                prompt_tokens=rep.prompt_tokens,
+                completion_tokens=rep.completion_tokens,
+                error=rep.rejection_reason or "Head R failed",
+            )
+
+        synth = self.synthesizer.synthesize_bugfix_tests(
+            rep.contract,
+            base_patch=bug.base_patch,
+            fix_patch=bug.fix_patch,
+            bug_notes=bug.bug_notes,
+            p2p_files=brief.get("p2p_files"),
+            p2p_checksums=brief.get("p2p_checksums"),
+            client_override=brief.get("head_b_client"),
+        )
+        return Candidate(
+            task_type="bugfix",
+            status="built" if synth.accepted else "failed",
+            contract=rep.contract,
+            feature_patch=bug.fix_patch,
+            test_feature_py=synth.test_feature_py,
+            fail_to_pass=synth.fail_to_pass,
+            base_patch=bug.base_patch,
+            synthesis=synth,
+            cost_usd=round(rep.cost_usd + synth.estimated_cost_usd, 6),
+            prompt_tokens=rep.prompt_tokens + synth.total_prompt_tokens,
+            completion_tokens=rep.completion_tokens + synth.total_completion_tokens,
+            error=synth.rejection_reason,
+        )
 
     def revise(self, candidate: Candidate, feedback_items: list[dict[str, Any]]) -> Candidate:
-        return Candidate(task_type="bugfix", status="type_unsupported", error="W10 bugfix specialist not yet active")
+        return Candidate(
+            task_type="bugfix",
+            status="failed",
+            error="Bugfix reference patch is fixed by BugSmith; manual/regenerate required",
+        )
 
     def precondition(self, candidate: Candidate) -> ProbeResult:
-        return ProbeResult(passed=False, reason="type_unsupported")
+        if not candidate.base_patch or not candidate.base_patch.strip():
+            return ProbeResult(passed=False, reason="missing_base_patch")
+        return ProbeResult(passed=True, reason="bugfix_base_patch_present")
 
 
 class RefactorSpecialist(Specialist):

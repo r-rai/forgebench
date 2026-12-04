@@ -1,0 +1,1170 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-301d66de1140",
+  "traceId": "11dfd96df7324dcfae88009aa326c92f",
+  "recordedAt": "2026-12-04T04:18:56+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.064527,
+  "geminiCostUsd": 0.04621,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.110737,
+  "headHash": "b42b8e8b38bda6f6a068a6b39220426cd8445789bce42032beb34536cb0e127a",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "constraints",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+      "title": "Long malformed URLs are rejected more slowly by URL validation",
+      "proposedSymbols": [],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": 1,
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 2,
+            "repairs": 0,
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 2,
+          "f2pTotal": 2
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 1.0
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 4,
+          "clarity": 4,
+          "traceability": 4,
+          "scope": 4,
+          "type_fit": 5,
+          "leakage": 4
+        },
+        "feedback": [
+          {
+            "target": "head0",
+            "criterion": "clarity",
+            "issue": "The report states that both values raise ValidationError, but it never spells out the expected error message text that the tests assert verbatim; a reader must know the validator's existing default message.",
+            "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix",
+            "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+          },
+          {
+            "target": "head0",
+            "criterion": "traceability",
+            "issue": "The exact assertion `error.value.messages == [\"Not a valid URL.\"]` is only implicitly backed by the instruction's mention of ValidationError, so that assertion is weakly mapped rather than explicitly stated.",
+            "quote": "with pytest.raises(ValidationError) as control_error:",
+            "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+          },
+          {
+            "target": "head0",
+            "criterion": "traceability",
+            "issue": "The second test constructs the validator with a restricted scheme set (`URL(schemes={\"https\"})`) that is not mentioned in the reproduction steps, so the parameter under test is unstated even though the outcome is identical to the default configuration.",
+            "quote": "validator = URL(schemes={\"https\"})",
+            "test": "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+          },
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The 'Actual' section describes the validator's internal searching behavior rather than only the observable latency symptom, which mildly hints at the mechanism behind the fix, though it names no API, helper, or patch line.",
+            "quote": "The `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check.",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "realism",
+            "issue": "The performance concern is genuine and matches the repository's public `URL` validator, but the framing as a 10 MB timing reproduction reads more like a generated stress scenario than an organic maintainer ticket.",
+            "quote": "control_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "scope",
+            "issue": "The fix is a focused, self-contained change in `src/marshmallow/validate.py`, though the actual code change is very small and the surrounding effort is mostly diagnosis.",
+            "quote": "Implement the feature in `src/marshmallow/` only.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "A malformed value containing a second literal `://` must not cause the validator to search the whole gap for that second delimiter (no additional split beyond the first delimiter).",
+            "quote": "The repeated-delimiter value should not incur an additional search through the 10 MB gap.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+              "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+            ]
+          },
+          {
+            "requirement": "Both the control and the repeated-delimiter values must still be rejected with a ValidationError raised by the public `URL` validator.",
+            "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+              "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+            ]
+          },
+          {
+            "requirement": "Rejection timing for the repeated-delimiter value should remain comparable to the control value because the invalid character appears at the same position.",
+            "quote": "Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+            ]
+          },
+          {
+            "requirement": "The change must be confined to `src/marshmallow/` and must not alter the existing test suite or packaging/pytest configuration.",
+            "quote": "Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+            "tests": []
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P7",
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 42119,
+      "completionTokens": 35241,
+      "reasoningTokens": 15448,
+      "estimatedCostUsd": 0.065422,
+      "latencyMs": 287356,
+      "bugSource": "procedural",
+      "bugClass": "escaped"
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "bugSource": "procedural",
+      "bugClass": "escaped",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": 1,
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head R leak/template gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 249991
+    },
+    {
+      "index": 3,
+      "itemId": "prop-03",
+      "dimension": "lifecycle",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-register-false-schema-registration",
+      "title": "Schemas with register=False are still added to the class registry",
+      "proposedSymbols": [],
+      "targetModules": [
+        "src/marshmallow/schema.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": 1,
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 2,
+            "repairs": 0,
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 2,
+          "f2pTotal": 2
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 2,
+        "f2pTotal": 2,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 0,
+        "mutantsTotal": 0,
+        "mutants": [],
+        "noveltyScore": 1.0
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "REQ1",
+            "quote": "A Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry.",
+            "tests": [
+              "test_schema_with_register_false_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ2",
+            "quote": "`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration.",
+            "tests": [
+              "test_schema_with_register_false_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ3",
+            "quote": "`Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.",
+            "tests": [
+              "test_schema_from_dict_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ4",
+            "quote": "`get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.",
+            "tests": [
+              "test_schema_from_dict_is_not_added_to_class_registry"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P7",
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 55848,
+      "completionTokens": 9286,
+      "reasoningTokens": 2199,
+      "estimatedCostUsd": 0.045315,
+      "latencyMs": 102841,
+      "bugSource": "procedural",
+      "bugClass": "ci_red"
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "bugfix"
+      },
+      "costUsd": 0.038507,
+      "tokens": {
+        "input": 30951,
+        "output": 30044
+      },
+      "seq": 1,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:08:59.095+00:00",
+      "endTime": "2026-12-04T04:08:59.095+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 30951,
+        "gen_ai.usage.output_tokens": 30044,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.038507,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "528ba13aff3f155e32ae951ba6803b7a1cfbac683d1809a4b7362ac559f5c2a5"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "costUsd": 0.017328,
+      "seq": 2,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:08:59.096+00:00",
+      "endTime": "2026-12-04T04:08:59.096+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.017328,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "528ba13aff3f155e32ae951ba6803b7a1cfbac683d1809a4b7362ac559f5c2a5",
+      "hash": "e06c7098981fcb77d38fec2a7fb9e5a5ac799846f976e0e553c28184a074e863"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "2/2",
+        "p2p": "1192/1192",
+        "mutantsKilled": 0,
+        "noveltyScore": 1.0,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:08:59.096+00:00",
+      "endTime": "2026-12-04T04:08:59.096+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e06c7098981fcb77d38fec2a7fb9e5a5ac799846f976e0e553c28184a074e863",
+      "hash": "deee17be7a7a9ca526775428494c9e09856703c144b8f035763b6923ea950699"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 4,
+          "clarity": 4,
+          "traceability": 4,
+          "scope": 4,
+          "type_fit": 5,
+          "leakage": 4
+        },
+        "feedback": [
+          {
+            "target": "head0",
+            "criterion": "clarity",
+            "issue": "The report states that both values raise ValidationError, but it never spells out the expected error message text that the tests assert verbatim; a reader must know the validator's existing default message.",
+            "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix",
+            "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+          },
+          {
+            "target": "head0",
+            "criterion": "traceability",
+            "issue": "The exact assertion `error.value.messages == [\"Not a valid URL.\"]` is only implicitly backed by the instruction's mention of ValidationError, so that assertion is weakly mapped rather than explicitly stated.",
+            "quote": "with pytest.raises(ValidationError) as control_error:",
+            "test": "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+          },
+          {
+            "target": "head0",
+            "criterion": "traceability",
+            "issue": "The second test constructs the validator with a restricted scheme set (`URL(schemes={\"https\"})`) that is not mentioned in the reproduction steps, so the parameter under test is unstated even though the outcome is identical to the default configuration.",
+            "quote": "validator = URL(schemes={\"https\"})",
+            "test": "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+          },
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The 'Actual' section describes the validator's internal searching behavior rather than only the observable latency symptom, which mildly hints at the mechanism behind the fix, though it names no API, helper, or patch line.",
+            "quote": "The `URL` validator searches for another `://` sequence throughout the 10 MB gap before performing the format check.",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "realism",
+            "issue": "The performance concern is genuine and matches the repository's public `URL` validator, but the framing as a 10 MB timing reproduction reads more like a generated stress scenario than an organic maintainer ticket.",
+            "quote": "control_value = \"https://www.python.org/ \" + (\"a\" * 10_000_000)",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "scope",
+            "issue": "The fix is a focused, self-contained change in `src/marshmallow/validate.py`, though the actual code change is very small and the surrounding effort is mostly diagnosis.",
+            "quote": "Implement the feature in `src/marshmallow/` only.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "A malformed value containing a second literal `://` must not cause the validator to search the whole gap for that second delimiter (no additional split beyond the first delimiter).",
+            "quote": "The repeated-delimiter value should not incur an additional search through the 10 MB gap.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+              "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+            ]
+          },
+          {
+            "requirement": "Both the control and the repeated-delimiter values must still be rejected with a ValidationError raised by the public `URL` validator.",
+            "quote": "Both values raise `ValidationError` because of the space immediately after the valid prefix, but the value containing the second `://` sequence takes longer to reject.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+              "test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+            ]
+          },
+          {
+            "requirement": "Rejection timing for the repeated-delimiter value should remain comparable to the control value because the invalid character appears at the same position.",
+            "quote": "Its rejection time should remain comparable to the control value because both values encounter the same invalid space at the same position.",
+            "tests": [
+              "test_url_rejects_long_malformed_repeated_delimiter_without_second_split"
+            ]
+          },
+          {
+            "requirement": "The change must be confined to `src/marshmallow/` and must not alter the existing test suite or packaging/pytest configuration.",
+            "quote": "Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`.",
+            "tests": []
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "fce9158476a2e93c7021be7b89faf466af537d03b0ce1d6637403e9b3b787270"
+        },
+        {
+          "kind": "tests",
+          "sha256": "38d04de4ee12bb194a3a6c2abe2da53128967f733d7c6c0c2ea89e1ee70652fd"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "13524c0f8ea7b1451459eb4d70de26b1a9a81faa25bbee15460eb7913177f951"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "e93e1667a6bbf7831331d1de05cbd12076d0438b9b38089b084f4ed4eba58a4f"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "0b2763ccb3fb69d86296ea9554e5f12af74de3227aa2a63f772c419a64e99efc"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "f3f77505899dd195fb5e3dd9071c9f003b660f7382e7f12bc098a68b14b82357"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.009587,
+      "tokens": {
+        "input": 11168,
+        "output": 5197
+      },
+      "latencyMs": 69244,
+      "error": null,
+      "seq": 4,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:10:08.355+00:00",
+      "endTime": "2026-12-04T04:10:08.355+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 11168,
+        "gen_ai.usage.output_tokens": 5197,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.009587,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "deee17be7a7a9ca526775428494c9e09856703c144b8f035763b6923ea950699",
+      "hash": "a80f87a163da0b53d4afee7fc54fe195e41dc087b9a0de40966c9f33b0a46c5b"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P7",
+      "decision": "accept",
+      "verdict": "accept",
+      "policyRule": "P7",
+      "reason": "judge_accept",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gates": "all_pass",
+        "verdict": "accept",
+        "minScore": 4,
+        "meanScore": 4.17
+      },
+      "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=4, mean=4.17).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:10:08.355+00:00",
+      "endTime": "2026-12-04T04:10:08.355+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P7",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "a80f87a163da0b53d4afee7fc54fe195e41dc087b9a0de40966c9f33b0a46c5b",
+      "hash": "03e0f78f1151c8cf7f7bb9e007b50b5152df5fc36ce02b714dc40cc5053bfda6"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "headR",
+      "round": 0,
+      "name": "headR_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "Head R leak/template gate: APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "seq": 6,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:14:18.354+00:00",
+      "endTime": "2026-12-04T04:14:18.354+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "03e0f78f1151c8cf7f7bb9e007b50b5152df5fc36ce02b714dc40cc5053bfda6",
+      "hash": "58ca3a5934b9389078bcdc24affbe041c336c2ec5ae777f6d928b1fa1f12796a"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "Head R leak/template gate: APITimeoutError: Request timed out."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): Head R leak/template gate: APITimeoutError: Request timed out.",
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:14:18.354+00:00",
+      "endTime": "2026-12-04T04:14:18.354+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "58ca3a5934b9389078bcdc24affbe041c336c2ec5ae777f6d928b1fa1f12796a",
+      "hash": "bd56959a3778cb37fb1721e90718bd649cb9f9c0ebb54c47c2358d388c876884"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "bugfix"
+      },
+      "costUsd": 0.011602,
+      "tokens": {
+        "input": 52685,
+        "output": 6051
+      },
+      "seq": 8,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:18:01.845+00:00",
+      "endTime": "2026-12-04T04:18:01.845+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 52685,
+        "gen_ai.usage.output_tokens": 6051,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.011602,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "bd56959a3778cb37fb1721e90718bd649cb9f9c0ebb54c47c2358d388c876884",
+      "hash": "5ed94916272d12513cfaa85bd81f2fa15dc512fcd87b790fecdbe9ce83ce681f"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "minPass": 1,
+        "refined": false,
+        "passedGate": true,
+        "earlyDifficultyRate": 1.0,
+        "samples": [
+          {
+            "slot": 1,
+            "temperature": 0.2,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          },
+          {
+            "slot": 2,
+            "temperature": 0.5,
+            "applied": true,
+            "p2pOk": true,
+            "f2pAllPassed": true,
+            "error": null
+          }
+        ]
+      },
+      "costUsd": 0.028882,
+      "seq": 9,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:18:01.845+00:00",
+      "endTime": "2026-12-04T04:18:01.845+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.028882,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "5ed94916272d12513cfaa85bd81f2fa15dc512fcd87b790fecdbe9ce83ce681f",
+      "hash": "1b0059971e071fcd141be64c44da46186be75425fa514837dd97ae0749c8ba28"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "2/2",
+        "p2p": "1192/1192",
+        "mutantsKilled": 0,
+        "noveltyScore": 1.0,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 10,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:18:01.845+00:00",
+      "endTime": "2026-12-04T04:18:01.845+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1b0059971e071fcd141be64c44da46186be75425fa514837dd97ae0749c8ba28",
+      "hash": "380c3015cb0f85d878e2e2c36054a470b53c312a419bb820cf96476518400da9"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "REQ1",
+            "quote": "A Schema subclass that sets `Meta.register = False` is still added to Marshmallow's class registry.",
+            "tests": [
+              "test_schema_with_register_false_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ2",
+            "quote": "`get_class(\"CustomerSchema\")` raises `RegistryError` because the schema explicitly disables registration.",
+            "tests": [
+              "test_schema_with_register_false_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ3",
+            "quote": "`Schema.from_dict()` also registers generated schema classes, allowing callers to resolve classes that should remain unregistered.",
+            "tests": [
+              "test_schema_from_dict_is_not_added_to_class_registry"
+            ]
+          },
+          {
+            "requirement": "REQ4",
+            "quote": "`get_class(\"GeneratedOrderSchema\")` raises `RegistryError` because schemas generated by `Schema.from_dict()` are not registered.",
+            "tests": [
+              "test_schema_from_dict_is_not_added_to_class_registry"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "9ce509638ef9923c3a8faa41304d53a8197ca933fb324fed07a548da07a509ac"
+        },
+        {
+          "kind": "tests",
+          "sha256": "2a9a73ee168d8f32dcb118c4718c8429b960b1732428a4e62c4b73b7b43c3fba"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "c692a84e5acbc4d3fe809eaba70c72ed019fabbe196ca6888838ed64bb1c28c7"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "e93e1667a6bbf7831331d1de05cbd12076d0438b9b38089b084f4ed4eba58a4f"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "0b2763ccb3fb69d86296ea9554e5f12af74de3227aa2a63f772c419a64e99efc"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "a5d3f8bd9ccd08e1a0a22aaaae7aa483045fb60f56c180a7b2b5559b800f4183"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.004831,
+      "tokens": {
+        "input": 3163,
+        "output": 3235
+      },
+      "latencyMs": 54946,
+      "error": null,
+      "seq": 11,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:18:56.796+00:00",
+      "endTime": "2026-12-04T04:18:56.796+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 3163,
+        "gen_ai.usage.output_tokens": 3235,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.004831,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "380c3015cb0f85d878e2e2c36054a470b53c312a419bb820cf96476518400da9",
+      "hash": "7ce4527317d78dc90436b26beb5fe6cc14108eb21357ee0df1a5deda18a2e201"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P7",
+      "decision": "accept",
+      "verdict": "accept",
+      "policyRule": "P7",
+      "reason": "judge_accept",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gates": "all_pass",
+        "verdict": "accept",
+        "minScore": 5,
+        "meanScore": 5.0
+      },
+      "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 12,
+      "traceId": "11dfd96df7324dcfae88009aa326c92f",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T04:18:56.796+00:00",
+      "endTime": "2026-12-04T04:18:56.796+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P7",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7ce4527317d78dc90436b26beb5fe6cc14108eb21357ee0df1a5deda18a2e201",
+      "hash": "b42b8e8b38bda6f6a068a6b39220426cd8445789bce42032beb34536cb0e127a"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 2
+}

@@ -1,0 +1,4 @@
+[
+  "tests/test_feature.py::test_url_rejects_long_malformed_repeated_delimiter_without_second_split",
+  "tests/test_feature.py::test_url_repeated_delimiter_does_not_require_a_second_delimiter_scan"
+]

@@ -1,0 +1,13 @@
+diff --git b/src/click/core.py a/src/click/core.py
+index 4a81242..e4b6b57 100644
+--- b/src/click/core.py
++++ a/src/click/core.py
+@@ -135,7 +135,7 @@ def augment_usage_errors(
+     except BadParameter as e:
+         if e.ctx is None:
+             e.ctx = ctx
+-        if param is not None or e.param is None:
++        if param is not None and e.param is None:
+             e.param = param
+         raise
+     except UsageError as e:
