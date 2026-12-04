@@ -70,7 +70,7 @@
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -283,7 +283,7 @@
       "instructionStyle": "business",
       "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -337,7 +337,7 @@
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -388,7 +388,7 @@
       "instructionStyle": "business",
       "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -442,7 +442,7 @@
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -465,7 +465,7 @@
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -488,7 +488,7 @@
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"

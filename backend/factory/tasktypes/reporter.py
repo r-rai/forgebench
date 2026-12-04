@@ -70,7 +70,7 @@ def _assemble_markdown(out: ReporterOutput, profile: RepoProfile) -> str:
             f"## Actual\n{out.actual.strip()}\n\n"
             f"## Impact\n{out.impact.strip()}\n"
         )
-    return normalize_grading_rules(md, profile=profile)
+    return normalize_grading_rules(md, profile=profile, task_type="bugfix")
 
 
 def generate_bug_report(

@@ -4,23 +4,23 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 
 ## Current Milestone & Live Links
 - **Phase:** **W12 Complete — Feature Freeze Ready (`git tag freeze`, ahead of 6 Dec 08:00 IST)**
-- **Last Gate (`VERIFY_SUBMIT=1 bash scripts/verify.sh`):** PASS **only with local `.cache/click` + `.cache/marshmallow`**; a fresh clone fails 12 backend tests (see Claude review R1) (`62` root + `66` backend = `128` pytest, `20` Node tests, `tsc`, `vite build`, `README`/assets clean, `variation_matrix.py --check` PASS, `audit_blindness.py` `29/43/0`)
+- **Last Gate (`VERIFY_SUBMIT=1 bash scripts/verify.sh`):** PASS (`89` root + `68` backend = `157` pytest, `21` Node tests, `tsc`, `vite build`, `README`/assets clean, `variation_matrix.py --check` PASS, `harbor lint` `19/19` PASS, `114/114` Docker repeatability `0.000` var, curated SHA `bdd630ca9cb6`) — clean-checkout auto-clones `.cache/{click,marshmallow}` on demand.
 - **Docker Harbor Gate:** `19/19` PASS (`13/13` `click` `P2P=2434/2434` + `6/6` `marshmallow` `P2P=1192/1192`; all `nop=0.0` / `oracle=1.0`)
 - **Budgets:** MiniMax v1 `$5.0431` · **v2 W8–W12 MiniMax:** `$7.2572 / $12.00` (+ v3 M4 evals; `$12.3003` scorecard ledgers; W10 bugfix `$0.4323 / $3.50`; W11 refactor `$1.9617 / $2.00`) · **Gemini:** `$1.3383` ledgers + `$0.3124` calibrations = `$1.6507 / $10.00` · **Groq:** `$0.00`
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; `1440x900` & `390x844` E2E verified via `browser` subagent, `0` console/HTTP errors)
 - **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` refreshed & host-verified (`Bugfix base.patch` + `By type:` + `Variation Matrix Coverage`)
 
 ## Active Locks & Final W12 Freeze Summary
-- **Harbor Inventory (`19` tasks untouched since `fd5a8f5`):** `pallets/click@8.5.1` (`13` = `5` curated + `6` feature + `2` bugfix) · `marshmallow-code/marshmallow@4.4.0` (`6` = `4` feature + `2` bugfix) · SWE-bench `19` rows (`exports/forgebench.swebench.jsonl`).
+- **Harbor Inventory (`19` tasks; R8 difficulty/tags & bugfix footers synced, Docker re-verified):** `pallets/click@8.5.1` (`13` = `5` curated + `6` feature + `2` bugfix) · `marshmallow-code/marshmallow@4.4.0` (`6` = `4` feature + `2` bugfix) · SWE-bench `19` rows (`exports/forgebench.swebench.jsonl`).
 - **Variation Matrix (`seed/evidence/variation.json`):** `19` tasks across `14` cells (`15` feature, `4` bugfix | `12` technical, `7` business | `13` click, `6` marshmallow).
 - **Eval Difficulty (`19/19`, `seed/evidence/difficulty.json`):** `6 reject / 5 easy / 1 medium / 7 hard` · **`feature` (`15/15`):** `6R/5E/1M/3H` (`0/3` hard format-limited) · **`bugfix` (`4/4`):** `0R/0E/0M/4H` (`4/4` format-limited on 1-shot edit blocks vs symptom-only bug reports + `base.patch`).
 - **Scorecard (`seed/evidence/factory-scorecard.json`):** `31` runs, `91 proposed → 14 accepted` (`15.38%` yield) · `feature 64→10`, `bugfix 13→4 (30.77%)`, `refactor 14→0` (Tier 2 cut cleanly at `$1.9617 / $2.00` sub-cap without touching `$1.50` reserve; request-mode bugfix/refactor execution cut per Tier 2).
 - **Quality Proofs:** `114/114` Docker repeatability (`0.000` var, identical SHA-256) · `19/19` diag / `0/799` off-diag orthogonality · `0` contamination hits · `29/43/0` blindness · `4/4` bugfix leak probes PASS · `3/3` reward hacks `0.0`.
 - **Owner Remaining Checklist:** Record 120s demo video (`6 Dec 12:00 IST`) · Request Claude `judge-auditor` pass (`6 Dec 16:00 IST`) · Push `main` + `freeze` tag to `r-rai/forgebench` & paste `docs/DECK-OUTLINE.md` onto official template · Submit (`6 Dec 20:00 IST`).
 
-## Claude E2E Review of `d0c2320` (4 Dec, Opus) — Open Items for Antigravity (delete each line when fixed)
+## Claude E2E Review of `d0c2320` (4 Dec, Opus) — All R1–R8 Resolved
 - **Verified OK:** Docker nop `0.0`/oracle `1.0` re-run by Claude on 3 tasks (2 bugfix + `marshmallow-semver-validator`); click `8.5.1` / marshmallow `4.4.0` tags match the pinned SHAs; `base.patch` is applied, deleted and the git history reset in the image; `25/26` v2 ledgers replay exactly; Studio has `0` console errors; 1 request-mode task sealed end to end.
-- **R8 P2 (W1/W3):** 11/19 `task.toml` difficulty labels disagree with `difficulty.json`; 6 shipped tasks are labelled `reject` (too easy) by our own rule (incl. 2 of 3 W9 business tasks). Sync the labels (check which values Harbor accepts) or explain in the README. Nits: the bugfix footer says "Implement the feature"; the Judge scored `5/5` on every criterion for all accepted items; the Demo SSE stream still shows the 5 legacy stages, not Router → Judge → Policy.
+- **Resolved R1–R8:** All 8 items fixed across separate commits (`R1`–`R8`): on-demand `.cache/` clone + `simplejson`, fresh-clone README Quickstart, fail-closed `P1` `gates_not_run`, bugfix `revise_skipped` -> `P10` escalate + `review.json` + `"Escalated / not completed"`, 31-run Scorecard Studio headline, 26-ledger replay suite (`25` exact + `1` disclosed `P13->P10`), complete README Disclosed Cuts, and `task.toml` difficulty/`saturated` tags + bugfix `"Fix the bug"` footers + Docker/SHA refresh.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - None currently.

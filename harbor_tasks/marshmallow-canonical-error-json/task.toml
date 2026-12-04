@@ -3,7 +3,7 @@ artifacts = ["/app"]
 
 [metadata]
 author_name = "ForgeBench"
-difficulty = "medium"
+difficulty = "easy"
 category = "feature-development"
 repo = "https://github.com/marshmallow-code/marshmallow"
 base_commit = "a38b7f6842042e65fd1a485ed152ca99f87880c0"
@@ -11,7 +11,7 @@ task_id = "marshmallow-canonical-error-json"
 proposed_symbols = ["format_error_json"]
 model_used = "MiniMax-M3"
 instruction_style = "business"
-tags = ["python", "marshmallow", "formatting", "generated"]
+tags = ["python", "marshmallow", "formatting", "generated", "saturated"]
 
 [verifier]
 timeout_sec = 300.0

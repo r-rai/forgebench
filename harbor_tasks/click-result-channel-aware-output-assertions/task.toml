@@ -3,7 +3,7 @@ artifacts = ["/app"]
 
 [metadata]
 author_name = "ForgeBench"
-difficulty = "medium"
+difficulty = "easy"
 category = "feature-development"
 repo = "https://github.com/pallets/click"
 base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
@@ -11,7 +11,7 @@ task_id = "click-result-channel-aware-output-assertions"
 proposed_symbols = ["assert_output", "assert_output_contains"]
 model_used = "MiniMax-M3"
 instruction_style = "business"
-tags = ["python", "click", "testing", "generated"]
+tags = ["python", "click", "testing", "generated", "saturated"]
 
 [verifier]
 timeout_sec = 300.0

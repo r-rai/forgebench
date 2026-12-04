@@ -1135,7 +1135,7 @@ Implement support for mutually exclusive CLI option constraint groups in `pallet
             ],
         ),
         difficulty="easy",
-        tags=["python", "click", "constraints"],
+        tags=["python", "click", "constraints", "saturated"],
         feature_patch=_CONSTRAINTS_PATCH,
         test_feature_py=_CONSTRAINTS_TESTS,
         fail_to_pass=[
@@ -1237,7 +1237,7 @@ Add support for grouping CLI options into named help sections in `pallets/click`
             ],
         ),
         difficulty="easy",
-        tags=["python", "click", "formatting"],
+        tags=["python", "click", "formatting", "saturated"],
         feature_patch=_FORMATTING_PATCH,
         test_feature_py=_FORMATTING_TESTS,
         fail_to_pass=[
@@ -1354,7 +1354,7 @@ Extend `click.testing.Result` and `click.testing.CliRunner` in `pallets/click` (
             ],
         ),
         difficulty="easy",
-        tags=["python", "click", "testing"],
+        tags=["python", "click", "testing", "saturated"],
         feature_patch=_TESTING_PATCH,
         test_feature_py=_TESTING_TESTS,
         fail_to_pass=[

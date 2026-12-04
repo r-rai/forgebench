@@ -1129,6 +1129,9 @@ def test_grading_rules_footer_is_always_standard() -> None:
     for slug in ("click-command-exception-interceptor", "click-testing-env-mutation-capture"):
         text = (HARBOR_TASKS_DIR / slug / "instruction.md").read_text(encoding="utf-8")
         assert GRADING_RULES_FOOTER in text, slug
+    bug_out = normalize_grading_rules("# Bug\n\nSymptom.\n", task_type="bugfix")
+    assert "- Fix the bug in `src/click/` only." in bug_out
+    assert "- Implement the feature" not in bug_out
 
 
 def test_live_http_paths_are_opt_in(monkeypatch) -> None:

@@ -54,5 +54,5 @@ The `URL` validator searches for another `://` sequence throughout the 10 MB gap
 Applications validating large, user-controlled URL strings can incur avoidable CPU consumption and higher rejection latency. Repeated or concurrent submissions can amplify the cost; valid URL acceptance and the final validation results are unaffected.
 
 ## Grading Rules
-- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- Fix the bug in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
 - The full existing `marshmallow` test suite must still pass.

@@ -59,5 +59,5 @@ A Schema subclass that sets `Meta.register = False` is still added to Marshmallo
 Applications that use `Meta.register = False` to keep schemas out of the global class registry can have those schemas unexpectedly discovered by name. Generated schemas also become globally resolvable, potentially causing unintended class resolution or naming conflicts.
 
 ## Grading Rules
-- Implement the feature in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- Fix the bug in `src/marshmallow/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
 - The full existing `marshmallow` test suite must still pass.

@@ -1575,7 +1575,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1788,7 +1788,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1842,7 +1842,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1893,7 +1893,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "reject",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "easy",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1947,7 +1947,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1970,7 +1970,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -1993,7 +1993,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "business",
       "label": "hard",
       "reason": null,
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "hard",
       "levelsEvaluated": [
         "low",
         "medium"
@@ -3217,8 +3217,8 @@ export const CONTAMINATION: ContaminationEvidence | null = {
 };
 
 export const REPEATABILITY: RepeatabilityEvidence | null = {
-  "recordedAt": "2026-12-04T05:45:41+00:00",
-  "durationSec": 258.4,
+  "recordedAt": "2026-12-04T12:58:59+00:00",
+  "durationSec": 1391.8,
   "summary": {
     "taskCount": 19,
     "trialsPerAgent": 3,
@@ -3567,8 +3567,8 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
     "profile": "click",
     "packageCount": 5,
     "fileCount": 75,
-    "run1Sha256": "d1a76e21cf09cef2d8bb346febfb30364e86f30aec21fc44921513eea08f561d",
-    "run2Sha256": "d1a76e21cf09cef2d8bb346febfb30364e86f30aec21fc44921513eea08f561d",
+    "run1Sha256": "bdd630ca9cb6aba95e4f1c9933989c3c685e33f48669f40a9411f68252c3a77a",
+    "run2Sha256": "bdd630ca9cb6aba95e4f1c9933989c3c685e33f48669f40a9411f68252c3a77a",
     "treesIdentical": true,
     "matchesCommittedCurated": true,
     "packages": [
@@ -3590,25 +3590,25 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
       },
       {
         "slug": "click-grouped-help-sections",
-        "run1Sha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
-        "run2Sha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
-        "committedSha256": "84786e1e1de2d2cefceb5517583906ef4bc57a052db57ecc293e49adb98ea33d",
+        "run1Sha256": "d21ec252d552295d351d08837a5e4478a0aa852a2e812205eb65a1a745d71acd",
+        "run2Sha256": "d21ec252d552295d351d08837a5e4478a0aa852a2e812205eb65a1a745d71acd",
+        "committedSha256": "d21ec252d552295d351d08837a5e4478a0aa852a2e812205eb65a1a745d71acd",
         "identical": true,
         "matchesCommitted": true
       },
       {
         "slug": "click-mutex-option-groups",
-        "run1Sha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
-        "run2Sha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
-        "committedSha256": "2f6d4350f81dfabfcc5f00f6f0015df24af6d08602b1dec3972b801984ed131e",
+        "run1Sha256": "cd5246df9f5e304a4a99c0033b327f1767c3d9fb2ed84405babe748b1a2aebf2",
+        "run2Sha256": "cd5246df9f5e304a4a99c0033b327f1767c3d9fb2ed84405babe748b1a2aebf2",
+        "committedSha256": "cd5246df9f5e304a4a99c0033b327f1767c3d9fb2ed84405babe748b1a2aebf2",
         "identical": true,
         "matchesCommitted": true
       },
       {
         "slug": "click-runner-transcript-json",
-        "run1Sha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
-        "run2Sha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
-        "committedSha256": "81616088768e902f69f5b210568cb85193750367d9fbc03c63cd399eeac9523e",
+        "run1Sha256": "9f2ba2958369c0d02ea05c1cf20504b547d90ea1909c21da60c0fb59247ba3e6",
+        "run2Sha256": "9f2ba2958369c0d02ea05c1cf20504b547d90ea1909c21da60c0fb59247ba3e6",
+        "committedSha256": "9f2ba2958369c0d02ea05c1cf20504b547d90ea1909c21da60c0fb59247ba3e6",
         "identical": true,
         "matchesCommitted": true
       }

@@ -28,5 +28,5 @@ When click.STRING converts a bytes value on a system using a non-UTF-8 filesyste
 Applications using the public string conversion for byte values can receive corrupted text on non-UTF-8 systems. This affects custom parameter handling and byte-valued configuration data that relies on click.STRING to produce text.
 
 ## Grading Rules
-- Implement the feature in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
+- Fix the bug in `src/click/` only. Do not add, modify, or delete anything under `tests/`, any `conftest.py`, or packaging/pytest configuration (`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level modules under `src/`. The grader checksums these files and scores `0.0` on any change.
 - The full existing `click` test suite must still pass.

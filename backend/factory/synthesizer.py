@@ -69,15 +69,21 @@ GRADING_RULES_FOOTER = (
 _GRADING_SECTION_RE = re.compile(r"^##[ \t]+grading rules[ \t]*$.*?(?=^##[ \t]|\Z)", re.IGNORECASE | re.MULTILINE | re.DOTALL)
 
 
-def _grading_rules_footer(profile: RepoProfile | None = None) -> str:
+def _grading_rules_footer(
+    profile: RepoProfile | None = None,
+    task_type: str = "feature",
+) -> str:
+    verb = "Fix the bug" if task_type == "bugfix" else "Implement the feature"
     if profile is None or (profile.package == "click" and profile.src_root == "src"):
-        return GRADING_RULES_FOOTER
+        if task_type == "feature":
+            return GRADING_RULES_FOOTER
+        return GRADING_RULES_FOOTER.replace("Implement the feature", verb, 1)
     pkg_dir = f"{profile.src_root.rstrip('/')}/{profile.package}/"
     tests_dir = f"{profile.tests_root.rstrip('/')}/"
     src_dir = f"{profile.src_root.rstrip('/')}/"
     return (
         "## Grading Rules\n"
-        f"- Implement the feature in `{pkg_dir}` only. Do not add, modify, or delete anything "
+        f"- {verb} in `{pkg_dir}` only. Do not add, modify, or delete anything "
         f"under `{tests_dir}`, any `conftest.py`, or packaging/pytest configuration "
         "(`pyproject.toml`, `setup.cfg`, `tox.ini`, `pytest.ini`), and do not add new top-level "
         f"modules under `{src_dir}`. The grader checksums these files and scores `0.0` on any change.\n"
@@ -86,7 +92,9 @@ def _grading_rules_footer(profile: RepoProfile | None = None) -> str:
 
 
 def normalize_grading_rules(
-    instruction_md: str, profile: RepoProfile | None = None
+    instruction_md: str,
+    profile: RepoProfile | None = None,
+    task_type: str = "feature",
 ) -> str:
     """Make every task end with the standard `## Grading Rules` footer.
 
@@ -95,7 +103,7 @@ def normalize_grading_rules(
     proposer wrote in its own Grading Rules section are kept below it (they can carry contract
     detail), as plain bullets. Idempotent.
     """
-    footer_base = _grading_rules_footer(profile)
+    footer_base = _grading_rules_footer(profile, task_type=task_type)
     extra: list[str] = []
     std_lines = {ln.strip() for ln in footer_base.splitlines()}
     for m in _GRADING_SECTION_RE.finditer(instruction_md):
@@ -688,7 +696,9 @@ def validate_proposed_contract(
             )
             break
 
-    normalized_instr = normalize_grading_rules(instr, profile=prof)
+    normalized_instr = normalize_grading_rules(
+        instr, profile=prof, task_type=getattr(contract, "task_type", "feature")
+    )
 
     normalized = contract.model_copy(
         update={

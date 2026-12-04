@@ -10,7 +10,7 @@ base_commit = "a38b7f6842042e65fd1a485ed152ca99f87880c0"
 task_id = "marshmallow-exact-type-validator"
 proposed_symbols = ["ExactType"]
 model_used = "MiniMax-M3"
-tags = ["python", "marshmallow", "constraints", "generated"]
+tags = ["python", "marshmallow", "constraints", "generated", "saturated"]
 
 [verifier]
 timeout_sec = 300.0
