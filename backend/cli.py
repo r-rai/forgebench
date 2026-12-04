@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -535,7 +536,7 @@ def _cmd_generate_propose(
     ]
     proposal_slots = [slots_grid[i % len(slots_grid)] for i in range(propose_count)]
 
-    use_orchestrated = bool(getattr(args, "orchestrated", False)) and not bool(getattr(args, "legacy", False))
+    use_orchestrated = not bool(getattr(args, "legacy", False))
     modes = load_modes() if use_orchestrated else {}
     registry = ProviderRegistry(modes=modes) if use_orchestrated else None
     judge_agent = JudgeAgent(registry=registry, modes=modes) if use_orchestrated else None
@@ -637,9 +638,30 @@ def _cmd_generate_propose(
                         "provider": "minimax",
                         "model": prop.model_used,
                         "verdict": "reject",
+                        "artifactsShown": [{"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}],
+                        "blindnessCheck": "pass",
                         "parsedOutput": {"passed": False, "reason": prop.rejection_reason},
                         "costUsd": prop.cost_usd,
                         "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
+                    },
+                )
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "orchestrator",
+                        "round": 0,
+                        "name": "decide P1",
+                        "policyRule": "P1",
+                        "decision": "reject",
+                        "verdict": "reject",
+                        "inputsUsed": {
+                            "gatesEvaluated": True,
+                            "gatesPassed": False,
+                            "failedGate": prop.rejection_reason,
+                        },
+                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {prop.rejection_reason}",
+                        "costUsd": 0.0,
                     },
                 )
             entries.append(
@@ -688,9 +710,30 @@ def _cmd_generate_propose(
                         "provider": "minimax",
                         "model": prop.model_used,
                         "verdict": "reject",
+                        "artifactsShown": [{"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}],
+                        "blindnessCheck": "pass",
                         "parsedOutput": {"passed": False, "slug": contract.slug, "reason": reason},
                         "costUsd": prop.cost_usd,
                         "tokens": {"input": prop.prompt_tokens, "output": prop.completion_tokens},
+                    },
+                )
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "orchestrator",
+                        "round": 0,
+                        "name": "decide P1",
+                        "policyRule": "P1",
+                        "decision": "reject",
+                        "verdict": "reject",
+                        "inputsUsed": {
+                            "gatesEvaluated": True,
+                            "gatesPassed": False,
+                            "failedGate": reason,
+                        },
+                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {reason}",
+                        "costUsd": 0.0,
                     },
                 )
             entries.append(
@@ -765,6 +808,25 @@ def _cmd_generate_propose(
                         "parsedOutput": {"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
                         "costUsd": synth_cost,
                         "tokens": {"input": tot_in, "output": tot_out},
+                    },
+                )
+                append_event(
+                    ledger,
+                    {
+                        "itemId": item_id,
+                        "agent": "orchestrator",
+                        "round": 1,
+                        "name": "decide P1",
+                        "policyRule": "P1",
+                        "decision": "reject",
+                        "verdict": "reject",
+                        "inputsUsed": {
+                            "gatesEvaluated": True,
+                            "gatesPassed": False,
+                            "failedGate": reason,
+                        },
+                        "explanation": f"Rejected under P1 (early contract/synthesis failure): {reason}",
+                        "costUsd": 0.0,
                     },
                 )
             entries.append(
@@ -1075,7 +1137,7 @@ def _cmd_generate_propose(
                                 reasoning_effort=effort_override,
                                 p2p_files=p2p_files,
                                 p2p_checksums=p2p_checksums,
-                                judge_feedback_names=target_tests or ["judge_revision_requested"],
+                                judge_feedback_names="; ".join(target_tests) if target_tests else "judge_revision_requested",
                             )
                             tot_in += rev_synth.total_prompt_tokens
                             tot_out += rev_synth.total_completion_tokens
@@ -2132,19 +2194,18 @@ def _request_profile_ctx(
         prof = ctx["profile"]
         verifier = WorktreeVerifier(profile=prof)
         packager = HarborPackager(profile=prof)
-        p2p_files, p2p_checksums = verifier.collect_p2p_checksums()
-        p2p_baseline = verifier.probe_base_p2p(p2p_files)
-        integrity = build_integrity_manifest(
-            p2p_files,
-            p2p_checksums,
-            p2p_expected_passed=p2p_baseline.p2p_passed,
-            profile=prof,
-        )
+        p2p_files, p2p_checksums, p2p_count = verifier.filter_stable_p2p_3x(runs=3)
+        integrity = build_integrity_manifest(verifier.repo_path, prof.base_commit, p2p_count)
         synthesizer = BlindDualHeadSynthesizer(
             cartographer=ctx["cartographer"],
             verifier=verifier,
-            request_timeout_sec=_cli_synth_timeout_seconds(True, None),
+            timeout_seconds=_cli_synth_timeout_seconds(),
+            profile=prof,
         )
+        feat_spec = ctx["orch"].specialists.get("feature")
+        if feat_spec is not None and hasattr(feat_spec, "synthesizer"):
+            feat_spec.synthesizer = synthesizer
+            feat_spec.cartographer = ctx["cartographer"]
         mem_store = RepoMemoryStore(prof.name)
         ctx.update(
             {
@@ -2280,6 +2341,8 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "round": 0,
                     "provider": r_res.provider,
                     "model": r_res.model,
+                    "artifactsShown": r_res.artifacts_shown,
+                    "blindnessCheck": r_res.blindness_check,
                     "parsedOutput": r_parsed,
                     "costUsd": r_res.cost_usd,
                     "latencyMs": r_res.latency_ms,
@@ -2445,13 +2508,18 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 contract = candidate.contract
                 if contract is None or not candidate.test_feature_py or not candidate.feature_patch:
                     return {"passed": False, "failedGate": "missing_candidate_artifacts"}
-                bp = candidate.blueprint or TaskBlueprint(
-                    contract=contract,
-                    difficulty="medium",
-                    tags=[contract.dimension, "request", prof_name],
-                    feature_patch=candidate.feature_patch,
-                    test_feature_py=candidate.test_feature_py,
-                    fail_to_pass=list(candidate.fail_to_pass),
+                synth_res = candidate.synthesis
+                bp = (
+                    synth_res.blueprint
+                    if synth_res is not None and synth_res.blueprint is not None
+                    else TaskBlueprint(
+                        contract=contract,
+                        difficulty="medium",
+                        tags=[contract.dimension, "request", prof_name],
+                        feature_patch=candidate.feature_patch,
+                        test_feature_py=candidate.test_feature_py,
+                        fail_to_pass=list(candidate.fail_to_pass),
+                    )
                 )
                 ambiguity_summary: dict | None = None
                 amb_cost = 0.0
@@ -2487,8 +2555,8 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     feature_patch=candidate.feature_patch,
                     test_feature_py=candidate.test_feature_py,
                     fail_to_pass=list(candidate.fail_to_pass),
-                    novelty_score=float(candidate.metadata.get("noveltyScore", 0.9)),
-                    model_used=str(candidate.model or "MiniMax-M3"),
+                    novelty_score=float(synth_res.novelty_score if synth_res is not None else 0.9),
+                    model_used=str(synth_res.model_used if synth_res is not None else "MiniMax-M3"),
                     p2p_files=ctx["p2p_files"],
                     p2p_checksums=ctx["p2p_checksums"],
                     integrity=ctx["integrity"],
@@ -2523,7 +2591,13 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 }
 
             res_item = ctx["orch"].run_item(
-                {"itemId": iid, "text": txt, "profile": prof_name},
+                {
+                    "itemId": iid,
+                    "text": txt,
+                    "profile": prof_name,
+                    "p2p_files": ctx["p2p_files"],
+                    "p2p_checksums": ctx["p2p_checksums"],
+                },
                 ledger=ledger,
                 symbol_summary=ctx["sym_summary"],
                 retrieval_results=hits,

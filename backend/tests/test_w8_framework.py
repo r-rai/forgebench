@@ -69,6 +69,23 @@ def test_tasktypes_registry_and_blackbox_gate() -> None:
     assert not check_blackbox_tests(bad_fb, task_type="bugfix", package="click").passed
     assert check_blackbox_tests(bad_fb, task_type="refactor", package="click").passed
 
+    # Existing public package symbols must be permitted when passed via public_api_exports
+    good_pub = (
+        "import click\n"
+        "from click.testing import CliRunner\n"
+        "def test_ok():\n"
+        "    runner = CliRunner()\n"
+        "    click.echo('hi')\n"
+        "    assert click.UsageError is not None\n"
+    )
+    assert check_blackbox_tests(
+        good_pub,
+        task_type="feature",
+        package="click",
+        public_api_exports={"CliRunner", "echo", "UsageError", "testing"},
+        interface=["aliases"],
+    ).passed
+
 
 def test_leak_gate_and_templates() -> None:
     patch = (
@@ -183,3 +200,106 @@ def test_packager_bugfix_dockerfile_fb_structure_and_toml_byte_identity(tmp_path
     )
     assert (tdir / "tests" / "fb_structure.py").is_file()
     assert 'task_type = "refactor"' in (tdir / "task.toml").read_text(encoding="utf-8")
+
+
+def test_blind_solver_json_edits_and_repair(monkeypatch) -> None:
+    from backend.factory.providers import ProviderCallResult
+    from backend.factory.synthesizer import BlindDualHeadSynthesizer
+
+    synth = BlindDualHeadSynthesizer()
+    bp = BLUEPRINTS["constraints"]
+
+    bad_resp = ProviderCallResult(
+        ok=True, provider="gemini", model="gemini-3.8-flash", content='{"edits": []}', cost_usd=0.005, latency_ms=100
+    )
+    good_resp = ProviderCallResult(
+        ok=True,
+        provider="gemini",
+        model="gemini-3.8-flash",
+        content=(
+            '{"edits": [{"path": "b/src/click/core.py", '
+            '"search": "class Group(Command):", '
+            '"replace": "class Group(Command):\\n    pass"}]}'
+        ),
+        cost_usd=0.007,
+        latency_ms=120,
+    )
+    calls: list[dict] = []
+
+    class FakeReg:
+        def call_role(self, role: str, messages: list[dict[str, str]], **kwargs):
+            calls.append({"role": role, "messages": messages, **kwargs})
+            return bad_resp if len(calls) == 1 else good_resp
+
+    class FakeOra:
+        reward = 1.0
+        f2p_passed = len(bp.fail_to_pass)
+        f2p_total = len(bp.fail_to_pass)
+        f2p_results = {n: True for n in bp.fail_to_pass}
+
+    monkeypatch.setattr(synth, "_apply_edit_blocks_in_worktree", lambda *a, **kw: ("diff --git a/x b/x\n", None))
+    monkeypatch.setattr(synth.verifier, "evaluate_patch_in_worktree", lambda *a, **kw: FakeOra())
+
+    res = synth.run_blind_solver_sample(
+        bp.contract,
+        temperature=0.2,
+        provider_registry=FakeReg(),
+        p2p_files=[],
+        p2p_checksums={},
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+    )
+    assert len(calls) == 2
+    assert calls[0]["json_mode"] is True
+    assert res["formatError"] is False
+    assert res["applied"] is True
+    assert res["f2pAllPassed"] is True
+    assert res["provider"] == "gemini"
+    assert res["costUsd"] == 0.012
+
+
+def test_synthesize_contract_blind_2x2_cross_pair(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from backend.factory.synthesizer import BlindDualHeadSynthesizer
+
+    synth = BlindDualHeadSynthesizer()
+    bp = BLUEPRINTS["constraints"]
+
+    head_a_patches = ["patch_a1", "patch_a2"]
+    head_b_suites = [
+        ("tests_b1", ["tests/test_feature.py::test_1", "tests/test_feature.py::test_2", "tests/test_feature.py::test_3", "tests/test_feature.py::test_4"]),
+        ("tests_b2", ["tests/test_feature.py::test_1", "tests/test_feature.py::test_2", "tests/test_feature.py::test_3", "tests/test_feature.py::test_4"]),
+    ]
+    a_calls = iter(head_a_patches)
+    b_calls = iter(head_b_suites)
+
+    monkeypatch.setattr(synth, "_build_client", lambda: object())
+    monkeypatch.setattr(synth, "_synthesize_head_a", lambda *a, **kw: (next(a_calls), 0))
+    monkeypatch.setattr(synth, "_synthesize_head_b", lambda *a, **kw: (*next(b_calls), 0))
+    monkeypatch.setattr(
+        synth.cartographer,
+        "check_upstream_non_existence",
+        lambda *a, **kw: SimpleNamespace(passed=True, conflicting_symbols=[]),
+    )
+
+    def fake_eval(patch, test_py, nodes, *a, **kw):
+        if patch is None:
+            return SimpleNamespace(reward=0.0, f2p_passed=0, f2p_total=len(nodes), p2p_ok=True, f2p_results={})
+        # (a1, b1) disagrees, (a2, b2) disagrees, but cross-pair (a1, b2) agrees cleanly!
+        win = (patch == "patch_a1" and test_py == "tests_b2")
+        return SimpleNamespace(
+            reward=1.0 if win else 0.75,
+            f2p_passed=4 if win else 3,
+            f2p_total=4,
+            p2p_ok=True,
+            f2p_results={n: True for n in nodes},
+        )
+
+    monkeypatch.setattr(synth.verifier, "evaluate_patch_in_worktree", fake_eval)
+
+    res = synth.synthesize_contract(bp.contract, demo_mode=False, p2p_files=[], p2p_checksums={})
+    assert res.accepted is True
+    assert res.fallback_used is False
+    assert res.feature_patch == "patch_a1"
+    assert res.test_feature_py == "tests_b2"
+    assert res.live_rounds[-1].get("crossPair") is True

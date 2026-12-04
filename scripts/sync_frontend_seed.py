@@ -282,7 +282,7 @@ def _factory_run_view(data: dict | None) -> dict | None:
         doc = e.get("docker") or None
         entries.append({
             "index": e["index"],
-            "dimension": e["dimension"],
+            "dimension": e.get("dimension") or e.get("taskType") or "feature",
             "slug": e.get("slug"),
             "title": e.get("title"),
             "proposedSymbols": e.get("proposedSymbols") or [],
@@ -523,8 +523,8 @@ def _orchestrated_ledgers_view() -> list[dict]:
                     "round": ev.get("round", 0),
                     "startTime": ev.get("startTime", raw.get("recordedAt", "")),
                     "endTime": ev.get("endTime", raw.get("recordedAt", "")),
-                    "latencyMs": ev.get("latencyMs", 0),
-                    "costUsd": ev.get("costUsd", 0.0),
+                    "latencyMs": ev.get("latencyMs") or 0,
+                    "costUsd": ev.get("costUsd") or 0.0,
                     "provider": ev.get("provider"),
                     "model": ev.get("model"),
                     "policyRule": ev.get("policyRule"),
@@ -535,7 +535,7 @@ def _orchestrated_ledgers_view() -> list[dict]:
                     "inputsUsed": ev.get("inputsUsed"),
                     "wouldHave": ev.get("wouldHave"),
                     "blindnessCheck": ev.get("blindnessCheck"),
-                    "artifactsShown": ev.get("artifactsShown"),
+                    "artifactsShown": ev.get("artifactsShown") or [],
                     "error": ev.get("error"),
                 }
                 for i, ev in enumerate(item_events)

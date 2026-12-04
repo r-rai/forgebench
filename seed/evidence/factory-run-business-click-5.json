@@ -1,0 +1,922 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-46086559eb4a",
+  "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+  "recordedAt": "2026-12-04T01:47:14+00:00",
+  "mode": "orchestrated",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.392283,
+  "geminiCostUsd": 0.034223,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.426506,
+  "headHash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-result-channel-aware-output-assertions",
+      "title": "Channel-Aware Result Output Assertions",
+      "proposedSymbols": [
+        "assert_output",
+        "assert_output_contains"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-result-channel-aware-output-assertions",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1731,
+          "completionTokens": 13740,
+          "reasoningTokens": 12173,
+          "costUsd": 0.017007
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9477,
+            "completionTokens": 3263,
+            "reasoningTokens": 2381,
+            "costUsd": 0.006759,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9598,
+            "completionTokens": 11992,
+            "reasoningTokens": 9929,
+            "costUsd": 0.01727,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": true,
+            "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": true,
+            "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": true,
+            "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": true,
+            "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": true,
+            "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": true,
+            "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 7,
+        "f2pTotal": 7,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 11,
+        "mutantsTotal": 11,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_output (src/click/testing.py:325)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in assert_output (src/click/testing.py:324)",
+            "reward": 0.43,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in assert_output (src/click/testing.py:324)",
+            "reward": 0.29,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_output (src/click/testing.py:328)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in assert_output (src/click/testing.py:327)",
+            "reward": 0.43,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_output (src/click/testing.py:324)",
+            "reward": 0.29,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_output (src/click/testing.py:331)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in assert_output (src/click/testing.py:330)",
+            "reward": 0.57,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in assert_output (src/click/testing.py:327)",
+            "reward": 0.29,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_output (src/click/testing.py:337)",
+            "reward": 0.71,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_output (src/click/testing.py:327)",
+            "reward": 0.29,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.66
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "Result.assert_output compares each supplied expectation for full, case-sensitive equality with the corresponding Result.stdout or Result.stderr value and returns None when all selected comparisons pass.",
+            "tests": [
+              "test_assert_output_matches_each_selected_channel_without_mutating_result",
+              "test_assert_output_empty_string_matches_only_an_empty_channel",
+              "test_assert_output_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Result.assert_output_contains compares each supplied expectation as a case-sensitive substring of the corresponding Result.stdout or Result.stderr value and returns None when all selected comparisons pass; an empty expected substring always succeeds.",
+            "tests": [
+              "test_assert_output_contains_matches_substrings_and_accepts_empty_expectations",
+              "test_assert_output_contains_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Passing None for one expectation skips only that channel, while passing None for both raises ValueError with the exact message \"at least one expected output stream is required\".",
+            "tests": [
+              "test_assert_output_matches_each_selected_channel_without_mutating_result",
+              "test_assert_output_contains_matches_substrings_and_accepts_empty_expectations",
+              "test_assert_output_helpers_require_at_least_one_expected_stream"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "A non-string stdout expectation raises TypeError with the exact message \"expected_stdout must be a str or None\"; a non-string stderr expectation raises TypeError with the exact message \"expected_stderr must be a str or None\". String subclasses are accepted.",
+            "tests": [
+              "test_assert_output_helpers_validate_types_in_the_specified_order"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "An exact-match failure raises AssertionError. Its stdout message is \"stdout output mismatch: expected {expected_stdout!r}, got {actual_stdout!r}\"; its stderr message is \"stderr output mismatch: expected {expected_stderr!r}, got {actual_stderr!r}\".",
+            "tests": [
+              "test_assert_output_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "A containment failure raises AssertionError. Its stdout message is \"stdout output does not contain {expected_stdout!r}: got {actual_stdout!r}\"; its stderr message is \"stderr output does not contain {expected_stderr!r}: got {actual_stderr!r}\".",
+            "tests": [
+              "test_assert_output_contains_failure_messages_and_stdout_comparison_precedence"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P7",
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 62341,
+      "completionTokens": 33619,
+      "reasoningTokens": 24483,
+      "estimatedCostUsd": 0.08019,
+      "latencyMs": 246882
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-enum-member-param-type",
+      "title": "Enum Member Parameter Type",
+      "proposedSymbols": [
+        "EnumParamType"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1958,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019787
+        },
+        {
+          "attempt": 2,
+          "slug": "click-enum-member-param-type",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18000,
+          "completionTokens": 5069,
+          "reasoningTokens": 2923,
+          "costUsd": 0.011483
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 19958,
+      "completionTokens": 21069,
+      "reasoningTokens": 18923,
+      "estimatedCostUsd": 0.03127,
+      "latencyMs": 461379
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-inline-help-definition-lists",
+      "title": "Inline Definition Lists for Option and Command Help",
+      "proposedSymbols": [
+        "write_inline_dl",
+        "set_help_inline"
+      ],
+      "targetModules": [
+        "src/click/formatting.py",
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2260,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019878
+        },
+        {
+          "attempt": 2,
+          "slug": "click-inline-help-definition-lists",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18302,
+          "completionTokens": 2545,
+          "reasoningTokens": 1010,
+          "costUsd": 0.008545
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 111411,
+            "completionTokens": 17620,
+            "reasoningTokens": 16699,
+            "costUsd": 0.054567,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 175441,
+            "completionTokens": 33930,
+            "reasoningTokens": 32166,
+            "costUsd": 0.093348,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_default_and_disabled_command_keep_definition_list_layout": true,
+            "tests/test_feature.py::test_command_inline_options_keep_order_metadata_and_argument_layout": true,
+            "tests/test_feature.py::test_group_inline_lists_commands_without_configuring_child_commands": false,
+            "tests/test_feature.py::test_write_inline_dl_validates_all_rows_before_writing": true,
+            "tests/test_feature.py::test_write_inline_dl_formats_partial_rows_in_order_without_trailing_whitespace": true,
+            "tests/test_feature.py::test_write_inline_dl_wraps_at_current_indent_and_preserves_paragraphs": true,
+            "tests/test_feature.py::test_set_help_inline_rejects_non_boolean_values": true,
+            "tests/test_feature.py::test_no_args_is_help_and_custom_help_options_use_inline_layout": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 162675,
+            "completionTokens": 22166,
+            "reasoningTokens": 19822,
+            "costUsd": 0.075402,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 111610,
+            "completionTokens": 24852,
+            "reasoningTokens": 23005,
+            "costUsd": 0.063306,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_write_inline_dl_rejects_malformed_rows_before_writing": true,
+            "tests/test_feature.py::test_write_inline_dl_formats_pairs_and_one_sided_rows": true,
+            "tests/test_feature.py::test_write_inline_dl_wraps_with_aligned_indentation": true,
+            "tests/test_feature.py::test_command_inline_help_preserves_existing_layout_and_metadata": false,
+            "tests/test_feature.py::test_group_inline_help_formats_options_and_commands": true,
+            "tests/test_feature.py::test_parent_inline_help_does_not_configure_child": false,
+            "tests/test_feature.py::test_no_args_help_uses_inline_layout_with_custom_help_option": true,
+            "tests/test_feature.py::test_set_help_inline_rejects_non_bool_values": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+      "promptTokens": 581699,
+      "completionTokens": 117113,
+      "reasoningTokens": 108702,
+      "estimatedCostUsd": 0.315046,
+      "latencyMs": 931044
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.041036,
+      "tokens": {
+        "input": 56251,
+        "output": 31032
+      },
+      "seq": 1,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:23:43.407+00:00",
+      "endTime": "2026-12-04T01:23:43.407+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 56251,
+        "gen_ai.usage.output_tokens": 31032,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.041036,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "f641fb483e762cccc324b06e13908bfb44577643c7e9b924fe17adafe9a3857a"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.034223,
+      "seq": 2,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:23:43.407+00:00",
+      "endTime": "2026-12-04T01:23:43.407+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.034223,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "f641fb483e762cccc324b06e13908bfb44577643c7e9b924fe17adafe9a3857a",
+      "hash": "b1a74ebc45e5fed2a75144f8f01145d0bcdb1ab7c6116ae840224b6b0c51ffa9"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "7/7",
+        "p2p": "2434/2434",
+        "mutantsKilled": 11,
+        "noveltyScore": 0.66,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:23:43.407+00:00",
+      "endTime": "2026-12-04T01:23:43.407+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "b1a74ebc45e5fed2a75144f8f01145d0bcdb1ab7c6116ae840224b6b0c51ffa9",
+      "hash": "8270b67dbe305d8df9700949437540b89f38ef189331111a3ffda2c891418598"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "Result.assert_output compares each supplied expectation for full, case-sensitive equality with the corresponding Result.stdout or Result.stderr value and returns None when all selected comparisons pass.",
+            "tests": [
+              "test_assert_output_matches_each_selected_channel_without_mutating_result",
+              "test_assert_output_empty_string_matches_only_an_empty_channel",
+              "test_assert_output_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Result.assert_output_contains compares each supplied expectation as a case-sensitive substring of the corresponding Result.stdout or Result.stderr value and returns None when all selected comparisons pass; an empty expected substring always succeeds.",
+            "tests": [
+              "test_assert_output_contains_matches_substrings_and_accepts_empty_expectations",
+              "test_assert_output_contains_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Passing None for one expectation skips only that channel, while passing None for both raises ValueError with the exact message \"at least one expected output stream is required\".",
+            "tests": [
+              "test_assert_output_matches_each_selected_channel_without_mutating_result",
+              "test_assert_output_contains_matches_substrings_and_accepts_empty_expectations",
+              "test_assert_output_helpers_require_at_least_one_expected_stream"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "A non-string stdout expectation raises TypeError with the exact message \"expected_stdout must be a str or None\"; a non-string stderr expectation raises TypeError with the exact message \"expected_stderr must be a str or None\". String subclasses are accepted.",
+            "tests": [
+              "test_assert_output_helpers_validate_types_in_the_specified_order"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "An exact-match failure raises AssertionError. Its stdout message is \"stdout output mismatch: expected {expected_stdout!r}, got {actual_stdout!r}\"; its stderr message is \"stderr output mismatch: expected {expected_stderr!r}, got {actual_stderr!r}\".",
+            "tests": [
+              "test_assert_output_failure_messages_and_stdout_comparison_precedence"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "A containment failure raises AssertionError. Its stdout message is \"stdout output does not contain {expected_stdout!r}: got {actual_stdout!r}\"; its stderr message is \"stderr output does not contain {expected_stderr!r}: got {actual_stderr!r}\".",
+            "tests": [
+              "test_assert_output_contains_failure_messages_and_stdout_comparison_precedence"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "3f5cd1e61fe4aacf3fec605304cb24d270948dd202907b6b79b02810d1d99255"
+        },
+        {
+          "kind": "tests",
+          "sha256": "685cac4842e771678114dc5f5fd16496faee225a2995a328c22fa14dae23ac19"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "53b3cfe3af437c4d6cd3341676a241419203f335387a52db0e68153ce5b4f7cb"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "fffea26be230295b54b7f70e212cff7e6b13af499d18df7bc9de18319c225b50"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "ab9d5ed6ec8bb6b6034fbd95f693456e59889d5fe6be411796ee022fbc5e57f5"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.004931,
+      "tokens": {
+        "input": 6090,
+        "output": 2587
+      },
+      "latencyMs": 18492,
+      "error": null,
+      "seq": 4,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:24:01.922+00:00",
+      "endTime": "2026-12-04T01:24:01.922+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 6090,
+        "gen_ai.usage.output_tokens": 2587,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.004931,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "8270b67dbe305d8df9700949437540b89f38ef189331111a3ffda2c891418598",
+      "hash": "5cfebaa2b5f7f7738378b36e3749652f7b42b2fa88793bddd75d97dda5fe7a78"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P7",
+      "decision": "accept",
+      "verdict": "accept",
+      "policyRule": "P7",
+      "reason": "judge_accept",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gates": "all_pass",
+        "verdict": "accept",
+        "minScore": 5,
+        "meanScore": 5.0
+      },
+      "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:24:01.923+00:00",
+      "endTime": "2026-12-04T01:24:01.923+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P7",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "5cfebaa2b5f7f7738378b36e3749652f7b42b2fa88793bddd75d97dda5fe7a78",
+      "hash": "d6c91b2d11441de452bd5995be0d9f635ef9bb6b4939c2cb5674405888aae12c"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.03127,
+      "tokens": {
+        "input": 19958,
+        "output": 21069
+      },
+      "seq": 6,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:31:43.311+00:00",
+      "endTime": "2026-12-04T01:31:43.311+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 19958,
+        "gen_ai.usage.output_tokens": 21069,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.03127,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d6c91b2d11441de452bd5995be0d9f635ef9bb6b4939c2cb5674405888aae12c",
+      "hash": "21477380d4dcd1e6ee24dd32fa58b6e20d0032fa564b6a06180d5b0aecae84c0"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)"
+      },
+      "costUsd": 0.315046,
+      "tokens": {
+        "input": 581699,
+        "output": 117113
+      },
+      "seq": 7,
+      "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:47:14.356+00:00",
+      "endTime": "2026-12-04T01:47:14.356+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 581699,
+        "gen_ai.usage.output_tokens": 117113,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.315046,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "21477380d4dcd1e6ee24dd32fa58b6e20d0032fa564b6a06180d5b0aecae84c0",
+      "hash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb"
+    }
+  ],
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 1
+}

@@ -1,0 +1,799 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-42ced2edc842",
+  "traceId": "38219fa553454b37a612d7418291dbbd",
+  "recordedAt": "2026-12-04T01:13:52+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.439959,
+  "geminiCostUsd": 0.437828,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.877787,
+  "headHash": "accf2fb81db76c105321d8fdccddaf251ca3dd368f997074f854dc29508f041f",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-grouped-validation-error-summary",
+      "title": "Grouped Validation Error Summary",
+      "proposedSymbols": [
+        "format_error_summary"
+      ],
+      "targetModules": [
+        "src/marshmallow/error_store.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1126,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019538
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-grouped-validation-error-summary",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17168,
+          "completionTokens": 2497,
+          "reasoningTokens": 936,
+          "costUsd": 0.008147
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20749,
+            "completionTokens": 17918,
+            "reasoningTokens": 16980,
+            "costUsd": 0.027727,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20942,
+            "completionTokens": 19619,
+            "reasoningTokens": 17812,
+            "costUsd": 0.029825,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8571,
+          "f2pPassed": 6,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_summary_is_public_and_returns_the_exact_shape": true,
+            "tests/test_feature.py::test_validation_error_is_formatted_from_normalized_messages": false,
+            "tests/test_feature.py::test_error_store_uses_stored_errors_and_separates_schema_errors": true,
+            "tests/test_feature.py::test_nested_field_errors_are_flattened_ordered_and_counted": true,
+            "tests/test_feature.py::test_sequence_and_string_sources_are_schema_messages": true,
+            "tests/test_feature.py::test_empty_structures_and_empty_strings_are_valid": true,
+            "tests/test_feature.py::test_invalid_sources_and_structures_raise_documented_type_errors": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 59985,
+      "completionTokens": 56034,
+      "reasoningTokens": 51728,
+      "estimatedCostUsd": 0.085237,
+      "latencyMs": 528204
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-exact-rational-field",
+      "title": "Exact Rational Number Field",
+      "proposedSymbols": [
+        "Rational"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1351,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019605
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-exact-rational-field",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17393,
+          "completionTokens": 2149,
+          "reasoningTokens": 458,
+          "costUsd": 0.007797
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65093,
+            "completionTokens": 21705,
+            "reasoningTokens": 20263,
+            "costUsd": 0.045574,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65304,
+            "completionTokens": 19706,
+            "reasoningTokens": 17211,
+            "costUsd": 0.043239,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_load_accepts_supported_values_and_normalizes_to_fraction": true,
+            "tests/test_feature.py::test_load_rejects_unsupported_types_and_malformed_rational_strings": true,
+            "tests/test_feature.py::test_minimum_and_maximum_bounds_are_inclusive": true,
+            "tests/test_feature.py::test_serialization_returns_canonical_strings_and_handles_none": true,
+            "tests/test_feature.py::test_constructor_validates_bounds_and_strip_whitespace_option": true,
+            "tests/test_feature.py::test_inherited_null_required_and_default_behavior_is_preserved": true,
+            "tests/test_feature.py::test_custom_error_messages_and_field_metadata_are_supported": true,
+            "tests/test_feature.py::test_validators_receive_deserialized_fraction_and_mapping": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65093,
+            "completionTokens": 22505,
+            "reasoningTokens": 20864,
+            "costUsd": 0.046534,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65304,
+            "completionTokens": 20856,
+            "reasoningTokens": 18295,
+            "costUsd": 0.044619,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_rational_deserializes_supported_values_to_reduced_fractions": true,
+            "tests/test_feature.py::test_rational_rejects_unsupported_types_and_malformed_strings": true,
+            "tests/test_feature.py::test_rational_whitespace_option_applies_to_values_and_bounds": true,
+            "tests/test_feature.py::test_rational_bounds_are_inclusive_and_enforced_during_loading": true,
+            "tests/test_feature.py::test_rational_construction_validates_bounds_and_strip_whitespace": false,
+            "tests/test_feature.py::test_rational_serializes_supported_values_to_canonical_strings": true,
+            "tests/test_feature.py::test_rational_honors_none_required_values_and_inherited_defaults": true,
+            "tests/test_feature.py::test_rational_supports_metadata_standard_keywords_and_validation_hooks": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+      "promptTokens": 279538,
+      "completionTokens": 102921,
+      "reasoningTokens": 93090,
+      "estimatedCostUsd": 0.207368,
+      "latencyMs": 515530
+    },
+    {
+      "index": 3,
+      "itemId": "prop-03",
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-lifecycle-observer-events",
+      "title": "Schema Lifecycle Observer Events",
+      "proposedSymbols": [
+        "LifecycleEvent",
+        "lifecycle_observer"
+      ],
+      "targetModules": [
+        "src/marshmallow/decorators.py",
+        "src/marshmallow/schema.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1359,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019608
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-lifecycle-observer-events",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17401,
+          "completionTokens": 10890,
+          "reasoningTokens": 9054,
+          "costUsd": 0.018288
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 85954,
+            "completionTokens": 35935,
+            "reasoningTokens": 32110,
+            "costUsd": 0.068908,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52122,
+            "completionTokens": 20761,
+            "reasoningTokens": 17908,
+            "costUsd": 0.04055,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_lifecycle_event_is_a_public_frozen_dataclass_and_decorator_preserves_method": true,
+            "tests/test_feature.py::test_successful_load_emits_exact_phase_sequence": true,
+            "tests/test_feature.py::test_successful_dump_emits_exact_phase_sequence": true,
+            "tests/test_feature.py::test_effective_many_and_partial_settings_are_normalized_on_every_event": true,
+            "tests/test_feature.py::test_failure_result_contains_the_identical_exception_and_reraises_it": true,
+            "tests/test_feature.py::test_observer_exceptions_are_unwrapped_and_failed_result_observer_takes_precedence": true,
+            "tests/test_feature.py::test_observer_does_not_change_hook_order_or_data_semantics": true,
+            "tests/test_feature.py::test_observer_registration_validation_and_inheritance": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 10,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in lifecycle_observer (src/marshmallow/decorators.py:124)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '!=' to '==' in lifecycle_observer (src/marshmallow/decorators.py:135)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in lifecycle_observer (src/marshmallow/decorators.py:141)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in lifecycle_observer (src/marshmallow/decorators.py:123)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in lifecycle_observer (src/marshmallow/decorators.py:135)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in __new__ (src/marshmallow/schema.py:143)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in lifecycle_observer (src/marshmallow/decorators.py:129)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'not in' to 'in' in lifecycle_observer (src/marshmallow/decorators.py:136)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _get_lifecycle_observer_target (src/marshmallow/schema.py:57)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in lifecycle_observer (src/marshmallow/decorators.py:135)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in __new__ (src/marshmallow/schema.py:151)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in __new__ (src/marshmallow/schema.py:159)",
+            "reward": 0.88,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.94
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "ambiguity=0/0 passed",
+      "promptTokens": 353777,
+      "completionTokens": 160952,
+      "reasoningTokens": 75071,
+      "estimatedCostUsd": 0.585182,
+      "latencyMs": 484188
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.085237,
+      "tokens": {
+        "input": 59985,
+        "output": 56034
+      },
+      "seq": 1,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T00:51:59.459+00:00",
+      "endTime": "2026-12-04T00:51:59.459+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 59985,
+        "gen_ai.usage.output_tokens": 56034,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.085237,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "adde2acc2d29b6536353b8950c53f3f4ffccdb1ab34dd34a2e4ff69353c31482"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)"
+      },
+      "costUsd": 0.207368,
+      "tokens": {
+        "input": 279538,
+        "output": 102921
+      },
+      "seq": 2,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:00:34.991+00:00",
+      "endTime": "2026-12-04T01:00:34.991+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 279538,
+        "gen_ai.usage.output_tokens": 102921,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.207368,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "adde2acc2d29b6536353b8950c53f3f4ffccdb1ab34dd34a2e4ff69353c31482",
+      "hash": "bebb4f901d61bbf5baa4fc9958bf3ce162fb5b0b6ccc109613edfdeccecd9073"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.147354,
+      "tokens": {
+        "input": 353777,
+        "output": 160952
+      },
+      "seq": 3,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:13:52.400+00:00",
+      "endTime": "2026-12-04T01:13:52.400+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 353777,
+        "gen_ai.usage.output_tokens": 160952,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.147354,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "bebb4f901d61bbf5baa4fc9958bf3ce162fb5b0b6ccc109613edfdeccecd9073",
+      "hash": "b006fd62d7647119a668c34fa74cbc34e4e338ebef3eada9464ad042193c6a34"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "fail",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false
+      },
+      "costUsd": 0.437828,
+      "seq": 4,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:13:52.400+00:00",
+      "endTime": "2026-12-04T01:13:52.400+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.437828,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "b006fd62d7647119a668c34fa74cbc34e4e338ebef3eada9464ad042193c6a34",
+      "hash": "bd6ae44ef6397aa7c4ba68348c32bd5bb4fa35308f7711997eb7aa6a3ed63aa8"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "ambiguity=0/0 passed",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "1192/1192",
+        "mutantsKilled": 10,
+        "noveltyScore": 0.94,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 0,
+          "passed": 0,
+          "refined": false,
+          "passedGate": false
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:13:52.400+00:00",
+      "endTime": "2026-12-04T01:13:52.400+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "bd6ae44ef6397aa7c4ba68348c32bd5bb4fa35308f7711997eb7aa6a3ed63aa8",
+      "hash": "f052ec45bb89572af273f0c13810ac236ec93a6540bdf6e65f11d3ea544781ba"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "ambiguity=0/0 passed",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "ambiguity=0/0 passed",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/0 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/0 passed', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 6,
+      "traceId": "38219fa553454b37a612d7418291dbbd",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:13:52.400+00:00",
+      "endTime": "2026-12-04T01:13:52.400+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "f052ec45bb89572af273f0c13810ac236ec93a6540bdf6e65f11d3ea544781ba",
+      "hash": "accf2fb81db76c105321d8fdccddaf251ca3dd368f997074f854dc29508f041f"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 0
+}

@@ -1,0 +1,1266 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-8ae0f680f734",
+  "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+  "recordedAt": "2026-12-04T02:28:35+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.550988,
+  "geminiCostUsd": 0.034655,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.585643,
+  "headHash": "2b8be26a0cf81fa03a3ed13e64912bd6d88ab12fd041764531382dc80a1cd9ae",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-canonical-error-json",
+      "title": "Canonical JSON Rendering for Validation Error Trees",
+      "proposedSymbols": [
+        "format_error_json"
+      ],
+      "targetModules": [
+        "src/marshmallow/exceptions.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1126,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019538
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-canonical-error-json",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17168,
+          "completionTokens": 2116,
+          "reasoningTokens": 616,
+          "costUsd": 0.00769
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20597,
+            "completionTokens": 18649,
+            "reasoningTokens": 17459,
+            "costUsd": 0.028558,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20790,
+            "completionTokens": 19548,
+            "reasoningTokens": 17215,
+            "costUsd": 0.029695,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_json_is_importable_and_accepts_subclasses": true,
+            "tests/test_feature.py::test_equivalent_error_containers_preserve_hierarchy_and_duplicates": true,
+            "tests/test_feature.py::test_indent_none_is_compact_and_integer_indent_is_exact": false,
+            "tests/test_feature.py::test_sort_keys_controls_insertion_order_and_recursive_sorting": false,
+            "tests/test_feature.py::test_arguments_are_validated_in_order_with_documented_errors": true,
+            "tests/test_feature.py::test_non_mapping_root_raises_the_documented_error": true,
+            "tests/test_feature.py::test_mapping_keys_are_normalized_and_invalid_keys_are_rejected": true,
+            "tests/test_feature.py::test_unsupported_values_and_non_finite_numbers_raise_documented_errors": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20597,
+            "completionTokens": 17867,
+            "reasoningTokens": 16671,
+            "costUsd": 0.02762,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20790,
+            "completionTokens": 17998,
+            "reasoningTokens": 16095,
+            "costUsd": 0.027835,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": true,
+            "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": true,
+            "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": true,
+            "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": true,
+            "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": true,
+            "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": true,
+            "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 7,
+        "f2pTotal": 7,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 11,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _normalize_error_messages (src/marshmallow/exceptions.py:75)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in _normalize_error_messages (src/marshmallow/exceptions.py:69)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _normalize_error_messages (src/marshmallow/exceptions.py:92)",
+            "reward": 0.29,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in <module> (src/marshmallow/exceptions.py:10)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in format_error_json (src/marshmallow/exceptions.py:122)",
+            "reward": 0.71,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _normalize_error_messages (src/marshmallow/exceptions.py:79)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _normalize_error_messages (src/marshmallow/exceptions.py:81)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'in' to 'not in' in _normalize_error_messages (src/marshmallow/exceptions.py:74)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _normalize_error_messages (src/marshmallow/exceptions.py:102)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in _normalize_error_messages (src/marshmallow/exceptions.py:69)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _normalize_error_messages (src/marshmallow/exceptions.py:86)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'in' to 'not in' in _normalize_error_messages (src/marshmallow/exceptions.py:85)",
+            "reward": 0.14,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.69
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 3,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "`marshmallow.format_error_json` is importable from the top-level package and accepts `ValidationError` or `marshmallow.error_store.ErrorStore` instances, including subclasses.",
+            "tests": [
+              "test_format_error_json_is_top_level_and_accepts_subclasses"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Equivalent normalized mappings from the two source types produce identical JSON text while preserving schema keys, field names, nested mappings, list order, and duplicate list items.",
+            "tests": [
+              "test_error_sources_produce_identical_lossless_json"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Normalize the tree without mutating it. Nested mappings remain objects. Lists and tuples become arrays and retain order and duplicates. String, integer, boolean, `None`, and finite-float leaves retain their JSON values.",
+            "tests": [
+              "test_error_sources_produce_identical_lossless_json",
+              "test_mapping_keys_are_normalized_without_mutating_the_source"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "`indent=None` emits compact JSON; an integer `indent` emits indented JSON with exactly one JSON document and no trailing newline.",
+            "tests": [
+              "test_indent_controls_compact_and_indented_json_output"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "For compact output, use no whitespace outside JSON strings. For indented output, place each object member and array item on a new line, indent by the requested number of spaces per level, and use a colon followed by one space after object keys. Emit non-ASCII characters literally, escape strings as required by JSON, and do not append a newline.",
+            "tests": [
+              "test_indent_controls_compact_and_indented_json_output"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "`sort_keys=False` preserves mapping insertion order; `sort_keys=True` recursively sorts JSON object keys lexicographically.",
+            "tests": [
+              "test_sort_keys_controls_recursive_json_object_order"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "Arguments are validated in this order: source, `indent`, then `sort_keys`. A source other than `ValidationError` or `ErrorStore` raises `TypeError` with message `source must be a ValidationError or ErrorStore`. `indent` must be `None` or an integer other than a boolean; otherwise `TypeError` uses message `indent must be an int or None`, and a negative integer raises `ValueError` with message `indent must be non-negative`. `sort_keys` must be a boolean; otherwise `TypeError` uses message `sort_keys must be a bool`.",
+            "tests": [
+              "test_format_error_json_validates_arguments_in_documented_order"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "A key collision after that conversion raises `TypeError` with message `error message mapping keys collide after normalization`. Any other key type raises `TypeError` with message `error message mapping keys must be strings or integers`. Any other value type raises `TypeError` with message `error messages must contain only JSON-compatible values`. A non-finite float raises `ValueError` with message `error messages must not contain non-finite numbers`. A non-mapping root raises `TypeError` with message `error messages must be a mapping at the root`.",
+            "tests": [
+              "test_mapping_keys_are_normalized_without_mutating_the_source",
+              "test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P7",
+      "accepted": true,
+      "rejectionReason": null,
+      "promptTokens": 134564,
+      "completionTokens": 103550,
+      "reasoningTokens": 84056,
+      "estimatedCostUsd": 0.187194,
+      "latencyMs": 517315
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-hex-bytes-field",
+      "title": "Normalized hexadecimal bytes field",
+      "proposedSymbols": [
+        "HexBytes"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1321,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019596
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-hex-bytes-field",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17363,
+          "completionTokens": 3119,
+          "reasoningTokens": 1349,
+          "costUsd": 0.008952
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 18684,
+      "completionTokens": 19119,
+      "reasoningTokens": 17348,
+      "estimatedCostUsd": 0.028548,
+      "latencyMs": 405852
+    },
+    {
+      "index": 3,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-lifecycle-audit-trace",
+      "title": "Schema Lifecycle Audit Trace",
+      "proposedSymbols": [
+        "LifecycleEvent",
+        "trace_lifecycle"
+      ],
+      "targetModules": [
+        "src/marshmallow/schema.py",
+        "src/marshmallow/decorators.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1321,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019596
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-lifecycle-audit-trace",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17363,
+          "completionTokens": 3572,
+          "reasoningTokens": 1712,
+          "costUsd": 0.009495
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 78698,
+            "completionTokens": 34234,
+            "reasoningTokens": 28755,
+            "costUsd": 0.06469,
+            "finishReason": "stop",
+            "lastError": "P2P regression \u2014 existing baseline tests failed:\nad\",\n                    phase=VALIDATES_SCHEMA,\n                    effective_many=many,\n                    effective_partial=bool(partial),\n>                   pass_many=pass_collection,\n                              ^^^^^^^^^^^^^^^\n                    partial=partial,\n                    many=many,\n                    unknown=unknown,\n                )\nE               NameError: name 'pass_collection' is not defined\n\nsrc/marshmallow/schema.py:864: NameError\n=========================== short test summary info ============================\nFAILED tests/test_context.py::TestContext::test_validates_schema_with_context\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_schema_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_field_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_pass_original_and_pass_collection[True-expected_data0-expected_original_data0-data0]\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_pass_original_and_pass_collection[False-expected_data1-expected_original_data1-data0]\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_decorated_validators\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_multiple_validators\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_multiple_validators_merge_dict_errors\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_passing_original_data\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_allow_reporting_field_errors_in_schema_validator\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_allow_arbitrary_field_names_in_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_skip_on_field_errors\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_data_key_is_used_in_errors_dict\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-meta]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-init]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-load]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-meta]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-init]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-load]\n19 failed, 1173 passed in 2.75s"
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52174,
+            "completionTokens": 19476,
+            "reasoningTokens": 16727,
+            "costUsd": 0.039023,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head A failed: P2P regression \u2014 existing baseline tests failed:\nad\",\n                    phase=VALIDATES_SCHEMA,\n                    effective_many=many,\n                    effective_partial=bool(partial),\n>                   pass_many=pass_collection,\n                              ^^^^^^^^^^^^^^^\n                    partial=partial,\n                    many=many,\n                    unknown=unknown,\n                )\nE               NameError: name 'pass_collection' is not defined\n\nsrc/marshmallow/schema.py:864: NameError\n=========================== short test summary info ============================\nFAILED tests/test_context.py::TestContext::test_validates_schema_with_context\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_schema_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_field_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_pass_original_and_pass_collection[True-expected_data0-expected_original_data0-data0]\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_validator_nested_many_pass_original_and_pass_collection[False-expected_data1-expected_original_data1-data0]\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_decorated_validators\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_multiple_validators\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_multiple_validators_merge_dict_errors\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_passing_original_data\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_allow_reporting_field_errors_in_schema_validator\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_allow_arbitrary_field_names_in_error\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_skip_on_field_errors\nFAILED tests/test_decorators.py::TestValidatesSchemaDecorator::test_data_key_is_used_in_errors_dict\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-meta]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-init]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[exclude-load]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-meta]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-init]\nFAILED tests/test_decorators.py::test_load_processors_receive_unknown[include-load]\n19 failed, 1173 passed in 2.75s"
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 76521,
+            "completionTokens": 27757,
+            "reasoningTokens": 21994,
+            "costUsd": 0.056265,
+            "finishReason": "stop",
+            "lastError": "Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52174,
+            "completionTokens": 21185,
+            "reasoningTokens": 18300,
+            "costUsd": 0.041074,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+      "promptTokens": 278251,
+      "completionTokens": 122224,
+      "reasoningTokens": 103487,
+      "estimatedCostUsd": 0.230143,
+      "latencyMs": 751214
+    },
+    {
+      "index": 4,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-validation-error-line-formatting",
+      "title": "Human-readable validation error line formatting",
+      "proposedSymbols": [
+        "format_error_lines"
+      ],
+      "targetModules": [
+        "src/marshmallow/error_store.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Invalid JSON: Unterminated string starting at: line 36 column 21 (char 2478)"
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1404,
+          "completionTokens": 16000,
+          "reasoningTokens": 15211,
+          "costUsd": 0.019621
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-validation-error-line-formatting",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17458,
+          "completionTokens": 1750,
+          "reasoningTokens": 346,
+          "costUsd": 0.007337
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20705,
+            "completionTokens": 17075,
+            "reasoningTokens": 16214,
+            "costUsd": 0.026702,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20898,
+            "completionTokens": 17514,
+            "reasoningTokens": 16101,
+            "costUsd": 0.027286,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_lines_export_signature_and_fresh_result": true,
+            "tests/test_feature.py::test_format_error_lines_renders_expected_paths": true,
+            "tests/test_feature.py::test_format_error_lines_preserves_list_order_duplicates_and_empty_branches": true,
+            "tests/test_feature.py::test_format_error_lines_handles_schema_branches": true,
+            "tests/test_feature.py::test_format_error_lines_reads_supported_sources_without_mutation": false,
+            "tests/test_feature.py::test_format_error_lines_validates_source_and_include_schema_types": true,
+            "tests/test_feature.py::test_format_error_lines_rejects_invalid_tree_keys_and_messages": true,
+            "tests/test_feature.py::test_format_error_lines_preserves_depth_first_order_and_escapes_newlines": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 24142,
+            "completionTokens": 19121,
+            "reasoningTokens": 17160,
+            "costUsd": 0.030188,
+            "finishReason": "stop",
+            "lastError": "Block #2 (src/marshmallow/error_store.py): search text not found. First non-empty search line matches near line(s): 59. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 20898,
+            "completionTokens": 18629,
+            "reasoningTokens": 17017,
+            "costUsd": 0.028624,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8571,
+          "f2pPassed": 6,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_lines_public_export_signature_and_fresh_list": true,
+            "tests/test_feature.py::test_format_error_lines_renders_canonical_error_store_tree": true,
+            "tests/test_feature.py::test_format_error_lines_preserves_list_order_and_duplicate_messages": true,
+            "tests/test_feature.py::test_format_error_lines_handles_schema_branches_at_every_depth": true,
+            "tests/test_feature.py::test_format_error_lines_adapts_sources_without_mutating_them": false,
+            "tests/test_feature.py::test_format_error_lines_renders_paths_whitespace_and_line_breaks_deterministically": true,
+            "tests/test_feature.py::test_format_error_lines_rejects_invalid_inputs_with_exact_type_errors": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "promptTokens": 105505,
+      "completionTokens": 90089,
+      "reasoningTokens": 82049,
+      "estimatedCostUsd": 0.139758,
+      "latencyMs": 507641
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.140936,
+      "tokens": {
+        "input": 117766,
+        "output": 98080
+      },
+      "seq": 1,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:59:57.765+00:00",
+      "endTime": "2026-12-04T01:59:57.765+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 117766,
+        "gen_ai.usage.output_tokens": 98080,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.140936,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "50efc02e5b2e5fa34f29ce6caa92345899d7400204638e89cf4e3b8b47ba40ea"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 3,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.034655,
+      "seq": 2,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:59:57.765+00:00",
+      "endTime": "2026-12-04T01:59:57.765+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.034655,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "50efc02e5b2e5fa34f29ce6caa92345899d7400204638e89cf4e3b8b47ba40ea",
+      "hash": "ddd3f04575244cab650ae20defc6a897710a78c155b26fc78ca1de1fa7343c30"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "7/7",
+        "p2p": "1192/1192",
+        "mutantsKilled": 11,
+        "noveltyScore": 0.69,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:59:57.765+00:00",
+      "endTime": "2026-12-04T01:59:57.765+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ddd3f04575244cab650ae20defc6a897710a78c155b26fc78ca1de1fa7343c30",
+      "hash": "8f415fe7966333b643acc4011e60970597fb9470b8bbfb30f96b1c08a7ed86c6"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "`marshmallow.format_error_json` is importable from the top-level package and accepts `ValidationError` or `marshmallow.error_store.ErrorStore` instances, including subclasses.",
+            "tests": [
+              "test_format_error_json_is_top_level_and_accepts_subclasses"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Equivalent normalized mappings from the two source types produce identical JSON text while preserving schema keys, field names, nested mappings, list order, and duplicate list items.",
+            "tests": [
+              "test_error_sources_produce_identical_lossless_json"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Normalize the tree without mutating it. Nested mappings remain objects. Lists and tuples become arrays and retain order and duplicates. String, integer, boolean, `None`, and finite-float leaves retain their JSON values.",
+            "tests": [
+              "test_error_sources_produce_identical_lossless_json",
+              "test_mapping_keys_are_normalized_without_mutating_the_source"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "`indent=None` emits compact JSON; an integer `indent` emits indented JSON with exactly one JSON document and no trailing newline.",
+            "tests": [
+              "test_indent_controls_compact_and_indented_json_output"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "For compact output, use no whitespace outside JSON strings. For indented output, place each object member and array item on a new line, indent by the requested number of spaces per level, and use a colon followed by one space after object keys. Emit non-ASCII characters literally, escape strings as required by JSON, and do not append a newline.",
+            "tests": [
+              "test_indent_controls_compact_and_indented_json_output"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "`sort_keys=False` preserves mapping insertion order; `sort_keys=True` recursively sorts JSON object keys lexicographically.",
+            "tests": [
+              "test_sort_keys_controls_recursive_json_object_order"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "Arguments are validated in this order: source, `indent`, then `sort_keys`. A source other than `ValidationError` or `ErrorStore` raises `TypeError` with message `source must be a ValidationError or ErrorStore`. `indent` must be `None` or an integer other than a boolean; otherwise `TypeError` uses message `indent must be an int or None`, and a negative integer raises `ValueError` with message `indent must be non-negative`. `sort_keys` must be a boolean; otherwise `TypeError` uses message `sort_keys must be a bool`.",
+            "tests": [
+              "test_format_error_json_validates_arguments_in_documented_order"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "A key collision after that conversion raises `TypeError` with message `error message mapping keys collide after normalization`. Any other key type raises `TypeError` with message `error message mapping keys must be strings or integers`. Any other value type raises `TypeError` with message `error messages must contain only JSON-compatible values`. A non-finite float raises `ValueError` with message `error messages must not contain non-finite numbers`. A non-mapping root raises `TypeError` with message `error messages must be a mapping at the root`.",
+            "tests": [
+              "test_mapping_keys_are_normalized_without_mutating_the_source",
+              "test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "f92ef83a0838bcec30350d3b1ec38d5ba2745d9371684153d7b74d640252c5e3"
+        },
+        {
+          "kind": "tests",
+          "sha256": "2093eb4060a5a4c9d5fb2de61a10740b55c207bb70554f144d13619e373b61de"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "1f1a237f4c2f9d4646beecca6abfd5ec872f8549290cfa08adb4d83df7dc64be"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "7919b01e940133de1c8c570a62c6f45cddb6c79e8c38cd88bb8470aa2ea6183f"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "56b97c9307ca250fb78dfcbf8fb4dea8f8aa31635ab815f328725e46f1d82dec"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "22b26d9c3c343014542f6c7e0eda598911758705a96ca7c7cd1a616a9557fb8a"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.011603,
+      "tokens": {
+        "input": 16798,
+        "output": 5470
+      },
+      "latencyMs": 53045,
+      "error": null,
+      "seq": 4,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:00:50.828+00:00",
+      "endTime": "2026-12-04T02:00:50.828+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 16798,
+        "gen_ai.usage.output_tokens": 5470,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.011603,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "8f415fe7966333b643acc4011e60970597fb9470b8bbfb30f96b1c08a7ed86c6",
+      "hash": "2dc65cc382f540f561373bb68c7f9c97380deeb3828c31ec37d4529a2e2a6b4a"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P7",
+      "decision": "accept",
+      "verdict": "accept",
+      "policyRule": "P7",
+      "reason": "judge_accept",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gates": "all_pass",
+        "verdict": "accept",
+        "minScore": 5,
+        "meanScore": 5.0
+      },
+      "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:00:50.828+00:00",
+      "endTime": "2026-12-04T02:00:50.828+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P7",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2dc65cc382f540f561373bb68c7f9c97380deeb3828c31ec37d4529a2e2a6b4a",
+      "hash": "3a48819e6b7d92a72f98fffd22359662466df69dc92ea074281266497133b95f"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.028548,
+      "tokens": {
+        "input": 18684,
+        "output": 19119
+      },
+      "seq": 6,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:07:36.687+00:00",
+      "endTime": "2026-12-04T02:07:36.687+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 18684,
+        "gen_ai.usage.output_tokens": 19119,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.028548,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "3a48819e6b7d92a72f98fffd22359662466df69dc92ea074281266497133b95f",
+      "hash": "181a65e983d6f21c3becbf27b3e2c9b274957ca36f9bb9a178e0994795aca4cb"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "APITimeoutError: Request timed out."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:07:36.687+00:00",
+      "endTime": "2026-12-04T02:07:36.687+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "181a65e983d6f21c3becbf27b3e2c9b274957ca36f9bb9a178e0994795aca4cb",
+      "hash": "0a7499a200ae97094906721ad1e404fa122a8c2ec00cb2358141c815417d0d93"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+      },
+      "costUsd": 0.230143,
+      "tokens": {
+        "input": 278251,
+        "output": 122224
+      },
+      "seq": 8,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:20:07.902+00:00",
+      "endTime": "2026-12-04T02:20:07.902+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 278251,
+        "gen_ai.usage.output_tokens": 122224,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.230143,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0a7499a200ae97094906721ad1e404fa122a8c2ec00cb2358141c815417d0d93",
+      "hash": "09501f9dbfa268ee63c605dc30d387a07ec54ce0657477963f4b6c2605e9d296"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:20:07.902+00:00",
+      "endTime": "2026-12-04T02:20:07.902+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "09501f9dbfa268ee63c605dc30d387a07ec54ce0657477963f4b6c2605e9d296",
+      "hash": "1c99e66c5551c359ff8b8076648bc2bc2c9c15d73b49e3cb4e40d958f544c116"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+      },
+      "costUsd": 0.139758,
+      "tokens": {
+        "input": 105505,
+        "output": 90089
+      },
+      "seq": 10,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:28:35.544+00:00",
+      "endTime": "2026-12-04T02:28:35.544+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 105505,
+        "gen_ai.usage.output_tokens": 90089,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.139758,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1c99e66c5551c359ff8b8076648bc2bc2c9c15d73b49e3cb4e40d958f544c116",
+      "hash": "148669057cf67ccd7e4924180ca4cc74e6be6444f872c6ca9b3e3da95e52b696"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 11,
+      "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T02:28:35.545+00:00",
+      "endTime": "2026-12-04T02:28:35.545+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "148669057cf67ccd7e4924180ca4cc74e6be6444f872c6ca9b3e3da95e52b696",
+      "hash": "2b8be26a0cf81fa03a3ed13e64912bd6d88ab12fd041764531382dc80a1cd9ae"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 4,
+  "acceptedCount": 1
+}

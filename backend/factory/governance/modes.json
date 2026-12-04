@@ -72,7 +72,7 @@
       "thinking": {
         "router": "low",
         "judge": "medium",
-        "solver": "medium"
+        "solver": "low"
       }
     },
     "groq": {

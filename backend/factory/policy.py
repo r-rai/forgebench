@@ -387,7 +387,7 @@ def decide(
     mean_score = round(sum(scores.values()) / len(scores), 2) if scores else 0.0
 
     # --- 9. P13: Revision loop detection ---
-    if rev_rounds >= 1 and feedback:
+    if rev_rounds >= 1 and feedback and not state.get("panel_votes"):
         prior_fb = _extract_prior_feedback(state, events)
         prior_quotes = {
             (str(p.get("criterion", "")), str(p.get("quote", "")).strip())
@@ -417,7 +417,7 @@ def decide(
     all_ge_3 = bool(scores) and all(s >= 3 for s in scores.values())
     contradiction = (verdict == "accept" and any_le_2) or (verdict == "reject" and all_ge_3)
     grounding_capped = bool(state.get("grounding_capped", False))
-    if contradiction:
+    if contradiction and not state.get("panel_votes"):
         if grounding_capped and rev_rounds < max_rev:
             code_fb: list[dict[str, Any]] = []
             for tname in state.get("ungrounded_tests") or []:
@@ -482,7 +482,7 @@ def decide(
         )
 
     # --- 12. P8: Revise ---
-    if verdict == "revise" and rev_rounds < max_rev:
+    if verdict == "revise" and rev_rounds < max_rev and not state.get("panel_votes"):
         return _apply_mode(
             action="revise",
             rule="P8",
@@ -498,7 +498,7 @@ def decide(
         )
 
     # --- 13. P9 (modified by P12): Reject ---
-    if verdict == "reject" and citations_valid and any_le_2:
+    if verdict == "reject" and citations_valid and any_le_2 and not state.get("panel_votes"):
         lowest_crit = min(scores, key=lambda k: scores[k]) if scores else "quality"
         p9_mode = _judge_p9_mode(cfg, task_type, judge_provider)
         reason = f"judge_{lowest_crit}"

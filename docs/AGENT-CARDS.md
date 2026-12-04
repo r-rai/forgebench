@@ -18,7 +18,7 @@ Single source of truth for agent permissions (`G1`), write scopes (`G3`), schema
 | `judge` | `1.0.0` | `MiniMax-M3 (or calibrated Gemini)` | `medium` | ForgeBench maintainers | 2026-12-04 |
 | `router-gemini` | `1.0.0` | `GEMINI_MODEL_ID` | `low` | ForgeBench maintainers | 2026-12-04 |
 | `router` | `1.0.0` | `gemini-flash (fallback MiniMax-M3)` | `low` | ForgeBench maintainers | 2026-12-04 |
-| `solver-gemini` | `1.0.0` | `GEMINI_MODEL_ID` | `medium` | ForgeBench maintainers | 2026-12-04 |
+| `solver-gemini` | `1.0.0` | `GEMINI_MODEL_ID` | `low` | ForgeBench maintainers | 2026-12-04 |
 
 ## bugsmith
 
@@ -189,7 +189,7 @@ Single source of truth for agent permissions (`G1`), write scopes (`G3`), schema
 
 - **Purpose:** Gemini Flash blind ambiguity solver for k=3 business feature and k=2 bugfix/refactor ambiguity gates.
 - **Out of scope:** Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.
-- **Model / Temperature / Reasoning:** `GEMINI_MODEL_ID` / `0.5` / `medium`
+- **Model / Temperature / Reasoning:** `GEMINI_MODEL_ID` / `0.5` / `low`
 - **Permitted inputs (`G1`):** `instruction`, `interface`, `source_excerpt`, `buggy_source`, `judge_feedback_names`
 - **Forbidden inputs (`G1`, forbid wins):** `author_prompts`, `bug_diff`, `bug_notes`, `judge_feedback_full`, `memory_lessons`, `reference_patch`, `tests`
 - **Write scope (`G3`):** `["src/<package>/**", "!tests/**"]`

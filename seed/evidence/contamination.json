@@ -1,6 +1,6 @@
 {
   "generatedBy": "scripts/contamination_search.py",
-  "searchedAt": "2026-12-03T17:19:08+00:00",
+  "searchedAt": "2026-12-04T03:07:51+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -641,6 +641,55 @@
       "totalHits": 0
     },
     {
+      "slug": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "candidates": [
+        "assert_output",
+        "assert_output_contains"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "assert_output",
+        "assert_output_contains"
+      ],
+      "queries": [
+        {
+          "symbol": "assert_output",
+          "kind": "issue",
+          "query": "\"assert_output\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output",
+          "kind": "pr",
+          "query": "\"assert_output\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output_contains",
+          "kind": "issue",
+          "query": "\"assert_output_contains\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output_contains",
+          "kind": "pr",
+          "query": "\"assert_output_contains\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
+    {
       "slug": "click-runner-transcript-json",
       "repo": "pallets/click",
       "candidates": [
@@ -819,6 +868,37 @@
       "totalHits": 0
     },
     {
+      "slug": "marshmallow-canonical-error-json",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [
+        "format_error_json"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "format_error_json"
+      ],
+      "queries": [
+        {
+          "symbol": "format_error_json",
+          "kind": "issue",
+          "query": "\"format_error_json\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "format_error_json",
+          "kind": "pr",
+          "query": "\"format_error_json\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
+    },
+    {
       "slug": "marshmallow-exact-type-validator",
       "repo": "marshmallow-code/marshmallow",
       "candidates": [
@@ -853,6 +933,113 @@
         }
       ],
       "totalHits": 0
+    },
+    {
+      "slug": "marshmallow-semver-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "candidates": [
+        "SemVer",
+        "error",
+        "allow_prerelease",
+        "allow_build"
+      ],
+      "excludedAsExistingAtBase": [
+        "error"
+      ],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "SemVer",
+        "allow_prerelease",
+        "allow_build"
+      ],
+      "queries": [
+        {
+          "symbol": "SemVer",
+          "kind": "issue",
+          "query": "\"SemVer\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 1,
+          "incompleteResults": false,
+          "hits": [
+            {
+              "number": 928,
+              "url": "https://github.com/marshmallow-code/marshmallow/issues/928",
+              "kind": "issue",
+              "state": "closed",
+              "createdAt": "2018-08-29T18:35:13Z"
+            }
+          ]
+        },
+        {
+          "symbol": "SemVer",
+          "kind": "pr",
+          "query": "\"SemVer\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 4,
+          "incompleteResults": false,
+          "hits": [
+            {
+              "number": 2855,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/2855",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2025-10-01T19:05:11Z"
+            },
+            {
+              "number": 1745,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1745",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2021-02-13T00:24:53Z"
+            },
+            {
+              "number": 1035,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1035",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2018-11-01T06:11:16Z"
+            },
+            {
+              "number": 1021,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1021",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2018-10-25T05:38:27Z"
+            }
+          ]
+        },
+        {
+          "symbol": "allow_prerelease",
+          "kind": "issue",
+          "query": "\"allow_prerelease\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_prerelease",
+          "kind": "pr",
+          "query": "\"allow_prerelease\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_build",
+          "kind": "issue",
+          "query": "\"allow_build\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_build",
+          "kind": "pr",
+          "query": "\"allow_build\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 5
     },
     {
       "slug": "marshmallow-validation-error-json-pointer",

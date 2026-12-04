@@ -1,0 +1,10 @@
+[
+  "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none",
+  "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled",
+  "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled",
+  "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build",
+  "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error",
+  "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value",
+  "tests/test_feature.py::test_constructor_option_errors",
+  "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator"
+]

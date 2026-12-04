@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/repeatability.py",
-  "recordedAt": "2026-12-03T19:40:53+00:00",
-  "durationSec": 2545.0,
+  "recordedAt": "2026-12-04T02:38:44+00:00",
+  "durationSec": 179.1,
   "summary": {
-    "taskCount": 12,
+    "taskCount": 15,
     "trialsPerAgent": 3,
     "graderZeroVariance": true,
     "packagingIdentical": true,
@@ -11,12 +11,12 @@
   },
   "grader": {
     "summary": {
-      "taskCount": 12,
+      "taskCount": 15,
       "trialsPerAgent": 3,
-      "totalRuns": 72,
+      "totalRuns": 90,
       "allNopZero": true,
       "allOracleOne": true,
-      "zeroVarianceTasks": 12,
+      "zeroVarianceTasks": 15,
       "maxVariance": 0.0
     },
     "tasks": [
@@ -157,6 +157,23 @@
         "zeroVariance": true
       },
       {
+        "slug": "click-result-channel-aware-output-assertions",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
         "slug": "click-runner-transcript-json",
         "repo": "pallets/click",
         "nopRewards": [
@@ -191,7 +208,41 @@
         "zeroVariance": true
       },
       {
+        "slug": "marshmallow-canonical-error-json",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
         "slug": "marshmallow-exact-type-validator",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "marshmallow-semver-validator",
         "repo": "marshmallow-code/marshmallow",
         "nopRewards": [
           0.0,

@@ -20,13 +20,17 @@ class AmbiguityResult:
     sample_results: list[dict[str, Any]] = field(default_factory=list)
 
     def to_summary(self) -> dict[str, Any]:
-        return {
+        errors = [str(r.get("error"))[:140] for r in self.sample_results if r.get("error")][:3]
+        out: dict[str, Any] = {
             "k": self.k,
             "valid": self.valid,
             "passed": self.passed,
             "refined": self.refined,
             "passedGate": self.passed_gate,
         }
+        if errors:
+            out["errors"] = errors
+        return out
 
 
 def run_ambiguity_gate(

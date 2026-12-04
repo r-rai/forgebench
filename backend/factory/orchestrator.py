@@ -149,8 +149,12 @@ def _apply_event_to_state(state: dict[str, Any], ev: dict[str, Any]) -> None:
     elif agent in ("specialist", "head0", "headA", "headB", "headR", "bugsmith"):
         if parsed.get("status") == "type_unsupported":
             state["specialist_status"] = "type_unsupported"
-        elif parsed.get("taskType"):
+        if parsed.get("taskType"):
             state["task_type"] = parsed["taskType"]
+        if ev.get("verdict") == "reject" or parsed.get("passed") is False:
+            state["gates_evaluated"] = True
+            state["gates_passed"] = False
+            state["failed_gate"] = str(parsed.get("reason") or ev.get("error") or f"{agent}_reject")
 
     elif agent == "probe":
         state["probe_passed"] = bool(parsed.get("passed", ev.get("verdict") == "pass"))
@@ -259,6 +263,7 @@ def simulate_ledger(
         scores = state.get("judge_scores") or {}
         j_mean = round(sum(scores.values()) / len(scores), 1) if scores else None
         last_dec = decisions_replayed[-1] if decisions_replayed else {}
+        fallback_dec = None if last_dec else policy.decide(state, prior_events, modes=eff_modes)
         summary = {
             "itemId": item_id,
             "taskType": state.get("task_type", "feature"),
@@ -268,8 +273,8 @@ def simulate_ledger(
             "gates": "pass" if state.get("gates_passed", True) else "fail",
             "judgeVerdict": state.get("judge_verdict") or "none",
             "judgeMean": j_mean,
-            "policyRule": last_dec.get("replayedRule") or "P7",
-            "finalAction": last_dec.get("replayedAction") or "accept",
+            "policyRule": last_dec.get("replayedRule") or (fallback_dec.rule if fallback_dec else "P7"),
+            "finalAction": last_dec.get("replayedAction") or (fallback_dec.action if fallback_dec else "accept"),
             "rounds": state.get("revision_rounds", 0),
             "costUsd": round(float(state.get("cost_usd", 0.0)), 4),
             "elapsedSec": 0,
@@ -627,6 +632,12 @@ class Orchestrator:
                             "round": round_no,
                             "name": "ambiguity_refine",
                             "provider": "minimax",
+                            "artifactsShown": (
+                                [{"kind": "instruction", "sha256": _sha256_text(candidate.contract.instruction_md)}]
+                                if candidate.contract is not None
+                                else []
+                            ),
+                            "blindnessCheck": "pass",
                             "parsedOutput": {"refined": True},
                             "costUsd": amb_ref_cost,
                         },

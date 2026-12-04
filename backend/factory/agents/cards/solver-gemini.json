@@ -5,7 +5,7 @@
   "outOfScope": "Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.",
   "model": "GEMINI_MODEL_ID",
   "temperature": 0.5,
-  "reasoningEffort": "medium",
+  "reasoningEffort": "low",
   "inputs": [
     "instruction",
     "interface",

@@ -1,0 +1,604 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-36216a49d1e4",
+  "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+  "recordedAt": "2026-12-04T01:45:25+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.060166,
+  "geminiCostUsd": 0.024657,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.084823,
+  "headHash": "4bc334b5669f657dd09ac020e2099c650bea4302e424267f9cb5b6c1401603cc",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-validation-error-records",
+      "title": "Flatten Validation Errors into Structured Records",
+      "proposedSymbols": [
+        "format_error_records"
+      ],
+      "targetModules": [
+        "src/marshmallow/error_store.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-validation-error-records",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1126,
+          "completionTokens": 15648,
+          "reasoningTokens": 14011,
+          "costUsd": 0.019115
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 2387,
+            "completionTokens": 10731,
+            "reasoningTokens": 10093,
+            "costUsd": 0.013593,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 21046,
+            "completionTokens": 17620,
+            "reasoningTokens": 16146,
+            "costUsd": 0.027458,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 6,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_format_error_records_is_public_and_has_required_interface": true,
+            "tests/test_feature.py::test_format_error_records_flattens_nested_errors_exactly": true,
+            "tests/test_feature.py::test_format_error_records_emits_each_string_leaf_depth_first": true,
+            "tests/test_feature.py::test_format_error_records_emits_list_members_in_order_with_duplicates": true,
+            "tests/test_feature.py::test_format_error_records_returns_fresh_rows_and_paths_without_mutating_input": true,
+            "tests/test_feature.py::test_format_error_records_rejects_malformed_inputs_with_exact_messages": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 6,
+        "f2pTotal": 6,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in format_error_records (src/marshmallow/error_store.py:30)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '>=' to '<' in visit (src/marshmallow/error_store.py:44)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in format_error_records (src/marshmallow/error_store.py:71)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in format_error_records (src/marshmallow/error_store.py:29)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in format_error_records (src/marshmallow/error_store.py:32)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in format_error_records (src/marshmallow/error_store.py:34)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in format_error_records (src/marshmallow/error_store.py:33)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in visit (src/marshmallow/error_store.py:40)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in visit (src/marshmallow/error_store.py:47)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in visit (src/marshmallow/error_store.py:42)",
+            "reward": 0.83,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in visit (src/marshmallow/error_store.py:51)",
+            "reward": 0.17,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in visit (src/marshmallow/error_store.py:59)",
+            "reward": 0.83,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.56
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 0.8333,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "Docker seal failed (nop=0.0, oracle=0.8333)",
+      "promptTokens": 38315,
+      "completionTokens": 47823,
+      "reasoningTokens": 40250,
+      "estimatedCostUsd": 0.084823,
+      "latencyMs": 313207
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "APITimeoutError: Request timed out."
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 241126
+    },
+    {
+      "index": 3,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "APITimeoutError: Request timed out."
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 240251
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.060166,
+      "tokens": {
+        "input": 38315,
+        "output": 47823
+      },
+      "seq": 1,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:37:23.974+00:00",
+      "endTime": "2026-12-04T01:37:23.974+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 38315,
+        "gen_ai.usage.output_tokens": 47823,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.060166,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "3ec5bf37edebe014517fb96fc60687e9b050813bca273b9e9487da6da9c580b5"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.024657,
+      "seq": 2,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:37:23.974+00:00",
+      "endTime": "2026-12-04T01:37:23.974+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.024657,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "3ec5bf37edebe014517fb96fc60687e9b050813bca273b9e9487da6da9c580b5",
+      "hash": "1df8fdb9fd9b4d36cc1e6df2d00965184b667c70053f8115b1832da474a09285"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "Docker seal failed (nop=0.0, oracle=0.8333)",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "6/6",
+        "p2p": "1192/1192",
+        "mutantsKilled": 12,
+        "noveltyScore": 0.56,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 0.8333,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:37:23.975+00:00",
+      "endTime": "2026-12-04T01:37:23.975+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1df8fdb9fd9b4d36cc1e6df2d00965184b667c70053f8115b1832da474a09285",
+      "hash": "d72a05dbe11efa11995d3de013bf7e0e50ca086ec03805604edbe6bfdd418856"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "Docker seal failed (nop=0.0, oracle=0.8333)",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "Docker seal failed (nop=0.0, oracle=0.8333)",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'Docker seal failed (nop=0.0, oracle=0.8333)' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'Docker seal failed (nop=0.0, oracle=0.8333)', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:37:23.975+00:00",
+      "endTime": "2026-12-04T01:37:23.975+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d72a05dbe11efa11995d3de013bf7e0e50ca086ec03805604edbe6bfdd418856",
+      "hash": "27001c9d2d26379b613415f8153df52f674f193a088a7b43830693ec85dafc2d"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "seq": 5,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:41:25.102+00:00",
+      "endTime": "2026-12-04T01:41:25.102+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "27001c9d2d26379b613415f8153df52f674f193a088a7b43830693ec85dafc2d",
+      "hash": "c01cc85b16d122fbc6254e4a3ae48c75a4d18b634e50e9c66a0a3ca6991ef807"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "seq": 6,
+      "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T01:45:25.354+00:00",
+      "endTime": "2026-12-04T01:45:25.354+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c01cc85b16d122fbc6254e4a3ae48c75a4d18b634e50e9c66a0a3ca6991ef807",
+      "hash": "4bc334b5669f657dd09ac020e2099c650bea4302e424267f9cb5b6c1401603cc"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 0
+}

@@ -1,0 +1,85 @@
+diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py
+index 35c0e8bc..2f9172cc 100644
+--- a/src/marshmallow/validate.py
++++ b/src/marshmallow/validate.py
+@@ -300,6 +300,80 @@ class Email(Validator):
+         return value
+ 
+ 
++class SemVer(Validator):
++    """Validate a semantic version string.
++
++    :param allow_prerelease: Whether to allow prerelease identifiers.
++    :param allow_build: Whether to allow build metadata.
++    :param error: Error message to raise in case of a validation error. Can be
++        interpolated with `{input}`.
++    """
++
++    default_message = "Not a valid semantic version: {input}"
++
++    _SEMVER_PATTERN = re.compile(
++        r"(?:0|[1-9][0-9]*)\."
++        r"(?:0|[1-9][0-9]*)\."
++        r"(?:0|[1-9][0-9]*)"
++        r"(?:-(?P<prerelease>"
++        r"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
++        r"(?:\.(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*"
++        r"))?"
++        r"(?:\+(?P<build>[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
++    )
++    _ERROR_TEMPLATE_PATTERN = re.compile(
++        r"(?:\{\{|\}\}|\{input\}|[^{}]+)*"
++    )
++
++    def __init__(
++        self,
++        *,
++        allow_prerelease: bool = False,
++        allow_build: bool = False,
++        error: str | None = None,
++    ) -> None:
++        if not isinstance(allow_prerelease, bool):
++            raise TypeError("allow_prerelease must be a bool")
++        if not isinstance(allow_build, bool):
++            raise TypeError("allow_build must be a bool")
++        if error is not None and not isinstance(error, str):
++            raise TypeError("error must be a string or None")
++
++        self.error: str = self.default_message
++        if error is not None:
++            if self._ERROR_TEMPLATE_PATTERN.fullmatch(error) is None:
++                raise ValueError(
++                    "error must be a valid template containing only {input}"
++                )
++            self.error = error
++
++        self.allow_prerelease = allow_prerelease
++        self.allow_build = allow_build
++
++    def _repr_args(self) -> str:
++        return (
++            f"allow_prerelease={self.allow_prerelease!r}, "
++            f"allow_build={self.allow_build!r}"
++        )
++
++    def _format_error(self, value: typing.Any) -> str:
++        return self.error.format(input=str(value))
++
++    def __call__(self, value: typing.Any) -> None:
++        if not isinstance(value, str):
++            raise ValidationError(self._format_error(value))
++
++        match = self._SEMVER_PATTERN.fullmatch(value)
++        if match is None:
++            raise ValidationError(self._format_error(value))
++        if match.group("prerelease") is not None and not self.allow_prerelease:
++            raise ValidationError(self._format_error(value))
++        if match.group("build") is not None and not self.allow_build:
++            raise ValidationError(self._format_error(value))
++
++        return None
++
++
+ class Range(Validator):
+     """Validator which succeeds if the value passed to it is within the specified
+     range. If ``min`` is not specified, or is specified as `None`,

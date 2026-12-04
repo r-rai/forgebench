@@ -441,7 +441,7 @@ class ProviderRegistry:
             if role in ("judge", "panel"):
                 return str(thinking.get("judge", "medium"))
             if role in ("solver", "ambiguity_solver"):
-                return str(thinking.get("solver", "medium"))
+                return str(thinking.get("solver", "low"))
             return "medium"
         if base_prov == "groq":
             return str(self._provider_budget("groq").get("reasoningEffort", "low"))

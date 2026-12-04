@@ -80,3 +80,97 @@ def test_cli_request_simulate_replays_without_api_keys() -> None:
     assert proc.returncode == 0, proc.stderr or proc.stdout
     assert "rule=P7" in proc.stdout
     assert "item=" in proc.stdout
+
+
+def test_simulate_replays_early_reject_events_without_orchestrator_event() -> None:
+    from backend.factory.orchestrator import simulate_ledger
+
+    ledger = {
+        "schemaVersion": 2,
+        "runId": "run-early-reject",
+        "traceId": "early-reject-trace",
+        "events": [
+            {
+                "itemId": "prop-01",
+                "agent": "head0",
+                "round": 0,
+                "name": "head0_reject",
+                "verdict": "reject",
+                "parsedOutput": {"passed": False, "reason": "APITimeoutError: Request timed out."},
+                "costUsd": 0.0,
+                "seq": 1,
+            },
+            {
+                "itemId": "prop-02",
+                "agent": "specialist",
+                "round": 1,
+                "name": "dual_head_reject",
+                "verdict": "reject",
+                "parsedOutput": {"taskType": "feature", "reason": "heads disagreed"},
+                "costUsd": 0.04,
+                "seq": 2,
+            },
+        ],
+    }
+    summaries = simulate_ledger(ledger)
+    assert len(summaries) == 2
+    for row in summaries:
+        assert row["gates"] == "fail"
+        assert row["policyRule"] == "P1"
+        assert row["finalAction"] == "reject"
+
+
+def test_generate_propose_defaults_to_orchestrated_and_legacy_disables(monkeypatch, tmp_path) -> None:
+    from types import SimpleNamespace
+    import backend.cli as cli_mod
+    from backend.factory.profile import load_profile
+
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-key-for-unit-test")
+    parser = cli_mod.build_parser()
+    prof = load_profile("click")
+
+    cartographer = SimpleNamespace(profile=prof)
+    verifier = SimpleNamespace()
+    packager = SimpleNamespace()
+    synthesizer = SimpleNamespace(
+        propose_contract=lambda *a, **kw: SimpleNamespace(
+            passed=False,
+            contract=None,
+            rejection_reason="unit_test_stop",
+            model_used="MiniMax-M3",
+            attempts=[],
+            prompt_tokens=0,
+            completion_tokens=0,
+            reasoning_tokens=0,
+            cost_usd=0.0,
+            latency_ms=0,
+        )
+    )
+
+    for flag_set in ([], ["--legacy"]):
+        out_ledger = tmp_path / ("default.json" if not flag_set else "legacy.json")
+        args = parser.parse_args([
+            "generate", "--profile", "click", "--propose", "1", "--live",
+            "--ledger-out", str(out_ledger),
+            *flag_set,
+        ])
+        rc = cli_mod._cmd_generate_propose(
+            args,
+            output_dir=tmp_path / "out",
+            cartographer=cartographer,
+            verifier=verifier,
+            synthesizer=synthesizer,
+            packager=packager,
+            p2p_files=["tests/test_basic.py"],
+            p2p_checksums={"tests/test_basic.py": "abc"},
+            integrity={"p2pBaselineCount": 1},
+        )
+        assert rc == 1
+        data = json.loads(out_ledger.read_text(encoding="utf-8"))
+        if not flag_set:
+            assert data.get("schemaVersion") == 2
+            assert data.get("mode") == "orchestrated"
+            assert any(e.get("agent") == "orchestrator" and e.get("policyRule") == "P1" for e in data.get("events", []))
+        else:
+            assert data.get("schemaVersion", 1) == 1
+            assert data.get("mode") == "propose"

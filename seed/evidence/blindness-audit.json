@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-03T20:19:02.927150+00:00",
-  "runsAudited": 3,
-  "totalChecks": 13,
+  "auditedAt": "2026-12-04T03:07:51.985902+00:00",
+  "runsAudited": 19,
+  "totalChecks": 29,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
@@ -13,6 +13,196 @@
     "router"
   ],
   "runs": [
+    {
+      "runId": "run-46086559eb4a",
+      "source": "seed/evidence/factory-run-business-click-5.json",
+      "recordedAt": "2026-12-04T01:47:14+00:00",
+      "profile": "click",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-bd09fd616b6e",
+      "source": "seed/evidence/factory-run-business-click-6.json",
+      "recordedAt": "2026-12-04T03:04:01+00:00",
+      "profile": "click",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-93891d9463f7",
+      "source": "seed/evidence/factory-run-business-click.json",
+      "recordedAt": "2026-12-03T23:20:32+00:00",
+      "profile": "click",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-cac80922419d",
+      "source": "seed/evidence/factory-run-business-marshmallow-2.json",
+      "recordedAt": "2026-12-04T00:20:02+00:00",
+      "profile": "marshmallow",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-4a00424ee2d8",
+      "source": "seed/evidence/factory-run-business-marshmallow-3.json",
+      "recordedAt": "2026-12-04T00:31:39+00:00",
+      "profile": "marshmallow",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-42ced2edc842",
+      "source": "seed/evidence/factory-run-business-marshmallow-4.json",
+      "recordedAt": "2026-12-04T01:13:52+00:00",
+      "profile": "marshmallow",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-36216a49d1e4",
+      "source": "seed/evidence/factory-run-business-marshmallow-5.json",
+      "recordedAt": "2026-12-04T01:45:25+00:00",
+      "profile": "marshmallow",
+      "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-8ae0f680f734",
+      "source": "seed/evidence/factory-run-business-marshmallow-6.json",
+      "recordedAt": "2026-12-04T02:28:35+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-4e45cfd49ab7",
+      "source": "seed/evidence/factory-run-business-marshmallow.json",
+      "recordedAt": "2026-12-03T23:51:28+00:00",
+      "profile": "marshmallow",
+      "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-d987d9277228",
+      "source": "seed/evidence/factory-run-request-feature-1.json",
+      "recordedAt": "2026-12-04T01:40:57+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-118d5c2e3684",
+      "source": "seed/evidence/factory-run-request-feature-2.json",
+      "recordedAt": "2026-12-04T01:47:06+00:00",
+      "profile": "click",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-69a5ef3026bd",
+      "source": "seed/evidence/factory-run-request-feature-3.json",
+      "recordedAt": "2026-12-04T02:00:41+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-14bcf998e7f0",
+      "source": "seed/evidence/factory-run-request-feature-4.json",
+      "recordedAt": "2026-12-04T02:17:54+00:00",
+      "profile": "click",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-66d9f0a3f398",
+      "source": "seed/evidence/factory-run-request-feature-5.json",
+      "recordedAt": "2026-12-04T02:21:28+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-3233fb613dec",
+      "source": "seed/evidence/factory-run-request-feature-6.json",
+      "recordedAt": "2026-12-04T02:35:22+00:00",
+      "profile": "marshmallow",
+      "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge",
+        "router"
+      ],
+      "passed": true
+    },
     {
       "runId": "fixture-auto-accept-01",
       "source": "seed/evidence/fixtures/ledger-auto-accept.json",
@@ -56,6 +246,19 @@
         "headA",
         "headB",
         "judge",
+        "router"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-a84c849d6d90",
+      "source": "seed/evidence/request-run.json",
+      "recordedAt": "2026-12-03T22:48:35+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
         "router"
       ],
       "passed": true

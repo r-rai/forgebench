@@ -22,7 +22,7 @@ from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, Ups
 from .governance.access import ContextBroker, check_write_scope
 from .profile import RepoProfile, load_profile
 from .tasktypes import get_task_type_spec
-from .tasktypes.blackbox_gate import check_blackbox_tests
+from .tasktypes.blackbox_gate import check_blackbox_tests, collect_public_package_exports
 from .tasktypes.leak_gate import check_leak_gate
 from .tasktypes.templates import validate_instruction_template
 from .verifier import WorktreeVerifier
@@ -648,9 +648,10 @@ def validate_proposed_contract(
             )
 
     instr = contract.instruction_md.strip()
-    if not (350 <= len(instr) <= 6500):
+    max_instr_len = 9000 if instr_style == "business" else 6500
+    if not (350 <= len(instr) <= max_instr_len):
         errors.append(
-            f"instruction_md length {len(instr)} must be between 350 and 6500 characters."
+            f"instruction_md length {len(instr)} must be between 350 and {max_instr_len} characters."
         )
     if task_type == "feature":
         if not contract.public_api_contract:
@@ -738,8 +739,19 @@ class BlindDualHeadSynthesizer:
     def _read_module_excerpts(
         self, modules: list[str], max_chars: int = 9000, hint_text: str = ""
     ) -> str:
+        srcs = [(rel, self.cartographer._read_repo_file(rel) or "") for rel in modules]
+        # Allocate smallest files first so large files receive leftover budget while preserving module order
+        remaining = max_chars
+        budgets: dict[str, int] = {}
+        ordered_by_size = sorted(srcs, key=lambda pair: len(pair[1]))
+        for idx_s, (rel, src) in enumerate(ordered_by_size):
+            rem_cnt = max(len(ordered_by_size) - idx_s, 1)
+            share = remaining // rem_cnt
+            alloc = min(len(src), share) if len(src) <= share else share
+            budgets[rel] = max(alloc, 200)
+            remaining = max(0, remaining - alloc)
+
         chunks: list[str] = []
-        budget = max_chars // max(len(modules), 1)
         hint_idents = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]+", hint_text))
 
         qualified_pairs = {
@@ -747,8 +759,8 @@ class BlindDualHeadSynthesizer:
             for pair in re.findall(r"\b([A-Z][A-Za-z0-9_]*\.[a-z_][A-Za-z0-9_]*)\b", hint_text)
         }
 
-        for rel in modules:
-            src = self.cartographer._read_repo_file(rel) or ""
+        for rel, src in srcs:
+            budget = budgets[rel]
             lines = src.splitlines()
             if len(src) <= budget:
                 numbered = "\n".join(f"{i}: {ln}" for i, ln in enumerate(lines, 1))
@@ -1125,10 +1137,11 @@ class BlindDualHeadSynthesizer:
         base_patch: str | None = None,
         secrets: dict[str, str] | None = None,
         judge_feedback_names: str = "",
+        context_chars: int | None = None,
     ) -> list[dict[str, str]]:
         excerpts = self._read_module_excerpts(
             contract.target_modules,
-            max_chars=_synth_context_chars(),
+            max_chars=context_chars if context_chars is not None else _synth_context_chars(),
             hint_text=contract.instruction_md,
         )
         artifacts: dict[str, str] = {
@@ -1185,6 +1198,28 @@ class BlindDualHeadSynthesizer:
             },
         ]
 
+    @staticmethod
+    def _parse_solver_edits(raw: str) -> tuple[list[SearchReplaceEdit], str | None]:
+        """Parse blind solver edits from JSON (`edits[]`) with SEARCH/REPLACE block fallback."""
+        obj, _json_err = _extract_json_object(raw)
+        if isinstance(obj, dict) and isinstance(obj.get("edits"), list):
+            parsed: list[SearchReplaceEdit] = []
+            for item in obj["edits"]:
+                if not isinstance(item, dict):
+                    continue
+                rel = str(item.get("path") or "").strip().strip("\"'")
+                for prefix in ("a/", "b/", "./"):
+                    if rel.startswith(prefix):
+                        rel = rel[len(prefix) :]
+                search = str(item.get("search") or "")
+                replace = str(item.get("replace") or "")
+                if rel and search:
+                    parsed.append(SearchReplaceEdit(path=rel, search=search, replace=replace))
+            if parsed:
+                return parsed, None
+            return [], "JSON 'edits' list was empty or missing valid {path, search, replace} objects."
+        return parse_search_replace_blocks(raw)
+
     def run_blind_solver_sample(
         self,
         contract: FeatureContract,
@@ -1199,77 +1234,130 @@ class BlindDualHeadSynthesizer:
         base_patch: str | None = None,
     ) -> dict[str, Any]:
         """W9/H7 blind solver sample (Gemini thinking=medium primary, MiniMax fallback)."""
-        messages = self._build_head_a_messages(
+        base_msgs = self._build_head_a_messages(
             contract,
             base_patch=base_patch,
             secrets={"tests": test_feature_py},
+            context_chars=300000,
         )
-        res = provider_registry.call_role(
-            "solver",
-            messages,
-            task_type=getattr(contract, "task_type", "feature"),
-            sub_cap_bucket=sub_cap_bucket,
-            temperature=temperature,
-            max_tokens=8192,
+        json_sys = (
+            f"You are an expert Python maintainer of {self.repo_name} ({self.release_label}, "
+            f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands. "
+            f"Do NOT modify {self.profile.tests_root.rstrip('/')}/.\n\n"
+            "Return ONLY valid JSON matching this schema:\n"
+            '{"edits": [{"path": "<relative/path.py>", '
+            '"search": "<exact unmodified source lines with exact indentation>", '
+            '"replace": "<replacement source lines>"}]}\n\n'
+            "Rules:\n"
+            "- Only edit files listed in the allowed target modules.\n"
+            "- The source excerpts are prefixed `N: ` with line numbers; NEVER include `N: ` prefixes in `search` or `replace`.\n"
+            "- Include at least 3 unchanged context lines in each `search` string so every match is unique."
         )
-        hops = [{"provider": h.provider, "model": h.model, "status": h.status, "reason": h.reason} for h in res.hops]
-        if not res.ok:
-            return {
-                "formatError": True,
-                "applied": False,
-                "p2pOk": False,
-                "f2pAllPassed": False,
-                "failingTests": [],
-                "provider": res.provider,
-                "model": res.model,
-                "costUsd": res.cost_usd,
-                "promptTokens": res.prompt_tokens,
-                "completionTokens": res.completion_tokens,
-                "latencyMs": res.latency_ms,
-                "hops": hops,
-                "error": res.error,
-            }
+        user_body = base_msgs[1]["content"].rsplit("Return ONLY `FILE:`", 1)[0].rstrip()
+        solver_msgs: list[dict[str, str]] = [
+            {"role": "system", "content": json_sys},
+            {
+                "role": "user",
+                "content": (
+                    f"{user_body}\n\n"
+                    'Return ONLY valid JSON `{"edits": [{"path": ..., "search": ..., "replace": ...}]}` '
+                    "implementing the full specification."
+                ),
+            },
+        ]
 
-        edits, parse_err = parse_search_replace_blocks(res.content)
-        if parse_err:
-            return {
-                "formatError": True,
-                "applied": False,
-                "p2pOk": False,
-                "f2pAllPassed": False,
-                "failingTests": [],
-                "provider": res.provider,
-                "model": res.model,
-                "costUsd": res.cost_usd,
-                "promptTokens": res.prompt_tokens,
-                "completionTokens": res.completion_tokens,
-                "latencyMs": res.latency_ms,
-                "hops": hops,
-                "error": parse_err,
-            }
+        total_cost = 0.0
+        total_in = 0
+        total_out = 0
+        total_lat = 0
+        all_hops: list[dict[str, str]] = []
+        last_provider = ""
+        last_model = ""
+        patch_text: str | None = None
+        last_err: str | None = None
+        is_p2p_fail = False
 
-        patch_text, apply_err = self._apply_edit_blocks_in_worktree(
-            edits,
-            contract.target_modules,
-            p2p_files=p2p_files,
-            base_patch=base_patch,
-        )
-        if patch_text is None:
+        for attempt in range(2):
+            res = provider_registry.call_role(
+                "solver",
+                solver_msgs,
+                task_type=getattr(contract, "task_type", "feature"),
+                sub_cap_bucket=sub_cap_bucket,
+                temperature=temperature,
+                max_tokens=max(16384, _synth_max_tokens("medium")),
+                json_mode=True,
+                timeout_sec=self.timeout_seconds or 180.0,
+            )
+            total_cost = round(total_cost + res.cost_usd, 6)
+            total_in += res.prompt_tokens
+            total_out += res.completion_tokens
+            total_lat += res.latency_ms
+            if res.provider:
+                last_provider = res.provider
+            if res.model:
+                last_model = res.model
+            all_hops.extend(
+                {"provider": h.provider, "model": h.model, "status": h.status, "reason": h.reason}
+                for h in res.hops
+            )
+            if not res.ok:
+                last_err = res.error or "Solver provider call failed"
+                break
+
+            edits, parse_err = self._parse_solver_edits(res.content)
+            if parse_err:
+                last_err = parse_err
+                if attempt == 0:
+                    solver_msgs = solver_msgs[:2] + [
+                        {"role": "assistant", "content": res.content[:12000]},
+                        {
+                            "role": "user",
+                            "content": f"Edit parse failed: {parse_err}\nReturn valid JSON {{\"edits\": [...]}} only.",
+                        },
+                    ]
+                    continue
+                break
+
+            patch_text, apply_err = self._apply_edit_blocks_in_worktree(
+                edits,
+                contract.target_modules,
+                p2p_files=p2p_files,
+                base_patch=base_patch,
+            )
+            if patch_text is not None:
+                last_err = None
+                break
+
+            last_err = apply_err
             is_p2p_fail = bool(apply_err and "P2P regression" in apply_err)
+            if is_p2p_fail or attempt >= 1:
+                break
+            solver_msgs = solver_msgs[:2] + [
+                {"role": "assistant", "content": res.content[:12000]},
+                {
+                    "role": "user",
+                    "content": (
+                        f"Your edits failed to apply cleanly:\n{apply_err}\n"
+                        'Return corrected valid JSON `{"edits": [...]}` only.'
+                    ),
+                },
+            ]
+
+        if patch_text is None:
             return {
                 "formatError": not is_p2p_fail,
                 "applied": is_p2p_fail,
                 "p2pOk": False,
                 "f2pAllPassed": False,
                 "failingTests": [],
-                "provider": res.provider,
-                "model": res.model,
-                "costUsd": res.cost_usd,
-                "promptTokens": res.prompt_tokens,
-                "completionTokens": res.completion_tokens,
-                "latencyMs": res.latency_ms,
-                "hops": hops,
-                "error": apply_err,
+                "provider": last_provider,
+                "model": last_model,
+                "costUsd": total_cost,
+                "promptTokens": total_in,
+                "completionTokens": total_out,
+                "latencyMs": total_lat,
+                "hops": all_hops,
+                "error": last_err,
             }
 
         ora_r = self.verifier.evaluate_patch_in_worktree(
@@ -1286,17 +1374,21 @@ class BlindDualHeadSynthesizer:
             "formatError": False,
             "applied": True,
             "p2pOk": True,
-            "f2pAllPassed": ora_r.reward == 1.0,
+            "f2pAllPassed": (
+                ora_r.f2p_total > 0
+                and ora_r.f2p_passed == ora_r.f2p_total
+                and (ora_r.p2p_ok if p2p_checksums else True)
+            ),
             "failingTests": failing_tests,
             "f2pPassed": ora_r.f2p_passed,
             "f2pTotal": ora_r.f2p_total,
-            "provider": res.provider,
-            "model": res.model,
-            "costUsd": res.cost_usd,
-            "promptTokens": res.prompt_tokens,
-            "completionTokens": res.completion_tokens,
-            "latencyMs": res.latency_ms,
-            "hops": hops,
+            "provider": last_provider,
+            "model": last_model,
+            "costUsd": total_cost,
+            "promptTokens": total_in,
+            "completionTokens": total_out,
+            "latencyMs": total_lat,
+            "hops": all_hops,
             "error": None,
         }
 
@@ -1400,6 +1492,15 @@ class BlindDualHeadSynthesizer:
         )
         spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
         instr_style = getattr(contract, "instruction_style", "technical")
+        biz_scope_rule = (
+            "- Business-style scope rule: Assert ONLY behaviors, defaults, and error conditions explicitly stated in "
+            "`## Acceptance criteria` and `## Interface`; do not assert unstated exception message wording or unrequested "
+            "edge-case quirks that an independent engineer reading only the specification could reasonably implement differently. "
+            "Prefer 5 to 6 focused, atomic `def test_*():` functions — roughly one clean test per Acceptance Criterion — "
+            "avoiding multi-clause compound tests.\n"
+            if instr_style == "business"
+            else ""
+        )
         messages = [
             {
                 "role": "system",
@@ -1418,6 +1519,7 @@ class BlindDualHeadSynthesizer:
                     "`__annotations__` or annotation-string equality): `typing.Callable` and "
                     "`collections.abc.Callable` are both correct. Signature checks may cover parameter names, "
                     "kinds and defaults only.\n"
+                    f"{biz_scope_rule}"
                     "- Every test MUST fail on the untouched base commit and pass on any compliant implementation of the specification."
                 ),
             },
@@ -1458,10 +1560,16 @@ class BlindDualHeadSynthesizer:
                     if not (spec.f2p_min <= len(nodes) <= spec.f2p_max):
                         err = f"Parsed {len(nodes)} top-level test_* functions; must be {spec.f2p_min} to {spec.f2p_max} test_* functions."
                     elif spec.requires_blackbox_gate(instr_style):
+                        pkg_exports = getattr(self, "_cached_pkg_exports", None)
+                        if pkg_exports is None:
+                            pkg_dir = self.cartographer.repo_path / self.profile.src_root / self.profile.package
+                            pkg_exports = collect_public_package_exports(pkg_dir)
+                            self._cached_pkg_exports = pkg_exports
                         bb_res = check_blackbox_tests(
                             test_py,
                             task_type=spec.name,
                             package=self.profile.package,
+                            public_api_exports=pkg_exports,
                             interface=[*contract.interface, *contract.proposed_symbols],
                         )
                         if not bb_res.passed:
@@ -1599,9 +1707,10 @@ class BlindDualHeadSynthesizer:
         style_rules = (
             "- instruction_style MUST be \"business\".\n"
             "- interface MUST list every new/modified public symbol with its exact signature.\n"
-            "- acceptance_criteria MUST list 3 to 8 concise, observable acceptance criteria.\n"
+            "- acceptance_criteria MUST list 4 to 6 crisp, atomic, unambiguous acceptance criteria "
+            "(one observable behavior per item; avoid sprawling multi-clause or undocumented composition corners).\n"
             "- instruction_md MUST follow the exact Business template sections in order:\n"
-            "  `## Context` -> `## User story` -> `## Acceptance criteria` (3-8 numbered `1. ...` observable items) "
+            "  `## Context` -> `## User story` -> `## Acceptance criteria` (4-6 numbered `1. ...` atomic observable items) "
             "-> `## Interface` (fenced signatures only) -> `## Out of scope` -> `## Grading Rules`.\n"
             "- Code fences (```) are STRICTLY FORBIDDEN anywhere outside `## Interface`.\n"
             if is_business
@@ -1640,6 +1749,7 @@ class BlindDualHeadSynthesizer:
                     f"- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in {pkg_name}).\n"
                     f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or public API defaults.\n"
                     "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
+                    "- NEVER refer to 'error_contracts', 'public_api_contract', or 'specified above' inside instruction_md; inline every exception type, message substring, parameter default, and validation rule directly inside instruction_md because downstream judges and solvers see ONLY instruction_md.\n"
                     "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
                     f"{style_rules}"
                 ),
@@ -1833,6 +1943,9 @@ class BlindDualHeadSynthesizer:
                             p2p_files = p2p_files or []
                             p2p_checksums = p2p_checksums or {}
 
+                    prev_patch_a: str | None = None
+                    prev_tests_b: str | None = None
+                    prev_nodes_b: list[str] | None = None
                     for round_idx, temp in ((1, 0.1), (2, 0.2)):
                         tel_a: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
                         tel_b: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
@@ -1898,46 +2011,73 @@ class BlindDualHeadSynthesizer:
                             "rejectionReason": None,
                         }
 
+                        # Evaluate primary round pair and (on round 2) any 100%-blind cross-pairs
+                        candidate_pairs: list[tuple[str, str, list[str], bool]] = []
                         if a_ok and b_ok:
                             assert patch_a is not None and tests_b is not None
-                            nop_r = self.verifier.evaluate_patch_in_worktree(
-                                None, tests_b, nodes_b, p2p_files, p2p_checksums, run_p2p=False
-                            )
-                            ora_r = self.verifier.evaluate_patch_in_worktree(
-                                patch_a,
-                                tests_b,
-                                nodes_b,
-                                p2p_files,
-                                p2p_checksums,
-                                run_p2p=not bool(p2p_files),
-                            )
-                            round_rec["nopReward"] = nop_r.reward
-                            round_rec["oracleReward"] = ora_r.reward
-                            round_rec["f2pPassed"] = ora_r.f2p_passed
-                            round_rec["f2pTotal"] = ora_r.f2p_total
-                            round_rec["p2pOk"] = ora_r.p2p_ok
-                            round_rec["f2pResults"] = ora_r.f2p_results
+                            candidate_pairs.append((patch_a, tests_b, nodes_b, False))
+                        if round_idx == 2:
+                            if prev_patch_a is not None and b_ok:
+                                assert tests_b is not None
+                                candidate_pairs.append((prev_patch_a, tests_b, nodes_b, True))
+                            if a_ok and prev_tests_b is not None and prev_nodes_b is not None:
+                                assert patch_a is not None
+                                candidate_pairs.append((patch_a, prev_tests_b, prev_nodes_b, True))
 
-                            if nop_r.reward == 0.0 and ora_r.reward == 1.0:
-                                round_rec["accepted"] = True
-                                live_rounds.append(round_rec)
-                                feature_patch = patch_a
-                                test_feature_py = tests_b
-                                fail_to_pass = nodes_b
-                                fallback_used = False
-                                accepted = True
-                                rejection_reason = None
-                                note = (
-                                    f"Live Blind Dual-Head synthesis verified on round {round_idx} "
-                                    f"({synth_model}, reasoning={effort}, nop=0.0, oracle=1.0, "
-                                    f"F2P={ora_r.f2p_passed}/{ora_r.f2p_total})"
+                        if round_idx == 1:
+                            if a_ok:
+                                prev_patch_a = patch_a
+                            if b_ok:
+                                prev_tests_b = tests_b
+                                prev_nodes_b = nodes_b
+
+                        if candidate_pairs:
+                            matched_cross = False
+                            for idx_cp, (cand_patch, cand_tests, cand_nodes, is_cross) in enumerate(candidate_pairs):
+                                nop_r = self.verifier.evaluate_patch_in_worktree(
+                                    None, cand_tests, cand_nodes, p2p_files, p2p_checksums, run_p2p=False
                                 )
+                                ora_r = self.verifier.evaluate_patch_in_worktree(
+                                    cand_patch,
+                                    cand_tests,
+                                    cand_nodes,
+                                    p2p_files,
+                                    p2p_checksums,
+                                    run_p2p=not bool(p2p_files),
+                                )
+                                if idx_cp == 0 or (nop_r.reward == 0.0 and ora_r.reward == 1.0):
+                                    round_rec["nopReward"] = nop_r.reward
+                                    round_rec["oracleReward"] = ora_r.reward
+                                    round_rec["f2pPassed"] = ora_r.f2p_passed
+                                    round_rec["f2pTotal"] = ora_r.f2p_total
+                                    round_rec["p2pOk"] = ora_r.p2p_ok
+                                    round_rec["f2pResults"] = ora_r.f2p_results
+                                if nop_r.reward == 0.0 and ora_r.reward == 1.0:
+                                    round_rec["accepted"] = True
+                                    if is_cross:
+                                        round_rec["crossPair"] = True
+                                    live_rounds.append(round_rec)
+                                    feature_patch = cand_patch
+                                    test_feature_py = cand_tests
+                                    fail_to_pass = cand_nodes
+                                    fallback_used = False
+                                    accepted = True
+                                    rejection_reason = None
+                                    cross_tag = " (blind 2x2 cross-pair)" if is_cross else ""
+                                    note = (
+                                        f"Live Blind Dual-Head synthesis verified on round {round_idx}{cross_tag} "
+                                        f"({synth_model}, reasoning={effort}, nop=0.0, oracle=1.0, "
+                                        f"F2P={ora_r.f2p_passed}/{ora_r.f2p_total})"
+                                    )
+                                    matched_cross = True
+                                    break
+                            if matched_cross:
                                 break
 
                             rejection_reason = (
                                 f"round {round_idx} heads disagreed "
-                                f"(nop={nop_r.reward}, oracle={ora_r.reward}, "
-                                f"F2P={ora_r.f2p_passed}/{ora_r.f2p_total}, p2p_ok={ora_r.p2p_ok})"
+                                f"(nop={round_rec['nopReward']}, oracle={round_rec['oracleReward']}, "
+                                f"F2P={round_rec['f2pPassed']}/{round_rec['f2pTotal']}, p2p_ok={round_rec['p2pOk']})"
                             )
                             round_rec["rejectionReason"] = rejection_reason
                             live_rounds.append(round_rec)

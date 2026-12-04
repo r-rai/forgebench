@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-93891d9463f7",
+  "traceId": "ad322d06b4164b978455f519e25b80c8",
+  "recordedAt": "2026-12-03T23:20:32+00:00",
+  "mode": "orchestrated",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.87372,
+  "geminiCostUsd": 0.0,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.87372,
+  "headHash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-conditional-option-requirements",
+      "title": "Conditional Option Requirements",
+      "proposedSymbols": [
+        "requires_options"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2109,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019833
+        },
+        {
+          "attempt": 2,
+          "slug": "click-conditional-option-requirements",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18151,
+          "completionTokens": 4476,
+          "reasoningTokens": 3078,
+          "costUsd": 0.010816
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 180796,
+            "completionTokens": 28472,
+            "reasoningTokens": 24943,
+            "costUsd": 0.088405,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121192,
+            "completionTokens": 24946,
+            "reasoningTokens": 21517,
+            "costUsd": 0.066293,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.375,
+          "f2pPassed": 3,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_api_and_callback_identity": true,
+            "tests/test_feature.py::test_requires_options_resolves_destinations_and_declared_spellings": true,
+            "tests/test_feature.py::test_requires_options_reports_only_missing_companions_and_suppresses_callback": false,
+            "tests/test_feature.py::test_requires_options_counts_environment_and_prompt_sources": false,
+            "tests/test_feature.py::test_requires_options_excludes_default_and_default_map_sources": false,
+            "tests/test_feature.py::test_requires_options_runs_after_parameter_processing_and_in_rule_order": false,
+            "tests/test_feature.py::test_requires_options_rejects_invalid_configuration": true,
+            "tests/test_feature.py::test_requires_options_preserves_help_version_group_and_undecorated_behavior": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 178045,
+            "completionTokens": 23364,
+            "reasoningTokens": 19560,
+            "costUsd": 0.081451,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 121192,
+            "completionTokens": 25024,
+            "reasoningTokens": 21429,
+            "costUsd": 0.066386,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_signature_and_callback_identity": true,
+            "tests/test_feature.py::test_requires_options_resolves_destinations_and_exact_spellings": true,
+            "tests/test_feature.py::test_requires_options_rejects_invalid_arguments_immediately": true,
+            "tests/test_feature.py::test_requires_options_construction_rejects_invalid_references": true,
+            "tests/test_feature.py::test_requires_options_counts_environment_and_prompt_sources": true,
+            "tests/test_feature.py::test_requires_options_ignores_default_and_default_map_sources": true,
+            "tests/test_feature.py::test_requires_options_reports_only_missing_companions_with_active_context": false,
+            "tests/test_feature.py::test_requires_options_preserves_processing_order_rules_and_help_behavior": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+      "promptTokens": 621485,
+      "completionTokens": 122282,
+      "reasoningTokens": 106526,
+      "estimatedCostUsd": 0.333184,
+      "latencyMs": 479849
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-bounded-decimal-range",
+      "title": "Bounded Decimal Range ParamType",
+      "proposedSymbols": [
+        "DecimalRange"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1983,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019795
+        },
+        {
+          "attempt": 2,
+          "slug": "click-bounded-decimal-range",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18025,
+          "completionTokens": 6288,
+          "reasoningTokens": 3902,
+          "costUsd": 0.012953
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 73689,
+            "completionTokens": 30816,
+            "reasoningTokens": 26564,
+            "costUsd": 0.059086,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52414,
+            "completionTokens": 20177,
+            "reasoningTokens": 16812,
+            "costUsd": 0.039936,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_decimal_range_is_public_and_converts_to_exact_decimal_values": false,
+            "tests/test_feature.py::test_decimal_range_validates_bound_types_and_decimal_grammar": true,
+            "tests/test_feature.py::test_decimal_range_validates_open_bounds_and_suggestions": true,
+            "tests/test_feature.py::test_decimal_range_conversion_rejects_invalid_values_with_bad_parameter": true,
+            "tests/test_feature.py::test_decimal_range_enforces_inclusive_and_exclusive_bounds_without_clamping": true,
+            "tests/test_feature.py::test_decimal_range_metavars_are_range_aware_and_user_overrides_win": true,
+            "tests/test_feature.py::test_decimal_range_metadata_and_completion_are_normalized_and_stable": true,
+            "tests/test_feature.py::test_decimal_range_uses_normal_click_default_environment_and_multiple_processing": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 75257,
+            "completionTokens": 25166,
+            "reasoningTokens": 20927,
+            "costUsd": 0.052777,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52414,
+            "completionTokens": 20479,
+            "reasoningTokens": 16972,
+            "costUsd": 0.040299,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_decimal_range_public_api_and_exact_conversion": true,
+            "tests/test_feature.py::test_decimal_range_rejects_invalid_values_with_bad_parameter": true,
+            "tests/test_feature.py::test_decimal_range_enforces_inclusive_and_exclusive_bounds": true,
+            "tests/test_feature.py::test_decimal_range_constructor_validates_bounds_and_range": true,
+            "tests/test_feature.py::test_decimal_range_validates_and_normalizes_suggestions": true,
+            "tests/test_feature.py::test_decimal_range_metavar_and_explicit_metavar_help": false,
+            "tests/test_feature.py::test_decimal_range_info_dict_and_shell_completion": true,
+            "tests/test_feature.py::test_decimal_range_integrates_with_cli_defaults_envvars_and_multiple_values": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+      "promptTokens": 273782,
+      "completionTokens": 118926,
+      "reasoningTokens": 101177,
+      "estimatedCostUsd": 0.224846,
+      "latencyMs": 582130
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "APITimeoutError: Request timed out."
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 240212
+    },
+    {
+      "index": 4,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-command-context-lifecycle-identity",
+      "title": "Command Context Lifecycle Identity",
+      "proposedSymbols": [
+        "InvocationInfo",
+        "invocation_info",
+        "get_current_invocation_info"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-command-context-lifecycle-identity",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2313,
+          "completionTokens": 15227,
+          "reasoningTokens": 13642,
+          "costUsd": 0.018966
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 108128,
+            "completionTokens": 24001,
+            "reasoningTokens": 20387,
+            "costUsd": 0.06124,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": false,
+            "nodeCount": 0,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 156835,
+            "completionTokens": 22971,
+            "reasoningTokens": 19014,
+            "costUsd": 0.074616,
+            "finishReason": "stop",
+            "lastError": "Black-box test gate failed: Package attribute 'click.__all__' is not in public API or interface; Package attribute 'click.__all__' is not in public API or interface"
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 0,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head B failed: Black-box test gate failed: Package attribute 'click.__all__' is not in public API or interface; Package attribute 'click.__all__' is not in public API or interface"
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 156122,
+            "completionTokens": 33660,
+            "reasoningTokens": 32000,
+            "costUsd": 0.087228,
+            "finishReason": "length",
+            "lastError": "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 156648,
+            "completionTokens": 22205,
+            "reasoningTokens": 18078,
+            "costUsd": 0.07364,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+      "promptTokens": 580046,
+      "completionTokens": 118064,
+      "reasoningTokens": 103121,
+      "estimatedCostUsd": 0.31569,
+      "latencyMs": 562707
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)"
+      },
+      "costUsd": 0.333184,
+      "tokens": {
+        "input": 621485,
+        "output": 122282
+      },
+      "seq": 1,
+      "traceId": "ad322d06b4164b978455f519e25b80c8",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T22:57:27.917+00:00",
+      "endTime": "2026-12-03T22:57:27.917+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 621485,
+        "gen_ai.usage.output_tokens": 122282,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.333184,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+      },
+      "costUsd": 0.224846,
+      "tokens": {
+        "input": 273782,
+        "output": 118926
+      },
+      "seq": 2,
+      "traceId": "ad322d06b4164b978455f519e25b80c8",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:07:10.049+00:00",
+      "endTime": "2026-12-03T23:07:10.049+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 273782,
+        "gen_ai.usage.output_tokens": 118926,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.224846,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3",
+      "hash": "cc7ea1eb744f11ab1efdf78e6d545abd1049330a1a26c4fc65df6b0247dd0c58"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "seq": 3,
+      "traceId": "ad322d06b4164b978455f519e25b80c8",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:11:10.262+00:00",
+      "endTime": "2026-12-03T23:11:10.262+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "cc7ea1eb744f11ab1efdf78e6d545abd1049330a1a26c4fc65df6b0247dd0c58",
+      "hash": "025df033d2d83c3e2bb3a45c5b89ab010873187c368b23d646f3ef0454901f46"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+      },
+      "costUsd": 0.31569,
+      "tokens": {
+        "input": 580046,
+        "output": 118064
+      },
+      "seq": 4,
+      "traceId": "ad322d06b4164b978455f519e25b80c8",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:20:32.971+00:00",
+      "endTime": "2026-12-03T23:20:32.971+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 580046,
+        "gen_ai.usage.output_tokens": 118064,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.31569,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "025df033d2d83c3e2bb3a45c5b89ab010873187c368b23d646f3ef0454901f46",
+      "hash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593"
+    }
+  ],
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 4,
+  "acceptedCount": 0
+}

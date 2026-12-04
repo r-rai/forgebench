@@ -1,0 +1,150 @@
+diff --git a/src/marshmallow/__init__.py b/src/marshmallow/__init__.py
+index 60825ab5..b492d43b 100644
+--- a/src/marshmallow/__init__.py
++++ b/src/marshmallow/__init__.py
+@@ -7,7 +7,7 @@ from marshmallow.decorators import (
+     validates,
+     validates_schema,
+ )
+-from marshmallow.exceptions import ValidationError
++from marshmallow.exceptions import ValidationError, format_error_json
+ from marshmallow.schema import Schema, SchemaOpts
+ 
+ from . import fields
+@@ -20,6 +20,7 @@ __all__ = [
+     "SchemaOpts",
+     "ValidationError",
+     "fields",
++    "format_error_json",
+     "missing",
+     "post_dump",
+     "post_load",
+diff --git a/src/marshmallow/exceptions.py b/src/marshmallow/exceptions.py
+index 67bdf731..e0a7ea35 100644
+--- a/src/marshmallow/exceptions.py
++++ b/src/marshmallow/exceptions.py
+@@ -2,7 +2,13 @@
+ 
+ from __future__ import annotations
+ 
++import json
++import math
+ import typing
++from collections.abc import Mapping
++
++if typing.TYPE_CHECKING:
++    from marshmallow.error_store import ErrorStore
+ 
+ # Key used for schema-level validation errors
+ SCHEMA = "_schema"
+@@ -56,6 +62,110 @@ class ValidationError(MarshmallowError):
+         return self.messages
+ 
+ 
++def _normalize_error_messages(
++    value: typing.Any,
++    active_containers: set[int] | None = None,
++) -> typing.Any:
++    if active_containers is None:
++        active_containers = set()
++
++    if isinstance(value, Mapping):
++        identity = id(value)
++        if identity in active_containers:
++            raise TypeError("error messages must contain only JSON-compatible values")
++        active_containers.add(identity)
++        try:
++            normalized: dict[str, typing.Any] = {}
++            for key, item in value.items():
++                if isinstance(key, bool) or not isinstance(key, (str, int)):
++                    raise TypeError(
++                        "error message mapping keys must be strings or integers"
++                    )
++                normalized_key = str(key)
++                if normalized_key in normalized:
++                    raise TypeError(
++                        "error message mapping keys collide after normalization"
++                    )
++                normalized[normalized_key] = _normalize_error_messages(
++                    item, active_containers
++                )
++            return normalized
++        finally:
++            active_containers.remove(identity)
++
++    if isinstance(value, (list, tuple)):
++        identity = id(value)
++        if identity in active_containers:
++            raise TypeError("error messages must contain only JSON-compatible values")
++        active_containers.add(identity)
++        try:
++            return [
++                _normalize_error_messages(item, active_containers) for item in value
++            ]
++        finally:
++            active_containers.remove(identity)
++
++    if value is None or isinstance(value, (str, bool, int)):
++        return value
++
++    if isinstance(value, float):
++        if not math.isfinite(value):
++            raise ValueError("error messages must not contain non-finite numbers")
++        return value
++
++    raise TypeError("error messages must contain only JSON-compatible values")
++
++
++def format_error_json(
++    source: ValidationError | ErrorStore,
++    *,
++    indent: int | None = 2,
++    sort_keys: bool = False,
++) -> str:
++    """Format a validation error container as canonical JSON text."""
++    from marshmallow.error_store import ErrorStore
++
++    if not isinstance(source, (ValidationError, ErrorStore)):
++        raise TypeError("source must be a ValidationError or ErrorStore")
++
++    if indent is not None and (
++        not isinstance(indent, int) or isinstance(indent, bool)
++    ):
++        raise TypeError("indent must be an int or None")
++    if indent is not None and indent < 0:
++        raise ValueError("indent must be non-negative")
++
++    if not isinstance(sort_keys, bool):
++        raise TypeError("sort_keys must be a bool")
++
++    if isinstance(source, ValidationError):
++        try:
++            messages = source.messages_dict
++        except TypeError:
++            raise TypeError(
++                "error messages must be a mapping at the root"
++            ) from None
++    else:
++        messages = source.errors
++
++    if not isinstance(messages, Mapping):
++        raise TypeError("error messages must be a mapping at the root")
++
++    normalized = _normalize_error_messages(messages)
++
++    try:
++        return json.dumps(
++            normalized,
++            ensure_ascii=False,
++            allow_nan=False,
++            sort_keys=sort_keys,
++            indent=indent,
++            separators=(",", ":") if indent is None else None,
++        )
++    except (TypeError, ValueError, RecursionError) as error:
++        raise TypeError("error messages must contain only JSON-compatible values") from error
++
++
+ class RegistryError(NameError):
+     """Raised when an invalid operation is performed on the serializer
+     class registry.

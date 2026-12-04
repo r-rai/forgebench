@@ -1,0 +1,1381 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-4e45cfd49ab7",
+  "traceId": "e1a4cb767d51427ea0743b326fef239e",
+  "recordedAt": "2026-12-03T23:51:28+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.378632,
+  "geminiCostUsd": 0.046313,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.424945,
+  "headHash": "0870079043549788364ba148871ab15d1ea45b4361b281a9e3aaaf3bc1447899",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-numeric-invariant-validators",
+      "title": "Numeric granularity and finiteness validators (MultipleOf, FiniteNumber)",
+      "proposedSymbols": [
+        "MultipleOf",
+        "FiniteNumber"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1125,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019537
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-numeric-invariant-validators",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17167,
+          "completionTokens": 3479,
+          "reasoningTokens": 1512,
+          "costUsd": 0.009325
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34139,
+            "completionTokens": 17337,
+            "reasoningTokens": 15614,
+            "costUsd": 0.031046,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9052,
+            "completionTokens": 13756,
+            "reasoningTokens": 12633,
+            "costUsd": 0.019223,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_multiple_of_accepts_documented_numeric_values": true,
+            "tests/test_feature.py::test_multiple_of_uses_exact_rational_arithmetic": true,
+            "tests/test_feature.py::test_multiple_of_uses_float_tolerance_and_renders_the_factor": true,
+            "tests/test_feature.py::test_multiple_of_distinguishes_invalid_and_non_finite_numbers": true,
+            "tests/test_feature.py::test_multiple_of_rejects_invalid_factors_at_construction": true,
+            "tests/test_feature.py::test_finite_number_accepts_supported_values_and_rejects_other_numbers": true,
+            "tests/test_feature.py::test_custom_errors_replace_messages_for_every_failure_mode": true,
+            "tests/test_feature.py::test_multiple_of_field_error_is_aggregated_under_the_field_name": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 10,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/marshmallow/validate.py:427)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in __init__ (src/marshmallow/validate.py:425)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _is_numeric (src/marshmallow/validate.py:387)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in _is_numeric (src/marshmallow/validate.py:387)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1e-09 in _validate (src/marshmallow/validate.py:446)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __call__ (src/marshmallow/validate.py:463)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in _validate (src/marshmallow/validate.py:450)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in _is_finite_number (src/marshmallow/validate.py:392)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in _is_finite_number (src/marshmallow/validate.py:391)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in _validate (src/marshmallow/validate.py:450)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __call__ (src/marshmallow/validate.py:496)",
+            "reward": 0.75,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in _format_error (src/marshmallow/validate.py:453)",
+            "reward": 0.38,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.59
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 1
+        },
+        "feedback": [
+          {
+            "target": "headR",
+            "criterion": "leakage",
+            "issue": "The instruction exposes internal extension-point names and implementation structure that directly mirror the reference patch. It should describe only the public behavior and leave the internal design to the implementer.",
+            "quote": "Both subclass marshmallow.validate.Validator and use the same extension points as the existing validators in that module (a _validate method returning a bool and a _format_error method returning the message string)",
+            "test": ""
+          },
+          {
+            "target": "headR",
+            "criterion": "leakage",
+            "issue": "The grading rules prescribe the reference implementation's arithmetic strategy and concrete standard-library calls, which gives away implementation steps rather than stating only externally observable numerical behavior.",
+            "quote": "The multiple-of check uses exact rational arithmetic (fractions.Fraction) when the value and factor are int, Decimal or Fraction, and a relative tolerance of 1e-9 when either side is a float",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "validate.MultipleOf(15) accepts 30, 0, -30, Decimal(\"45\") and Fraction(45, 1), and rejects 20 with marshmallow.ValidationError whose message is exactly \"Must be a multiple of 15.\"",
+            "tests": [
+              "test_multiple_of_accepts_documented_numeric_values",
+              "test_multiple_of_uses_exact_rational_arithmetic",
+              "test_multiple_of_uses_float_tolerance_and_renders_the_factor",
+              "test_multiple_of_field_error_is_aggregated_under_the_field_name"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "validate.MultipleOf(0.1) accepts the float 0.3 and rejects 0.35 with the message \"Must be a multiple of 0.1.\"; the factor is rendered with str().",
+            "tests": [
+              "test_multiple_of_uses_float_tolerance_and_renders_the_factor"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "validate.MultipleOf(15) raises marshmallow.ValidationError with message \"Not a valid number.\" for non-numeric values such as \"30\", None or True, and with \"Must be a finite number.\" for float(\"nan\"), float(\"inf\") or Decimal(\"NaN\").",
+            "tests": [
+              "test_multiple_of_distinguishes_invalid_and_non_finite_numbers"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "validate.MultipleOf(0), validate.MultipleOf(float(\"nan\")) and validate.MultipleOf(\"15\") raise ValueError with message \"factor must be a non-zero finite number\" at construction time.",
+            "tests": [
+              "test_multiple_of_rejects_invalid_factors_at_construction"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "validate.FiniteNumber() accepts 1, 1.5, Decimal(\"2.5\") and Fraction(1, 3); it raises ValidationError with \"Must be a finite number.\" for float(\"nan\"), float(\"-inf\") and Decimal(\"Infinity\"), and with \"Not a valid number.\" for \"1.5\", None and True.",
+            "tests": [
+              "test_finite_number_accepts_supported_values_and_rejects_other_numbers"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "Supplying a custom error=\"...\" string to either validator replaces the default message for every failure mode of that validator.",
+            "tests": [
+              "test_custom_errors_replace_messages_for_every_failure_mode"
+            ]
+          },
+          {
+            "requirement": "AC7",
+            "quote": "Used as fields.Integer(validate=validate.MultipleOf(5)), a failing value produces an aggregate ValidationError whose messages mapping contains the field name mapped to a list holding the single message string.",
+            "tests": [
+              "test_multiple_of_field_error_is_aggregated_under_the_field_name"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P13",
+      "accepted": false,
+      "rejectionReason": "Judge/Policy P13: panel (revision_loop)",
+      "promptTokens": 144767,
+      "completionTokens": 91698,
+      "reasoningTokens": 69807,
+      "estimatedCostUsd": 0.185435,
+      "latencyMs": 440708
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-fraction-field",
+      "title": "Lossless Rational Fraction Field",
+      "proposedSymbols": [
+        "FractionField"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-fraction-field",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1348,
+          "completionTokens": 12641,
+          "reasoningTokens": 10673,
+          "costUsd": 0.015574
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 1348,
+      "completionTokens": 12641,
+      "reasoningTokens": 10673,
+      "estimatedCostUsd": 0.015574,
+      "latencyMs": 363584
+    },
+    {
+      "index": 3,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "marshmallow",
+      "slug": "marshmallow-lifecycle-completion-observers",
+      "title": "Always-Run Load/Dump Completion Observers with a LifecycleContext",
+      "proposedSymbols": [
+        "on_load_complete",
+        "on_dump_complete",
+        "LifecycleContext"
+      ],
+      "targetModules": [
+        "src/marshmallow/decorators.py",
+        "src/marshmallow/schema.py",
+        "src/marshmallow/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1343,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019603
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-lifecycle-completion-observers",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17385,
+          "completionTokens": 11649,
+          "reasoningTokens": 9014,
+          "costUsd": 0.019194
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52531,
+            "completionTokens": 23826,
+            "reasoningTokens": 21626,
+            "costUsd": 0.044351,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52559,
+            "completionTokens": 18300,
+            "reasoningTokens": 14089,
+            "costUsd": 0.037728,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_load_success_invokes_inherited_and_child_observers_once": true,
+            "tests/test_feature.py::test_load_validation_error_reaches_observer_with_error_payload": true,
+            "tests/test_feature.py::test_loads_reports_decoded_input_and_original_pre_load_input": true,
+            "tests/test_feature.py::test_dump_observers_receive_serialized_structure_for_dump_and_dumps": true,
+            "tests/test_feature.py::test_effective_many_and_partial_flags_are_reported": true,
+            "tests/test_feature.py::test_nested_schema_observers_fire_and_many_invokes_parent_observer_once": true,
+            "tests/test_feature.py::test_lifecycle_context_is_read_only_and_observer_signature_is_validated": false,
+            "tests/test_feature.py::test_observer_exceptions_propagate_and_replace_pending_validation_error": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 74042,
+            "completionTokens": 35190,
+            "reasoningTokens": 32670,
+            "costUsd": 0.064441,
+            "finishReason": "length",
+            "lastError": "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 52560,
+            "completionTokens": 19043,
+            "reasoningTokens": 16030,
+            "costUsd": 0.038619,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+      "promptTokens": 250420,
+      "completionTokens": 124008,
+      "reasoningTokens": 109429,
+      "estimatedCostUsd": 0.223936,
+      "latencyMs": 635572
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.066272,
+      "tokens": {
+        "input": 70020,
+        "output": 49676
+      },
+      "seq": 1,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:28:34.520+00:00",
+      "endTime": "2026-12-03T23:28:34.520+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 70020,
+        "gen_ai.usage.output_tokens": 49676,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.066272,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "fd0c09d99921ce17c88d8f0a5a9d91ac92682e9fb01437c24d877a1b43c9976a"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.038517,
+      "seq": 2,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:28:34.520+00:00",
+      "endTime": "2026-12-03T23:28:34.520+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.038517,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "fd0c09d99921ce17c88d8f0a5a9d91ac92682e9fb01437c24d877a1b43c9976a",
+      "hash": "817090e1b97688defb50f52c48927a8852f9f36bb9e4438f83033f373f6af07b"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "1192/1192",
+        "mutantsKilled": 11,
+        "noveltyScore": 0.6,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:28:34.520+00:00",
+      "endTime": "2026-12-03T23:28:34.520+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "817090e1b97688defb50f52c48927a8852f9f36bb9e4438f83033f373f6af07b",
+      "hash": "1bcb8fb23c384cdec31bdce99504137037339e71d8a364785baf75870187b466"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 1
+        },
+        "feedback": [
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The instruction gives away implementation details by naming internal extension-point methods and prescribing the exact arithmetic and finiteness checks used by the reference patch. It should describe only the supported inputs, outcomes, tolerance behavior, and public error contracts.",
+            "quote": "Both subclass marshmallow.validate.Validator and use the same extension points as the existing validators in that module (a _validate method returning a bool and a _format_error method returning the message string)",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The explicit algorithm closely mirrors the reference implementation rather than stating an observable contract.",
+            "quote": "The multiple-of check uses exact rational arithmetic (fractions.Fraction) when the value and factor are int, Decimal or Fraction, and a relative tolerance of 1e-9 when either side is a float",
+            "test": ""
+          },
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The instruction names the standard-library calls that implement finiteness detection, which gives away a material part of the solution.",
+            "quote": "Non-finite inputs are detected with math.isfinite for floats and Decimal.is_finite for Decimals.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "validate.MultipleOf(15) accepts 30, 0, -30, Decimal(\"45\") and Fraction(45, 1), and rejects 20 with marshmallow.ValidationError whose message is exactly \"Must be a multiple of 15.\"",
+            "tests": [
+              "test_multiple_of_accepts_exact_rational_values",
+              "test_multiple_of_failure_is_field_scoped_in_schema_errors"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "validate.MultipleOf(0.1) accepts the float 0.3 and rejects 0.35 with the message \"Must be a multiple of 0.1.\"; the factor is rendered with str().",
+            "tests": [
+              "test_multiple_of_uses_relative_tolerance_for_float_values"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "validate.MultipleOf(15) raises marshmallow.ValidationError with message \"Not a valid number.\" for non-numeric values such as \"30\", None or True, and with \"Must be a finite number.\" for float(\"nan\"), float(\"inf\") or Decimal(\"NaN\").",
+            "tests": [
+              "test_multiple_of_distinguishes_invalid_and_nonfinite_values"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "validate.MultipleOf(0), validate.MultipleOf(float(\"nan\")) and validate.MultipleOf(\"15\") raise ValueError with message \"factor must be a non-zero finite number\" at construction time.",
+            "tests": [
+              "test_multiple_of_rejects_invalid_factors_during_construction"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "validate.FiniteNumber() accepts 1, 1.5, Decimal(\"2.5\") and Fraction(1, 3); it raises ValidationError with \"Must be a finite number.\" for float(\"nan\"), float(\"-inf\") and Decimal(\"Infinity\"), and with \"Not a valid number.\" for \"1.5\", None and True.",
+            "tests": [
+              "test_finite_number_accepts_supported_numeric_values",
+              "test_finite_number_distinguishes_invalid_and_nonfinite_values"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "Supplying a custom error=\"...\" string to either validator replaces the default message for every failure mode of that validator.",
+            "tests": [
+              "test_custom_errors_override_every_validation_failure_message"
+            ]
+          },
+          {
+            "requirement": "AC7",
+            "quote": "Used as fields.Integer(validate=validate.MultipleOf(5)), a failing value produces an aggregate ValidationError whose messages mapping contains the field name mapped to a list holding the single message string.",
+            "tests": [
+              "test_multiple_of_failure_is_field_scoped_in_schema_errors"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "de69d9c379e89e4213d3510c92bdc35bcc5f9b5cb93f3998ae4537b2c64cf8a2"
+        },
+        {
+          "kind": "tests",
+          "sha256": "62ef98f05b4cb7efe59266c0c86c10110d81104af22177af650441b7e93a1573"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "59b98ef01809182efd884b60e730522f89f710b35739a5488631409d80624640"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "cfa913573a16af96ecd0b4979e5517daf291b3940c27d62c46cec4a4fa71fb20"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "fc219e0b95ad46e766c314b64b8db6c34887785a90557fd67d945137bbc18317"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "3df590e969eeb7282efad049e10d046862dd4f6c3aa088aaeae98c9370f00ba2"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.01152,
+      "tokens": {
+        "input": 16172,
+        "output": 5557
+      },
+      "latencyMs": 37070,
+      "error": null,
+      "seq": 4,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:29:11.607+00:00",
+      "endTime": "2026-12-03T23:29:11.607+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 16172,
+        "gen_ai.usage.output_tokens": 5557,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.01152,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1bcb8fb23c384cdec31bdce99504137037339e71d8a364785baf75870187b466",
+      "hash": "fdbdddb6702ba5c8a83d8a5c57ad424f19745f7bea9266ccef158d617ee6b295"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P8",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P8",
+      "reason": "judge_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "revise",
+        "revisionRounds": 0,
+        "maxRevisionRounds": 2,
+        "feedbackCount": 3
+      },
+      "explanation": "Sent back for revision under P8 (round 1/2) with cited Judge feedback.",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:29:11.607+00:00",
+      "endTime": "2026-12-03T23:29:11.607+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P8",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "fdbdddb6702ba5c8a83d8a5c57ad424f19745f7bea9266ccef158d617ee6b295",
+      "hash": "87a8a3c4c785e17584a7f4eb367e3d8ffcab8134e6d5993a2eea787e9fe99d0e"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.050269,
+      "seq": 6,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:04.348+00:00",
+      "endTime": "2026-12-03T23:34:04.348+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.050269,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "87a8a3c4c785e17584a7f4eb367e3d8ffcab8134e6d5993a2eea787e9fe99d0e",
+      "hash": "7a3fee7d11e1e81752fff515a55c5828e7292045db28ee4b3b68902d163a942a"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 2,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "1192/1192",
+        "mutantsKilled": 10,
+        "noveltyScore": 0.59,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:04.348+00:00",
+      "endTime": "2026-12-03T23:34:04.348+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7a3fee7d11e1e81752fff515a55c5828e7292045db28ee4b3b68902d163a942a",
+      "hash": "1bdc275bc6a2f9ddce604af0bf4ca12ee94298bfbdfceae815d52a004944565c"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge",
+      "round": 2,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 1
+        },
+        "feedback": [
+          {
+            "target": "headR",
+            "criterion": "leakage",
+            "issue": "The instruction exposes internal extension-point names and implementation structure that directly mirror the reference patch. It should describe only the public behavior and leave the internal design to the implementer.",
+            "quote": "Both subclass marshmallow.validate.Validator and use the same extension points as the existing validators in that module (a _validate method returning a bool and a _format_error method returning the message string)",
+            "test": ""
+          },
+          {
+            "target": "headR",
+            "criterion": "leakage",
+            "issue": "The grading rules prescribe the reference implementation's arithmetic strategy and concrete standard-library calls, which gives away implementation steps rather than stating only externally observable numerical behavior.",
+            "quote": "The multiple-of check uses exact rational arithmetic (fractions.Fraction) when the value and factor are int, Decimal or Fraction, and a relative tolerance of 1e-9 when either side is a float",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "validate.MultipleOf(15) accepts 30, 0, -30, Decimal(\"45\") and Fraction(45, 1), and rejects 20 with marshmallow.ValidationError whose message is exactly \"Must be a multiple of 15.\"",
+            "tests": [
+              "test_multiple_of_accepts_documented_numeric_values",
+              "test_multiple_of_uses_exact_rational_arithmetic",
+              "test_multiple_of_uses_float_tolerance_and_renders_the_factor",
+              "test_multiple_of_field_error_is_aggregated_under_the_field_name"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "validate.MultipleOf(0.1) accepts the float 0.3 and rejects 0.35 with the message \"Must be a multiple of 0.1.\"; the factor is rendered with str().",
+            "tests": [
+              "test_multiple_of_uses_float_tolerance_and_renders_the_factor"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "validate.MultipleOf(15) raises marshmallow.ValidationError with message \"Not a valid number.\" for non-numeric values such as \"30\", None or True, and with \"Must be a finite number.\" for float(\"nan\"), float(\"inf\") or Decimal(\"NaN\").",
+            "tests": [
+              "test_multiple_of_distinguishes_invalid_and_non_finite_numbers"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "validate.MultipleOf(0), validate.MultipleOf(float(\"nan\")) and validate.MultipleOf(\"15\") raise ValueError with message \"factor must be a non-zero finite number\" at construction time.",
+            "tests": [
+              "test_multiple_of_rejects_invalid_factors_at_construction"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "validate.FiniteNumber() accepts 1, 1.5, Decimal(\"2.5\") and Fraction(1, 3); it raises ValidationError with \"Must be a finite number.\" for float(\"nan\"), float(\"-inf\") and Decimal(\"Infinity\"), and with \"Not a valid number.\" for \"1.5\", None and True.",
+            "tests": [
+              "test_finite_number_accepts_supported_values_and_rejects_other_numbers"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "Supplying a custom error=\"...\" string to either validator replaces the default message for every failure mode of that validator.",
+            "tests": [
+              "test_custom_errors_replace_messages_for_every_failure_mode"
+            ]
+          },
+          {
+            "requirement": "AC7",
+            "quote": "Used as fields.Integer(validate=validate.MultipleOf(5)), a failing value produces an aggregate ValidationError whose messages mapping contains the field name mapped to a list holding the single message string.",
+            "tests": [
+              "test_multiple_of_field_error_is_aggregated_under_the_field_name"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "de69d9c379e89e4213d3510c92bdc35bcc5f9b5cb93f3998ae4537b2c64cf8a2"
+        },
+        {
+          "kind": "tests",
+          "sha256": "cb48ec80f90d87bec602a1d8e37d05597425e2fcc1de3460dbd9f20f876fa2c9"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "93e0583b6580bb9bfcf692d6f0edfa328b9259e5e3e1a2dec45c0c959da8203f"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "bc3a8c59583902c47ad28a7eb7cd1163547aa22b5fc47e3a7d0c41ce157d37d6"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "fa2c0db9296db8c079cef4572e229b62b9a93303419e4c3f706189281c61fc40"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "3df590e969eeb7282efad049e10d046862dd4f6c3aa088aaeae98c9370f00ba2"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.011061,
+      "tokens": {
+        "input": 15384,
+        "output": 5372
+      },
+      "latencyMs": 33960,
+      "error": null,
+      "seq": 8,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:38.320+00:00",
+      "endTime": "2026-12-03T23:34:38.320+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 15384,
+        "gen_ai.usage.output_tokens": 5372,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.011061,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1bdc275bc6a2f9ddce604af0bf4ca12ee94298bfbdfceae815d52a004944565c",
+      "hash": "d136d4adbec408e964d9bd7a4c11c2e8789f422c42f939ccffcf4b90d27d9fd3"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge_panel_1",
+      "round": 2,
+      "name": "invoke_agent judge_panel",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": []
+      },
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:49.172+00:00",
+      "endTime": "2026-12-03T23:34:49.172+00:00",
+      "attributes": {
+        "gen_ai.request.model": "openai/gpt-oss-20b",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d136d4adbec408e964d9bd7a4c11c2e8789f422c42f939ccffcf4b90d27d9fd3",
+      "hash": "d98a2c6b46cd3e9ec5545d46e403ce74b0ce10f1d50cbb0f79cfcff4da4314f1"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "judge_panel_2",
+      "round": 2,
+      "name": "invoke_agent judge_panel",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "validate.MultipleOf(15) accepts 30, 0, -30, Decimal(\"45\") and Fraction(45, 1), and rejects 20 with marshmallow.ValidationError whose message is exactly \"Must be a multiple of 15.\"",
+            "tests": [
+              "test_multiple_of_accepts_documented_numeric_values",
+              "test_multiple_of_uses_exact_rational_arithmetic"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "validate.MultipleOf(0.1) accepts the float 0.3 and rejects 0.35 with the message \"Must be a multiple of 0.1.\"; the factor is rendered with str().",
+            "tests": [
+              "test_multiple_of_uses_float_tolerance_and_renders_the_factor"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "validate.MultipleOf(15) raises marshmallow.ValidationError with message \"Not a valid number.\" for non-numeric values such as \"30\", None or True, and with \"Must be a finite number.\" for float(\"nan\"), float(\"inf\") or Decimal(\"NaN\").",
+            "tests": [
+              "test_multiple_of_distinguishes_invalid_and_non_finite_numbers"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "validate.MultipleOf(0), validate.MultipleOf(float(\"nan\")) and validate.MultipleOf(\"15\") raise ValueError with message \"factor must be a non-zero finite number\" at construction time.",
+            "tests": [
+              "test_multiple_of_rejects_invalid_factors_at_construction"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "validate.FiniteNumber() accepts 1, 1.5, Decimal(\"2.5\") and Fraction(1, 3); it raises ValidationError with \"Must be a finite number.\" for float(\"nan\"), float(\"-inf\") and Decimal(\"Infinity\"), and with \"Not a valid number.\" for \"1.5\", None and True.",
+            "tests": [
+              "test_finite_number_accepts_supported_values_and_rejects_other_numbers"
+            ]
+          },
+          {
+            "requirement": "AC6",
+            "quote": "Supplying a custom error=\"...\" string to either validator replaces the default message for every failure mode of that validator.",
+            "tests": [
+              "test_custom_errors_replace_messages_for_every_failure_mode"
+            ]
+          },
+          {
+            "requirement": "AC7",
+            "quote": "Used as fields.Integer(validate=validate.MultipleOf(5)), a failing value produces an aggregate ValidationError whose messages mapping contains the field name mapped to a list holding the single message string.",
+            "tests": [
+              "test_multiple_of_field_error_is_aggregated_under_the_field_name"
+            ]
+          }
+        ]
+      },
+      "costUsd": 0.007796,
+      "seq": 10,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:49.172+00:00",
+      "endTime": "2026-12-03T23:34:49.172+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.007796,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d98a2c6b46cd3e9ec5545d46e403ce74b0ce10f1d50cbb0f79cfcff4da4314f1",
+      "hash": "eccfda1d227a374514e51d591801209d2b0dda5cb8c6cd20d2dfee0a4c4fc271"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "panel",
+      "round": 2,
+      "name": "decide P10_panel",
+      "parsedOutput": {
+        "votes": [
+          "revise",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "costUsd": 0.0,
+      "seq": 11,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:49.172+00:00",
+      "endTime": "2026-12-03T23:34:49.172+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "eccfda1d227a374514e51d591801209d2b0dda5cb8c6cd20d2dfee0a4c4fc271",
+      "hash": "c44a1adfeeb98494855e1ff8b92eedbd07670124696ccf8de61e2dc6b4169d89"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P13",
+      "decision": "panel",
+      "verdict": "panel",
+      "policyRule": "P13",
+      "reason": "revision_loop",
+      "mode": "enforce",
+      "inputsUsed": {
+        "revisionRounds": 1,
+        "repeatedCriterion": "leakage",
+        "test": "",
+        "quote": "Both subclass marshmallow.validate.Validator and use the sam"
+      },
+      "explanation": "Escalated to Judge panel under P13 because round-2 feedback repeated a round-1 critique ({'revisionRounds': 1, 'repeatedCriterion': 'leakage', 'test': '', 'quote': 'Both subclass marshmallow.validate.Validator and use the sam'}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 12,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:34:49.172+00:00",
+      "endTime": "2026-12-03T23:34:49.172+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P13",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c44a1adfeeb98494855e1ff8b92eedbd07670124696ccf8de61e2dc6b4169d89",
+      "hash": "70f627cfde97022b7e255ff9cab7f2e1bdad39ecf14bcbccc557a4d38517076d"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.015574,
+      "tokens": {
+        "input": 1348,
+        "output": 12641
+      },
+      "seq": 13,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "000000000000000d",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:40:52.759+00:00",
+      "endTime": "2026-12-03T23:40:52.759+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 1348,
+        "gen_ai.usage.output_tokens": 12641,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.015574,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "70f627cfde97022b7e255ff9cab7f2e1bdad39ecf14bcbccc557a4d38517076d",
+      "hash": "ab041e461d35ea7ecbb44b6a68c150160c4eb942d0719b752107aaec51dcc2fa"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+      },
+      "costUsd": 0.223936,
+      "tokens": {
+        "input": 250420,
+        "output": 124008
+      },
+      "seq": 14,
+      "traceId": "e1a4cb767d51427ea0743b326fef239e",
+      "spanId": "000000000000000e",
+      "parentSpanId": null,
+      "startTime": "2026-12-03T23:51:28.332+00:00",
+      "endTime": "2026-12-03T23:51:28.332+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 250420,
+        "gen_ai.usage.output_tokens": 124008,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.223936,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ab041e461d35ea7ecbb44b6a68c150160c4eb942d0719b752107aaec51dcc2fa",
+      "hash": "0870079043549788364ba148871ab15d1ea45b4361b281a9e3aaaf3bc1447899"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 3,
+  "acceptedCount": 0
+}

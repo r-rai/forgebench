@@ -324,6 +324,11 @@ def main() -> int:
         action="store_true",
         help="Skip Docker grader trials (packaging repeatability only; exits non-zero)",
     )
+    parser.add_argument(
+        "--only-missing",
+        action="store_true",
+        help="Reuse already-verified zero-variance tasks from --out and only run Docker trials for new tasks",
+    )
     args = parser.parse_args()
 
     tasks = _task_dirs()
@@ -332,11 +337,37 @@ def main() -> int:
         return 1
 
     started = time.monotonic()
-    packaging = run_packaging_repeatability()
+    prior_payload: dict = {}
+    if args.only_missing and args.out.is_file():
+        try:
+            prior_payload = json.loads(args.out.read_text(encoding="utf-8"))
+        except Exception:
+            prior_payload = {}
+
+    prior_pkg = prior_payload.get("packaging") or {}
+    pkg_reused = False
+    if (
+        args.only_missing
+        and prior_pkg.get("treesIdentical") is True
+        and prior_pkg.get("matchesCommittedCurated") is True
+        and prior_pkg.get("packages")
+    ):
+        cur_ok = True
+        for row in prior_pkg["packages"]:
+            slug = str(row.get("slug") or "")
+            cdir = HARBOR_TASKS_DIR / slug
+            if not cdir.is_dir() or hash_directory_tree(cdir)[0] != row.get("run1Sha256"):
+                cur_ok = False
+                break
+        if cur_ok:
+            packaging = prior_pkg
+            pkg_reused = True
+    if not pkg_reused:
+        packaging = run_packaging_repeatability()
     print(
         f"[packaging] count={packaging['packageCount']} files={packaging['fileCount']} "
         f"identical={packaging['treesIdentical']} committed={packaging['matchesCommittedCurated']} "
-        f"sha={packaging['run1Sha256'][:12]}",
+        f"sha={packaging['run1Sha256'][:12]}" + (" (reused)" if pkg_reused else ""),
         flush=True,
     )
 
@@ -344,7 +375,39 @@ def main() -> int:
         print("--skip-docker set; refusing to write incomplete repeatability.json", file=sys.stderr)
         return 1
 
-    grader_summary, grader_tasks = run_grader_repeatability(tasks, trials=args.trials, jobs=args.jobs)
+    prior_by_slug: dict[str, dict] = {}
+    if args.only_missing and prior_payload:
+        for row in (prior_payload.get("grader") or {}).get("tasks") or []:
+            slug = str(row.get("slug") or "")
+            nop_r = row.get("nopRewards") or []
+            ora_r = row.get("oracleRewards") or []
+            if (
+                slug
+                and row.get("zeroVariance") is True
+                and row.get("nopVariance") == 0.0
+                and row.get("oracleVariance") == 0.0
+                and len(nop_r) >= args.trials
+                and len(ora_r) >= args.trials
+                and all(v == 0.0 for v in nop_r[: args.trials])
+                and all(v == 1.0 for v in ora_r[: args.trials])
+            ):
+                prior_by_slug[slug] = {
+                    **row,
+                    "nopRewards": nop_r[: args.trials],
+                    "oracleRewards": ora_r[: args.trials],
+                }
+
+    missing_tasks = [t for t in tasks if t.name not in prior_by_slug]
+    if missing_tasks:
+        print(f"[grader] running Docker trials for {len(missing_tasks)} missing task(s) (reusing {len(prior_by_slug)}).", flush=True)
+        _, new_rows = run_grader_repeatability(missing_tasks, trials=args.trials, jobs=args.jobs)
+        new_by_slug = {r["slug"]: r for r in new_rows}
+    else:
+        print(f"[grader] all {len(tasks)} tasks already verified in {args.out}; reusing.", flush=True)
+        new_by_slug = {}
+
+    grader_tasks = [new_by_slug.get(t.name) or prior_by_slug[t.name] for t in tasks]
+    grader_summary = summarize_grader(grader_tasks, args.trials)
     grader_ok = (
         grader_summary["allNopZero"]
         and grader_summary["allOracleOne"]

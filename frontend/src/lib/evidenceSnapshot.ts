@@ -218,7 +218,7 @@ export interface FactoryRun {
 }
 
 export const ORTHOGONALITY: OrthogonalityEvidence | null = {
-  "recordedAt": "2026-12-03T17:18:33+00:00",
+  "recordedAt": "2026-12-04T03:01:08+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
   "tasks": [
@@ -230,9 +230,12 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     "click-grouped-help-sections",
     "click-mutex-option-groups",
     "click-ranked-help-ordering",
+    "click-result-channel-aware-output-assertions",
     "click-runner-transcript-json",
     "click-testing-env-mutation-capture",
+    "marshmallow-canonical-error-json",
     "marshmallow-exact-type-validator",
+    "marshmallow-semver-validator",
     "marshmallow-validation-error-json-pointer"
   ],
   "repos": {
@@ -247,53 +250,56 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
         "click-grouped-help-sections",
         "click-mutex-option-groups",
         "click-ranked-help-ordering",
+        "click-result-channel-aware-output-assertions",
         "click-runner-transcript-json",
         "click-testing-env-mutation-capture"
       ],
       "summary": {
-        "taskCount": 10,
-        "diagonalFullPass": 10,
-        "diagonalCells": 10,
-        "offDiagonalCells": 90,
+        "taskCount": 11,
+        "diagonalFullPass": 11,
+        "diagonalCells": 11,
+        "offDiagonalCells": 110,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 576,
+        "offDiagonalTestsTotal": 710,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 64
+        "controlTestsTotal": 71
       }
     },
     "marshmallow-code/marshmallow": {
       "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
       "tasks": [
+        "marshmallow-canonical-error-json",
         "marshmallow-exact-type-validator",
+        "marshmallow-semver-validator",
         "marshmallow-validation-error-json-pointer"
       ],
       "summary": {
-        "taskCount": 2,
-        "diagonalFullPass": 2,
-        "diagonalCells": 2,
-        "offDiagonalCells": 2,
+        "taskCount": 4,
+        "diagonalFullPass": 4,
+        "diagonalCells": 4,
+        "offDiagonalCells": 12,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 12,
+        "offDiagonalTestsTotal": 81,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 12
+        "controlTestsTotal": 27
       }
     }
   },
   "summary": {
-    "taskCount": 12,
-    "diagonalFullPass": 12,
-    "diagonalCells": 12,
-    "offDiagonalCells": 92,
+    "taskCount": 15,
+    "diagonalFullPass": 15,
+    "diagonalCells": 15,
+    "offDiagonalCells": 122,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 588,
+    "offDiagonalTestsTotal": 791,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 76
+    "controlTestsTotal": 98
   },
   "cells": [
     {
@@ -354,6 +360,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -431,6 +444,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -508,6 +528,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -585,6 +612,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -662,6 +696,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-duration-paramtype",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-duration-paramtype",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -739,6 +780,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -810,6 +858,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -893,6 +948,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -911,6 +973,90 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 7,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
     },
     {
       "testsOf": "click-runner-transcript-json",
@@ -964,6 +1110,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -1047,6 +1200,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-runner-transcript-json",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1062,6 +1222,48 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-canonical-error-json",
+      "patchApplied": true,
+      "f2pPassed": 7,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-exact-type-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-semver-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-canonical-error-json",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -1071,6 +1273,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
       "patchOf": "marshmallow-exact-type-validator",
       "patchApplied": true,
       "f2pPassed": 6,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-semver-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
       "f2pTotal": 6
     },
     {
@@ -1088,8 +1297,57 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
       "f2pTotal": 6
     },
     {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-canonical-error-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-exact-type-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-semver-validator",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-canonical-error-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
       "testsOf": "marshmallow-validation-error-json-pointer",
       "patchOf": "marshmallow-exact-type-validator",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-semver-validator",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -1121,12 +1379,12 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     "easy": "0.5 < solve rate < 1.0"
   },
   "summary": {
-    "total": 12,
+    "total": 15,
     "reject": 4,
     "easy": 5,
     "medium": 1,
     "hard": 2,
-    "unlabelled": 0,
+    "unlabelled": 3,
     "formatLimited": 2,
     "hardFormatLimited": 0,
     "evalHarness": "v3-edit-blocks"
@@ -1334,6 +1592,22 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T17:51:31+00:00"
     },
+    "click-result-channel-aware-output-assertions": {
+      "slug": "click-result-channel-aware-output-assertions",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
     "click-runner-transcript-json": {
       "slug": "click-runner-transcript-json",
       "label": "reject",
@@ -1386,6 +1660,22 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T18:00:09+00:00"
     },
+    "marshmallow-canonical-error-json": {
+      "slug": "marshmallow-canonical-error-json",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
     "marshmallow-exact-type-validator": {
       "slug": "marshmallow-exact-type-validator",
       "label": "reject",
@@ -1411,6 +1701,22 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalModel": "MiniMax-M3.1-Flash",
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T18:01:14+00:00"
+    },
+    "marshmallow-semver-validator": {
+      "slug": "marshmallow-semver-validator",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
     },
     "marshmallow-validation-error-json-pointer": {
       "slug": "marshmallow-validation-error-json-pointer",
@@ -1442,7 +1748,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
 };
 
 export const CONTAMINATION: ContaminationEvidence | null = {
-  "searchedAt": "2026-12-03T17:19:08+00:00",
+  "searchedAt": "2026-12-04T03:07:51+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -2017,6 +2323,50 @@ export const CONTAMINATION: ContaminationEvidence | null = {
         }
       ]
     },
+    "click-result-channel-aware-output-assertions": {
+      "repo": "pallets/click",
+      "symbols": [
+        "assert_output",
+        "assert_output_contains"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "assert_output",
+          "kind": "issue",
+          "query": "\"assert_output\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output",
+          "kind": "pr",
+          "query": "\"assert_output\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output_contains",
+          "kind": "issue",
+          "query": "\"assert_output_contains\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "assert_output_contains",
+          "kind": "pr",
+          "query": "\"assert_output_contains\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
     "click-runner-transcript-json": {
       "repo": "pallets/click",
       "symbols": [
@@ -2178,6 +2528,33 @@ export const CONTAMINATION: ContaminationEvidence | null = {
         }
       ]
     },
+    "marshmallow-canonical-error-json": {
+      "repo": "marshmallow-code/marshmallow",
+      "symbols": [
+        "format_error_json"
+      ],
+      "excludedAsExistingAtBase": [],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "format_error_json",
+          "kind": "issue",
+          "query": "\"format_error_json\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "format_error_json",
+          "kind": "pr",
+          "query": "\"format_error_json\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
     "marshmallow-exact-type-validator": {
       "repo": "marshmallow-code/marshmallow",
       "symbols": [
@@ -2202,6 +2579,106 @@ export const CONTAMINATION: ContaminationEvidence | null = {
           "symbol": "ExactType",
           "kind": "pr",
           "query": "\"ExactType\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "marshmallow-semver-validator": {
+      "repo": "marshmallow-code/marshmallow",
+      "symbols": [
+        "SemVer",
+        "allow_prerelease",
+        "allow_build"
+      ],
+      "excludedAsExistingAtBase": [
+        "error"
+      ],
+      "excludedAsGeneric": [],
+      "totalHits": 5,
+      "queries": [
+        {
+          "symbol": "SemVer",
+          "kind": "issue",
+          "query": "\"SemVer\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 1,
+          "incompleteResults": false,
+          "hits": [
+            {
+              "number": 928,
+              "url": "https://github.com/marshmallow-code/marshmallow/issues/928",
+              "kind": "issue",
+              "state": "closed",
+              "createdAt": "2018-08-29T18:35:13Z"
+            }
+          ]
+        },
+        {
+          "symbol": "SemVer",
+          "kind": "pr",
+          "query": "\"SemVer\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 4,
+          "incompleteResults": false,
+          "hits": [
+            {
+              "number": 2855,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/2855",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2025-10-01T19:05:11Z"
+            },
+            {
+              "number": 1745,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1745",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2021-02-13T00:24:53Z"
+            },
+            {
+              "number": 1035,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1035",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2018-11-01T06:11:16Z"
+            },
+            {
+              "number": 1021,
+              "url": "https://github.com/marshmallow-code/marshmallow/pull/1021",
+              "kind": "pr",
+              "state": "closed",
+              "createdAt": "2018-10-25T05:38:27Z"
+            }
+          ]
+        },
+        {
+          "symbol": "allow_prerelease",
+          "kind": "issue",
+          "query": "\"allow_prerelease\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_prerelease",
+          "kind": "pr",
+          "query": "\"allow_prerelease\" repo:marshmallow-code/marshmallow is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_build",
+          "kind": "issue",
+          "query": "\"allow_build\" repo:marshmallow-code/marshmallow is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "allow_build",
+          "kind": "pr",
+          "query": "\"allow_build\" repo:marshmallow-code/marshmallow is:pr",
           "totalCount": 0,
           "incompleteResults": false,
           "hits": []
@@ -2239,10 +2716,10 @@ export const CONTAMINATION: ContaminationEvidence | null = {
 };
 
 export const REPEATABILITY: RepeatabilityEvidence | null = {
-  "recordedAt": "2026-12-03T19:40:53+00:00",
-  "durationSec": 2545.0,
+  "recordedAt": "2026-12-04T02:38:44+00:00",
+  "durationSec": 179.1,
   "summary": {
-    "taskCount": 12,
+    "taskCount": 15,
     "trialsPerAgent": 3,
     "graderZeroVariance": true,
     "packagingIdentical": true,
@@ -2250,12 +2727,12 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
   },
   "grader": {
     "summary": {
-      "taskCount": 12,
+      "taskCount": 15,
       "trialsPerAgent": 3,
-      "totalRuns": 72,
+      "totalRuns": 90,
       "allNopZero": true,
       "allOracleOne": true,
-      "zeroVarianceTasks": 12,
+      "zeroVarianceTasks": 15,
       "maxVariance": 0.0
     },
     "bySlug": {
@@ -2395,6 +2872,23 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
         "oracleVariance": 0.0,
         "zeroVariance": true
       },
+      "click-result-channel-aware-output-assertions": {
+        "slug": "click-result-channel-aware-output-assertions",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
       "click-runner-transcript-json": {
         "slug": "click-runner-transcript-json",
         "repo": "pallets/click",
@@ -2429,8 +2923,42 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
         "oracleVariance": 0.0,
         "zeroVariance": true
       },
+      "marshmallow-canonical-error-json": {
+        "slug": "marshmallow-canonical-error-json",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
       "marshmallow-exact-type-validator": {
         "slug": "marshmallow-exact-type-validator",
+        "repo": "marshmallow-code/marshmallow",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      "marshmallow-semver-validator": {
+        "slug": "marshmallow-semver-validator",
         "repo": "marshmallow-code/marshmallow",
         "nopRewards": [
           0.0,
@@ -3502,41 +4030,304 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "docker": null
       }
     ]
+  },
+  {
+    "recordedAt": "2026-12-04T02:28:35+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "releaseTag": "4.4.0",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "modelUsed": "MiniMax-M3",
+    "reasoningEffort": "medium",
+    "proposedCount": 4,
+    "acceptedCount": 1,
+    "totalCostUsd": 0.585643,
+    "totalLatencyMs": 2182022,
+    "entries": [
+      {
+        "index": 1,
+        "dimension": "formatting",
+        "slug": "marshmallow-canonical-error-json",
+        "title": "Canonical JSON Rendering for Validation Error Trees",
+        "proposedSymbols": [
+          "format_error_json"
+        ],
+        "targetModules": [
+          "src/marshmallow/exceptions.py",
+          "src/marshmallow/__init__.py"
+        ],
+        "stage": "accepted",
+        "accepted": true,
+        "rejectionReason": null,
+        "rounds": 2,
+        "promptTokens": 134564,
+        "completionTokens": 103550,
+        "estimatedCostUsd": 0.187194,
+        "latencyMs": 517315,
+        "validation": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "mutantsKilled": 11,
+          "mutantsTotal": 12,
+          "noveltyScore": 0.69
+        },
+        "docker": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0
+        }
+      },
+      {
+        "index": 2,
+        "dimension": "param_types",
+        "slug": "marshmallow-hex-bytes-field",
+        "title": "Normalized hexadecimal bytes field",
+        "proposedSymbols": [
+          "HexBytes"
+        ],
+        "targetModules": [
+          "src/marshmallow/fields.py"
+        ],
+        "stage": "synthesis",
+        "accepted": false,
+        "rejectionReason": "APITimeoutError: Request timed out.",
+        "rounds": 0,
+        "promptTokens": 18684,
+        "completionTokens": 19119,
+        "estimatedCostUsd": 0.028548,
+        "latencyMs": 405852,
+        "validation": null,
+        "docker": null
+      },
+      {
+        "index": 3,
+        "dimension": "lifecycle",
+        "slug": "marshmallow-lifecycle-audit-trace",
+        "title": "Schema Lifecycle Audit Trace",
+        "proposedSymbols": [
+          "LifecycleEvent",
+          "trace_lifecycle"
+        ],
+        "targetModules": [
+          "src/marshmallow/schema.py",
+          "src/marshmallow/decorators.py",
+          "src/marshmallow/__init__.py"
+        ],
+        "stage": "synthesis",
+        "accepted": false,
+        "rejectionReason": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+        "rounds": 2,
+        "promptTokens": 278251,
+        "completionTokens": 122224,
+        "estimatedCostUsd": 0.230143,
+        "latencyMs": 751214,
+        "validation": null,
+        "docker": null
+      },
+      {
+        "index": 4,
+        "dimension": "formatting",
+        "slug": "marshmallow-validation-error-line-formatting",
+        "title": "Human-readable validation error line formatting",
+        "proposedSymbols": [
+          "format_error_lines"
+        ],
+        "targetModules": [
+          "src/marshmallow/error_store.py",
+          "src/marshmallow/__init__.py"
+        ],
+        "stage": "agreement",
+        "accepted": false,
+        "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+        "rounds": 2,
+        "promptTokens": 105505,
+        "completionTokens": 90089,
+        "estimatedCostUsd": 0.139758,
+        "latencyMs": 507641,
+        "validation": null,
+        "docker": null
+      }
+    ]
+  },
+  {
+    "recordedAt": "2026-12-04T02:35:22+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "releaseTag": "8.5.1",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "modelUsed": null,
+    "reasoningEffort": null,
+    "proposedCount": 1,
+    "acceptedCount": 1,
+    "totalCostUsd": 0.154817,
+    "totalLatencyMs": 0,
+    "entries": [
+      {
+        "index": 1,
+        "dimension": "feature",
+        "slug": "marshmallow-semver-validator",
+        "title": "Semantic Version Constraint Validator",
+        "proposedSymbols": [],
+        "targetModules": [],
+        "stage": "accepted",
+        "accepted": true,
+        "rejectionReason": null,
+        "rounds": 0,
+        "promptTokens": 0,
+        "completionTokens": 0,
+        "estimatedCostUsd": 0.154817,
+        "latencyMs": 0,
+        "validation": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "mutantsKilled": 11,
+          "mutantsTotal": 12,
+          "noveltyScore": 0.91
+        },
+        "docker": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0
+        }
+      }
+    ]
+  },
+  {
+    "recordedAt": "2026-12-04T01:47:14+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "releaseTag": "8.5.1",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "modelUsed": "MiniMax-M3",
+    "reasoningEffort": "medium",
+    "proposedCount": 3,
+    "acceptedCount": 1,
+    "totalCostUsd": 0.426506,
+    "totalLatencyMs": 1639305,
+    "entries": [
+      {
+        "index": 1,
+        "dimension": "testing",
+        "slug": "click-result-channel-aware-output-assertions",
+        "title": "Channel-Aware Result Output Assertions",
+        "proposedSymbols": [
+          "assert_output",
+          "assert_output_contains"
+        ],
+        "targetModules": [
+          "src/click/testing.py"
+        ],
+        "stage": "accepted",
+        "accepted": true,
+        "rejectionReason": null,
+        "rounds": 1,
+        "promptTokens": 62341,
+        "completionTokens": 33619,
+        "estimatedCostUsd": 0.08019,
+        "latencyMs": 246882,
+        "validation": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "mutantsKilled": 11,
+          "mutantsTotal": 11,
+          "noveltyScore": 0.66
+        },
+        "docker": {
+          "nopReward": 0.0,
+          "oracleReward": 1.0
+        }
+      },
+      {
+        "index": 2,
+        "dimension": "param_types",
+        "slug": "click-enum-member-param-type",
+        "title": "Enum Member Parameter Type",
+        "proposedSymbols": [
+          "EnumParamType"
+        ],
+        "targetModules": [
+          "src/click/types.py",
+          "src/click/__init__.py"
+        ],
+        "stage": "synthesis",
+        "accepted": false,
+        "rejectionReason": "APITimeoutError: Request timed out.",
+        "rounds": 0,
+        "promptTokens": 19958,
+        "completionTokens": 21069,
+        "estimatedCostUsd": 0.03127,
+        "latencyMs": 461379,
+        "validation": null,
+        "docker": null
+      },
+      {
+        "index": 3,
+        "dimension": "formatting",
+        "slug": "click-inline-help-definition-lists",
+        "title": "Inline Definition Lists for Option and Command Help",
+        "proposedSymbols": [
+          "write_inline_dl",
+          "set_help_inline"
+        ],
+        "targetModules": [
+          "src/click/formatting.py",
+          "src/click/core.py"
+        ],
+        "stage": "agreement",
+        "accepted": false,
+        "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+        "rounds": 2,
+        "promptTokens": 581699,
+        "completionTokens": 117113,
+        "estimatedCostUsd": 0.315046,
+        "latencyMs": 931044,
+        "validation": null,
+        "docker": null
+      }
+    ]
   }
 ];
 
 export const FACTORY_SCORECARD: FactoryScorecard | null = {
-  "recordedAt": "2026-12-03T21:04:40.543064+00:00",
-  "proposedCount": 29,
-  "acceptedCount": 7,
-  "yield": 0.2414,
-  "costPerAccepted": 0.720444,
-  "minutesPerAccepted": 41.343,
+  "recordedAt": "2026-12-04T03:07:51.932009+00:00",
+  "proposedCount": 64,
+  "acceptedCount": 10,
+  "yield": 0.1562,
+  "costPerAccepted": 1.059546,
+  "minutesPerAccepted": 51.6066,
   "firstPassRate": 1.0,
   "gateRejectRate": {
-    "overall": 0.7586,
+    "overall": 0.8125,
     "byGate": {
-      "contract_gate": 0.0345,
-      "f2p_agreement": 0.3793,
-      "headA_apply": 0.2069,
-      "placeholder_gate": 0.0345,
-      "timeout": 0.1034
+      "ambiguity_gate": 0.0156,
+      "contract_gate": 0.0781,
+      "f2p_agreement": 0.3281,
+      "headA_apply": 0.1562,
+      "other": 0.1094,
+      "placeholder_gate": 0.0156,
+      "timeout": 0.1094
     }
   },
   "escalationRate": {
-    "overall": 0.0,
-    "byReason": {}
+    "overall": 0.0312,
+    "byReason": {
+      "unspecified": 0.0312
+    }
   },
   "humanOverrideRate": null,
-  "revisionSuccessRate": null,
+  "revisionSuccessRate": 0.0,
   "judgeHumanAgreement": null,
   "routerAccuracy": 0.9167,
-  "repeatFailureRate": 0.3182,
+  "repeatFailureRate": 0.5385,
   "spendByProvider": {
-    "minimaxUsd": 5.043107,
-    "geminiUsd": 0.0,
+    "minimaxUsd": 9.906319,
+    "geminiUsd": 0.689137,
     "groqUsd": 0.0,
-    "totalUsd": 5.043107,
+    "totalUsd": 10.595456,
     "minimaxCapUsd": 12.0,
     "geminiCapUsd": 10.0
   },
@@ -3594,40 +4385,193 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
       "yield": 0.375,
       "costUsd": 1.955815,
       "costPerAccepted": 0.651938
+    },
+    {
+      "key": "run-a84c849d6d90",
+      "label": "run-a84c849d6d90",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.148745,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-93891d9463f7",
+      "label": "run-93891d9463f7",
+      "proposed": 4,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.87372,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-4e45cfd49ab7",
+      "label": "run-4e45cfd49ab7",
+      "proposed": 3,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.424945,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-cac80922419d",
+      "label": "run-cac80922419d",
+      "proposed": 3,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.519347,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-4a00424ee2d8",
+      "label": "run-4a00424ee2d8",
+      "proposed": 2,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.183808,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-42ced2edc842",
+      "label": "run-42ced2edc842",
+      "proposed": 3,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.877787,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-d987d9277228",
+      "label": "run-d987d9277228",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.016157,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-36216a49d1e4",
+      "label": "run-36216a49d1e4",
+      "proposed": 3,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.084823,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-118d5c2e3684",
+      "label": "run-118d5c2e3684",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.043071,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-46086559eb4a",
+      "label": "run-46086559eb4a",
+      "proposed": 3,
+      "accepted": 1,
+      "yield": 0.3333,
+      "costUsd": 0.426506,
+      "costPerAccepted": 0.426506
+    },
+    {
+      "key": "run-69a5ef3026bd",
+      "label": "run-69a5ef3026bd",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.154397,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-14bcf998e7f0",
+      "label": "run-14bcf998e7f0",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.33635,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-66d9f0a3f398",
+      "label": "run-66d9f0a3f398",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.036898,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-8ae0f680f734",
+      "label": "run-8ae0f680f734",
+      "proposed": 4,
+      "accepted": 1,
+      "yield": 0.25,
+      "costUsd": 0.585643,
+      "costPerAccepted": 0.585643
+    },
+    {
+      "key": "run-3233fb613dec",
+      "label": "run-3233fb613dec",
+      "proposed": 1,
+      "accepted": 1,
+      "yield": 1.0,
+      "costUsd": 0.154817,
+      "costPerAccepted": 0.154817
+    },
+    {
+      "key": "run-bd09fd616b6e",
+      "label": "run-bd09fd616b6e",
+      "proposed": 3,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.685335,
+      "costPerAccepted": null
     }
   ],
   "byTaskType": [
     {
       "key": "feature",
       "label": "feature",
-      "proposed": 29,
-      "accepted": 7,
-      "yield": 0.2414,
-      "costUsd": 5.043107,
-      "costPerAccepted": 0.720444
+      "proposed": 64,
+      "accepted": 10,
+      "yield": 0.1562,
+      "costUsd": 10.595456,
+      "costPerAccepted": 1.059546
     }
   ],
   "byRepo": [
     {
       "key": "marshmallow-code/marshmallow",
       "label": "marshmallow-code/marshmallow",
-      "proposed": 16,
-      "accepted": 2,
-      "yield": 0.125,
-      "costUsd": 2.248074,
-      "costPerAccepted": 1.124037
+      "proposed": 39,
+      "accepted": 4,
+      "yield": 0.1026,
+      "costUsd": 5.435441,
+      "costPerAccepted": 1.35886
     },
     {
       "key": "pallets/click",
       "label": "pallets/click",
-      "proposed": 13,
-      "accepted": 5,
-      "yield": 0.3846,
-      "costUsd": 2.795033,
-      "costPerAccepted": 0.559007
+      "proposed": 25,
+      "accepted": 6,
+      "yield": 0.24,
+      "costUsd": 5.160015,
+      "costPerAccepted": 0.860002
     }
   ],
   "byStyle": [
+    {
+      "key": "business",
+      "label": "business",
+      "proposed": 35,
+      "accepted": 3,
+      "yield": 0.0857,
+      "costUsd": 5.552349,
+      "costPerAccepted": 1.850783
+    },
     {
       "key": "technical",
       "label": "technical",
@@ -3724,4 +4668,4559 @@ export const ROUTER_CALIBRATION: RouterCalibration | null = {
   "clarificationCount": null
 };
 
-export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [];
+export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
+  {
+    "schemaVersion": 2,
+    "runId": "run-46086559eb4a",
+    "recordedAt": "2026-12-04T01:47:14+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.392283,
+      "geminiUsd": 0.034223,
+      "groqUsd": 0.0,
+      "totalUsd": 0.426506
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": "click-result-channel-aware-output-assertions",
+        "title": "Channel-Aware Result Output Assertions",
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P7",
+        "policyMode": "enforce",
+        "decision": "accept",
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+        "inputsUsed": {
+          "gates": "all_pass",
+          "verdict": "accept",
+          "minScore": 5,
+          "meanScore": 5.0
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.08019000000000001,
+        "totalLatencyMs": 246882,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:23:43.407+00:00",
+            "endTime": "2026-12-04T01:23:43.407+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.041036,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-04T01:23:43.407+00:00",
+            "endTime": "2026-12-04T01:23:43.407+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.034223,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-04T01:23:43.407+00:00",
+            "endTime": "2026-12-04T01:23:43.407+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 1,
+            "startTime": "2026-12-04T01:24:01.922+00:00",
+            "endTime": "2026-12-04T01:24:01.922+00:00",
+            "latencyMs": 18492,
+            "costUsd": 0.004931,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "3f5cd1e61fe4aacf3fec605304cb24d270948dd202907b6b79b02810d1d99255"
+              },
+              {
+                "kind": "tests",
+                "sha256": "685cac4842e771678114dc5f5fd16496faee225a2995a328c22fa14dae23ac19"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "53b3cfe3af437c4d6cd3341676a241419203f335387a52db0e68153ce5b4f7cb"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "fffea26be230295b54b7f70e212cff7e6b13af499d18df7bc9de18319c225b50"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "ab9d5ed6ec8bb6b6034fbd95f693456e59889d5fe6be411796ee022fbc5e57f5"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "decide P7",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T01:24:01.923+00:00",
+            "endTime": "2026-12-04T01:24:01.923+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P7",
+            "mode": "enforce",
+            "verdict": "accept",
+            "decision": "accept",
+            "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+            "inputsUsed": {
+              "gates": "all_pass",
+              "verdict": "accept",
+              "minScore": 5,
+              "meanScore": 5.0
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.03127,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 6,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:31:43.311+00:00",
+            "endTime": "2026-12-04T01:31:43.311+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.03127,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.315046,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 7,
+            "traceId": "aa78bad59fb74fc9a2e6d2236e53e167",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:47:14.356+00:00",
+            "endTime": "2026-12-04T01:47:14.356+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.315046,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-bd09fd616b6e",
+    "recordedAt": "2026-12-04T03:04:01+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "06969173eba12d91fd69960e0ba9ce2b3c185439d4078904f50596c0f5680645",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.685335,
+      "geminiUsd": 0.0,
+      "groqUsd": 0.0,
+      "totalUsd": 0.685335
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): instruction_md length 9932 must be between 350 and 9000 characters.",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "instruction_md length 9932 must be between 350 and 9000 characters."
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.038417,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "head0_reject",
+            "agent": "head0",
+            "round": 0,
+            "startTime": "2026-12-04T02:33:34.358+00:00",
+            "endTime": "2026-12-04T02:33:34.358+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.038417,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "dimension",
+                "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:33:34.358+00:00",
+            "endTime": "2026-12-04T02:33:34.358+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): instruction_md length 9932 must be between 350 and 9000 characters.",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "instruction_md length 9932 must be between 350 and 9000 characters."
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.31282,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 3,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T02:47:09.462+00:00",
+            "endTime": "2026-12-04T02:47:09.462+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.31282,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T02:47:09.462+00:00",
+            "endTime": "2026-12-04T02:47:09.462+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2: Head A failed: Block #6 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1001. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2: Head A failed: Block #6 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1001. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.334098,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 5,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T03:04:01.225+00:00",
+            "endTime": "2026-12-04T03:04:01.225+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.334098,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "b1d25f33a2034338b8b5d7ce69478073",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T03:04:01.226+00:00",
+            "endTime": "2026-12-04T03:04:01.226+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2: Head A failed: Block #6 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1001. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2: Head A failed: Block #6 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1001. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-93891d9463f7",
+    "recordedAt": "2026-12-03T23:20:32+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.87372,
+      "geminiUsd": 0.0,
+      "groqUsd": 0.0,
+      "totalUsd": 0.87372
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.333184,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "ad322d06b4164b978455f519e25b80c8",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T22:57:27.917+00:00",
+            "endTime": "2026-12-03T22:57:27.917+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.333184,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.224846,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 2,
+            "traceId": "ad322d06b4164b978455f519e25b80c8",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T23:07:10.049+00:00",
+            "endTime": "2026-12-03T23:07:10.049+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.224846,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.0,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 3,
+            "traceId": "ad322d06b4164b978455f519e25b80c8",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "head0_reject",
+            "agent": "head0",
+            "round": 0,
+            "startTime": "2026-12-03T23:11:10.262+00:00",
+            "endTime": "2026-12-03T23:11:10.262+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "dimension",
+                "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+              }
+            ],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-04",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.31569,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 4,
+            "traceId": "ad322d06b4164b978455f519e25b80c8",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T23:20:32.971+00:00",
+            "endTime": "2026-12-03T23:20:32.971+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.31569,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-cac80922419d",
+    "recordedAt": "2026-12-04T00:20:02+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "90c3b40e75153981dd68444a78915fed5f0370ecaee9c5732d030d2577e26d7b",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.519347,
+      "geminiUsd": 0.0,
+      "groqUsd": 0.0,
+      "totalUsd": 0.519347
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.083471,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "fafb7d82fc1649a29651f415389a9e1e",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:01:18.622+00:00",
+            "endTime": "2026-12-04T00:01:18.622+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.083471,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.222305,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 2,
+            "traceId": "fafb7d82fc1649a29651f415389a9e1e",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:10:26.956+00:00",
+            "endTime": "2026-12-04T00:10:26.956+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.222305,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.213571,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 3,
+            "traceId": "fafb7d82fc1649a29651f415389a9e1e",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:20:02.875+00:00",
+            "endTime": "2026-12-04T00:20:02.875+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.213571,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-4a00424ee2d8",
+    "recordedAt": "2026-12-04T00:31:39+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "1f6bf9c4847d9d614504c181e30f9b27ae7feef5d489ed4f5b4e9ef3603352b4",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.149495,
+      "geminiUsd": 0.034313,
+      "groqUsd": 0.0,
+      "totalUsd": 0.183808
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": "marshmallow-divisible-by-validator",
+        "title": "Divisible-by Validator",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'noveltyScore=0.51 < 0.55' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'noveltyScore=0.51 < 0.55', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "noveltyScore=0.51 < 0.55",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.06918,
+        "totalLatencyMs": 143943,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "c5d6c491417e4b2098bcedf706df4001",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:26:26.230+00:00",
+            "endTime": "2026-12-04T00:26:26.230+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.034867,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "c5d6c491417e4b2098bcedf706df4001",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-04T00:26:26.230+00:00",
+            "endTime": "2026-12-04T00:26:26.230+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.034313,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "c5d6c491417e4b2098bcedf706df4001",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-04T00:26:26.230+00:00",
+            "endTime": "2026-12-04T00:26:26.230+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "c5d6c491417e4b2098bcedf706df4001",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T00:26:26.230+00:00",
+            "endTime": "2026-12-04T00:26:26.230+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'noveltyScore=0.51 < 0.55' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'noveltyScore=0.51 < 0.55', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "noveltyScore=0.51 < 0.55",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.114628,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 5,
+            "traceId": "c5d6c491417e4b2098bcedf706df4001",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:31:39.670+00:00",
+            "endTime": "2026-12-04T00:31:39.670+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.114628,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-42ced2edc842",
+    "recordedAt": "2026-12-04T01:13:52+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "accf2fb81db76c105321d8fdccddaf251ca3dd368f997074f854dc29508f041f",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.439959,
+      "geminiUsd": 0.437828,
+      "groqUsd": 0.0,
+      "totalUsd": 0.877787
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.085237,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T00:51:59.459+00:00",
+            "endTime": "2026-12-04T00:51:59.459+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.085237,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.207368,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 2,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:00:34.991+00:00",
+            "endTime": "2026-12-04T01:00:34.991+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.207368,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": "marshmallow-lifecycle-observer-events",
+        "title": "Schema Lifecycle Observer Events",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/0 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/0 passed', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "ambiguity=0/0 passed",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.585182,
+        "totalLatencyMs": 484188,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 3,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:13:52.400+00:00",
+            "endTime": "2026-12-04T01:13:52.400+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.147354,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-04T01:13:52.400+00:00",
+            "endTime": "2026-12-04T01:13:52.400+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.437828,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-04T01:13:52.400+00:00",
+            "endTime": "2026-12-04T01:13:52.400+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "38219fa553454b37a612d7418291dbbd",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T01:13:52.400+00:00",
+            "endTime": "2026-12-04T01:13:52.400+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/0 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/0 passed', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "ambiguity=0/0 passed",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-36216a49d1e4",
+    "recordedAt": "2026-12-04T01:45:25+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "4bc334b5669f657dd09ac020e2099c650bea4302e424267f9cb5b6c1401603cc",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.060166,
+      "geminiUsd": 0.024657,
+      "groqUsd": 0.0,
+      "totalUsd": 0.084823
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": "marshmallow-validation-error-records",
+        "title": "Flatten Validation Errors into Structured Records",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'Docker seal failed (nop=0.0, oracle=0.8333)' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'Docker seal failed (nop=0.0, oracle=0.8333)', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "Docker seal failed (nop=0.0, oracle=0.8333)",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.084823,
+        "totalLatencyMs": 313207,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:37:23.974+00:00",
+            "endTime": "2026-12-04T01:37:23.974+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.060166,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-04T01:37:23.974+00:00",
+            "endTime": "2026-12-04T01:37:23.974+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.024657,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-04T01:37:23.975+00:00",
+            "endTime": "2026-12-04T01:37:23.975+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T01:37:23.975+00:00",
+            "endTime": "2026-12-04T01:37:23.975+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'Docker seal failed (nop=0.0, oracle=0.8333)' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'Docker seal failed (nop=0.0, oracle=0.8333)', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "Docker seal failed (nop=0.0, oracle=0.8333)",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.0,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 5,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "head0_reject",
+            "agent": "head0",
+            "round": 0,
+            "startTime": "2026-12-04T01:41:25.102+00:00",
+            "endTime": "2026-12-04T01:41:25.102+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "dimension",
+                "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+              }
+            ],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.0,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 6,
+            "traceId": "e7c58aec6dcf427da6ad9433a1a59078",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "head0_reject",
+            "agent": "head0",
+            "round": 0,
+            "startTime": "2026-12-04T01:45:25.354+00:00",
+            "endTime": "2026-12-04T01:45:25.354+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "dimension",
+                "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+              }
+            ],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-8ae0f680f734",
+    "recordedAt": "2026-12-04T02:28:35+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "2b8be26a0cf81fa03a3ed13e64912bd6d88ab12fd041764531382dc80a1cd9ae",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.550988,
+      "geminiUsd": 0.034655,
+      "groqUsd": 0.0,
+      "totalUsd": 0.585643
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": "marshmallow-canonical-error-json",
+        "title": "Canonical JSON Rendering for Validation Error Trees",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P7",
+        "policyMode": "enforce",
+        "decision": "accept",
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+        "inputsUsed": {
+          "gates": "all_pass",
+          "verdict": "accept",
+          "minScore": 5,
+          "meanScore": 5.0
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.187194,
+        "totalLatencyMs": 517315,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T01:59:57.765+00:00",
+            "endTime": "2026-12-04T01:59:57.765+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.140936,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-04T01:59:57.765+00:00",
+            "endTime": "2026-12-04T01:59:57.765+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.034655,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-04T01:59:57.765+00:00",
+            "endTime": "2026-12-04T01:59:57.765+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 1,
+            "startTime": "2026-12-04T02:00:50.828+00:00",
+            "endTime": "2026-12-04T02:00:50.828+00:00",
+            "latencyMs": 53045,
+            "costUsd": 0.011603,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "f92ef83a0838bcec30350d3b1ec38d5ba2745d9371684153d7b74d640252c5e3"
+              },
+              {
+                "kind": "tests",
+                "sha256": "2093eb4060a5a4c9d5fb2de61a10740b55c207bb70554f144d13619e373b61de"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "1f1a237f4c2f9d4646beecca6abfd5ec872f8549290cfa08adb4d83df7dc64be"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "7919b01e940133de1c8c570a62c6f45cddb6c79e8c38cd88bb8470aa2ea6183f"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "56b97c9307ca250fb78dfcbf8fb4dea8f8aa31635ab815f328725e46f1d82dec"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "22b26d9c3c343014542f6c7e0eda598911758705a96ca7c7cd1a616a9557fb8a"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "decide P7",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T02:00:50.828+00:00",
+            "endTime": "2026-12-04T02:00:50.828+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P7",
+            "mode": "enforce",
+            "verdict": "accept",
+            "decision": "accept",
+            "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+            "inputsUsed": {
+              "gates": "all_pass",
+              "verdict": "accept",
+              "minScore": 5,
+              "meanScore": 5.0
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "APITimeoutError: Request timed out."
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.028548,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 6,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T02:07:36.687+00:00",
+            "endTime": "2026-12-04T02:07:36.687+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.028548,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 7,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T02:07:36.687+00:00",
+            "endTime": "2026-12-04T02:07:36.687+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "APITimeoutError: Request timed out."
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.230143,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 8,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000008",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T02:20:07.902+00:00",
+            "endTime": "2026-12-04T02:20:07.902+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.230143,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 9,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "0000000000000009",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T02:20:07.902+00:00",
+            "endTime": "2026-12-04T02:20:07.902+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-04",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.139758,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 10,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "000000000000000a",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-04T02:28:35.544+00:00",
+            "endTime": "2026-12-04T02:28:35.544+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.139758,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 11,
+            "traceId": "53674df7a2194ab0aa6fd8e8361f21fa",
+            "spanId": "000000000000000b",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-04T02:28:35.545+00:00",
+            "endTime": "2026-12-04T02:28:35.545+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-4e45cfd49ab7",
+    "recordedAt": "2026-12-03T23:51:28+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "0870079043549788364ba148871ab15d1ea45b4361b281a9e3aaaf3bc1447899",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.378632,
+      "geminiUsd": 0.046313,
+      "groqUsd": 0.0,
+      "totalUsd": 0.424945
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": "marshmallow-numeric-invariant-validators",
+        "title": "Numeric granularity and finiteness validators (MultipleOf, FiniteNumber)",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P13",
+        "policyMode": "enforce",
+        "decision": "panel",
+        "explanation": "Escalated to Judge panel under P13 because round-2 feedback repeated a round-1 critique ({'revisionRounds': 1, 'repeatedCriterion': 'leakage', 'test': '', 'quote': 'Both subclass marshmallow.validate.Validator and use the sam'}).",
+        "inputsUsed": {
+          "revisionRounds": 1,
+          "repeatedCriterion": "leakage",
+          "test": "",
+          "quote": "Both subclass marshmallow.validate.Validator and use the sam"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.185435,
+        "totalLatencyMs": 440708,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T23:28:34.520+00:00",
+            "endTime": "2026-12-03T23:28:34.520+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.066272,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 1,
+            "startTime": "2026-12-03T23:28:34.520+00:00",
+            "endTime": "2026-12-03T23:28:34.520+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.038517,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-03T23:28:34.520+00:00",
+            "endTime": "2026-12-03T23:28:34.520+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 1,
+            "startTime": "2026-12-03T23:29:11.607+00:00",
+            "endTime": "2026-12-03T23:29:11.607+00:00",
+            "latencyMs": 37070,
+            "costUsd": 0.01152,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "de69d9c379e89e4213d3510c92bdc35bcc5f9b5cb93f3998ae4537b2c64cf8a2"
+              },
+              {
+                "kind": "tests",
+                "sha256": "62ef98f05b4cb7efe59266c0c86c10110d81104af22177af650441b7e93a1573"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "59b98ef01809182efd884b60e730522f89f710b35739a5488631409d80624640"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "cfa913573a16af96ecd0b4979e5517daf291b3940c27d62c46cec4a4fa71fb20"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "fc219e0b95ad46e766c314b64b8db6c34887785a90557fd67d945137bbc18317"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "3df590e969eeb7282efad049e10d046862dd4f6c3aa088aaeae98c9370f00ba2"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "decide P8",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-03T23:29:11.607+00:00",
+            "endTime": "2026-12-03T23:29:11.607+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P8",
+            "mode": "enforce",
+            "verdict": "revise",
+            "decision": "revise",
+            "explanation": "Sent back for revision under P8 (round 1/2) with cited Judge feedback.",
+            "inputsUsed": {
+              "verdict": "revise",
+              "revisionRounds": 0,
+              "maxRevisionRounds": 2,
+              "feedbackCount": 3
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "revise_and_synthesize",
+            "agent": "specialist",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:04.348+00:00",
+            "endTime": "2026-12-03T23:34:04.348+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.050269,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 7,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:04.348+00:00",
+            "endTime": "2026-12-03T23:34:04.348+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 8,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000008",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:38.320+00:00",
+            "endTime": "2026-12-03T23:34:38.320+00:00",
+            "latencyMs": 33960,
+            "costUsd": 0.011061,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "de69d9c379e89e4213d3510c92bdc35bcc5f9b5cb93f3998ae4537b2c64cf8a2"
+              },
+              {
+                "kind": "tests",
+                "sha256": "cb48ec80f90d87bec602a1d8e37d05597425e2fcc1de3460dbd9f20f876fa2c9"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "93e0583b6580bb9bfcf692d6f0edfa328b9259e5e3e1a2dec45c0c959da8203f"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "bc3a8c59583902c47ad28a7eb7cd1163547aa22b5fc47e3a7d0c41ce157d37d6"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "fa2c0db9296db8c079cef4572e229b62b9a93303419e4c3f706189281c61fc40"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "3df590e969eeb7282efad049e10d046862dd4f6c3aa088aaeae98c9370f00ba2"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 9,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "0000000000000009",
+            "parentSpanId": null,
+            "name": "invoke_agent judge_panel",
+            "agent": "judge_panel_1",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:49.172+00:00",
+            "endTime": "2026-12-03T23:34:49.172+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "groq",
+            "model": "openai/gpt-oss-20b",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 10,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "000000000000000a",
+            "parentSpanId": null,
+            "name": "invoke_agent judge_panel",
+            "agent": "judge_panel_2",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:49.172+00:00",
+            "endTime": "2026-12-03T23:34:49.172+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.007796,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 11,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "000000000000000b",
+            "parentSpanId": null,
+            "name": "decide P10_panel",
+            "agent": "panel",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:49.172+00:00",
+            "endTime": "2026-12-03T23:34:49.172+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 12,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "000000000000000c",
+            "parentSpanId": null,
+            "name": "decide P13",
+            "agent": "orchestrator",
+            "round": 2,
+            "startTime": "2026-12-03T23:34:49.172+00:00",
+            "endTime": "2026-12-03T23:34:49.172+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P13",
+            "mode": "enforce",
+            "verdict": "panel",
+            "decision": "panel",
+            "explanation": "Escalated to Judge panel under P13 because round-2 feedback repeated a round-1 critique ({'revisionRounds': 1, 'repeatedCriterion': 'leakage', 'test': '', 'quote': 'Both subclass marshmallow.validate.Validator and use the sam'}).",
+            "inputsUsed": {
+              "revisionRounds": 1,
+              "repeatedCriterion": "leakage",
+              "test": "",
+              "quote": "Both subclass marshmallow.validate.Validator and use the sam"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.015574,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 13,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "000000000000000d",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T23:40:52.759+00:00",
+            "endTime": "2026-12-03T23:40:52.759+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.015574,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": null,
+        "policyMode": null,
+        "decision": "accept",
+        "explanation": "",
+        "inputsUsed": null,
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.223936,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 14,
+            "traceId": "e1a4cb767d51427ea0743b326fef239e",
+            "spanId": "000000000000000e",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-03T23:51:28.332+00:00",
+            "endTime": "2026-12-03T23:51:28.332+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.223936,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-d987d9277228",
+    "recordedAt": "2026-12-04T01:40:57+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "0bc3077054975267e68622c0bb02b49f374c497f8a50b98b7b000544572100f6",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.014578,
+      "geminiUsd": 0.001579,
+      "groqUsd": 0.0,
+      "totalUsd": 0.016157
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": "marshmallow-semver-validator",
+        "title": "Semantic Version Validator",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "missing_candidate_artifacts",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.016157,
+        "totalLatencyMs": 3799,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T01:33:47.411+00:00",
+            "endTime": "2026-12-04T01:33:47.411+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T01:33:51.212+00:00",
+            "endTime": "2026-12-04T01:33:51.212+00:00",
+            "latencyMs": 3799,
+            "costUsd": 0.001579,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "72a7e41b5e511c7e0eeee724c8b9e8d99b1445e273a811e6b72ec8876219629f"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "658b513e1cdf76693744ffb13d615b9f89520d834310effd4858dfc050d4112f"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "60765409f2ab2824dcf679f1e5283c8fc912d6a773bf946f9fc1a7f6e0ae79ac"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T01:40:57.215+00:00",
+            "endTime": "2026-12-04T01:40:57.215+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.014578,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "APIConnectionError: Connection error."
+          },
+          {
+            "seq": 4,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T01:40:57.434+00:00",
+            "endTime": "2026-12-04T01:40:57.434+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "gate deterministic",
+            "agent": "gates",
+            "round": 0,
+            "startTime": "2026-12-04T01:40:57.436+00:00",
+            "endTime": "2026-12-04T01:40:57.436+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "06c15e7145634af5851f345b74543a10",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T01:40:57.437+00:00",
+            "endTime": "2026-12-04T01:40:57.437+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "missing_candidate_artifacts",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-118d5c2e3684",
+    "recordedAt": "2026-12-04T01:47:06+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "825742412f2accfdc8b9ce518ce18a0de707360d3841c624389c64f1ed36d9e8",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.040954,
+      "geminiUsd": 0.002117,
+      "groqUsd": 0.0,
+      "totalUsd": 0.043071
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "escalated",
+        "policyRule": "P5",
+        "policyMode": "enforce",
+        "decision": "escalate",
+        "explanation": "Escalated to human review under P5 because the specialist for 'refactor' is not yet active (type_unsupported).",
+        "inputsUsed": {
+          "taskType": "refactor",
+          "specialistStatus": "type_unsupported"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.043071,
+        "totalLatencyMs": 3956,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T01:41:48.721+00:00",
+            "endTime": "2026-12-04T01:41:48.721+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T01:41:52.681+00:00",
+            "endTime": "2026-12-04T01:41:52.681+00:00",
+            "latencyMs": 3956,
+            "costUsd": 0.002117,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "b074d9972654fb904df7b3fa1490627e9e3ead0a459f6218e2d33b35267d9336"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "b446106fb753f243c0e236afaa6c224108b58a370e1e82ec23edd0dcfa717240"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "5bb758fba67f4db869389e46dad578be503400e1a0f3f7e00edf545d006c5a8b"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T01:47:06.284+00:00",
+            "endTime": "2026-12-04T01:47:06.284+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.040954,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "Contains forbidden placeholder text"
+          },
+          {
+            "seq": 4,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T01:47:06.284+00:00",
+            "endTime": "2026-12-04T01:47:06.284+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "decide P6",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T01:47:06.284+00:00",
+            "endTime": "2026-12-04T01:47:06.284+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P6",
+            "mode": "enforce",
+            "verdict": "reroute",
+            "decision": "reroute",
+            "explanation": "Rerouted to 'refactor' under P6 because the misroute precondition probe failed ({'probePassed': False, 'reroutesUsed': 0, 'secondRankedType': 'refactor'}).",
+            "inputsUsed": {
+              "probePassed": false,
+              "reroutesUsed": 0,
+              "secondRankedType": "refactor"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "invoke_agent refactor_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T01:47:06.284+00:00",
+            "endTime": "2026-12-04T01:47:06.284+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "W11 refactor specialist not yet active"
+          },
+          {
+            "seq": 7,
+            "traceId": "eaa3133c78eb49369119b146f0eff167",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "decide P5",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T01:47:06.284+00:00",
+            "endTime": "2026-12-04T01:47:06.284+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P5",
+            "mode": "enforce",
+            "verdict": "escalate",
+            "decision": "escalate",
+            "explanation": "Escalated to human review under P5 because the specialist for 'refactor' is not yet active (type_unsupported).",
+            "inputsUsed": {
+              "taskType": "refactor",
+              "specialistStatus": "type_unsupported"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-69a5ef3026bd",
+    "recordedAt": "2026-12-04T02:00:41+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "68f0641aeb125fb9a1fbe9990c75d304977f632e2006d375eacc2d30f3e0f53f",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.152731,
+      "geminiUsd": 0.001666,
+      "groqUsd": 0.0,
+      "totalUsd": 0.154397
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": "marshmallow-semver-validator",
+        "title": "Semantic Version Validator",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "missing_candidate_artifacts",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.154397,
+        "totalLatencyMs": 3868,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T01:48:34.460+00:00",
+            "endTime": "2026-12-04T01:48:34.460+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T01:48:38.330+00:00",
+            "endTime": "2026-12-04T01:48:38.330+00:00",
+            "latencyMs": 3868,
+            "costUsd": 0.001666,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "72a7e41b5e511c7e0eeee724c8b9e8d99b1445e273a811e6b72ec8876219629f"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "658b513e1cdf76693744ffb13d615b9f89520d834310effd4858dfc050d4112f"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "60765409f2ab2824dcf679f1e5283c8fc912d6a773bf946f9fc1a7f6e0ae79ac"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T02:00:41.384+00:00",
+            "endTime": "2026-12-04T02:00:41.384+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.152731,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+          },
+          {
+            "seq": 4,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T02:00:41.607+00:00",
+            "endTime": "2026-12-04T02:00:41.607+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "gate deterministic",
+            "agent": "gates",
+            "round": 0,
+            "startTime": "2026-12-04T02:00:41.609+00:00",
+            "endTime": "2026-12-04T02:00:41.609+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "d7b171d059a74aba93de6500030546fb",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:00:41.609+00:00",
+            "endTime": "2026-12-04T02:00:41.609+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "missing_candidate_artifacts",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-14bcf998e7f0",
+    "recordedAt": "2026-12-04T02:17:54+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "4a3f436ad3f1352ea0de3e3190bd65d0c4e99546c11ff90ef8dd3f9e418fee1d",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.334136,
+      "geminiUsd": 0.002214,
+      "groqUsd": 0.0,
+      "totalUsd": 0.33635
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": "click-group-command-aliases",
+        "title": "Group Command Alias Constraints",
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "missing_candidate_artifacts",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.33635,
+        "totalLatencyMs": 3994,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T02:01:18.785+00:00",
+            "endTime": "2026-12-04T02:01:18.785+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T02:01:22.783+00:00",
+            "endTime": "2026-12-04T02:01:22.783+00:00",
+            "latencyMs": 3994,
+            "costUsd": 0.002214,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "bea94791656f87fc9475a0e22417d8a34de25c88313f6b6b6a966bba4fadc010"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "b446106fb753f243c0e236afaa6c224108b58a370e1e82ec23edd0dcfa717240"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "5a4e426569bcc4f25158878acc9bc4aac82343f4b4a0e2763571db955fb6de60"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T02:17:54.351+00:00",
+            "endTime": "2026-12-04T02:17:54.351+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.334136,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+          },
+          {
+            "seq": 4,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T02:17:54.680+00:00",
+            "endTime": "2026-12-04T02:17:54.680+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "gate deterministic",
+            "agent": "gates",
+            "round": 0,
+            "startTime": "2026-12-04T02:17:54.685+00:00",
+            "endTime": "2026-12-04T02:17:54.685+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "5ffa09eea4ab41fd874465f448637255",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:17:54.685+00:00",
+            "endTime": "2026-12-04T02:17:54.685+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "missing_candidate_artifacts",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-66d9f0a3f398",
+    "recordedAt": "2026-12-04T02:21:28+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "f6433ae3c5da84c434730b34946b7cccd7077fe85158a856db4cf68ba798dee9",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.035319,
+      "geminiUsd": 0.001579,
+      "groqUsd": 0.0,
+      "totalUsd": 0.036898
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": null,
+        "title": null,
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "escalated",
+        "policyRule": "P5",
+        "policyMode": "enforce",
+        "decision": "escalate",
+        "explanation": "Escalated to human review under P5 because the specialist for 'refactor' is not yet active (type_unsupported).",
+        "inputsUsed": {
+          "taskType": "refactor",
+          "specialistStatus": "type_unsupported"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.036898,
+        "totalLatencyMs": 5557,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T02:18:31.942+00:00",
+            "endTime": "2026-12-04T02:18:31.942+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T02:18:37.502+00:00",
+            "endTime": "2026-12-04T02:18:37.502+00:00",
+            "latencyMs": 5557,
+            "costUsd": 0.001579,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "72a7e41b5e511c7e0eeee724c8b9e8d99b1445e273a811e6b72ec8876219629f"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "658b513e1cdf76693744ffb13d615b9f89520d834310effd4858dfc050d4112f"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "60765409f2ab2824dcf679f1e5283c8fc912d6a773bf946f9fc1a7f6e0ae79ac"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T02:21:28.322+00:00",
+            "endTime": "2026-12-04T02:21:28.322+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.035319,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "instruction_md length 7121 must be between 350 and 6500 characters."
+          },
+          {
+            "seq": 4,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T02:21:28.322+00:00",
+            "endTime": "2026-12-04T02:21:28.322+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "decide P6",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:21:28.323+00:00",
+            "endTime": "2026-12-04T02:21:28.323+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P6",
+            "mode": "enforce",
+            "verdict": "reroute",
+            "decision": "reroute",
+            "explanation": "Rerouted to 'refactor' under P6 because the misroute precondition probe failed ({'probePassed': False, 'reroutesUsed': 0, 'secondRankedType': 'refactor'}).",
+            "inputsUsed": {
+              "probePassed": false,
+              "reroutesUsed": 0,
+              "secondRankedType": "refactor"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "invoke_agent refactor_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T02:21:28.323+00:00",
+            "endTime": "2026-12-04T02:21:28.323+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "W11 refactor specialist not yet active"
+          },
+          {
+            "seq": 7,
+            "traceId": "2fa788aa46e24e45bd460bee5ee6746c",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "decide P5",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:21:28.323+00:00",
+            "endTime": "2026-12-04T02:21:28.323+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P5",
+            "mode": "enforce",
+            "verdict": "escalate",
+            "decision": "escalate",
+            "explanation": "Escalated to human review under P5 because the specialist for 'refactor' is not yet active (type_unsupported).",
+            "inputsUsed": {
+              "taskType": "refactor",
+              "specialistStatus": "type_unsupported"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-3233fb613dec",
+    "recordedAt": "2026-12-04T02:35:22+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "f9c5cb808ac21a6c1fe6eb7e7cf3325a461473238d20c09d0f55938d2cbf4a91",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.08846,
+      "geminiUsd": 0.066357,
+      "groqUsd": 0.0,
+      "totalUsd": 0.154817
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": "marshmallow-semver-validator",
+        "title": "Semantic Version Constraint Validator",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P7",
+        "policyMode": "enforce",
+        "decision": "accept",
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+        "inputsUsed": {
+          "gates": "all_pass",
+          "verdict": "accept",
+          "minScore": 5,
+          "meanScore": 5.0
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.154817,
+        "totalLatencyMs": 64544,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-04T02:24:09.160+00:00",
+            "endTime": "2026-12-04T02:24:09.160+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-04T02:24:13.006+00:00",
+            "endTime": "2026-12-04T02:24:13.006+00:00",
+            "latencyMs": 3843,
+            "costUsd": 0.001625,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "72a7e41b5e511c7e0eeee724c8b9e8d99b1445e273a811e6b72ec8876219629f"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "658b513e1cdf76693744ffb13d615b9f89520d834310effd4858dfc050d4112f"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "60765409f2ab2824dcf679f1e5283c8fc912d6a773bf946f9fc1a7f6e0ae79ac"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-04T02:31:34.669+00:00",
+            "endTime": "2026-12-04T02:31:34.669+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.082342,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-04T02:31:34.863+00:00",
+            "endTime": "2026-12-04T02:31:34.863+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "ambiguity_gate",
+            "agent": "ambiguity_solver",
+            "round": 0,
+            "startTime": "2026-12-04T02:34:21.387+00:00",
+            "endTime": "2026-12-04T02:34:21.387+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.064732,
+            "provider": "gemini",
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "gate deterministic",
+            "agent": "gates",
+            "round": 0,
+            "startTime": "2026-12-04T02:34:21.387+00:00",
+            "endTime": "2026-12-04T02:34:21.387+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 7,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 0,
+            "startTime": "2026-12-04T02:35:22.128+00:00",
+            "endTime": "2026-12-04T02:35:22.128+00:00",
+            "latencyMs": 60701,
+            "costUsd": 0.006118,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "24d6a5475478abf3d1fb80260d120c0b699047917b69b89c47ebae9a3b5d0d05"
+              },
+              {
+                "kind": "tests",
+                "sha256": "dfca83e1bb1bc41f29b25016b5a4cf42db40e66eb5a613cfffb10f791b102929"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "597d7f931911627075fbb94c08077855d4a4d7d8686ab04b8dcd2d996bae0436"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "2f08a1b506b86cb0dbcc2633ed1fad9380e20f3f7f0e5245f01e9ee3e6f6c6b5"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "6848fe6fdf3e469de6fbe7bf7071497b89686452ea822cd8e97106e8f65b5c23"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "acef9a27aa6339e73fc075270daa900e37ea45f6aa765c7f8b1abbcff8be9a1a"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 8,
+            "traceId": "e2b95c9132d24995b1b2e88d0239d1d8",
+            "spanId": "0000000000000008",
+            "parentSpanId": null,
+            "name": "decide P7",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-04T02:35:22.129+00:00",
+            "endTime": "2026-12-04T02:35:22.129+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P7",
+            "mode": "enforce",
+            "verdict": "accept",
+            "decision": "accept",
+            "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+            "inputsUsed": {
+              "gates": "all_pass",
+              "verdict": "accept",
+              "minScore": 5,
+              "meanScore": 5.0
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-a84c849d6d90",
+    "recordedAt": "2026-12-03T22:48:35+00:00",
+    "profile": "marshmallow",
+    "repo": "marshmallow-code/marshmallow",
+    "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+    "headHash": "02c9c2c89a1e9f54cf61beb0c70acbcd15c5f9dde3965449feeb44fe39929d9f",
+    "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.147109,
+      "geminiUsd": 0.001636,
+      "groqUsd": 0.0,
+      "totalUsd": 0.148745
+    },
+    "items": [
+      {
+        "itemId": "req-cli-1",
+        "slug": "marshmallow-semver-validator",
+        "title": "Semantic Versioning Validator",
+        "repo": "marshmallow-code/marshmallow",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": "enforce",
+        "decision": "reject",
+        "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "missing_candidate_artifacts",
+          "humanDecision": null
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.148745,
+        "totalLatencyMs": 3036,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "guard input",
+            "agent": "guard_input",
+            "round": 0,
+            "startTime": "2026-12-03T22:40:25.881+00:00",
+            "endTime": "2026-12-03T22:40:25.881+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "allow",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "invoke_agent router",
+            "agent": "router",
+            "round": 0,
+            "startTime": "2026-12-03T22:40:28.920+00:00",
+            "endTime": "2026-12-03T22:40:28.920+00:00",
+            "latencyMs": 3036,
+            "costUsd": 0.001636,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "request_text",
+                "sha256": "72a7e41b5e511c7e0eeee724c8b9e8d99b1445e273a811e6b72ec8876219629f"
+              },
+              {
+                "kind": "symbol_summary",
+                "sha256": "658b513e1cdf76693744ffb13d615b9f89520d834310effd4858dfc050d4112f"
+              },
+              {
+                "kind": "retrieval_scores",
+                "sha256": "60765409f2ab2824dcf679f1e5283c8fc912d6a773bf946f9fc1a7f6e0ae79ac"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 3,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "invoke_agent feature_specialist",
+            "agent": "specialist",
+            "round": 0,
+            "startTime": "2026-12-03T22:48:35.737+00:00",
+            "endTime": "2026-12-03T22:48:35.737+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.147109,
+            "provider": "minimax",
+            "model": "MiniMax-M3",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)"
+          },
+          {
+            "seq": 4,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "execute_tool misroute_probe",
+            "agent": "probe",
+            "round": 0,
+            "startTime": "2026-12-03T22:48:35.954+00:00",
+            "endTime": "2026-12-03T22:48:35.954+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 5,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "gate deterministic",
+            "agent": "gates",
+            "round": 0,
+            "startTime": "2026-12-03T22:48:35.956+00:00",
+            "endTime": "2026-12-03T22:48:35.956+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "fail",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "c4f994c8798841db9bb30d0a722747cd",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 0,
+            "startTime": "2026-12-03T22:48:35.956+00:00",
+            "endTime": "2026-12-03T22:48:35.956+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": "enforce",
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (gate veto) because deterministic gate 'missing_candidate_artifacts' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'missing_candidate_artifacts', 'humanDecision': None}).",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "missing_candidate_artifacts",
+              "humanDecision": null
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  }
+];

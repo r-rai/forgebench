@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/orthogonality.py",
-  "recordedAt": "2026-12-03T17:18:33+00:00",
+  "recordedAt": "2026-12-04T03:01:08+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
-  "durationSec": 301.8,
+  "durationSec": 582.0,
   "tasks": [
     "click-at-least-one-option-requirements",
     "click-byte-size-param-type",
@@ -13,9 +13,12 @@
     "click-grouped-help-sections",
     "click-mutex-option-groups",
     "click-ranked-help-ordering",
+    "click-result-channel-aware-output-assertions",
     "click-runner-transcript-json",
     "click-testing-env-mutation-capture",
+    "marshmallow-canonical-error-json",
     "marshmallow-exact-type-validator",
+    "marshmallow-semver-validator",
     "marshmallow-validation-error-json-pointer"
   ],
   "repos": {
@@ -30,53 +33,56 @@
         "click-grouped-help-sections",
         "click-mutex-option-groups",
         "click-ranked-help-ordering",
+        "click-result-channel-aware-output-assertions",
         "click-runner-transcript-json",
         "click-testing-env-mutation-capture"
       ],
       "summary": {
-        "taskCount": 10,
-        "diagonalFullPass": 10,
-        "diagonalCells": 10,
-        "offDiagonalCells": 90,
+        "taskCount": 11,
+        "diagonalFullPass": 11,
+        "diagonalCells": 11,
+        "offDiagonalCells": 110,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 576,
+        "offDiagonalTestsTotal": 710,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 64
+        "controlTestsTotal": 71
       }
     },
     "marshmallow-code/marshmallow": {
       "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
       "tasks": [
+        "marshmallow-canonical-error-json",
         "marshmallow-exact-type-validator",
+        "marshmallow-semver-validator",
         "marshmallow-validation-error-json-pointer"
       ],
       "summary": {
-        "taskCount": 2,
-        "diagonalFullPass": 2,
-        "diagonalCells": 2,
-        "offDiagonalCells": 2,
+        "taskCount": 4,
+        "diagonalFullPass": 4,
+        "diagonalCells": 4,
+        "offDiagonalCells": 12,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 12,
+        "offDiagonalTestsTotal": 81,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 12
+        "controlTestsTotal": 27
       }
     }
   },
   "summary": {
-    "taskCount": 12,
-    "diagonalFullPass": 12,
-    "diagonalCells": 12,
-    "offDiagonalCells": 92,
+    "taskCount": 15,
+    "diagonalFullPass": 15,
+    "diagonalCells": 15,
+    "offDiagonalCells": 122,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 588,
+    "offDiagonalTestsTotal": 791,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 76
+    "controlTestsTotal": 98
   },
   "cells": [
     {
@@ -208,6 +214,24 @@
     {
       "testsOf": "click-at-least-one-option-requirements",
       "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_at_least_one_of_rejects_empty_option_name_list": false,
+        "tests/test_feature.py::test_at_least_one_of_registers_constraint_on_commands": false,
+        "tests/test_feature.py::test_constraint_failure_reports_usage_error": false,
+        "tests/test_feature.py::test_constraint_referencing_unknown_option_fails": false,
+        "tests/test_feature.py::test_provided_option_sources_are_detected": false,
+        "tests/test_feature.py::test_constraint_error_prints_usage_and_help_hint": false,
+        "tests/test_feature.py::test_constraint_validation_order_and_resilient_parsing": false,
+        "tests/test_feature.py::test_group_subcommand_and_stacked_constraints": false
+      }
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -407,6 +431,22 @@
     },
     {
       "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_byte_size_public_api_constructor_metadata_and_signatures": false,
+        "tests/test_feature.py::test_byte_size_converts_valid_values_and_all_supported_units": false,
+        "tests/test_feature.py::test_byte_size_rejects_invalid_values_with_the_exact_syntax_error": false,
+        "tests/test_feature.py::test_byte_size_validates_constructor_bounds_and_checks_inclusive_limits": false,
+        "tests/test_feature.py::test_byte_size_shell_completion_matches_suffixes_in_the_required_order": false,
+        "tests/test_feature.py::test_byte_size_option_usage_help_environment_and_required_value_behavior": false
+      }
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
       "patchOf": "click-runner-transcript-json",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -568,6 +608,22 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -759,6 +815,22 @@
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-runner-transcript-json",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -920,6 +992,22 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1111,6 +1199,22 @@
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-runner-transcript-json",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -1272,6 +1376,22 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1479,6 +1599,24 @@
     },
     {
       "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_write_ranked_dl_sorts_rows_stably_and_matches_write_dl": false,
+        "tests/test_feature.py::test_write_ranked_dl_rejects_invalid_priorities_before_writing": false,
+        "tests/test_feature.py::test_write_ranked_dl_column_options_are_keyword_only": false,
+        "tests/test_feature.py::test_option_and_command_help_order_validation_and_property": false,
+        "tests/test_feature.py::test_help_order_ranks_options_in_help_output": false,
+        "tests/test_feature.py::test_help_order_ranks_subcommands_in_help_output": false,
+        "tests/test_feature.py::test_group_help_order_does_not_change_child_ordering": false,
+        "tests/test_feature.py::test_default_help_order_preserves_help_output_and_parsing": false
+      }
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
       "patchOf": "click-runner-transcript-json",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -1529,6 +1667,210 @@
         "tests/test_feature.py::test_help_order_ranks_subcommands_in_help_output": false,
         "tests/test_feature.py::test_group_help_order_does_not_change_child_ordering": false,
         "tests/test_feature.py::test_default_help_order_preserves_help_output_and_parsing": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-at-least-one-option-requirements",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-byte-size-param-type",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 7,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": true,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": true,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": true,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": true,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": true,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": true,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": true
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": null,
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
       }
     },
     {
@@ -1646,6 +1988,22 @@
     {
       "testsOf": "click-runner-transcript-json",
       "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-result-channel-aware-output-assertions",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1837,6 +2195,22 @@
     },
     {
       "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-runner-transcript-json",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -1884,6 +2258,107 @@
       }
     },
     {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-canonical-error-json",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 7,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": true,
+        "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": true,
+        "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": true,
+        "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": true,
+        "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": true,
+        "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": true,
+        "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": false,
+        "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": false,
+        "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": false,
+        "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": false,
+        "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": false,
+        "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": false,
+        "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-semver-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": false,
+        "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": false,
+        "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": false,
+        "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": false,
+        "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": false,
+        "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": false,
+        "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": false,
+        "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": false,
+        "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": false,
+        "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": false,
+        "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": false,
+        "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": false,
+        "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-canonical-error-json",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses": false,
+        "tests/test_feature.py::test_error_sources_produce_identical_lossless_json": false,
+        "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output": false,
+        "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order": false,
+        "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order": false,
+        "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source": false,
+        "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-canonical-error-json",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": false,
+        "tests/test_feature.py::test_exact_type_configuration_errors": false,
+        "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": false,
+        "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": false,
+        "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": false,
+        "tests/test_feature.py::test_exact_type_field_and_schema_integration": false
+      }
+    },
+    {
       "testsOf": "marshmallow-exact-type-validator",
       "patchOf": "marshmallow-exact-type-validator",
       "repo": "marshmallow-code/marshmallow",
@@ -1897,6 +2372,22 @@
         "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": true,
         "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": true,
         "tests/test_feature.py::test_exact_type_field_and_schema_integration": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-exact-type-validator",
+      "patchOf": "marshmallow-semver-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_exact_type_public_api_and_constructor_signature": false,
+        "tests/test_feature.py::test_exact_type_configuration_errors": false,
+        "tests/test_feature.py::test_exact_type_matches_only_exact_runtime_types_and_returns_original": false,
+        "tests/test_feature.py::test_exact_type_default_messages_and_type_labels": false,
+        "tests/test_feature.py::test_exact_type_custom_error_is_used_verbatim": false,
+        "tests/test_feature.py::test_exact_type_field_and_schema_integration": false
       }
     },
     {
@@ -1932,8 +2423,130 @@
       }
     },
     {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-canonical-error-json",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none": false,
+        "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build": false,
+        "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error": false,
+        "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value": false,
+        "tests/test_feature.py::test_constructor_option_errors": false,
+        "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none": false,
+        "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build": false,
+        "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error": false,
+        "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value": false,
+        "tests/test_feature.py::test_constructor_option_errors": false,
+        "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-semver-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none": true,
+        "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled": true,
+        "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled": true,
+        "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build": true,
+        "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error": true,
+        "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value": true,
+        "tests/test_feature.py::test_constructor_option_errors": true,
+        "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator": true
+      }
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": "marshmallow-validation-error-json-pointer",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none": false,
+        "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build": false,
+        "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error": false,
+        "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value": false,
+        "tests/test_feature.py::test_constructor_option_errors": false,
+        "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-semver-validator",
+      "patchOf": null,
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_semver_accepts_stable_version_and_returns_none": false,
+        "tests/test_feature.py::test_prerelease_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_build_metadata_is_rejected_by_default_and_allowed_when_enabled": false,
+        "tests/test_feature.py::test_leading_zero_rules_for_core_prerelease_and_build": false,
+        "tests/test_feature.py::test_invalid_values_raise_single_item_validation_error": false,
+        "tests/test_feature.py::test_custom_error_template_is_rendered_with_str_of_value": false,
+        "tests/test_feature.py::test_constructor_option_errors": false,
+        "tests/test_feature.py::test_semver_is_usable_as_a_string_field_validator": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-canonical-error-json",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_public_export_signature_and_help_are_correct": false,
+        "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding": false,
+        "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically": false,
+        "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": false,
+        "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": false,
+        "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": false
+      }
+    },
+    {
       "testsOf": "marshmallow-validation-error-json-pointer",
       "patchOf": "marshmallow-exact-type-validator",
+      "repo": "marshmallow-code/marshmallow",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_public_export_signature_and_help_are_correct": false,
+        "tests/test_feature.py::test_formats_json_pointer_tokens_without_normalization_or_encoding": false,
+        "tests/test_feature.py::test_accepts_type_subclasses_and_formats_integer_components_canonically": false,
+        "tests/test_feature.py::test_rejects_scalar_paths_and_unsupported_components_with_exact_messages": false,
+        "tests/test_feature.py::test_consumes_iterables_once_and_propagates_iteration_exceptions_unchanged": false,
+        "tests/test_feature.py::test_existing_error_contracts_remain_unchanged_and_paths_are_not_traversed": false
+      }
+    },
+    {
+      "testsOf": "marshmallow-validation-error-json-pointer",
+      "patchOf": "marshmallow-semver-validator",
       "repo": "marshmallow-code/marshmallow",
       "patchApplied": true,
       "f2pPassed": 0,

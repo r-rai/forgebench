@@ -213,6 +213,22 @@
       "evalRecordedAt": "2026-12-03T17:51:31+00:00"
     },
     {
+      "slug": "click-result-channel-aware-output-assertions",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
+    {
       "slug": "click-runner-transcript-json",
       "label": "reject",
       "reason": null,
@@ -265,6 +281,22 @@
       "evalRecordedAt": "2026-12-03T18:00:09+00:00"
     },
     {
+      "slug": "marshmallow-canonical-error-json",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
+    },
+    {
       "slug": "marshmallow-exact-type-validator",
       "label": "reject",
       "reason": null,
@@ -289,6 +321,22 @@
       "evalModel": "MiniMax-M3.1-Flash",
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T18:01:14+00:00"
+    },
+    {
+      "slug": "marshmallow-semver-validator",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
     },
     {
       "slug": "marshmallow-validation-error-json-pointer",

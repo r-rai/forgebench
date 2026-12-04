@@ -411,3 +411,34 @@ def test_orchestrator_end_to_end_replay_resume_and_quarantine(tmp_path: pathlib.
 
     jline = format_journey_line({"itemId": "req-04", "route": "bugfix", "routeConfidence": 0.82, "probe": "pass", "gates": "pass", "judgeVerdict": "accept", "judgeMean": 4.2, "policyRule": "P7", "rounds": 0, "costUsd": 0.21, "elapsedSec": 94})
     assert jline == "item=req-04 route=bugfix(0.82) probe=pass gates=pass judge=accept(4.2) rule=P7 rounds=0 cost=$0.21 time=94s"
+
+
+def test_p13_and_p15_yield_to_p10_once_panel_votes_recorded() -> None:
+    from backend.factory.policy import decide
+
+    fb = [{"criterion": "leakage", "quote": "Both subclass marshmallow.validate.Validator"}]
+    events = [
+        {
+            "agent": "judge",
+            "parsedOutput": {"verdict": "revise", "feedback": fb},
+        },
+        {
+            "agent": "judge",
+            "parsedOutput": {"verdict": "revise", "feedback": fb},
+        },
+    ]
+    base_state = {
+        "gates_evaluated": True,
+        "gates_passed": True,
+        "judge_ran": True,
+        "judge_verdict": "revise",
+        "judge_scores": {"realism": 5, "clarity": 5, "traceability": 5, "scope": 5, "type_fit": 5, "leakage": 1},
+        "judge_feedback": fb,
+        "revision_rounds": 1,
+    }
+    dec1 = decide(base_state, events)
+    assert dec1.rule == "P13" and dec1.action == "panel"
+
+    after_panel = {**base_state, "panel_votes": ["revise", "accept", "accept"]}
+    dec2 = decide(after_panel, events)
+    assert dec2.rule == "P10" and dec2.action == "accept"

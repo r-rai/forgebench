@@ -1,0 +1,89 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..765ab85 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,84 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    def assert_output(
++        self,
++        expected_stdout: str | None = None,
++        expected_stderr: str | None = None,
++    ) -> None:
++        """Assert the exact contents of the captured output streams.
++
++        :param expected_stdout: The expected standard output, or ``None`` to
++            skip the standard output comparison.
++        :param expected_stderr: The expected standard error, or ``None`` to
++            skip the standard error comparison.
++        """
++        if expected_stdout is not None and not isinstance(expected_stdout, str):
++            raise TypeError("expected_stdout must be a str or None")
++
++        if expected_stderr is not None and not isinstance(expected_stderr, str):
++            raise TypeError("expected_stderr must be a str or None")
++
++        if expected_stdout is None and expected_stderr is None:
++            raise ValueError("at least one expected output stream is required")
++
++        if expected_stdout is not None:
++            actual_stdout = self.stdout
++
++            if actual_stdout != expected_stdout:
++                raise AssertionError(
++                    f"stdout output mismatch: expected {expected_stdout!r}, "
++                    f"got {actual_stdout!r}"
++                )
++
++        if expected_stderr is not None:
++            actual_stderr = self.stderr
++
++            if actual_stderr != expected_stderr:
++                raise AssertionError(
++                    f"stderr output mismatch: expected {expected_stderr!r}, "
++                    f"got {actual_stderr!r}"
++                )
++
++    def assert_output_contains(
++        self,
++        expected_stdout: str | None = None,
++        expected_stderr: str | None = None,
++    ) -> None:
++        """Assert that the captured output streams contain the expected text.
++
++        :param expected_stdout: The expected standard output substring, or
++            ``None`` to skip the standard output comparison.
++        :param expected_stderr: The expected standard error substring, or
++            ``None`` to skip the standard error comparison.
++        """
++        if expected_stdout is not None and not isinstance(expected_stdout, str):
++            raise TypeError("expected_stdout must be a str or None")
++
++        if expected_stderr is not None and not isinstance(expected_stderr, str):
++            raise TypeError("expected_stderr must be a str or None")
++
++        if expected_stdout is None and expected_stderr is None:
++            raise ValueError("at least one expected output stream is required")
++
++        if expected_stdout is not None:
++            actual_stdout = self.stdout
++
++            if expected_stdout not in actual_stdout:
++                raise AssertionError(
++                    f"stdout output does not contain {expected_stdout!r}: "
++                    f"got {actual_stdout!r}"
++                )
++
++        if expected_stderr is not None:
++            actual_stderr = self.stderr
++
++            if expected_stderr not in actual_stderr:
++                raise AssertionError(
++                    f"stderr output does not contain {expected_stderr!r}: "
++                    f"got {actual_stderr!r}"
++                )
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

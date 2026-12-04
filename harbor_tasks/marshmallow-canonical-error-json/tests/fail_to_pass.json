@@ -1,0 +1,9 @@
+[
+  "tests/test_feature.py::test_format_error_json_is_top_level_and_accepts_subclasses",
+  "tests/test_feature.py::test_error_sources_produce_identical_lossless_json",
+  "tests/test_feature.py::test_indent_controls_compact_and_indented_json_output",
+  "tests/test_feature.py::test_sort_keys_controls_recursive_json_object_order",
+  "tests/test_feature.py::test_format_error_json_validates_arguments_in_documented_order",
+  "tests/test_feature.py::test_mapping_keys_are_normalized_without_mutating_the_source",
+  "tests/test_feature.py::test_invalid_roots_values_and_nonfinite_numbers_raise_documented_errors"
+]

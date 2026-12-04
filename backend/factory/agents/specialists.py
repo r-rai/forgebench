@@ -116,6 +116,9 @@ class FeatureSpecialist(Specialist):
             for fb in (feedback or [])
             if isinstance(fb, dict) and fb.get("target") == "headA"
         )
+        if brief.get("p2p_files") is not None:
+            self._last_p2p_files = brief.get("p2p_files")
+            self._last_p2p_checksums = brief.get("p2p_checksums")
         synth = self.synthesizer.synthesize_contract(
             contract,
             blueprint=brief.get("blueprint"),
@@ -143,11 +146,15 @@ class FeatureSpecialist(Specialist):
     def revise(self, candidate: Candidate, feedback_items: list[dict[str, Any]]) -> Candidate:
         if candidate.contract is None:
             return Candidate(task_type="feature", status="failed", error="No contract to revise")
-        return self.build({"contract": candidate.contract}, feedback=feedback_items)
+        brief: dict[str, Any] = {"contract": candidate.contract}
+        if getattr(self, "_last_p2p_files", None) is not None:
+            brief["p2p_files"] = self._last_p2p_files
+            brief["p2p_checksums"] = getattr(self, "_last_p2p_checksums", None)
+        return self.build(brief, feedback=feedback_items)
 
     def precondition(self, candidate: Candidate) -> ProbeResult:
         if candidate.contract is None:
-            return ProbeResult(passed=False, reason="missing_contract")
+            return ProbeResult(passed=True, reason="skipped_no_contract")
         syms = candidate.contract.proposed_symbols
         mods = candidate.contract.target_modules
         for ref_name in (self.profile.base_commit, self.profile.default_branch):

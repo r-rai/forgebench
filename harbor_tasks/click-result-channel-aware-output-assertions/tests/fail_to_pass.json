@@ -1,0 +1,9 @@
+[
+  "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result",
+  "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations",
+  "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel",
+  "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream",
+  "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order",
+  "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence",
+  "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence"
+]

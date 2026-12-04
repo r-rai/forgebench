@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import pathlib
 import sys
 from dataclasses import dataclass, field
 from typing import Iterable
@@ -12,6 +13,42 @@ from typing import Iterable
 class BlackboxGateResult:
     passed: bool
     violations: list[str] = field(default_factory=list)
+
+
+def collect_public_package_exports(pkg_dir: pathlib.Path) -> set[str]:
+    """Collect non-private top-level symbols and submodule names under `src/<pkg>/` via AST."""
+    exports: set[str] = set()
+    if not pkg_dir.is_dir():
+        return exports
+    for py_file in sorted(pkg_dir.rglob("*.py")):
+        if not py_file.stem.startswith("_"):
+            exports.add(py_file.stem)
+        try:
+            tree = ast.parse(py_file.read_text(encoding="utf-8", errors="ignore"))
+        except SyntaxError:
+            continue
+        for node in tree.body:
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                if not node.name.startswith("_"):
+                    exports.add(node.name)
+            elif isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    name = alias.asname or alias.name
+                    if name != "*" and not name.startswith("_"):
+                        exports.add(name)
+            elif isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name):
+                        if tgt.id == "__all__" and isinstance(node.value, (ast.List, ast.Tuple, ast.Set)):
+                            for elt in node.value.elts:
+                                if isinstance(elt, ast.Constant) and isinstance(elt.value, str) and not elt.value.startswith("_"):
+                                    exports.add(elt.value)
+                        elif not tgt.id.startswith("_"):
+                            exports.add(tgt.id)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                if not node.target.id.startswith("_"):
+                    exports.add(node.target.id)
+    return exports
 
 
 def _extract_interface_names(interface: Iterable[str]) -> set[str]:
@@ -95,7 +132,8 @@ def check_blackbox_tests(
 
             # Check pkg.X against public API / interface when pkg is an alias of target package
             if isinstance(node.value, ast.Name) and node.value.id in pkg_aliases:
-                if allowed_pkg_names and node.attr not in allowed_pkg_names and node.attr not in {"testing", "core", "decorators", "exceptions", "formatting", "types", "fields", "schema", "validate"}:
+                is_dunder = node.attr.startswith("__") and node.attr.endswith("__")
+                if allowed_pkg_names and not is_dunder and node.attr not in allowed_pkg_names and node.attr not in {"testing", "core", "decorators", "exceptions", "formatting", "types", "fields", "schema", "validate"}:
                     violations.append(f"Package attribute '{node.value.id}.{node.attr}' is not in public API or interface")
 
         elif isinstance(node, ast.Call):
