@@ -174,13 +174,14 @@ def render_task_toml(
                 rendered.append(f"{k} = {json.dumps(v)}")
         if rendered:
             extra_lines = "\n" + "\n".join(rendered)
+    category = "bug-fix" if (extra_metadata or {}).get("task_type") == "bugfix" else "feature-development"
     return f"""schema_version = "1.4"
 artifacts = ["/app"]
 
 [metadata]
 author_name = "ForgeBench"
 difficulty = "{difficulty}"
-category = "feature-development"
+category = "{category}"
 repo = "{prof.repo_url}"
 base_commit = "{prof.base_commit}"{extra_lines}
 tags = {tags_json}

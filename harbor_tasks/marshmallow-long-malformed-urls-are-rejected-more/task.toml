@@ -4,7 +4,7 @@ artifacts = ["/app"]
 [metadata]
 author_name = "ForgeBench"
 difficulty = "hard"
-category = "feature-development"
+category = "bug-fix"
 repo = "https://github.com/marshmallow-code/marshmallow"
 base_commit = "a38b7f6842042e65fd1a485ed152ca99f87880c0"
 task_id = "marshmallow-long-malformed-urls-are-rejected-more"

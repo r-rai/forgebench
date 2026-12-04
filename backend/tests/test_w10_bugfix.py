@@ -409,3 +409,12 @@ def test_bugfix_specialist_orchestrator_offline_and_replay_and_downstream_script
     ledger = orch.create_ledger(mode="orchestrated")
     assert verify_ledger(ledger)[0]
     assert isinstance(simulate_ledger(ledger), list)
+
+
+def test_render_task_toml_sets_bugfix_category() -> None:
+    from backend.factory.packager import render_task_toml
+
+    bugfix_toml = render_task_toml("hard", ["python", "click", "bugfix"], extra_metadata={"task_type": "bugfix"})
+    feature_toml = render_task_toml("easy", ["python", "click"], extra_metadata={"task_type": "feature"})
+    assert 'category = "bug-fix"' in bugfix_toml
+    assert 'category = "feature-development"' in feature_toml

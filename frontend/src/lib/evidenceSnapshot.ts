@@ -3217,8 +3217,8 @@ export const CONTAMINATION: ContaminationEvidence | null = {
 };
 
 export const REPEATABILITY: RepeatabilityEvidence | null = {
-  "recordedAt": "2026-12-04T12:58:59+00:00",
-  "durationSec": 1391.8,
+  "recordedAt": "2026-12-04T18:59:57+00:00",
+  "durationSec": 4734.0,
   "summary": {
     "taskCount": 19,
     "trialsPerAgent": 3,
