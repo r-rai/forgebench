@@ -45,6 +45,12 @@ flowchart LR
 
 **All `19` committed tasks (Feature Freeze):** **19 Harbor tasks** (`13 pallets/click@8.5.1` + `6 marshmallow-code/marshmallow@4.4.0`; `14` factory-generated + `5` curated baseline; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) · **Scorecard (`31` runs):** `91 proposed → 14 accepted` (`15.38%` yield; `$13.64` total ledger spend, **`$0.97`/accepted task**; `feature 64→10`, `bugfix 13→4 [30.77%]`, `refactor 14→0` Tier 2 cut; detailed `factoryRuns[]` subset shows `11 of 31` runs: `47 → 14` at `$6.84`) · **`114/114` Docker repeatability (`0.000` variance)** + identical packaging SHA-256 · **`19/19` diag / `0/799` off-diag orthogonality** (`0/106` base control) · **`0` contamination hits** across all `14` generated tasks · **`29` runs / `43` checks / `0` blindness violations** · **`4/4` bug-fix leak probes PASS** · **`3/3` reward-hack probes `0.0`** · **v3 difficulty (`19/19` evaluated):** `6 reject / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`, `0/3` hard format-limited; `bugfix`: `0R/0E/0M/4H`, `4/4` format-limited).
 
+**Quickstart (One-command judge verification — no API keys):**
+```bash
+bash scripts/judge_run.sh          # curated parity (5/5) + recorded ledger replay + 11 click Docker nop/oracle (24m 57s local)
+bash scripts/judge_run.sh --quick  # offline curated parity + ledger replay only, skips Docker (5m 38s local)
+```
+
 **Quickstart (Docker — single command, Studio + Demo Mode at `:8000`):**
 ```bash
 git clone https://github.com/r-rai/forgebench.git && cd forgebench
