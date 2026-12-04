@@ -30,7 +30,16 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **B1 Judge score spread:** Anchored 1–5 rubric, >=10 clean calibration items, score histogram, and move `P9` to `enforce` at `cleanAcceptRate >= 0.75` (requires new owner Gemini budget).
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- None currently.
+- **P0 (owner, 5 Dec; reopens S10): full spec in [`docs/SUBMISSION-RUN-REQUEST.md`](docs/SUBMISSION-RUN-REQUEST.md). Phases run in order.**
+  - **Click only (`--profile click`). Do not run, edit or re-verify anything on marshmallow.**
+  - **A (by 6 Dec 08:00 IST):** price `MiniMax-M4` at `$0.80` / 1M input, `$3.10` / 1M output and `$0.05` / 1M cached input, across all 3 price paths. Then run the M4 `--orchestrated` click run on the 5 submission features: `at-least-one-option-requirements`, `byte-size-param-type`, `ranked-help-ordering`, `command-exception-interceptor`, `testing-env-mutation-capture`. Caps are `$3` MiniMax and the Gemini cap. Evaluate with M3.1-Flash.
+  - **B:** let `LLM_PROVIDER` choose `minimax|openai|anthropic|gemini|groq`, with per-role overrides. Add OpenAI via the `openai` SDK and Claude via the official `anthropic` SDK, all through one client factory, with `$2` caps and mock tests only.
+  - **C (cut line 6 Dec 15:00):** add a Studio "Agents & Policy" panel. Populate H5 memory. MCP and OTLP stay disclosed as cut.
+  - The 11-task click evidence stays unchanged. Each phase ends with `VERIFY_SUBMIT=1 verify.sh` + `judge_run.sh --quick` + `--simulate` 25/26. Report back here, then hand to Claude for deck slides 2, 4 and 8–12.
+- **Deck (Claude, 5 Dec):**
+  - The filled official template is in the owner's Drive ("ForgeBench - Innodata Track 1 Submission Deck"). It has 13 slides; slide 8 is orchestration (scaler).
+  - Source text is in `docs/DECK-CONTENT.md`; diagrams are in `docs/deck/`.
+  - The owner still fills in team name, leader and screenshots (slide 6).
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -43,3 +52,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Add-ons A1–A8, merged `main` review/P0–P2 fixes, rubric audit (`7.6/10`) + `SCORE-PLAN` | L, M×2, S |
 | Pivot | — | `opus` | `TASK-TYPES-PLAN`, `ORCHESTRATION-PLAN` v1.0 → v1.2 (Gemini `$10` cap) | M×4, S×2 |
 | Freeze | — | `opus` | E2E review of `d0c2320` (R1–R8) + judge audit of `dcf63bb` (read-only) | M×2 |
+| Submit | — | `opus` | Filled the official deck template (13 slides, orchestration slide), drew flow and swim-lane diagrams, set the 5 click submission features, wrote `SUBMISSION-RUN-REQUEST` (M4 click run + OpenAI/Claude providers) | M |

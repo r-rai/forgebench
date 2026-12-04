@@ -1,0 +1,95 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}text{font-family:"Segoe UI",Arial,sans-serif}</style></head><body><svg width="1880" height="860" viewBox="0 0 1880 860" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ForgeBench architecture: MiniMax authors propose, deterministic code decides, Gemini checks advise, every step is ledgered">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#334155"/></marker></defs>
+<rect x="20" y="10" width="1850" height="190" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-opacity="0.35"/>
+<text transform="translate(48,105.0) rotate(-90)" text-anchor="middle" font-size="17" font-weight="700" fill="#ea580c">MiniMax-M4 · authors</text>
+<rect x="20" y="215" width="1850" height="190" rx="10" fill="#f1f5f9" stroke="#334155" stroke-opacity="0.35"/>
+<text transform="translate(48,310.0) rotate(-90)" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">Code · decides (veto)</text>
+<rect x="20" y="425" width="1850" height="135" rx="10" fill="#ecfdf5" stroke="#059669" stroke-opacity="0.35"/>
+<text transform="translate(48,492.5) rotate(-90)" text-anchor="middle" font-size="17" font-weight="700" fill="#059669">Gemini · checks</text>
+<rect x="20" y="580" width="1850" height="270" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-opacity="0.35"/>
+<text transform="translate(48,715.0) rotate(-90)" text-anchor="middle" font-size="17" font-weight="700" fill="#2563eb">Stores & surfaces</text>
+<rect x="90" y="250" width="210" height="130" rx="10" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+<text x="195.0" y="300.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">AST Cartographer</text>
+<text x="195.0" y="322.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">repo profile + clone</text>
+<text x="195.0" y="344.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">@ cf19179</text>
+<rect x="90" y="455" width="210" height="85" rx="10" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+<text x="195.0" y="493.5" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Router</text>
+<text x="195.0" y="515.5" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">request → task type</text>
+<rect x="340" y="75" width="200" height="110" rx="10" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+<text x="440.0" y="115.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Head 0</text>
+<text x="440.0" y="137.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">proposes a</text>
+<text x="440.0" y="159.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">FeatureContract</text>
+<rect x="580" y="250" width="220" height="130" rx="10" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+<text x="690.0" y="300.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Contract gates</text>
+<text x="690.0" y="322.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">additive · not on main</text>
+<text x="690.0" y="344.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">de-duplicated · no leak</text>
+<rect x="850" y="75" width="190" height="110" rx="10" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+<text x="945.0" y="115.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Head A</text>
+<text x="945.0" y="137.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">writes the patch</text>
+<text x="945.0" y="159.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">never sees tests</text>
+<rect x="1090" y="75" width="190" height="110" rx="10" fill="#fff" stroke="#ea580c" stroke-width="2.5"/>
+<text x="1185.0" y="115.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Head B</text>
+<text x="1185.0" y="137.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">writes 4–8 tests</text>
+<text x="1185.0" y="159.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">never sees patch</text>
+<rect x="1320" y="250" width="250" height="130" rx="10" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+<text x="1445.0" y="289.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Verifier + Docker seal</text>
+<text x="1445.0" y="311.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">P2P 2434 ×3 · SHA-256</text>
+<text x="1445.0" y="333.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">nop 0.0 · oracle 1.0</text>
+<text x="1445.0" y="355.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">≥3 mutants · harbor run</text>
+<rect x="1320" y="455" width="250" height="85" rx="10" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+<text x="1445.0" y="493.5" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Blind solvers</text>
+<text x="1445.0" y="515.5" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">is the spec ambiguous?</text>
+<rect x="1620" y="455" width="180" height="85" rx="10" fill="#fff" stroke="#059669" stroke-width="2.5"/>
+<text x="1710.0" y="493.5" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Judge (advisory)</text>
+<text x="1710.0" y="515.5" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">cited rubric scores</text>
+<rect x="1620" y="250" width="240" height="130" rx="10" fill="#fff" stroke="#334155" stroke-width="2.5"/>
+<text x="1740.0" y="300.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Policy P1–P15</text>
+<text x="1740.0" y="322.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">gates always veto</text>
+<text x="1740.0" y="344.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">Judge can’t pass a fail</text>
+<rect x="90" y="610" width="470" height="90" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+<text x="325.0" y="651.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Surfaces</text>
+<text x="325.0" y="673.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">CLI · FastAPI + SSE · React Studio</text>
+<rect x="600" y="610" width="480" height="90" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+<text x="840.0" y="651.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Run ledger</text>
+<text x="840.0" y="673.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">hash-chained · every proposal + reason</text>
+<rect x="1120" y="610" width="380" height="90" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+<text x="1310.0" y="651.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">Human review queue</text>
+<text x="1310.0" y="673.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">review.json → resume</text>
+<rect x="1620" y="610" width="240" height="90" rx="10" fill="#fff" stroke="#2563eb" stroke-width="2.5"/>
+<text x="1740.0" y="651.0" text-anchor="middle" font-size="21" font-weight="700" fill="#0f172a">harbor_tasks/&lt;slug&gt;/</text>
+<text x="1740.0" y="673.0" text-anchor="middle" font-size="17" font-weight="400" fill="#0f172a">Harbor v0.25 package</text>
+<line x1="1065" y1="65" x2="1065" y2="190" stroke="#b91c1c" stroke-width="3" stroke-dasharray="8 6"/>
+<text x="1065" y="62" text-anchor="middle" font-size="15" font-weight="700" fill="#b91c1c">blind</text>
+<path d="M195,250V130H335" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="268" y="120" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">AST summary</text>
+<path d="M195,455V385" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="205" y="425" text-anchor="start" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">task type</text>
+<path d="M440,185V315H575" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="510" y="305" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">contract</text>
+<path d="M760,250V130H845" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="803" y="120" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">spec</text>
+<path d="M650,250V45H1185V70" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="900" y="38" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">spec + source only (context broker)</text>
+<path d="M945,185V315H1315" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1130" y="305" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">feature.patch</text>
+<path d="M1185,185V228H1400V245" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1290" y="222" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">test_feature.py</text>
+<path d="M1445,455V385" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1455" y="425" text-anchor="start" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">ambiguity</text>
+<path d="M1570,315H1595V497H1615" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1590" y="447" text-anchor="end" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">gate-passed only</text>
+<path d="M1740,455V385" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1748" y="425" text-anchor="start" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">verdict</text>
+<path d="M1840,380V605" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1832" y="596" text-anchor="end" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">accept</text>
+<path d="M1700,540V575H1310V605" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1505" y="568" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">uncertain / split</text>
+<line x1="300" y1="396" x2="1860" y2="396" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 4"/>
+<line x1="690" y1="380" x2="690" y2="396" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 4"/>
+<path d="M690,396V605" fill="none" stroke="#334155" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+<text x="700" y="575" text-anchor="start" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">every event, incl. rejections</text>
+<path d="M600,655H565" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="580" y="640" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">replay</text>
+<path d="M1740,700V790H325V705" fill="none" stroke="#334155" stroke-width="2.5"  marker-end="url(#ar)"/>
+<text x="1030" y="782" text-anchor="middle" font-size="16" fill="#334155" font-style="italic" stroke="#fff" stroke-width="5" paint-order="stroke">serve · export · re-verify (judge_run)</text>
+</svg></body></html>

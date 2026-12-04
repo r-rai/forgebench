@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head><body>
+<svg width="1600" height="900" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#b91c1c"/></marker></defs>
+<text x="800" y="60" text-anchor="middle" font-size="40" font-weight="700" fill="#0f172a">ForgeBench factory loop</text>
+<text x="800" y="100" text-anchor="middle" font-size="22" fill="#475569">pallets/click@8.5.1 (cf19179) · every proposal recorded · deterministic gates always veto</text>
+<g font-size="22" text-anchor="middle">
+ <rect x="40" y="200" width="230" height="130" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/>
+ <text x="155" y="250" font-weight="700" fill="#1e3a8a">Repo profile</text><text x="155" y="282" fill="#1e3a8a">+ AST map</text><text x="155" y="312" font-size="17" fill="#475569">profiles/click.json</text>
+ <rect x="330" y="200" width="250" height="130" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>
+ <text x="455" y="250" font-weight="700" fill="#9a3412">Head 0</text><text x="455" y="282" fill="#9a3412">FeatureContract</text><text x="455" y="312" font-size="17" fill="#475569">MiniMax-M3</text>
+ <rect x="640" y="200" width="260" height="130" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="3"/>
+ <text x="770" y="245" font-weight="700" fill="#0f172a">Contract gates</text><text x="770" y="277" font-size="18" fill="#334155">additive · not on base/main</text><text x="770" y="305" font-size="18" fill="#334155">dedupe · no leak</text>
+ <rect x="960" y="150" width="270" height="100" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>
+ <text x="1095" y="195" font-weight="700" fill="#9a3412">Head A: patch</text><text x="1095" y="225" font-size="18" fill="#475569">never sees the tests</text>
+ <rect x="960" y="280" width="270" height="100" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>
+ <text x="1095" y="325" font-weight="700" fill="#9a3412">Head B: tests</text><text x="1095" y="355" font-size="18" fill="#475569">never sees the patch</text>
+ <rect x="1290" y="180" width="270" height="170" rx="14" fill="#f1f5f9" stroke="#334155" stroke-width="3"/>
+ <text x="1425" y="222" font-weight="700" fill="#0f172a">Validation matrix</text><text x="1425" y="254" font-size="18" fill="#334155">nop 0.0 · oracle 1.0</text><text x="1425" y="282" font-size="18" fill="#334155">P2P 2434 ×3 · SHA-256</text><text x="1425" y="310" font-size="18" fill="#334155">≥3 AST mutants killed</text><text x="1425" y="336" font-size="18" fill="#334155">novelty</text>
+ <rect x="1290" y="470" width="270" height="130" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="3"/>
+ <text x="1425" y="515" font-weight="700" fill="#065f46">Judge + policy</text><text x="1425" y="547" font-size="18" fill="#065f46">Gemini, advisory</text><text x="1425" y="575" font-size="18" fill="#065f46">curates; can't override a gate</text>
+ <rect x="900" y="470" width="300" height="130" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="3"/>
+ <text x="1050" y="515" font-weight="700" fill="#065f46">Harbor v0.25.0 seal</text><text x="1050" y="547" font-size="18" fill="#065f46">harbor lint · Docker run</text><text x="1050" y="575" font-size="18" fill="#065f46">harbor_tasks/&lt;slug&gt;/</text>
+ <rect x="520" y="470" width="300" height="130" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/>
+ <text x="670" y="515" font-weight="700" fill="#1e3a8a">Studio + exports</text><text x="670" y="547" font-size="18" fill="#1e3a8a">Demo Mode · .zip</text><text x="670" y="575" font-size="18" fill="#1e3a8a">SWE-bench JSONL</text>
+ <rect x="40" y="700" width="1520" height="110" rx="14" fill="#fef2f2" stroke="#b91c1c" stroke-width="3" stroke-dasharray="10 6"/>
+ <text x="800" y="745" font-weight="700" fill="#7f1d1d" font-size="24">Run ledger: every proposal and every rejection reason, hash-chained and replayable offline</text>
+ <text x="800" y="782" fill="#7f1d1d" font-size="20">31 runs · 91 proposed → 14 accepted · $0.97 per accepted task</text>
+</g>
+<g stroke="#475569" stroke-width="3" fill="none" marker-end="url(#a)">
+ <path d="M270,265H325"/><path d="M580,265H635"/><path d="M900,245L955,205"/><path d="M900,285L955,325"/>
+ <path d="M1230,200L1285,235"/><path d="M1230,330L1285,295"/>
+ <path d="M1425,350V465"/><path d="M1290,535H1205"/><path d="M900,535H825"/>
+</g>
+<g stroke="#b91c1c" stroke-width="2.5" fill="none" marker-end="url(#r)" stroke-dasharray="7 5">
+ <path d="M680,330V420H470V695"/><path d="M1560,300H1588V755H1565"/>
+</g>
+<text x="480" y="410" font-size="18" fill="#b91c1c">reject</text><text x="1500" y="660" font-size="18" fill="#b91c1c" text-anchor="end">reject</text>
+</svg></body></html>
