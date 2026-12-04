@@ -38,7 +38,7 @@ from backend.factory.orchestrator import (
 )
 from backend.factory.packager import FB_STRUCTURE_PY, HarborPackager, build_integrity_manifest
 from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
-from backend.factory.providers import ProviderRegistry
+from backend.factory.providers import ProviderRegistry, resolve_role_provider_and_model, same_model_all_roles
 from backend.factory.retrieval import RetrievalIndex
 from backend.factory.synthesizer import (
     REASONING_EFFORTS,
@@ -291,7 +291,8 @@ def _render_factory_run_report(payload: dict) -> str:
         f"# ForgeBench Factory Run Ledger — {repo}",
         "",
         f"Recorded {recorded} | Repo: `{repo}@{base_commit}` | Headline: **{proposed} proposed → {accepted} accepted** | "
-        f"Model: `{model}` (`reasoning_effort={effort}`) | Total est. cost: `${cost:.4f}`",
+        f"Model: `{model}` (`reasoning_effort={effort}`) | Total est. cost: `${cost:.4f}`"
+        + (" | **Warning: `sameModelAllRoles: true`** (author = grader)" if payload.get("sameModelAllRoles") else ""),
         "",
         f"Each proposal passes through Head 0 contract gates (AST + upstream `{base_commit}`/`{branch}` non-existence + "
         "dedupe + anti-leak), blind dual-head synthesis (`Head A` search/replace edit blocks blind to tests, "
@@ -2009,7 +2010,9 @@ def _cmd_generate_propose(
     accepted_cnt = sum(1 for e in entries if e["accepted"])
     total_cost = round(sum(e["estimatedCostUsd"] for e in entries), 6)
     effort_used = effort_override or os.environ.get("MINIMAX_SYNTH_REASONING_EFFORT", "medium")
-    model_used = model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+    author_prov, resolved_author_model = resolve_role_provider_and_model("head0")
+    model_used = model_override or resolved_author_model or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+    same_all = same_model_all_roles()
     summary_fields = {
         "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "mode": "orchestrated" if use_orchestrated else "propose",
@@ -2019,7 +2022,9 @@ def _cmd_generate_propose(
         "releaseTag": profile.release_tag,
         "defaultBranch": profile.default_branch,
         "p2pExpectedPassed": integrity.get("p2p_expected_passed"),
+        "provider": author_prov,
         "modelUsed": model_used,
+        "sameModelAllRoles": same_all,
         "reasoningEffort": effort_used,
         "proposedCount": len(entries),
         "acceptedCount": accepted_cnt,
@@ -3396,6 +3401,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
     ledger["proposedCount"] = len(entries)
     ledger["acceptedCount"] = accepted_cnt
     ledger["cachedTokens"] = sum(int(e.get("cachedTokens", 0) or 0) for e in entries)
+    ledger["sameModelAllRoles"] = same_model_all_roles()
     if req_model:
         ledger["modelUsed"] = req_model
     ledger["entries"] = entries

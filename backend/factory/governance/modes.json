@@ -82,6 +82,12 @@
       "reasoningEffort": "low",
       "timeoutSeconds": 60,
       "maxInputTokens": 7000
+    },
+    "openai": {
+      "totalCapUsd": 2.00
+    },
+    "anthropic": {
+      "totalCapUsd": 2.00
     }
   },
   "roleProviders": {

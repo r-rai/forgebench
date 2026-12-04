@@ -21,7 +21,13 @@ from .blueprints import BLUEPRINTS, FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, UpstreamCheckResult
 from .governance.access import ContextBroker, check_write_scope
 from .profile import RepoProfile, load_profile
-from .providers import extract_cached_tokens
+from .providers import (
+    ProviderRegistry,
+    extract_cached_tokens,
+    make_client,
+    resolve_env_provider,
+    resolve_role_provider_and_model,
+)
 from .tasktypes import get_task_type_spec
 from .tasktypes.blackbox_gate import check_blackbox_tests, collect_public_package_exports
 from .tasktypes.leak_gate import check_leak_gate
@@ -423,13 +429,44 @@ def _minimax_model_rates(model: str = "") -> tuple[float, float, float]:
     )
 
 
+def _infer_provider_for_model(model: str, *, role: str = "head0") -> str:
+    m = (model or "").strip().lower()
+    if "minimax" in m or m in {"m3", "m4", "m2.5", "m3.1-flash"}:
+        return "minimax"
+    if "claude" in m:
+        return "anthropic"
+    if "gemini" in m:
+        return "gemini"
+    if any(tok in m for tok in ("llama", "groq", "mixtral", "qwen")):
+        return "groq"
+    if m.startswith(("gpt-", "o1", "o3", "o4")) or "chatgpt" in m:
+        return "openai"
+    env_prov = resolve_env_provider(role)
+    if env_prov in {"openai", "anthropic", "gemini", "groq", "minimax"}:
+        return env_prov
+    return "minimax"
+
+
+def _missing_client_reason(role: str = "head0") -> str:
+    prov = resolve_env_provider(role) or "minimax"
+    if prov == "minimax":
+        return "MINIMAX_API_KEY not set"
+    return f"{prov.upper()} provider not configured (missing API key/model)"
+
+
 def estimate_cost_usd(
     prompt_tokens: int,
     completion_tokens: int,
     model: str = "",
     cached_tokens: int = 0,
+    provider: str | None = None,
 ) -> float:
     """List-price estimate; completion_tokens includes reasoning tokens (billed as output)."""
+    prov = provider or _infer_provider_for_model(model, role="eval")
+    if prov != "minimax":
+        return ProviderRegistry().estimate_provider_cost(
+            prov, prompt_tokens, completion_tokens, model=model, cached_tokens=cached_tokens
+        )
     per_in, per_out, per_cache = _minimax_model_rates(model)
     cached_in = max(0, min(int(cached_tokens or 0), int(prompt_tokens or 0)))
     uncached_in = max(0, int(prompt_tokens or 0) - cached_in)
@@ -441,9 +478,21 @@ def estimate_synth_cost_usd(
     completion_tokens: int,
     model: str = "",
     cached_tokens: int = 0,
+    provider: str | None = None,
 ) -> float:
-    """Cost estimate for synthesis models (M4 $0.80/$3.10/$0.05, M3 $0.30/$1.20, Flash $0.15/$0.60 per 1M)."""
+    """Cost estimate for synthesis models (M4 $0.80/$3.10/$0.05, M3 $0.30/$1.20, Flash $0.15/$0.60, or BYOM)."""
+    env_prov = resolve_env_provider("head0")
+    if not model and env_prov and env_prov != "minimax":
+        prov, eff_model = resolve_role_provider_and_model("head0")
+        return ProviderRegistry().estimate_provider_cost(
+            prov, prompt_tokens, completion_tokens, model=eff_model, cached_tokens=cached_tokens
+        )
     eff_model = model or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+    prov = provider or _infer_provider_for_model(eff_model, role="head0")
+    if prov != "minimax":
+        return ProviderRegistry().estimate_provider_cost(
+            prov, prompt_tokens, completion_tokens, model=eff_model, cached_tokens=cached_tokens
+        )
     per_in, per_out, per_cache = _minimax_model_rates(eff_model)
     cached_in = max(0, min(int(cached_tokens or 0), int(prompt_tokens or 0)))
     uncached_in = max(0, int(prompt_tokens or 0) - cached_in)
@@ -770,20 +819,9 @@ class BlindDualHeadSynthesizer:
         self.repo_name = repo_name or _repo_slug_from_url(self.profile.repo_url)
         self.release_label = release_label or self.profile.release_tag
 
-    def _build_client(self):
-        from openai import OpenAI  # noqa: PLC0415
-
-        api_key = os.environ.get("MINIMAX_API_KEY", "").strip()
-        if not api_key:
-            return None
-        base_url = os.environ.get("MINIMAX_BASE_URL", "https://api.minimax.io/v1").strip()
+    def _build_client(self, role: str = "head0"):
         timeout = self.timeout_seconds if self.timeout_seconds is not None else _timeout_seconds()
-        return OpenAI(
-            api_key=api_key,
-            base_url=base_url,
-            timeout=timeout,
-            max_retries=0,
-        )
+        return make_client(role, timeout_sec=timeout)
 
     def _read_module_excerpts(
         self,
@@ -1180,6 +1218,7 @@ class BlindDualHeadSynthesizer:
             return
         choice = resp.choices[0]
         finish = getattr(choice, "finish_reason", None)
+        served_model = str(getattr(resp, "model", None) or model)
         usage = getattr(resp, "usage", None)
         prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_toks = int(getattr(usage, "completion_tokens", 0) or 0)
@@ -1187,6 +1226,7 @@ class BlindDualHeadSynthesizer:
         details = getattr(usage, "completion_tokens_details", None)
         reasoning_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
         tel["attempts"] = tel.get("attempts", 0) + 1
+        tel["model"] = served_model
         tel["finishReason"] = finish
         tel["promptTokens"] = tel.get("promptTokens", 0) + prompt_toks
         tel["completionTokens"] = tel.get("completionTokens", 0) + completion_toks
@@ -1195,7 +1235,7 @@ class BlindDualHeadSynthesizer:
         tel["costUsd"] = round(
             tel.get("costUsd", 0.0)
             + estimate_synth_cost_usd(
-                prompt_toks, completion_toks, model, cached_tokens=cached_toks
+                prompt_toks, completion_toks, served_model, cached_tokens=cached_toks
             ),
             6,
         )
@@ -1739,9 +1779,12 @@ class BlindDualHeadSynthesizer:
     ) -> SynthesisResult:
         """Run blind Head B test synthesis against a buggy codebase + fixed oracle verification."""
         t0 = time.monotonic()
-        synth_model = (
-            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
-        ).strip()
+        if model_override:
+            synth_model = model_override.strip()
+        elif resolve_env_provider("head0") not in (None, "minimax"):
+            _, synth_model = resolve_role_provider_and_model("head0")
+        else:
+            synth_model = os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3").strip()
         effort = _synth_reasoning_effort(reasoning_effort)
         upstream = UpstreamCheckResult(
             passed=True,
@@ -1770,7 +1813,7 @@ class BlindDualHeadSynthesizer:
                 fallback_used=True,
                 latency_ms=int((time.monotonic() - t0) * 1000),
                 accepted=False,
-                rejection_reason="MINIMAX_API_KEY not set for Head B",
+                rejection_reason=f"{_missing_client_reason('head0')} for Head B",
             )
 
         if p2p_files is None or p2p_checksums is None:
@@ -1811,6 +1854,8 @@ class BlindDualHeadSynthesizer:
             total_reason += int(hb_tel.get("reasoningTokens", 0) or 0)
             total_cached += int(hb_tel.get("cachedTokens", 0) or 0)
             total_cost = round(total_cost + float(hb_tel.get("costUsd", 0.0) or 0.0), 6)
+            if hb_tel.get("model"):
+                synth_model = str(hb_tel["model"])
 
             if test_py is None or not nodes:
                 last_err = str(hb_tel.get("lastError") or "Head B failed to produce valid regression tests")
@@ -1989,9 +2034,12 @@ class BlindDualHeadSynthesizer:
     ) -> ProposalResult:
         """Head 0: propose a novel, additive FeatureContract JSON (feature or refactor) and validate it."""
         t0 = time.monotonic()
-        synth_model = (
-            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
-        ).strip()
+        if model_override:
+            synth_model = model_override.strip()
+        elif resolve_env_provider("head0") not in (None, "minimax"):
+            _, synth_model = resolve_role_provider_and_model("head0")
+        else:
+            synth_model = os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3").strip()
         effort = _synth_reasoning_effort(reasoning_effort)
         max_toks = _synth_max_tokens(effort)
 
@@ -2001,7 +2049,7 @@ class BlindDualHeadSynthesizer:
                 contract=None,
                 dimension=dimension,
                 passed=False,
-                rejection_reason="MINIMAX_API_KEY not set",
+                rejection_reason=_missing_client_reason("head0"),
                 model_used=synth_model,
                 latency_ms=int((time.monotonic() - t0) * 1000),
             )
@@ -2180,6 +2228,8 @@ class BlindDualHeadSynthesizer:
                 break
 
             self._record_completion_telemetry(resp, synth_model, tel)
+            if tel.get("model"):
+                synth_model = str(tel["model"])
             total_in += tel.get("promptTokens", 0)
             total_out += tel.get("completionTokens", 0)
             total_reason += tel.get("reasoningTokens", 0)
@@ -2300,9 +2350,12 @@ class BlindDualHeadSynthesizer:
             contract.proposed_symbols,
             ref=self.profile.default_branch,
         )
-        synth_model = (
-            model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
-        ).strip()
+        if model_override:
+            synth_model = model_override.strip()
+        elif resolve_env_provider("head0") not in (None, "minimax"):
+            _, synth_model = resolve_role_provider_and_model("head0")
+        else:
+            synth_model = os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3").strip()
         effort = _synth_reasoning_effort(reasoning_effort)
 
         feature_patch = blueprint.feature_patch if blueprint is not None else ""
@@ -2368,6 +2421,10 @@ class BlindDualHeadSynthesizer:
                             tests_b, nodes_b, rep_b = fut_b.result()
 
                         repairs += rep_a + rep_b
+                        if tel_a.get("model"):
+                            synth_model = str(tel_a["model"])
+                        elif tel_b.get("model"):
+                            synth_model = str(tel_b["model"])
                         total_prompt_tokens += tel_a["promptTokens"] + tel_b["promptTokens"]
                         total_completion_tokens += tel_a["completionTokens"] + tel_b["completionTokens"]
                         total_reasoning_tokens += tel_a["reasoningTokens"] + tel_b["reasoningTokens"]
@@ -2504,10 +2561,11 @@ class BlindDualHeadSynthesizer:
                                 )
                 except Exception as exc:
                     rejection_reason = f"{type(exc).__name__}: {exc}"
-                    note = f"MiniMax synthesis fallback ({type(exc).__name__}: {exc})"
+                    note = f"Synthesis fallback ({type(exc).__name__}: {exc})"
             elif blueprint is None:
-                rejection_reason = "MINIMAX_API_KEY not set"
-                note = "MiniMax synthesis unavailable (MINIMAX_API_KEY not set)"
+                missing_msg = _missing_client_reason("head0")
+                rejection_reason = missing_msg
+                note = f"Synthesis unavailable ({missing_msg})"
 
         novelty = (
             self.cartographer.pairwise_novelty(
@@ -2668,9 +2726,16 @@ class BlindDualHeadSynthesizer:
         if demo_mode:
             return _fallback_response()
 
-        client = self._build_client()
+        eval_env_prov = resolve_env_provider("eval")
+        if eval_env_prov not in (None, "minimax") and candidate_model in ("", "MiniMax-M3.1-Flash"):
+            _, candidate_model = resolve_role_provider_and_model("eval")
+
+        try:
+            client = self._build_client("eval")
+        except TypeError:
+            client = self._build_client()
         if client is None:
-            return _fallback_response(reason="MINIMAX_API_KEY not set")
+            return _fallback_response(reason=_missing_client_reason("eval"))
 
         try:
             eff_base_patch = base_patch if base_patch is not None else getattr(task_detail, "basePatch", None)
@@ -2735,6 +2800,7 @@ class BlindDualHeadSynthesizer:
                 reasoning_effort=effort,
             )
             finish = getattr(resp.choices[0], "finish_reason", None)
+            served_eval_model = str(getattr(resp, "model", None) or candidate_model)
             if usage_out is not None:
                 usage = getattr(resp, "usage", None)
                 prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
@@ -2743,6 +2809,7 @@ class BlindDualHeadSynthesizer:
                 details = getattr(usage, "completion_tokens_details", None)
                 usage_out.update(
                     finishReason=finish,
+                    modelUsed=served_eval_model,
                     maxTokens=_eval_max_tokens(effort),
                     promptTokens=prompt_toks,
                     completionTokens=completion_toks,
@@ -2752,7 +2819,7 @@ class BlindDualHeadSynthesizer:
                     costUsd=estimate_cost_usd(
                         prompt_toks,
                         completion_toks,
-                        model=candidate_model,
+                        model=served_eval_model,
                         cached_tokens=cached_toks,
                     ),
                 )
@@ -2798,7 +2865,7 @@ class BlindDualHeadSynthesizer:
                     p2pTotal=len(p2p_files) or task_detail.validation.p2pTotal,
                     patchDiff=raw,
                     latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-                    modelUsed=candidate_model,
+                    modelUsed=served_eval_model,
                     fallbackUsed=False,
                 )
 
@@ -2830,7 +2897,7 @@ class BlindDualHeadSynthesizer:
                 p2pTotal=res.p2p_total or task_detail.validation.p2pTotal,
                 patchDiff=cand_patch,
                 latencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-                modelUsed=candidate_model,
+                modelUsed=served_eval_model,
                 fallbackUsed=False,
             )
         except NoRecordedEvalError:

@@ -1,4 +1,4 @@
-"""H7 shared OpenAI-compatible ProviderRegistry for MiniMax, Gemini ($10 cap), and Groq ($0 free tier)."""
+"""H7 / Phase B shared multi-provider client factory & registry (MiniMax, OpenAI, Anthropic, Gemini, Groq)."""
 
 from __future__ import annotations
 
@@ -9,17 +9,186 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, Callable, Mapping
 
 from backend.factory.governance.modes import AUTHOR_ROLES as _MODES_AUTHOR_ROLES
 from backend.factory.governance.modes import DEFAULT_CALIBRATION_PATH, load_modes, validate_modes
 
 AUTHOR_ROLES: frozenset[str] = _MODES_AUTHOR_ROLES
+CHECKER_ROLES: frozenset[str] = frozenset({"router", "solver", "ambiguity_solver", "judge", "panel", "checker"})
+EVAL_ROLES: frozenset[str] = frozenset({"eval", "candidate"})
+ALL_AUTHOR_ALIASES: frozenset[str] = AUTHOR_ROLES | frozenset({"author", "synth"})
+
+VALID_LLM_PROVIDERS: frozenset[str] = frozenset({"minimax", "openai", "anthropic", "gemini", "groq"})
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MINIMAX_BASE_URL = "https://api.minimax.io/v1"
 DEFAULT_GROQ_MODEL_ID = "openai/gpt-oss-120b"
+DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
+ANTHROPIC_FALLBACK_BETAS: tuple[str, ...] = ("server-side-fallback-2026-07-01",)
+_ANTHROPIC_EFFORT_MAP: dict[str, str] = {
+    "minimal": "low",
+    "low": "low",
+    "medium": "medium",
+    "high": "high",
+    "xhigh": "high",
+    "max": "high",
+}
+
+
+class AnthropicRefusalError(RuntimeError):
+    """Raised when Claude returns stop_reason == 'refusal'."""
+
+
+def resolve_env_provider(role: str, env: Mapping[str, str] | None = None) -> str | None:
+    """Resolve optional provider override from LLM_AUTHOR/CHECKER/EVAL_PROVIDER or LLM_PROVIDER."""
+    src = os.environ if env is None else env
+    role_l = str(role or "").strip().lower()
+    if role in AUTHOR_ROLES or role_l in ("author", "synth", "head0", "heada", "heada_ref", "headb", "headr", "bugsmith"):
+        specific = str(src.get("LLM_AUTHOR_PROVIDER", "")).strip().lower()
+    elif role_l in EVAL_ROLES:
+        specific = str(src.get("LLM_EVAL_PROVIDER", "")).strip().lower()
+    else:
+        specific = str(src.get("LLM_CHECKER_PROVIDER", "")).strip().lower()
+    if specific:
+        return specific
+    general = str(src.get("LLM_PROVIDER", "")).strip().lower()
+    return general or None
+
+
+def _is_openai_reasoning_model(model: str) -> bool:
+    ml = str(model or "").strip().lower()
+    base = ml.split("/", 1)[-1]
+    return base.startswith(("o1", "o3", "o4", "gpt-5"))
+
+
+class _OpenAICompletionsProxy:
+    def __init__(self, inner_completions: Any) -> None:
+        self._inner = inner_completions
+
+    def create(self, **kwargs: Any) -> Any:
+        shaped = dict(kwargs)
+        model = str(shaped.get("model") or "")
+        for mm_only in ("thinking", "top_k", "reasoning_split"):
+            shaped.pop(mm_only, None)
+        if _is_openai_reasoning_model(model):
+            if "max_tokens" in shaped and "max_completion_tokens" not in shaped:
+                shaped["max_completion_tokens"] = shaped.pop("max_tokens")
+            shaped.pop("temperature", None)
+        else:
+            shaped.pop("reasoning_effort", None)
+        return self._inner.create(**shaped)
+
+
+class OpenAIShapingClient:
+    """Wrapper around `openai.OpenAI` shaping reasoning vs chat params without MiniMax-only args."""
+
+    def __init__(self, inner: Any) -> None:
+        self._inner = inner
+        self.chat = SimpleNamespace(completions=_OpenAICompletionsProxy(inner.chat.completions))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
+class _AnthropicCompletionsProxy:
+    def __init__(self, inner_anthropic: Any, default_model: str = DEFAULT_ANTHROPIC_MODEL) -> None:
+        self._inner = inner_anthropic
+        self._default_model = default_model
+
+    def create(self, **kwargs: Any) -> Any:
+        model = str(kwargs.get("model") or self._default_model).strip() or self._default_model
+        raw_messages = list(kwargs.get("messages") or [])
+        sys_parts: list[str] = []
+        chat_msgs: list[dict[str, str]] = []
+        for msg in raw_messages:
+            role = str(msg.get("role") or "").strip().lower()
+            content = str(msg.get("content") or "")
+            if role == "system":
+                if content:
+                    sys_parts.append(content)
+            elif role in ("user", "assistant"):
+                chat_msgs.append({"role": role, "content": content})
+        while chat_msgs and chat_msgs[-1]["role"] == "assistant":
+            chat_msgs.pop()
+
+        max_tokens = int(kwargs.get("max_tokens") or 4096)
+        api_kwargs: dict[str, Any] = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "messages": chat_msgs,
+        }
+        if sys_parts:
+            api_kwargs["system"] = "\n\n".join(sys_parts)
+
+        raw_effort = str(kwargs.get("reasoning_effort") or "").strip().lower()
+        if raw_effort:
+            mapped_effort = _ANTHROPIC_EFFORT_MAP.get(raw_effort, "medium")
+            api_kwargs["output_config"] = {"effort": mapped_effort}
+
+        # Never forward temperature/top_p/top_k/thinking/budget_tokens/response_format to Claude.
+        beta_ns = getattr(self._inner, "beta", None)
+        beta_msgs = getattr(beta_ns, "messages", None) if beta_ns is not None else None
+        if beta_msgs is not None:
+            api_kwargs["betas"] = list(ANTHROPIC_FALLBACK_BETAS)
+            api_kwargs["fallbacks"] = "default"
+            target_msgs = beta_msgs
+        else:
+            target_msgs = self._inner.messages
+
+        if max_tokens > 16000 and hasattr(target_msgs, "stream"):
+            with target_msgs.stream(**api_kwargs) as stream:
+                resp = stream.get_final_message()
+        else:
+            resp = target_msgs.create(**api_kwargs)
+
+        if getattr(resp, "stop_reason", None) == "refusal":
+            raise AnthropicRefusalError("anthropic_refusal: stop_reason == 'refusal'")
+
+        text_parts: list[str] = []
+        for block in getattr(resp, "content", None) or []:
+            b_type = block.get("type") if isinstance(block, Mapping) else getattr(block, "type", None)
+            if b_type == "text":
+                b_txt = block.get("text") if isinstance(block, Mapping) else getattr(block, "text", "")
+                if b_txt:
+                    text_parts.append(str(b_txt))
+        content_text = "\n".join(text_parts)
+
+        usage_obj = getattr(resp, "usage", None)
+        in_toks = int(getattr(usage_obj, "input_tokens", 0) or 0)
+        out_toks = int(getattr(usage_obj, "output_tokens", 0) or 0)
+        cache_read = int(getattr(usage_obj, "cache_read_input_tokens", 0) or 0)
+        served_model = str(getattr(resp, "model", None) or model)
+        finish = getattr(resp, "stop_reason", None) or "stop"
+
+        return SimpleNamespace(
+            model=served_model,
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=content_text),
+                    finish_reason=finish,
+                )
+            ],
+            usage=SimpleNamespace(
+                prompt_tokens=in_toks,
+                completion_tokens=out_toks,
+                prompt_tokens_details=SimpleNamespace(cached_tokens=cache_read),
+                completion_tokens_details=SimpleNamespace(reasoning_tokens=0),
+            ),
+        )
+
+
+class AnthropicCompatClient:
+    """Wrapper around the official `anthropic` Python SDK matching ForgeBench's completion interface."""
+
+    def __init__(self, inner: Any, default_model: str = DEFAULT_ANTHROPIC_MODEL) -> None:
+        self._inner = inner
+        self.chat = SimpleNamespace(completions=_AnthropicCompletionsProxy(inner, default_model=default_model))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
 
 
 @dataclass
@@ -149,13 +318,31 @@ class ProviderRegistry:
         self._lock = threading.Lock()
 
         # Spent + currently reserved USD per provider and per MiniMax sub-cap bucket
-        self._spent: dict[str, float] = {"minimax": 0.0, "gemini": 0.0, "groq": 0.0}
-        self._reserved: dict[str, float] = {"minimax": 0.0, "gemini": 0.0, "groq": 0.0}
+        self._spent: dict[str, float] = {
+            "minimax": 0.0,
+            "gemini": 0.0,
+            "groq": 0.0,
+            "openai": 0.0,
+            "anthropic": 0.0,
+        }
+        self._reserved: dict[str, float] = {
+            "minimax": 0.0,
+            "gemini": 0.0,
+            "groq": 0.0,
+            "openai": 0.0,
+            "anthropic": 0.0,
+        }
         self._minimax_bucket_spent: dict[str, float] = {}
         self._minimax_bucket_reserved: dict[str, float] = {}
 
         # Rate-limit tracking
-        self._call_timestamps: dict[str, list[float]] = {"minimax": [], "gemini": [], "groq": []}
+        self._call_timestamps: dict[str, list[float]] = {
+            "minimax": [],
+            "gemini": [],
+            "groq": [],
+            "openai": [],
+            "anthropic": [],
+        }
         self._groq_daily_calls: int = 0
 
     def _provider_budget(self, provider: str) -> dict[str, Any]:
@@ -199,6 +386,43 @@ class ProviderRegistry:
             model_id = str(self.env.get("GROQ_MODEL_ID", "")).strip() or DEFAULT_GROQ_MODEL_ID
             if not key:
                 return False, "provider_misconfigured: GROQ_API_KEY missing", model_id
+            return True, None, model_id
+
+        if provider == "openai":
+            key = str(self.env.get("OPENAI_API_KEY", "")).strip()
+            model_id = str(self.env.get("OPENAI_MODEL", "")).strip()
+            in_raw = str(self.env.get("OPENAI_PRICE_INPUT_PER_MTOK", "")).strip()
+            out_raw = str(self.env.get("OPENAI_PRICE_OUTPUT_PER_MTOK", "")).strip()
+            if not key:
+                return False, "provider_misconfigured: OPENAI_API_KEY missing", model_id
+            if not model_id:
+                return False, "provider_misconfigured: OPENAI_MODEL missing", ""
+            try:
+                in_p = float(in_raw)
+                out_p = float(out_raw)
+            except ValueError:
+                return False, "provider_misconfigured: OPENAI_PRICE_INPUT_PER_MTOK / OPENAI_PRICE_OUTPUT_PER_MTOK invalid", model_id
+            if in_p <= 0 or out_p <= 0:
+                return False, "provider_misconfigured: OPENAI_PRICE_INPUT_PER_MTOK / OPENAI_PRICE_OUTPUT_PER_MTOK must be > 0", model_id
+            return True, None, model_id
+
+        if provider == "anthropic":
+            key = str(self.env.get("ANTHROPIC_API_KEY", "")).strip()
+            auth_tok = str(self.env.get("ANTHROPIC_AUTH_TOKEN", "")).strip()
+            use_prof = str(self.env.get("ANTHROPIC_USE_AUTH_PROFILE", "")).strip().lower() in ("1", "true", "yes")
+            has_profile = use_prof or (
+                self.env is os.environ
+                and any(
+                    p.exists()
+                    for p in (
+                        pathlib.Path.home() / ".anthropic" / "credentials.json",
+                        pathlib.Path.home() / ".config" / "anthropic" / "credentials.json",
+                    )
+                )
+            )
+            model_id = str(self.env.get("ANTHROPIC_MODEL", "")).strip() or DEFAULT_ANTHROPIC_MODEL
+            if not key and not auth_tok and not has_profile:
+                return False, "provider_misconfigured: ANTHROPIC_API_KEY missing", model_id
             return True, None, model_id
 
         return False, f"provider_misconfigured: unknown provider {provider!r}", ""
@@ -265,7 +489,13 @@ class ProviderRegistry:
         return "minimax"
 
     def resolve_role_chain(self, role: str, *, task_type: str = "feature") -> list[str]:
-        """Resolve ordered provider chain for role, enforcing H7 author locks."""
+        """Resolve ordered provider chain for role, honoring env overrides and H7 author locks."""
+        env_prov = resolve_env_provider(role, self.env)
+        if env_prov is not None:
+            if env_prov == "minimax" and role in EVAL_ROLES:
+                return ["minimax-flash"]
+            return [env_prov]
+
         role_providers = self.modes.get("roleProviders") or {}
         if role in AUTHOR_ROLES:
             configured = role_providers.get(role)
@@ -317,6 +547,26 @@ class ProviderRegistry:
             ["gemini", "groq", "minimax-flash", "minimax"],
         )
 
+    def _anthropic_prices(self, model: str = "") -> tuple[float, float, float]:
+        eff_model = (model or str(self.env.get("ANTHROPIC_MODEL", "")) or DEFAULT_ANTHROPIC_MODEL).lower()
+        if "sonnet" in eff_model:
+            def_in, def_out, def_cache = 2.00, 10.00, 0.10
+        else:
+            def_in, def_out, def_cache = 4.00, 20.00, 0.20
+        try:
+            in_p = float(str(self.env.get("ANTHROPIC_PRICE_INPUT_PER_MTOK", "")).strip() or def_in)
+        except ValueError:
+            in_p = def_in
+        try:
+            out_p = float(str(self.env.get("ANTHROPIC_PRICE_OUTPUT_PER_MTOK", "")).strip() or def_out)
+        except ValueError:
+            out_p = def_out
+        try:
+            cache_p = float(str(self.env.get("ANTHROPIC_PRICE_CACHED_INPUT_PER_MTOK", "")).strip() or def_cache)
+        except ValueError:
+            cache_p = def_cache
+        return in_p, out_p, cache_p
+
     def estimate_provider_cost(
         self,
         provider: str,
@@ -335,6 +585,23 @@ class ProviderRegistry:
             in_p = float(budget.get("inputPricePerMtok") or 0.0)
             out_p = float(budget.get("outputPricePerMtok") or 0.0)
             cache_p = float(budget.get("cachedInputPricePerMtok") or 0.0)
+            return round((uncached_in * in_p + cached_in * cache_p + completion_tokens * out_p) / 1_000_000, 6)
+        if base_prov == "openai":
+            try:
+                in_p = float(str(self.env.get("OPENAI_PRICE_INPUT_PER_MTOK", "")).strip() or 0.0)
+            except ValueError:
+                in_p = 0.0
+            try:
+                out_p = float(str(self.env.get("OPENAI_PRICE_OUTPUT_PER_MTOK", "")).strip() or 0.0)
+            except ValueError:
+                out_p = 0.0
+            try:
+                cache_p = float(str(self.env.get("OPENAI_PRICE_CACHED_INPUT_PER_MTOK", "")).strip() or 0.0)
+            except ValueError:
+                cache_p = 0.0
+            return round((uncached_in * in_p + cached_in * cache_p + completion_tokens * out_p) / 1_000_000, 6)
+        if base_prov == "anthropic":
+            in_p, out_p, cache_p = self._anthropic_prices(model)
             return round((uncached_in * in_p + cached_in * cache_p + completion_tokens * out_p) / 1_000_000, 6)
 
         # MiniMax
@@ -410,6 +677,13 @@ class ProviderRegistry:
                         if bucket_used + est > bucket_cap + 1e-9:
                             return False, "provider_cap", f"MiniMax sub-cap {sub_cap_bucket!r} (${bucket_cap:.2f}) reached"
 
+            elif base_prov in ("openai", "anthropic"):
+                cap = float(self._provider_budget(base_prov).get("totalCapUsd", 2.0))
+                used = self._spent.get(base_prov, 0.0) + self._reserved.get(base_prov, 0.0)
+                if used + est > cap + 1e-9:
+                    label = "OpenAI" if base_prov == "openai" else "Anthropic"
+                    return False, "provider_cap", f"{label} ${cap:.2f} cap reached (${used:.4f} used/reserved)"
+
             # Commit reservation before releasing lock
             self._reserved[base_prov] = round(self._reserved[base_prov] + est, 6)
             if base_prov == "minimax" and sub_cap_bucket:
@@ -457,16 +731,41 @@ class ProviderRegistry:
         elif base_prov == "groq":
             key = str(self.env.get("GROQ_API_KEY", "")).strip()
             base_url = GROQ_BASE_URL
+        elif base_prov == "openai":
+            key = str(self.env.get("OPENAI_API_KEY", "")).strip()
+            base_url = str(self.env.get("OPENAI_BASE_URL", "")).strip()
+        elif base_prov == "anthropic":
+            key = str(self.env.get("ANTHROPIC_API_KEY", "")).strip()
+            base_url = ""
         else:
             key = str(self.env.get("MINIMAX_API_KEY", "")).strip()
             base_url = str(self.env.get("MINIMAX_BASE_URL", DEFAULT_MINIMAX_BASE_URL)).strip()
 
         if self._client_factory is not None:
-            return self._client_factory(base_prov, key, base_url, timeout_sec)
+            raw_client = self._client_factory(base_prov, key, base_url, timeout_sec)
+            if base_prov == "anthropic" and not hasattr(raw_client, "chat"):
+                return AnthropicCompatClient(raw_client)
+            if base_prov == "openai" and not isinstance(raw_client, OpenAIShapingClient):
+                return OpenAIShapingClient(raw_client)
+            return raw_client
+
+        if base_prov == "anthropic":
+            import anthropic  # noqa: PLC0415
+
+            sdk_kwargs: dict[str, Any] = {"timeout": timeout_sec, "max_retries": 0}
+            if key:
+                sdk_kwargs["api_key"] = key
+            return AnthropicCompatClient(anthropic.Anthropic(**sdk_kwargs))
 
         from openai import OpenAI  # noqa: PLC0415
 
-        return OpenAI(api_key=key, base_url=base_url, timeout=timeout_sec, max_retries=0)
+        oa_kwargs: dict[str, Any] = {"api_key": key, "timeout": timeout_sec, "max_retries": 0}
+        if base_url:
+            oa_kwargs["base_url"] = base_url
+        oa_client = OpenAI(**oa_kwargs)
+        if base_prov == "openai":
+            return OpenAIShapingClient(oa_client)
+        return oa_client
 
     def _reasoning_effort_for(self, provider: str, role: str) -> str | None:
         base_prov = "minimax" if provider == "minimax-flash" else provider
@@ -481,6 +780,10 @@ class ProviderRegistry:
             return "medium"
         if base_prov == "groq":
             return str(self._provider_budget("groq").get("reasoningEffort", "low"))
+        if base_prov in ("openai", "anthropic"):
+            if role in ("router", "eval"):
+                return "low"
+            return "medium"
         if role in ("eval",):
             return "low"
         return "medium"
@@ -502,7 +805,13 @@ class ProviderRegistry:
     ) -> ProviderCallResult:
         """Execute a role completion across its H7 fallback chain with budget & rate enforcement."""
         chain = override_chain if override_chain is not None else self.resolve_role_chain(role, task_type=task_type)
-        if role in AUTHOR_ROLES and any(p not in ("minimax", "minimax-flash") for p in chain):
+        env_prov = resolve_env_provider(role, self.env)
+        if (
+            override_chain is None
+            and env_prov is None
+            and role in AUTHOR_ROLES
+            and any(p not in ("minimax", "minimax-flash") for p in chain)
+        ):
             raise ValueError(f"Author role {role!r} cannot use non-minimax providers: {chain}")
 
         hops: list[ProviderHop] = []
@@ -608,18 +917,19 @@ class ProviderRegistry:
             cached_toks = extract_cached_tokens(usage)
             details = getattr(usage, "completion_tokens_details", None)
             r_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
+            served_model = str(getattr(resp, "model", None) or model_id)
             actual_cost = self.estimate_provider_cost(
-                prov, p_toks, c_toks, model=model_id, cached_tokens=cached_toks
+                prov, p_toks, c_toks, model=served_model, cached_tokens=cached_toks
             )
             self.reconcile_call(prov, res_est, actual_cost, sub_cap_bucket=sub_cap_bucket)
 
             content = (resp.choices[0].message.content or "") if getattr(resp, "choices", None) else ""
             latency_ms = max(1, int((self._clock() - t0) * 1000))
-            hops.append(ProviderHop(provider=prov, model=model_id, status="ok", reason=""))
+            hops.append(ProviderHop(provider=prov, model=served_model, status="ok", reason=""))
             return ProviderCallResult(
                 ok=True,
                 provider=base_prov,
-                model=model_id,
+                model=served_model,
                 content=content,
                 prompt_tokens=p_toks,
                 completion_tokens=c_toks,
@@ -639,3 +949,63 @@ class ProviderRegistry:
             hops=hops,
             error="; ".join(f"{h.provider}:{h.status}({h.reason})" for h in hops) or "No provider available",
         )
+
+
+def resolve_role_provider_and_model(
+    role: str,
+    *,
+    env: Mapping[str, str] | None = None,
+    modes: dict[str, Any] | None = None,
+    registry: ProviderRegistry | None = None,
+) -> tuple[str, str]:
+    """Return `(provider, model_id)` for `role` honoring env overrides without making network calls."""
+    reg = registry or ProviderRegistry(modes=modes, env=env)
+    chain = reg.resolve_role_chain(role)
+    for prov in chain:
+        ok, _, model_id = reg._check_provider_config(prov)
+        if ok:
+            base_prov = "minimax" if prov == "minimax-flash" else prov
+            return base_prov, model_id
+    fallback_prov = chain[0] if chain else "minimax"
+    _, _, model_id = reg._check_provider_config(fallback_prov)
+    base_prov = "minimax" if fallback_prov == "minimax-flash" else fallback_prov
+    return base_prov, model_id
+
+
+def same_model_all_roles(
+    env: Mapping[str, str] | None = None,
+    modes: dict[str, Any] | None = None,
+) -> bool:
+    """Return True if author, judge/checker, and eval resolve to the exact same (provider, model)."""
+    reg = ProviderRegistry(modes=modes, env=env)
+    author = resolve_role_provider_and_model("head0", env=env, modes=modes, registry=reg)
+    judge = resolve_role_provider_and_model("judge", env=env, modes=modes, registry=reg)
+    eval_pair = resolve_role_provider_and_model("eval", env=env, modes=modes, registry=reg)
+    if not author[1] or not judge[1] or not eval_pair[1]:
+        return False
+    return author == judge == eval_pair
+
+
+def make_client(
+    role: str,
+    *,
+    env: Mapping[str, str] | None = None,
+    modes: dict[str, Any] | None = None,
+    timeout_sec: float = 120.0,
+    provider_override: str | None = None,
+    registry: ProviderRegistry | None = None,
+) -> Any:
+    """Unified single client factory for all roles (MiniMax, OpenAI, Anthropic, Gemini, Groq).
+
+    Returns `None` when the selected provider is not configured (e.g. missing API key in Demo Mode).
+    """
+    reg = registry or ProviderRegistry(modes=modes, env=env)
+    if provider_override:
+        prov = provider_override
+    else:
+        chain = reg.resolve_role_chain(role)
+        prov = chain[0] if chain else ("minimax-flash" if role in EVAL_ROLES else "minimax")
+    ok, _, _ = reg._check_provider_config(prov)
+    if not ok:
+        return None
+    return reg._build_client(prov, timeout_sec)

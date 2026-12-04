@@ -99,6 +99,22 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 
 **Current limits:** Python repos with a `pytest` suite only (cartography and mutation testing use Python's `ast`). The profile is written by hand. The `5` variation dimensions are a fixed vocabulary that each profile maps onto its own modules.
 
+## Run the factory with OpenAI or Claude
+
+Set `LLM_PROVIDER` (and optional per-role overrides `LLM_AUTHOR_PROVIDER`, `LLM_CHECKER_PROVIDER`, `LLM_EVAL_PROVIDER`) in `.env` or on the command line — no code edits needed, `$2.00` default cap per provider in `backend/factory/governance/modes.json`:
+
+```bash
+# OpenAI (or any OpenAI-compatible endpoint via OPENAI_BASE_URL)
+export LLM_PROVIDER=openai OPENAI_API_KEY=... OPENAI_MODEL=gpt-5 OPENAI_PRICE_INPUT_PER_MTOK=1.25 OPENAI_PRICE_OUTPUT_PER_MTOK=10.0
+.venv/bin/python -m backend.cli generate --profile click --propose 2 --live --harbor --orchestrated
+```
+
+```bash
+# Anthropic Claude (official anthropic SDK; defaults to claude-opus-5-5 at $4/$20/$0.20 per 1M)
+export LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... ANTHROPIC_MODEL=claude-sonnet-5-5
+.venv/bin/python -m backend.cli generate --profile click --propose 2 --live --harbor --orchestrated
+```
+
 **Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Validation Evidence](docs/VALIDATION-EVIDENCE.md) · [Failure Gallery](docs/FAILURE-GALLERY.md) · [Manual Fixes](docs/MANUAL-FIXES.md) · [Disclosures & Cuts](docs/DISCLOSURES.md) · [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
 
 ## Verified Studio Screenshots

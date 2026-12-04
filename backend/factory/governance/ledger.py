@@ -176,6 +176,9 @@ def append_event(ledger: dict[str, Any], event: dict[str, Any]) -> dict[str, Any
             ledger["groqCostUsd"] = round(float(ledger.get("groqCostUsd") or 0.0) + cost, 6)
         elif provider == "minimax":
             ledger["minimaxCostUsd"] = round(float(ledger.get("minimaxCostUsd") or 0.0) + cost, 6)
+        elif provider in ("openai", "anthropic"):
+            key = f"{provider}CostUsd"
+            ledger[key] = round(float(ledger.get(key) or 0.0) + cost, 6)
         ledger["totalCostUsd"] = round(float(ledger.get("totalCostUsd") or 0.0) + cost, 6)
 
     return ev

@@ -17,7 +17,11 @@ from backend.factory.cartographer import RepoCartographer
 from backend.factory.governance.access import ContextBroker
 from backend.factory.governance.guards import check_output
 from backend.factory.profile import RepoProfile
-from backend.factory.providers import extract_cached_tokens
+from backend.factory.providers import (
+    extract_cached_tokens,
+    make_client,
+    resolve_role_provider_and_model,
+)
 from backend.factory.synthesizer import (
     _cli_synth_timeout_seconds,
     _extract_json_object,
@@ -87,10 +91,12 @@ def generate_bug_report(
     timeout_seconds: float | None = None,
     client=None,
 ) -> ReporterResult:
-    """Generate and strictly validate a leak-free user bug report via Head R (MiniMax only)."""
+    """Generate and strictly validate a leak-free user bug report via Head R (via unified client factory)."""
     t0 = time.monotonic()
+    _, resolved_model = resolve_role_provider_and_model("headR")
     model = (
         model_override
+        or resolved_model
         or os.environ.get("MINIMAX_SYNTH_MODEL")
         or os.environ.get("MINIMAX_MODEL_ID")
         or "MiniMax-M3"
@@ -100,14 +106,10 @@ def generate_bug_report(
     pkg = profile.package
 
     if client is None:
-        from openai import OpenAI  # noqa: PLC0415
-
-        api_key = os.environ.get("MINIMAX_API_KEY", "").strip()
-        if not api_key:
-            return ReporterResult(passed=False, rejection_reason="MINIMAX_API_KEY missing for Head R", model_used=model)
-        base_url = os.environ.get("MINIMAX_BASE_URL", "https://api.minimax.io/v1").strip()
         timeout = timeout_seconds if timeout_seconds is not None else _cli_synth_timeout_seconds()
-        client = OpenAI(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
+        client = make_client("headR", timeout_sec=timeout)
+        if client is None:
+            return ReporterResult(passed=False, rejection_reason="Head R provider not configured", model_used=model)
 
     if public_api_exports is None:
         cart = RepoCartographer(profile=profile)
@@ -196,6 +198,7 @@ def generate_bug_report(
             break
 
         usage = getattr(resp, "usage", None)
+        served_model = str(getattr(resp, "model", None) or model)
         pin = int(getattr(usage, "prompt_tokens", 0) or 0)
         pout = int(getattr(usage, "completion_tokens", 0) or 0)
         pcached = extract_cached_tokens(usage)
@@ -203,8 +206,9 @@ def generate_bug_report(
         total_out += pout
         total_cached += pcached
         total_cost = round(
-            total_cost + estimate_synth_cost_usd(pin, pout, model, cached_tokens=pcached), 6
+            total_cost + estimate_synth_cost_usd(pin, pout, served_model, cached_tokens=pcached), 6
         )
+        model = served_model
 
         raw = resp.choices[0].message.content or ""
         obj, parse_err = _extract_json_object(raw)
