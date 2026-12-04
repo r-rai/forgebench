@@ -1,0 +1,2374 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-49ab4231ee22",
+  "traceId": "e092fbd5a4884e778f1c206324d296e4",
+  "recordedAt": "2026-12-04T21:00:44+00:00",
+  "mode": "orchestrated",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 1.050101,
+  "geminiCostUsd": 0.019519,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 1.06962,
+  "headHash": "cd6fc3cf07e834837bde069d203247faeecb606df06abc3fc32b816a1e1cc516",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-directional-option-dependencies",
+      "title": "Directional Option Dependency Decorator",
+      "proposedSymbols": [
+        "requires_options"
+      ],
+      "targetModules": [
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-directional-option-dependencies",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2057,
+          "completionTokens": 7978,
+          "reasoningTokens": 6673,
+          "cachedTokens": 128,
+          "costUsd": 0.026281
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9425,
+            "completionTokens": 2996,
+            "reasoningTokens": 1993,
+            "cachedTokens": 184,
+            "costUsd": 0.01669,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 29895,
+            "completionTokens": 46350,
+            "reasoningTokens": 41527,
+            "cachedTokens": 18964,
+            "costUsd": 0.153378,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_export_signature_and_command_rejection": true,
+            "tests/test_feature.py::test_requires_options_validates_configuration_arguments": true,
+            "tests/test_feature.py::test_requires_options_preserves_metadata_params_help_and_usage": true,
+            "tests/test_feature.py::test_requires_options_supports_decorator_orders_and_returns_callback_value": false,
+            "tests/test_feature.py::test_requires_options_checks_runtime_configuration_in_declaration_order": true,
+            "tests/test_feature.py::test_requires_options_uses_parameter_sources_instead_of_values": true,
+            "tests/test_feature.py::test_requires_options_respects_eager_and_parse_time_errors": true,
+            "tests/test_feature.py::test_requires_options_stacking_order_and_group_callbacks": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9425,
+            "completionTokens": 4155,
+            "reasoningTokens": 3194,
+            "cachedTokens": 9344,
+            "costUsd": 0.013413,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": false,
+            "nodeCount": 0,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 28451,
+            "completionTokens": 48000,
+            "reasoningTokens": 48000,
+            "cachedTokens": 28288,
+            "costUsd": 0.150345,
+            "finishReason": "length",
+            "lastError": "Parsed 0 top-level test_* functions; must be 4 to 8 test_* functions."
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_export_signature_and_command_rejection": true,
+            "tests/test_feature.py::test_requires_options_validates_configuration_arguments": true,
+            "tests/test_feature.py::test_requires_options_preserves_metadata_params_help_and_usage": true,
+            "tests/test_feature.py::test_requires_options_supports_decorator_orders_and_returns_callback_value": false,
+            "tests/test_feature.py::test_requires_options_checks_runtime_configuration_in_declaration_order": true,
+            "tests/test_feature.py::test_requires_options_uses_parameter_sources_instead_of_values": true,
+            "tests/test_feature.py::test_requires_options_respects_eager_and_parse_time_errors": true,
+            "tests/test_feature.py::test_requires_options_stacking_order_and_group_callbacks": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+      "promptTokens": 79253,
+      "completionTokens": 109479,
+      "reasoningTokens": 101387,
+      "cachedTokens": 56908,
+      "estimatedCostUsd": 0.360107,
+      "latencyMs": 1313806
+    },
+    {
+      "index": 2,
+      "itemId": "prop-02",
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-port-param-type",
+      "title": "TCP/UDP Port Number ParamType",
+      "proposedSymbols": [
+        "Port",
+        "PortInfoDict",
+        "PORT"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-port-param-type",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1922,
+          "completionTokens": 5789,
+          "reasoningTokens": 4305,
+          "cachedTokens": 320,
+          "costUsd": 0.019244
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 17719,
+            "completionTokens": 4815,
+            "reasoningTokens": 3361,
+            "cachedTokens": 392,
+            "costUsd": 0.028808,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 17744,
+            "completionTokens": 11710,
+            "reasoningTokens": 9167,
+            "cachedTokens": 436,
+            "costUsd": 0.050169,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_port_is_public_with_readonly_bounds_and_default_instance": true,
+            "tests/test_feature.py::test_port_validates_bounds": true,
+            "tests/test_feature.py::test_port_converts_decimal_strings_and_integers": true,
+            "tests/test_feature.py::test_port_rejects_values_that_are_not_decimal_integers": true,
+            "tests/test_feature.py::test_port_reports_range_errors_for_out_of_bounds_values": true,
+            "tests/test_feature.py::test_port_info_dict_and_metavar": false,
+            "tests/test_feature.py::test_port_metavar_help_and_parameter_error_attribution": false,
+            "tests/test_feature.py::test_port_shell_complete_returns_common_ports_in_range": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 17719,
+            "completionTokens": 5625,
+            "reasoningTokens": 4435,
+            "cachedTokens": 17664,
+            "costUsd": 0.018365,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 17744,
+            "completionTokens": 15445,
+            "reasoningTokens": 12487,
+            "cachedTokens": 17664,
+            "costUsd": 0.048827,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_port_public_api_and_constructor": true,
+            "tests/test_feature.py::test_port_bounds_validation_and_readonly_properties": true,
+            "tests/test_feature.py::test_port_convert_accepts_decimal_input": true,
+            "tests/test_feature.py::test_port_convert_rejects_non_decimal_values": true,
+            "tests/test_feature.py::test_port_convert_range_errors": true,
+            "tests/test_feature.py::test_port_info_dict_and_metavar": true,
+            "tests/test_feature.py::test_port_help_and_parsing_integration": true,
+            "tests/test_feature.py::test_port_shell_completion": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:951)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '<=' to '>' in __init__ (src/click/types.py:956)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in min (src/click/types.py:965)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in __init__ (src/click/types.py:950)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 20 in <module> (src/click/types.py:917)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:954)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in max (src/click/types.py:970)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __init__ (src/click/types.py:950)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 21 in <module> (src/click/types.py:918)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:957)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in to_info_dict (src/click/types.py:973)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in __init__ (src/click/types.py:953)",
+            "reward": 0.88,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.54
+      },
+      "docker": null,
+      "ambiguity": null,
+      "judge": null,
+      "policyRule": "P1",
+      "status": "rejected",
+      "accepted": false,
+      "rejectionReason": "noveltyScore=0.54 < 0.55",
+      "promptTokens": 72848,
+      "completionTokens": 43384,
+      "reasoningTokens": 33755,
+      "cachedTokens": 36476,
+      "estimatedCostUsd": 0.165413,
+      "latencyMs": 326126
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Invalid JSON: Expecting ',' delimiter: line 23 column 2179 (char 3322)"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2217,
+          "completionTokens": 9582,
+          "reasoningTokens": 8325,
+          "cachedTokens": 320,
+          "costUsd": 0.031238
+        },
+        {
+          "attempt": 2,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Invalid JSON: Expecting ',' delimiter: line 23 column 2183 (char 3334)"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 3528,
+          "completionTokens": 1503,
+          "reasoningTokens": 239,
+          "cachedTokens": 2176,
+          "costUsd": 0.00585
+        },
+        {
+          "attempt": 3,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 3535,
+          "completionTokens": 1721,
+          "reasoningTokens": 456,
+          "cachedTokens": 2364,
+          "costUsd": 0.00639
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)",
+      "promptTokens": 9280,
+      "completionTokens": 12806,
+      "reasoningTokens": 9020,
+      "cachedTokens": 4860,
+      "estimatedCostUsd": 0.043478,
+      "latencyMs": 152006
+    },
+    {
+      "index": 4,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-scoped-context-meta-rollback",
+      "title": "Scoped Rollback for Context Metadata",
+      "proposedSymbols": [
+        "scoped_meta"
+      ],
+      "targetModules": [
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-scoped-context-meta-rollback",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2227,
+          "completionTokens": 7652,
+          "reasoningTokens": 6379,
+          "cachedTokens": 320,
+          "costUsd": 0.025263
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9534,
+            "completionTokens": 1694,
+            "reasoningTokens": 967,
+            "cachedTokens": 392,
+            "costUsd": 0.012585,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 28778,
+            "completionTokens": 47255,
+            "reasoningTokens": 44371,
+            "cachedTokens": 19508,
+            "costUsd": 0.154882,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.25,
+          "f2pPassed": 2,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_public_factory_signature_and_wrapper_metadata": true,
+            "tests/test_feature.py::test_factory_validation_and_keys_are_not_normalized": false,
+            "tests/test_feature.py::test_wrapper_without_current_context_calls_callback_unchanged": true,
+            "tests/test_feature.py::test_metadata_restoration_is_shallow_and_preserves_dict_identity": false,
+            "tests/test_feature.py::test_stacked_wrappers_restore_in_supplied_inner_to_outer_order": false,
+            "tests/test_feature.py::test_non_dict_meta_and_base_exception_propagation": false,
+            "tests/test_feature.py::test_command_integration_nested_invocation_and_help_are_unchanged": false,
+            "tests/test_feature.py::test_awaitable_return_restores_before_it_is_awaited": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9534,
+            "completionTokens": 1570,
+            "reasoningTokens": 896,
+            "cachedTokens": 9532,
+            "costUsd": 0.005345,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": false,
+            "nodeCount": 0,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 28778,
+            "completionTokens": 48000,
+            "reasoningTokens": 47769,
+            "cachedTokens": 28672,
+            "costUsd": 0.150318,
+            "finishReason": "length",
+            "lastError": "SyntaxError at line 36: unterminated string literal (detected at line 36)"
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 4,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_public_factory_signature_and_wrapper_metadata": true,
+            "tests/test_feature.py::test_factory_validation_and_keys_are_not_normalized": true,
+            "tests/test_feature.py::test_wrapper_without_current_context_calls_callback_unchanged": true,
+            "tests/test_feature.py::test_metadata_restoration_is_shallow_and_preserves_dict_identity": false,
+            "tests/test_feature.py::test_stacked_wrappers_restore_in_supplied_inner_to_outer_order": false,
+            "tests/test_feature.py::test_non_dict_meta_and_base_exception_propagation": false,
+            "tests/test_feature.py::test_command_integration_nested_invocation_and_help_are_unchanged": false,
+            "tests/test_feature.py::test_awaitable_return_restores_before_it_is_awaited": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+      "promptTokens": 78851,
+      "completionTokens": 106171,
+      "reasoningTokens": 100382,
+      "cachedTokens": 58424,
+      "estimatedCostUsd": 0.348393,
+      "latencyMs": 1345901
+    },
+    {
+      "index": 5,
+      "itemId": "prop-05",
+      "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-result-exit-exception-assertions",
+      "title": "Result Exit Code and Exception Assertions",
+      "proposedSymbols": [
+        "assert_exit_code",
+        "assert_exception"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-result-exit-exception-assertions",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 1929,
+          "completionTokens": 3379,
+          "reasoningTokens": 2189,
+          "cachedTokens": 320,
+          "costUsd": 0.011778
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9395,
+            "completionTokens": 873,
+            "reasoningTokens": 161,
+            "cachedTokens": 9352,
+            "costUsd": 0.003208,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9416,
+            "completionTokens": 10785,
+            "reasoningTokens": 7946,
+            "cachedTokens": 9344,
+            "costUsd": 0.033958,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_result_assertion_methods_are_public_with_documented_signatures": true,
+            "tests/test_feature.py::test_assert_exit_code_accepts_zero_negative_and_positive_codes": true,
+            "tests/test_feature.py::test_assert_exit_code_rejects_non_int_expected_values_before_comparing": true,
+            "tests/test_feature.py::test_assert_exit_code_mismatch_message_reports_expected_and_actual": true,
+            "tests/test_feature.py::test_assert_exception_returns_stored_exception_for_matching_types": true,
+            "tests/test_feature.py::test_assert_exception_validates_arguments_before_inspecting_result": true,
+            "tests/test_feature.py::test_assert_exception_reports_missing_type_and_message_mismatches": true,
+            "tests/test_feature.py::test_assert_exception_uses_str_only_and_leaves_result_unchanged": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exit_code (src/click/testing.py:324)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '!=' to '==' in assert_exit_code (src/click/testing.py:326)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in assert_exception (src/click/testing.py:381)",
+            "reward": 0.75,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in assert_exit_code (src/click/testing.py:323)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exit_code (src/click/testing.py:327)",
+            "reward": 0.75,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in assert_exception (src/click/testing.py:356)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_exit_code (src/click/testing.py:323)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exception (src/click/testing.py:354)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is' to 'is not' in assert_exception (src/click/testing.py:361)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_exit_code (src/click/testing.py:326)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exception (src/click/testing.py:357)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'is not' to 'is' in assert_exception (src/click/testing.py:372)",
+            "reward": 0.62,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.59
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": null,
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "Add two public assertion methods to click.testing.Result: assert_exit_code(self, expected: int) -> None and assert_exception(self, expected_type: type[BaseException], message: str | None = None) -> BaseException",
+            "quote": "Add two public assertion methods to the existing click.testing.Result class in src/click/testing.py:\n\n- assert_exit_code(self, expected: int) -> None\n- assert_exception(self, expected_type: type[BaseException], message: str | None = None) -> BaseException",
+            "tests": [
+              "test_result_assertion_methods_are_public_with_documented_signatures"
+            ]
+          },
+          {
+            "requirement": "assert_exit_code accepts an int other than bool (raising TypeError on non-int or bool) and accepts zero, negative, and positive exit codes",
+            "quote": "assert_exit_code must first validate expected. It accepts an int other than bool; all other values, including True and False, raise TypeError with the exact message expected exit code must be an int.",
+            "tests": [
+              "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+              "test_assert_exit_code_rejects_non_int_expected_values_before_comparing"
+            ]
+          },
+          {
+            "requirement": "assert_exit_code raises AssertionError with exact message on mismatch and returns None on match",
+            "quote": "A mismatch raises AssertionError whose message is exactly exit code mismatch: expected {expected}, got {actual}, where {actual} is self.exit_code. A match returns None.",
+            "tests": [
+              "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+              "test_assert_exit_code_mismatch_message_reports_expected_and_actual"
+            ]
+          },
+          {
+            "requirement": "assert_exception validates arguments before inspecting result in order (expected_type as BaseException subclass, message as None or str) raising TypeError",
+            "quote": "assert_exception must validate arguments before inspecting the result, in this order: validate expected_type, then validate message, then check the stored exception. expected_type must be a class that is a subclass of BaseException; otherwise raise TypeError with the exact message expected exception type must be a BaseException subclass. message must be None or a str; otherwise raise TypeError with the exact message message must be a str or None.",
+            "tests": [
+              "test_assert_exception_validates_arguments_before_inspecting_result"
+            ]
+          },
+          {
+            "requirement": "assert_exception raises AssertionError when exception is None or when type does not match, supporting subclasses and BaseException subclasses",
+            "quote": "If self.exception is None, assert_exception raises AssertionError with exactly expected exception {expected_type.__name__}, but none was raised. If the stored exception is not an instance of expected_type, it raises AssertionError with exactly exception type mismatch: expected {expected_type.__name__}, got {type(self.exception).__name__}. Subclasses of the expected exception type must pass. BaseException subclasses such as SystemExit must be supported when present in Result.exception.",
+            "tests": [
+              "test_assert_exception_reports_missing_type_and_message_mismatches",
+              "test_assert_exception_returns_stored_exception_for_matching_types"
+            ]
+          },
+          {
+            "requirement": "assert_exception performs substring match on str(self.exception) without inspecting repr/stdout/stderr, raising AssertionError on mismatch, and returns stored exception on success",
+            "quote": "When message is None, no message comparison is performed. When it is a string, success additionally requires that it occur as a literal, case-sensitive substring of str(self.exception). On failure, raise AssertionError with exactly exception message mismatch: expected substring {message!r}, got {actual_message!r}, where actual_message is str(self.exception). An empty string is valid and always satisfies the substring check. Message checking must not inspect repr(exception), traceback text, stdout, or stderr. On complete success, return the exact object stored in self.exception without copying or modifying it.",
+            "tests": [
+              "test_assert_exception_reports_missing_type_and_message_mismatches",
+              "test_assert_exception_returns_stored_exception_for_matching_types",
+              "test_assert_exception_uses_str_only_and_leaves_result_unchanged"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assert_exception_reports_missing_type_and_message_mismatches",
+          "test_assert_exception_returns_stored_exception_for_matching_types",
+          "test_assert_exception_uses_str_only_and_leaves_result_unchanged",
+          "test_assert_exception_validates_arguments_before_inspecting_result",
+          "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+          "test_assert_exit_code_mismatch_message_reports_expected_and_actual",
+          "test_assert_exit_code_rejects_non_int_expected_values_before_comparing",
+          "test_result_assertion_methods_are_public_with_documented_signatures"
+        ],
+        "untestedRequirements": [],
+        "provider": "gemini"
+      },
+      "policyRule": "P10",
+      "status": "escalated",
+      "accepted": false,
+      "rejectionReason": "Judge/Policy P10: escalate (revise_unavailable_revise)",
+      "promptTokens": 54489,
+      "completionTokens": 30671,
+      "reasoningTokens": 20707,
+      "cachedTokens": 19844,
+      "estimatedCostUsd": 0.12448,
+      "latencyMs": 297391
+    },
+    {
+      "index": 6,
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-conditional-exclusive-option",
+      "title": "Conditionally Require Exactly One Option",
+      "proposedSymbols": [
+        "require_one_when"
+      ],
+      "targetModules": [
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-conditional-exclusive-option",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2584,
+          "completionTokens": 8363,
+          "reasoningTokens": 6547,
+          "cachedTokens": 324,
+          "costUsd": 0.027749
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "promptTokens": 2584,
+      "completionTokens": 8363,
+      "reasoningTokens": 6547,
+      "cachedTokens": 324,
+      "estimatedCostUsd": 0.027749,
+      "latencyMs": 511209
+    },
+    {
+      "index": 7,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "cachedTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 624
+    },
+    {
+      "index": 8,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "cachedTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 1177
+    },
+    {
+      "index": 9,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "cachedTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 1060
+    },
+    {
+      "index": 10,
+      "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M4",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "cachedTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 1067
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+      },
+      "costUsd": 0.360107,
+      "tokens": {
+        "input": 79253,
+        "output": 109479,
+        "cached": 56908
+      },
+      "cachedTokens": 56908,
+      "seq": 1,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:09:20.036+00:00",
+      "endTime": "2026-12-04T20:09:20.036+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 79253,
+        "gen_ai.usage.output_tokens": 109479,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.360107,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "2210129a99d1b4a54e15fe3543540aa22fce6318c1f5fabed853c8488a922a27"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 2,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:09:20.036+00:00",
+      "endTime": "2026-12-04T20:09:20.036+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2210129a99d1b4a54e15fe3543540aa22fce6318c1f5fabed853c8488a922a27",
+      "hash": "8774def0fdba27264c255c923cc837a04babcf7f32ab885c141180e53a80d36d"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.165413,
+      "tokens": {
+        "input": 72848,
+        "output": 43384,
+        "cached": 36476
+      },
+      "cachedTokens": 36476,
+      "seq": 3,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:15:55.609+00:00",
+      "endTime": "2026-12-04T20:15:55.609+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 72848,
+        "gen_ai.usage.output_tokens": 43384,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.165413,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "8774def0fdba27264c255c923cc837a04babcf7f32ab885c141180e53a80d36d",
+      "hash": "d4eab2625f73614ab6c7adc5b20001bb9c99eb3f0d981053f240d6c77abdaed2"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "noveltyScore=0.54 < 0.55",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 12,
+        "noveltyScore": 0.54,
+        "docker": null,
+        "ambiguity": null
+      },
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:15:55.609+00:00",
+      "endTime": "2026-12-04T20:15:55.609+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d4eab2625f73614ab6c7adc5b20001bb9c99eb3f0d981053f240d6c77abdaed2",
+      "hash": "750235a1df2fcfb1369049d1b0ae08e6e73378166804194b8008d357e205e25b"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "noveltyScore=0.54 < 0.55",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "noveltyScore=0.54 < 0.55",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'noveltyScore=0.54 < 0.55' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'noveltyScore=0.54 < 0.55', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:15:55.609+00:00",
+      "endTime": "2026-12-04T20:15:55.609+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "750235a1df2fcfb1369049d1b0ae08e6e73378166804194b8008d357e205e25b",
+      "hash": "6718e152d9dac5d827c78e940f31eb44edb43b1caa61b02bd8029b9178ee4819"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)"
+      },
+      "costUsd": 0.043478,
+      "tokens": {
+        "input": 9280,
+        "output": 12806,
+        "cached": 4860
+      },
+      "cachedTokens": 4860,
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+        }
+      ],
+      "seq": 6,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:18:27.616+00:00",
+      "endTime": "2026-12-04T20:18:27.616+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 9280,
+        "gen_ai.usage.output_tokens": 12806,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.043478,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6718e152d9dac5d827c78e940f31eb44edb43b1caa61b02bd8029b9178ee4819",
+      "hash": "0609a9716d50774f5662188f5807c0b736c91492c09f7fabc2ab6ec58cafbfc9"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)",
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:18:27.616+00:00",
+      "endTime": "2026-12-04T20:18:27.616+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0609a9716d50774f5662188f5807c0b736c91492c09f7fabc2ab6ec58cafbfc9",
+      "hash": "89b018904565a938ff7e8bedc846ef14db46ff809bd8e927cb0816f344291a0c"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)"
+      },
+      "costUsd": 0.348393,
+      "tokens": {
+        "input": 78851,
+        "output": 106171,
+        "cached": 58424
+      },
+      "cachedTokens": 58424,
+      "seq": 8,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:40:53.518+00:00",
+      "endTime": "2026-12-04T20:40:53.518+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 78851,
+        "gen_ai.usage.output_tokens": 106171,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.348393,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "89b018904565a938ff7e8bedc846ef14db46ff809bd8e927cb0816f344291a0c",
+      "hash": "9e82e03bd1af0ae147c07c0124a625b0b48de0b96e63214594f974f45a7906f9"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:40:53.518+00:00",
+      "endTime": "2026-12-04T20:40:53.518+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "9e82e03bd1af0ae147c07c0124a625b0b48de0b96e63214594f974f45a7906f9",
+      "hash": "cc356800478f884d00d55cbe0befe13eee031d4103f04d29942671a1fae619b4"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.067795,
+      "tokens": {
+        "input": 20728,
+        "output": 16798,
+        "cached": 1148
+      },
+      "cachedTokens": 1148,
+      "seq": 10,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:46:56.586+00:00",
+      "endTime": "2026-12-04T20:46:56.586+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 20728,
+        "gen_ai.usage.output_tokens": 16798,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.067795,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "cc356800478f884d00d55cbe0befe13eee031d4103f04d29942671a1fae619b4",
+      "hash": "6b438accf20a4755bbfa1414fe657d08c7bdc972056a7010c9815a6bcd5f6f96"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 12,
+        "noveltyScore": 0.59,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": null
+      },
+      "costUsd": 0.0,
+      "seq": 11,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:46:56.586+00:00",
+      "endTime": "2026-12-04T20:46:56.586+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6b438accf20a4755bbfa1414fe657d08c7bdc972056a7010c9815a6bcd5f6f96",
+      "hash": "1bda1642322216aa5573ae28020cd174db7e332ee5d245619ff88a4b73879b89"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "assert_exit_code signature and equality comparison with exact error message",
+            "quote": "`assert_exit_code(self, expected: int) -> None`\n\n`assert_exit_code` must first validate `expected`. It accepts an `int` other than `bool`; all other values, including `True` and `False`, raise `TypeError` with the exact message `expected exit code must be an int`. It then compares `self.exit_code` to `expected` using equality. A mismatch raises `AssertionError` whose message is exactly `exit code mismatch: expected {expected}, got {actual}`, where `{actual}` is `self.exit_code`. A match returns `None`. Negative and zero exit codes are valid.",
+            "tests": [
+              "test_assert_exit_code_signature_and_comparisons",
+              "test_assert_exit_code_validates_before_reading_the_result"
+            ]
+          },
+          {
+            "requirement": "assert_exception signature and argument validation order",
+            "quote": "`assert_exception(self, expected_type: type[BaseException], message: str | None = None) -> BaseException`\n\n`assert_exception` must validate arguments before inspecting the result, in this order: validate `expected_type`, then validate `message`, then check the stored exception. `expected_type` must be a class that is a subclass of `BaseException`; otherwise raise `TypeError` with the exact message `expected exception type must be a BaseException subclass`. `message` must be `None` or a `str`; otherwise raise `TypeError` with the exact message `message must be a str or None`.",
+            "tests": [
+              "test_assert_exception_signature_and_successful_type_checks",
+              "test_assert_exception_validates_arguments_in_order"
+            ]
+          },
+          {
+            "requirement": "assert_exception reports missing or mismatched exception types and supports BaseException subclasses",
+            "quote": "If `self.exception` is `None`, `assert_exception` raises `AssertionError` with exactly `expected exception {expected_type.__name__}, but none was raised`. If the stored exception is not an instance of `expected_type`, it raises `AssertionError` with exactly `exception type mismatch: expected {expected_type.__name__}, got {type(self.exception).__name__}`. Subclasses of the expected exception type must pass. `BaseException` subclasses such as `SystemExit` must be supported when present in `Result.exception`.",
+            "tests": [
+              "test_assert_exception_reports_missing_and_mismatched_types",
+              "test_assert_exception_signature_and_successful_type_checks"
+            ]
+          },
+          {
+            "requirement": "assert_exception literal substring message check and return value contract",
+            "quote": "When `message` is `None`, no message comparison is performed. When it is a string, success additionally requires that it occur as a literal, case-sensitive substring of `str(self.exception)`. On failure, raise `AssertionError` with exactly `exception message mismatch: expected substring {message!r}, got {actual_message!r}`, where `actual_message` is `str(self.exception)`. An empty string is valid and always satisfies the substring check. Message checking must not inspect `repr(exception)`, traceback text, stdout, or stderr. On complete success, return the exact object stored in `self.exception` without copying or modifying it.",
+            "tests": [
+              "test_assert_exception_checks_literal_messages_without_other_output"
+            ]
+          },
+          {
+            "requirement": "Assertions are stateless, side-effect free, and work on CliRunner invoke results",
+            "quote": "Both methods must be stateless, side-effect free, and usable on results produced by `CliRunner.invoke` or manually constructed `Result` instances. They must not alter `CliRunner.invoke`, isolation, captured output, exception handling, exit-code calculation, command decorators, help rendering, or any existing `Result` attribute.",
+            "tests": [
+              "test_assertions_work_with_cli_runner_results",
+              "test_assertions_are_stateless_and_do_not_modify_results"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assert_exception_validates_arguments_in_order",
+          "test_assert_exit_code_signature_and_comparisons",
+          "test_assert_exit_code_validates_before_reading_the_result"
+        ],
+        "untestedRequirements": [],
+        "provider": "gemini"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "ae8170d0cb7599d493cea718a63ebd113b805f554bf92e54db2b76812a5307aa"
+        },
+        {
+          "kind": "tests",
+          "sha256": "9e51ab8aa6734dcd6e73ad5e576f372fe296cd0d02d1a68d6e5c095dba6da29f"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "89bcb032714a874b64a001c093e0eb83570a5865222d63209626d17c81f9f188"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "a2e4eb05ab5cb787a2f1aa14c89a79bbbfd27b7cb31ed02494b878d8e34d5b5a"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "001a2321d75849c204596cb10e08bdc75821b35b06d8982312ead78e215eb26a"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.009376,
+      "tokens": {
+        "input": 7156,
+        "output": 1069
+      },
+      "latencyMs": 12631,
+      "error": null,
+      "seq": 12,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:47:09.236+00:00",
+      "endTime": "2026-12-04T20:47:09.236+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 7156,
+        "gen_ai.usage.output_tokens": 1069,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.009376,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1bda1642322216aa5573ae28020cd174db7e332ee5d245619ff88a4b73879b89",
+      "hash": "939cc79866aebc5c1ff49759d0e9370ad89b2ba0972a63f435cf74fcad1e3571"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P15",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P15",
+      "reason": "grounding_cap_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "accept",
+        "minScore": 2,
+        "groundingCapped": true,
+        "revisionRounds": 0
+      },
+      "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 0}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 13,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000d",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:47:09.237+00:00",
+      "endTime": "2026-12-04T20:47:09.237+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P15",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "939cc79866aebc5c1ff49759d0e9370ad89b2ba0972a63f435cf74fcad1e3571",
+      "hash": "119bdffc147868bb28e929f1e572ae42726dc20081fa25df3c2076406a383cca"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "parsedOutput": {
+        "taskType": "feature"
+      },
+      "costUsd": 0.037166,
+      "seq": 14,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000e",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:51:56.550+00:00",
+      "endTime": "2026-12-04T20:51:56.550+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.037166,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "119bdffc147868bb28e929f1e572ae42726dc20081fa25df3c2076406a383cca",
+      "hash": "fb5c85c4840272ef59a83ff601da9903fb29e613d1c5ec33a86133297f94c51d"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "gates",
+      "round": 2,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 12,
+        "noveltyScore": 0.59,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": null
+      },
+      "costUsd": 0.0,
+      "seq": 15,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000000f",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:51:56.550+00:00",
+      "endTime": "2026-12-04T20:51:56.550+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "fb5c85c4840272ef59a83ff601da9903fb29e613d1c5ec33a86133297f94c51d",
+      "hash": "4f2f79149c88c3834b01bc99fd0f468cfd392348e728f6c7a996e03d97811185"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "judge",
+      "round": 2,
+      "name": "invoke_agent judge",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "Add two public assertion methods to click.testing.Result: assert_exit_code(self, expected: int) -> None and assert_exception(self, expected_type: type[BaseException], message: str | None = None) -> BaseException",
+            "quote": "Add two public assertion methods to the existing click.testing.Result class in src/click/testing.py:\n\n- assert_exit_code(self, expected: int) -> None\n- assert_exception(self, expected_type: type[BaseException], message: str | None = None) -> BaseException",
+            "tests": [
+              "test_result_assertion_methods_are_public_with_documented_signatures"
+            ]
+          },
+          {
+            "requirement": "assert_exit_code accepts an int other than bool (raising TypeError on non-int or bool) and accepts zero, negative, and positive exit codes",
+            "quote": "assert_exit_code must first validate expected. It accepts an int other than bool; all other values, including True and False, raise TypeError with the exact message expected exit code must be an int.",
+            "tests": [
+              "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+              "test_assert_exit_code_rejects_non_int_expected_values_before_comparing"
+            ]
+          },
+          {
+            "requirement": "assert_exit_code raises AssertionError with exact message on mismatch and returns None on match",
+            "quote": "A mismatch raises AssertionError whose message is exactly exit code mismatch: expected {expected}, got {actual}, where {actual} is self.exit_code. A match returns None.",
+            "tests": [
+              "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+              "test_assert_exit_code_mismatch_message_reports_expected_and_actual"
+            ]
+          },
+          {
+            "requirement": "assert_exception validates arguments before inspecting result in order (expected_type as BaseException subclass, message as None or str) raising TypeError",
+            "quote": "assert_exception must validate arguments before inspecting the result, in this order: validate expected_type, then validate message, then check the stored exception. expected_type must be a class that is a subclass of BaseException; otherwise raise TypeError with the exact message expected exception type must be a BaseException subclass. message must be None or a str; otherwise raise TypeError with the exact message message must be a str or None.",
+            "tests": [
+              "test_assert_exception_validates_arguments_before_inspecting_result"
+            ]
+          },
+          {
+            "requirement": "assert_exception raises AssertionError when exception is None or when type does not match, supporting subclasses and BaseException subclasses",
+            "quote": "If self.exception is None, assert_exception raises AssertionError with exactly expected exception {expected_type.__name__}, but none was raised. If the stored exception is not an instance of expected_type, it raises AssertionError with exactly exception type mismatch: expected {expected_type.__name__}, got {type(self.exception).__name__}. Subclasses of the expected exception type must pass. BaseException subclasses such as SystemExit must be supported when present in Result.exception.",
+            "tests": [
+              "test_assert_exception_reports_missing_type_and_message_mismatches",
+              "test_assert_exception_returns_stored_exception_for_matching_types"
+            ]
+          },
+          {
+            "requirement": "assert_exception performs substring match on str(self.exception) without inspecting repr/stdout/stderr, raising AssertionError on mismatch, and returns stored exception on success",
+            "quote": "When message is None, no message comparison is performed. When it is a string, success additionally requires that it occur as a literal, case-sensitive substring of str(self.exception). On failure, raise AssertionError with exactly exception message mismatch: expected substring {message!r}, got {actual_message!r}, where actual_message is str(self.exception). An empty string is valid and always satisfies the substring check. Message checking must not inspect repr(exception), traceback text, stdout, or stderr. On complete success, return the exact object stored in self.exception without copying or modifying it.",
+            "tests": [
+              "test_assert_exception_reports_missing_type_and_message_mismatches",
+              "test_assert_exception_returns_stored_exception_for_matching_types",
+              "test_assert_exception_uses_str_only_and_leaves_result_unchanged"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assert_exception_reports_missing_type_and_message_mismatches",
+          "test_assert_exception_returns_stored_exception_for_matching_types",
+          "test_assert_exception_uses_str_only_and_leaves_result_unchanged",
+          "test_assert_exception_validates_arguments_before_inspecting_result",
+          "test_assert_exit_code_accepts_zero_negative_and_positive_codes",
+          "test_assert_exit_code_mismatch_message_reports_expected_and_actual",
+          "test_assert_exit_code_rejects_non_int_expected_values_before_comparing",
+          "test_result_assertion_methods_are_public_with_documented_signatures"
+        ],
+        "untestedRequirements": [],
+        "provider": "gemini"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "ae8170d0cb7599d493cea718a63ebd113b805f554bf92e54db2b76812a5307aa"
+        },
+        {
+          "kind": "tests",
+          "sha256": "7aba2ee2c16548f0feb080fe0763c3c6dff8eed67879a928c9aa09d6975baff3"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "26915970473fe1bcdcece79ead45161f0de71f8e4368a40f098e1e8013baf9a6"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "a2e4eb05ab5cb787a2f1aa14c89a79bbbfd27b7cb31ed02494b878d8e34d5b5a"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "001a2321d75849c204596cb10e08bdc75821b35b06d8982312ead78e215eb26a"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.010143,
+      "tokens": {
+        "input": 7794,
+        "output": 1146
+      },
+      "latencyMs": 12410,
+      "error": null,
+      "seq": 16,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000010",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:52:08.992+00:00",
+      "endTime": "2026-12-04T20:52:08.992+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 7794,
+        "gen_ai.usage.output_tokens": 1146,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.010143,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "4f2f79149c88c3834b01bc99fd0f468cfd392348e728f6c7a996e03d97811185",
+      "hash": "6d986acc1cd0265ab25598aa9aeb1d9ac608bb3178fb091f75fbc98520354d8b"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P15",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P15",
+      "reason": "grounding_cap_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "accept",
+        "minScore": 2,
+        "groundingCapped": true,
+        "revisionRounds": 1
+      },
+      "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 1}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 17,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000011",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:52:08.992+00:00",
+      "endTime": "2026-12-04T20:52:08.992+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P15",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6d986acc1cd0265ab25598aa9aeb1d9ac608bb3178fb091f75fbc98520354d8b",
+      "hash": "e1e58952086a1e5f9f37a76b14db8b86e4a2f406968e47f08294792a252066b7"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_skipped",
+      "provider": "deterministic",
+      "model": "MiniMax-M4",
+      "parsedOutput": {
+        "taskType": "feature",
+        "status": "revise_skipped",
+        "reason": "revise_unavailable_revise",
+        "priorRule": "P15",
+        "priorAction": "revise"
+      },
+      "costUsd": 0.0,
+      "seq": 18,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000012",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:52:08.992+00:00",
+      "endTime": "2026-12-04T20:52:08.992+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e1e58952086a1e5f9f37a76b14db8b86e4a2f406968e47f08294792a252066b7",
+      "hash": "07271ba1424abeab0d46111f5a0671870a78ee2797e83f66227f872bfabc44a6"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P10",
+      "decision": "escalate",
+      "verdict": "escalate",
+      "policyRule": "P10",
+      "reason": "revise_unavailable_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "taskType": "feature",
+        "revisionRounds": 2,
+        "reason": "revise_unavailable_revise"
+      },
+      "explanation": "Action 'escalate' triggered under P10 (revise_unavailable_revise) after Judge uncertainty or panel evaluation ({'taskType': 'feature', 'revisionRounds': 2, 'reason': 'revise_unavailable_revise'}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 19,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000013",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T20:52:08.993+00:00",
+      "endTime": "2026-12-04T20:52:08.993+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P10",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "07271ba1424abeab0d46111f5a0671870a78ee2797e83f66227f872bfabc44a6",
+      "hash": "0c672989c3cbf8b02ee80766931798e4fcc759c9af9ef31ab33514dafeb7ffbc"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "costUsd": 0.027749,
+      "tokens": {
+        "input": 2584,
+        "output": 8363,
+        "cached": 324
+      },
+      "cachedTokens": 324,
+      "seq": 20,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000014",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:40.205+00:00",
+      "endTime": "2026-12-04T21:00:40.205+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 2584,
+        "gen_ai.usage.output_tokens": 8363,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.027749,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0c672989c3cbf8b02ee80766931798e4fcc759c9af9ef31ab33514dafeb7ffbc",
+      "hash": "c90fc6e76b964a2fdc0bdc1e5efea1ffd17e8a7ecc90de9fd6ede70024f44d38"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "costUsd": 0.0,
+      "seq": 21,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000015",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:40.205+00:00",
+      "endTime": "2026-12-04T21:00:40.205+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c90fc6e76b964a2fdc0bdc1e5efea1ffd17e8a7ecc90de9fd6ede70024f44d38",
+      "hash": "e663ac350f0c9ec5521907ee5dcc249649c1850c8f9d009710beb2f25b8154f6"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+        }
+      ],
+      "seq": 22,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000016",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:40.829+00:00",
+      "endTime": "2026-12-04T21:00:40.829+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e663ac350f0c9ec5521907ee5dcc249649c1850c8f9d009710beb2f25b8154f6",
+      "hash": "123b0613324a7b7c2fd3a53af7a7eace7fa85309a2352d5ca21fe8b1cc9384a9"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "costUsd": 0.0,
+      "seq": 23,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000017",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:40.830+00:00",
+      "endTime": "2026-12-04T21:00:40.830+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "123b0613324a7b7c2fd3a53af7a7eace7fa85309a2352d5ca21fe8b1cc9384a9",
+      "hash": "3ba0d26329c005160ef1d662f8eca446a4638d3403d260377ac73ad6ebfafcb6"
+    },
+    {
+      "itemId": "prop-08",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+        }
+      ],
+      "seq": 24,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000018",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:42.007+00:00",
+      "endTime": "2026-12-04T21:00:42.007+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "3ba0d26329c005160ef1d662f8eca446a4638d3403d260377ac73ad6ebfafcb6",
+      "hash": "7afcf263601a03686503e69f0bccef246efa6fdac53d36a64bbe3c9c931ae781"
+    },
+    {
+      "itemId": "prop-08",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "costUsd": 0.0,
+      "seq": 25,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "0000000000000019",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:42.007+00:00",
+      "endTime": "2026-12-04T21:00:42.007+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7afcf263601a03686503e69f0bccef246efa6fdac53d36a64bbe3c9c931ae781",
+      "hash": "e334f939ffbe7f4d7c1d77bbf7b370b657e5229330384767f6839a2640cc4714"
+    },
+    {
+      "itemId": "prop-09",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+        }
+      ],
+      "seq": 26,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000001a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:43.068+00:00",
+      "endTime": "2026-12-04T21:00:43.068+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e334f939ffbe7f4d7c1d77bbf7b370b657e5229330384767f6839a2640cc4714",
+      "hash": "ad1363c59fdb3a4b06136bd3600734170ff43f386f3c6290e069db876d99f80b"
+    },
+    {
+      "itemId": "prop-09",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "costUsd": 0.0,
+      "seq": 27,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000001b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:43.068+00:00",
+      "endTime": "2026-12-04T21:00:43.068+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ad1363c59fdb3a4b06136bd3600734170ff43f386f3c6290e069db876d99f80b",
+      "hash": "d138359b7c5b22317f32dbcf95caec70363c473780a4d1da585bb459b3614e4d"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M4",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "cf80cd8aed482d5d1527d7dc72fceff84e6326592848447d2dc0b0e87dfc9a90"
+        }
+      ],
+      "seq": 28,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000001c",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:44.136+00:00",
+      "endTime": "2026-12-04T21:00:44.136+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M4",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d138359b7c5b22317f32dbcf95caec70363c473780a4d1da585bb459b3614e4d",
+      "hash": "1ddd2d7a1e849871b9b415f20ebfd1a2c7f3a87a6332aaa32eb6cdcf81fcfe91"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
+      "costUsd": 0.0,
+      "seq": 29,
+      "traceId": "e092fbd5a4884e778f1c206324d296e4",
+      "spanId": "000000000000001d",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T21:00:44.136+00:00",
+      "endTime": "2026-12-04T21:00:44.136+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1ddd2d7a1e849871b9b415f20ebfd1a2c7f3a87a6332aaa32eb6cdcf81fcfe91",
+      "hash": "cd6fc3cf07e834837bde069d203247faeecb606df06abc3fc32b816a1e1cc516"
+    }
+  ],
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "modelUsed": "MiniMax-M4",
+  "reasoningEffort": "medium",
+  "proposedCount": 10,
+  "acceptedCount": 0,
+  "cachedTokens": 176836
+}

@@ -378,6 +378,7 @@ class Orchestrator:
         memory_lessons: list[dict[str, Any]] | None = None,
         gate_runner: Callable[[Candidate], dict[str, Any]] | None = None,
         sub_cap_bucket: str | None = "request_demo",
+        judge_override_chain: list[str] | None = None,
     ) -> OrchestratorItemResult:
         """Execute one request-mode or mining-mode item through the deterministic state machine."""
         t0 = time.monotonic()
@@ -549,7 +550,12 @@ class Orchestrator:
                         "slug": candidate.contract.slug if candidate.contract else None,
                     },
                     "costUsd": candidate.cost_usd,
-                    "tokens": {"input": candidate.prompt_tokens, "output": candidate.completion_tokens},
+                    "tokens": {
+                        "input": candidate.prompt_tokens,
+                        "output": candidate.completion_tokens,
+                        "cached": getattr(candidate, "cached_tokens", 0),
+                    },
+                    "cachedTokens": getattr(candidate, "cached_tokens", 0),
                     "error": candidate.error,
                 },
             )
@@ -700,6 +706,7 @@ class Orchestrator:
                 instruction_style=candidate.contract.instruction_style,
                 router_brief=router_brief,
                 sub_cap_bucket=sub_cap_bucket,
+                override_chain=judge_override_chain,
             )
             j_parsed = j_res.output.model_dump() if j_res.output else {}
             j_parsed["citationsValid"] = j_res.citations_valid

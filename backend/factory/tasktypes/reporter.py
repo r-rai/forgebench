@@ -17,6 +17,7 @@ from backend.factory.cartographer import RepoCartographer
 from backend.factory.governance.access import ContextBroker
 from backend.factory.governance.guards import check_output
 from backend.factory.profile import RepoProfile
+from backend.factory.providers import extract_cached_tokens
 from backend.factory.synthesizer import (
     _cli_synth_timeout_seconds,
     _extract_json_object,
@@ -45,6 +46,7 @@ class ReporterResult:
     cost_usd: float = 0.0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    cached_tokens: int = 0
     latency_ms: int = 0
 
 
@@ -173,6 +175,7 @@ def generate_bug_report(
 
     total_in = 0
     total_out = 0
+    total_cached = 0
     total_cost = 0.0
     used_slugs = set(existing_slugs or ())
     last_err = "Head R failed"
@@ -195,9 +198,13 @@ def generate_bug_report(
         usage = getattr(resp, "usage", None)
         pin = int(getattr(usage, "prompt_tokens", 0) or 0)
         pout = int(getattr(usage, "completion_tokens", 0) or 0)
+        pcached = extract_cached_tokens(usage)
         total_in += pin
         total_out += pout
-        total_cost = round(total_cost + estimate_synth_cost_usd(pin, pout, model), 6)
+        total_cached += pcached
+        total_cost = round(
+            total_cost + estimate_synth_cost_usd(pin, pout, model, cached_tokens=pcached), 6
+        )
 
         raw = resp.choices[0].message.content or ""
         obj, parse_err = _extract_json_object(raw)
@@ -267,6 +274,7 @@ def generate_bug_report(
                         cost_usd=total_cost,
                         prompt_tokens=total_in,
                         completion_tokens=total_out,
+                        cached_tokens=total_cached,
                         latency_ms=int((time.monotonic() - t0) * 1000),
                     )
 
@@ -294,5 +302,6 @@ def generate_bug_report(
         cost_usd=total_cost,
         prompt_tokens=total_in,
         completion_tokens=total_out,
+        cached_tokens=total_cached,
         latency_ms=int((time.monotonic() - t0) * 1000),
     )

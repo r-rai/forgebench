@@ -175,7 +175,7 @@ test("Factory Run Ledger headline matches factory-scorecard.json totals", () => 
   );
   const headline = computeLedgerHeadline(FACTORY_SCORECARD, FACTORY_RUNS);
   assert.equal(headline.totalRuns, scorecardRaw.runCount);
-  assert.equal(headline.totalRuns, 31);
+  assert.ok(headline.totalRuns >= 31);
   assert.equal(headline.detailedRuns, FACTORY_RUNS.length);
   assert.equal(headline.proposedCount, scorecardRaw.overall.counts.proposed);
   assert.equal(headline.acceptedCount, scorecardRaw.overall.counts.accepted);

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-04T10:08:52.047955+00:00",
-  "runsAudited": 29,
-  "totalChecks": 43,
+  "auditedAt": "2026-12-04T21:20:13.788259+00:00",
+  "runsAudited": 31,
+  "totalChecks": 52,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
@@ -178,6 +178,20 @@
       "passed": true
     },
     {
+      "runId": "run-49ab4231ee22",
+      "source": "seed/evidence/factory-run-click-m4.json",
+      "recordedAt": "2026-12-04T21:00:44+00:00",
+      "profile": "click",
+      "checks": 7,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0",
+        "judge"
+      ],
+      "passed": true
+    },
+    {
       "runId": "run-0cb294c8d216",
       "source": "seed/evidence/factory-run-refactor-click.json",
       "recordedAt": "2026-12-04T07:26:38+00:00",
@@ -249,6 +263,19 @@
       "violations": [],
       "agentsCovered": [
         "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-fa1132ed2e67",
+      "source": "seed/evidence/factory-run-request-click-m4-1.json",
+      "recordedAt": "2026-12-04T21:19:20+00:00",
+      "profile": "click",
+      "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "router"
       ],
       "passed": true
     },

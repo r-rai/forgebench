@@ -138,6 +138,7 @@ def _eval_one_effort(synthesizer, detail, model, effort, p2p_files, p2p_checksum
         "promptTokens": usage.get("promptTokens", 0),
         "completionTokens": usage.get("completionTokens", 0),
         "reasoningTokens": usage.get("reasoningTokens", 0),
+        "cachedTokens": usage.get("cachedTokens", 0),
         "costUsd": usage.get("costUsd", 0.0),
         "outcome": usage.get("outcome") or ("no score" if res is None else None),
         "applyError": usage.get("applyError"),
@@ -153,8 +154,19 @@ def _render_eval_report(records: list[dict], profile: RepoProfile | None = None)
     model = next((r.get("evalModel") for r in records if r.get("evalModel")), "MiniMax-M3.1-Flash")
     model = model.split(" (reasoning:")[0]
     recorded = next((r.get("evalRecordedAt") for r in records if r.get("evalRecordedAt")), "")
-    per_in = os.environ.get("MINIMAX_PRICE_INPUT_PER_MTOK", "0.15")
-    per_out = os.environ.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", "0.60")
+    model_l = model.lower()
+    if "flash" in model_l:
+        per_in = os.environ.get("MINIMAX_PRICE_INPUT_PER_MTOK", "0.15")
+        per_out = os.environ.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", "0.60")
+        per_cache = os.environ.get("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", "0.0")
+    elif "m4" in model_l:
+        per_in = os.environ.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", "0.80")
+        per_out = os.environ.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", "3.10")
+        per_cache = os.environ.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", "0.05")
+    else:
+        per_in = os.environ.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", "0.30")
+        per_out = os.environ.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", "1.20")
+        per_cache = os.environ.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", "0.03")
     repo_label = (
         f"{profile.repo_slug}@{profile.base_commit[:7]}"
         if profile is not None
@@ -215,12 +227,13 @@ def _render_eval_report(records: list[dict], profile: RepoProfile | None = None)
             f"| `{e}` | {mean:.2f} | {solved}/{len(rows)} | {applied}/{len(rows)} | {tin:,} | {tout:,} ({treason:,}) "
             f"| {lat:.0f}s | ${cost:.4f} |"
         )
+    cache_note = f" (${per_cache} / 1M cached reads)" if float(per_cache or 0) > 0 else ""
     lines += [
         "",
-        f"Cost is an estimate at MiniMax list price ${per_in} / 1M input and ${per_out} / 1M output "
+        f"Cost is an estimate at MiniMax list price ${per_in} / 1M input{cache_note} and ${per_out} / 1M output "
         "tokens (reasoning tokens bill as output); set `MINIMAX_PRICE_INPUT_PER_MTOK` / "
-        "`MINIMAX_PRICE_OUTPUT_PER_MTOK` to re-price. Failed calls still count toward cost. "
-        "Mean reward counts a failed call as `0.0`.",
+        "`MINIMAX_PRICE_OUTPUT_PER_MTOK` (or `MINIMAX_SYNTH_PRICE_*` for synth models) to re-price. "
+        "Failed calls still count toward cost. Mean reward counts a failed call as `0.0`.",
         "",
         "Each cell is a single sample at temperature 0.1, so repeated runs vary (a task solved at one "
         "level can fail at another, or in a rerun). Read the per-level totals as indicative, not as "
@@ -555,6 +568,7 @@ def _append_early_p1_reject(
     cost_usd: float,
     prompt_tokens: int,
     completion_tokens: int,
+    cached_tokens: int = 0,
     parsed_output: dict | None = None,
     artifacts_shown: list | None = None,
 ) -> None:
@@ -572,7 +586,8 @@ def _append_early_p1_reject(
         "blindnessCheck": "pass",
         "parsedOutput": parsed_output or {"passed": False, "reason": reason},
         "costUsd": cost_usd,
-        "tokens": {"input": prompt_tokens, "output": completion_tokens},
+        "tokens": {"input": prompt_tokens, "output": completion_tokens, "cached": cached_tokens},
+        "cachedTokens": cached_tokens,
     }
     if artifacts_shown is not None:
         ev["artifactsShown"] = artifacts_shown
@@ -995,6 +1010,10 @@ def _cmd_generate_propose(
     seen_bug_sites: set[tuple[str, str]] = set()
     seen_refactor_sites: set[tuple[str, str]] = set()
     bucket_minimax_spent: dict[str, float] = {}
+    total_minimax_spent = 0.0
+    max_minimax_usd = float(getattr(args, "max_minimax_usd", 0.0) or 0.0)
+    judge_prov = str(getattr(args, "judge_provider", "") or "").strip().lower()
+    judge_override_chain = [judge_prov, "minimax"] if judge_prov else None
     peers: list[dict] = (
         [
             {
@@ -1058,6 +1077,12 @@ def _cmd_generate_propose(
     journey_lines: list[str] = []
     review_escalations: list[dict] = []
     for idx, (slot_type, slot_style, dim) in enumerate(proposal_slots, 1):
+        if max_minimax_usd > 0.0 and total_minimax_spent >= max_minimax_usd:
+            print(
+                f"==> [{idx}/{propose_count}] Stopping batch: MiniMax spend "
+                f"${total_minimax_spent:.4f} >= cap ${max_minimax_usd:.2f}"
+            )
+            break
         item_t0 = time.monotonic()
         item_id = f"prop-{idx:02d}"
         sub_cap_bucket = (
@@ -1201,12 +1226,14 @@ def _cmd_generate_propose(
                 smell_candidate=selected_smell,
             )
             if not prop.passed or prop.contract is None:
+                prop_cached = int(getattr(prop, "cached_tokens", 0) or 0)
                 bucket_minimax_spent[sub_cap_bucket] = round(
                     bucket_minimax_spent.get(sub_cap_bucket, 0.0) + prop.cost_usd, 6
                 )
+                total_minimax_spent = round(total_minimax_spent + prop.cost_usd, 6)
                 print(
                     f"    Head 0 REJECTED: {prop.rejection_reason} "
-                    f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
+                    f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cached={prop_cached:,}, cost=${prop.cost_usd:.4f})"
                 )
                 if use_orchestrated:
                     _append_early_p1_reject(
@@ -1221,6 +1248,7 @@ def _cmd_generate_propose(
                         cost_usd=prop.cost_usd,
                         prompt_tokens=prop.prompt_tokens,
                         completion_tokens=prop.completion_tokens,
+                        cached_tokens=prop_cached,
                         artifacts_shown=[
                             {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
                         ],
@@ -1243,6 +1271,7 @@ def _cmd_generate_propose(
                         "promptTokens": prop.prompt_tokens,
                         "completionTokens": prop.completion_tokens,
                         "reasoningTokens": prop.reasoning_tokens,
+                        "cachedTokens": prop_cached,
                         "estimatedCostUsd": prop.cost_usd,
                         "latencyMs": prop.latency_ms,
                     }
@@ -1259,9 +1288,11 @@ def _cmd_generate_propose(
             )
 
             if contract.slug in curated_slugs:
+                prop_cached = int(getattr(prop, "cached_tokens", 0) or 0)
                 bucket_minimax_spent[sub_cap_bucket] = round(
                     bucket_minimax_spent.get(sub_cap_bucket, 0.0) + prop.cost_usd, 6
                 )
+                total_minimax_spent = round(total_minimax_spent + prop.cost_usd, 6)
                 reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
                 print(f"    REJECTED: {reason}")
                 if use_orchestrated:
@@ -1277,6 +1308,7 @@ def _cmd_generate_propose(
                         cost_usd=prop.cost_usd,
                         prompt_tokens=prop.prompt_tokens,
                         completion_tokens=prop.completion_tokens,
+                        cached_tokens=prop_cached,
                         parsed_output={"passed": False, "slug": contract.slug, "reason": reason},
                         artifacts_shown=[
                             {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
@@ -1301,6 +1333,7 @@ def _cmd_generate_propose(
                         "promptTokens": prop.prompt_tokens,
                         "completionTokens": prop.completion_tokens,
                         "reasoningTokens": prop.reasoning_tokens,
+                        "cachedTokens": prop_cached,
                         "estimatedCostUsd": prop.cost_usd,
                         "latencyMs": prop.latency_ms,
                     }
@@ -1331,10 +1364,12 @@ def _cmd_generate_propose(
             tot_in = prop.prompt_tokens + synth.total_prompt_tokens
             tot_out = prop.completion_tokens + synth.total_completion_tokens
             tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
+            tot_cached = int(getattr(prop, "cached_tokens", 0) or 0) + int(getattr(synth, "total_cached_tokens", 0) or 0)
             synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
             bucket_minimax_spent[sub_cap_bucket] = round(
                 bucket_minimax_spent.get(sub_cap_bucket, 0.0) + synth_cost, 6
             )
+            total_minimax_spent = round(total_minimax_spent + synth_cost, 6)
             tot_cost = synth_cost
             tot_lat = prop.latency_ms + synth.latency_ms
 
@@ -1357,6 +1392,7 @@ def _cmd_generate_propose(
                         cost_usd=synth_cost,
                         prompt_tokens=tot_in,
                         completion_tokens=tot_out,
+                        cached_tokens=tot_cached,
                         parsed_output={"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
                     )
                 entries.append(
@@ -1381,6 +1417,7 @@ def _cmd_generate_propose(
                         "promptTokens": tot_in,
                         "completionTokens": tot_out,
                         "reasoningTokens": tot_reason,
+                        "cachedTokens": tot_cached,
                         "estimatedCostUsd": tot_cost,
                         "latencyMs": tot_lat,
                     }
@@ -1413,6 +1450,9 @@ def _cmd_generate_propose(
                 bucket_minimax_spent[sub_cap_bucket] = round(
                     bucket_minimax_spent.get(sub_cap_bucket, 0.0) + amb_refine_cost, 6
                 )
+                total_minimax_spent = round(total_minimax_spent + amb_refine_cost, 6)
+                if amb_solver_provider == "minimax":
+                    total_minimax_spent = round(total_minimax_spent + amb_solver_cost, 6)
                 synth_cost = round(synth_cost + amb_refine_cost, 6)
                 tot_cost = round(synth_cost + amb_solver_cost, 6)
                 tot_in += amb_in
@@ -1489,7 +1529,8 @@ def _cmd_generate_propose(
                         "model": synth.model_used,
                         "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
                         "costUsd": synth_cost,
-                        "tokens": {"input": tot_in, "output": tot_out},
+                        "tokens": {"input": tot_in, "output": tot_out, "cached": tot_cached if slot_type != "bugfix" else 0},
+                        "cachedTokens": tot_cached if slot_type != "bugfix" else 0,
                     },
                 )
                 item_events.append(ev_sp)
@@ -1556,7 +1597,10 @@ def _cmd_generate_propose(
                             instruction_style=getattr(active_contract, "instruction_style", slot_style),
                             router_brief={"taskType": slot_type, "targetModules": active_contract.target_modules},
                             sub_cap_bucket=sub_cap_bucket,
+                            override_chain=judge_override_chain,
                         )
+                        if j_res.provider == "minimax":
+                            total_minimax_spent = round(total_minimax_spent + j_res.cost_usd, 6)
                         tot_cost = round(tot_cost + j_res.cost_usd, 6)
                         tot_in += j_res.prompt_tokens
                         tot_out += j_res.completion_tokens
@@ -1611,6 +1655,8 @@ def _cmd_generate_propose(
                                 v = pr.output.verdict if pr.output else "uncertain"
                                 votes.append(v)
                                 tot_cost = round(tot_cost + pr.cost_usd, 6)
+                                if pr.provider == "minimax":
+                                    total_minimax_spent = round(total_minimax_spent + pr.cost_usd, 6)
                                 ev_jp = append_event(
                                     ledger,
                                     {
@@ -1691,9 +1737,11 @@ def _cmd_generate_propose(
                             tot_in += rev_synth.total_prompt_tokens
                             tot_out += rev_synth.total_completion_tokens
                             tot_reason += rev_synth.total_reasoning_tokens
+                            tot_cached += int(getattr(rev_synth, "total_cached_tokens", 0) or 0)
                             bucket_minimax_spent[sub_cap_bucket] = round(
                                 bucket_minimax_spent.get(sub_cap_bucket, 0.0) + rev_synth.estimated_cost_usd, 6
                             )
+                            total_minimax_spent = round(total_minimax_spent + rev_synth.estimated_cost_usd, 6)
                             tot_cost = round(tot_cost + rev_synth.estimated_cost_usd, 6)
                             tot_lat += rev_synth.latency_ms
                             if rev_synth.accepted and not rev_synth.fallback_used:
@@ -1948,6 +1996,7 @@ def _cmd_generate_propose(
                 "promptTokens": tot_in,
                 "completionTokens": tot_out,
                 "reasoningTokens": tot_reason,
+                "cachedTokens": tot_cached if slot_type != "bugfix" else 0,
                 "estimatedCostUsd": tot_cost,
                 "latencyMs": tot_lat,
             }
@@ -1972,8 +2021,9 @@ def _cmd_generate_propose(
         "p2pExpectedPassed": integrity.get("p2p_expected_passed"),
         "modelUsed": model_used,
         "reasoningEffort": effort_used,
-        "proposedCount": propose_count,
+        "proposedCount": len(entries),
         "acceptedCount": accepted_cnt,
+        "cachedTokens": sum(int(e.get("cachedTokens", 0) or 0) for e in entries),
         "totalCostUsd": total_cost,
         "entries": entries,
     }
@@ -2732,6 +2782,17 @@ def build_parser() -> argparse.ArgumentParser:
         default="technical",
         help="Comma-separated instruction styles to cycle over (technical,business)",
     )
+    gen.add_argument(
+        "--max-minimax-usd",
+        type=float,
+        default=0.0,
+        help="Stop proposing additional slots once MiniMax spend reaches this USD cap (0 = disabled)",
+    )
+    gen.add_argument(
+        "--judge-provider",
+        default="",
+        help="Optional primary Judge provider override (e.g. gemini)",
+    )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")
     val.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
@@ -2792,6 +2853,10 @@ def build_parser() -> argparse.ArgumentParser:
     req.add_argument("--harbor", action="store_true", help="Seal accepted tasks with Docker harbor run")
     req.add_argument("--ledger-out", default="", help="Write v2 hash-chained ledger or router calibration JSON")
     req.add_argument("--report-out", default="", help="Write Markdown journey summary report")
+    req.add_argument("--model", default="", help="With --live: override MINIMAX_SYNTH_MODEL")
+    req.add_argument("--request-id", default="", help="With --file: comma-separated request IDs to execute")
+    req.add_argument("--max-minimax-usd", type=float, default=0.0, help="Stop once MiniMax spend reaches this USD cap")
+    req.add_argument("--judge-provider", default="", help="Optional primary Judge provider override (e.g. gemini)")
 
     res = sub.add_parser("resume", help="Process human review decisions from review.json with P1 gate veto")
     res.add_argument("--review", required=True, help="Path to forgebench.review/v1 JSON with escalations[]")
@@ -2911,6 +2976,13 @@ def _cmd_request(args: argparse.Namespace) -> int:
     else:
         print("ERROR: request requires --text, --file, or --simulate --ledger", file=sys.stderr)
         return 1
+
+    req_id_filter = {r.strip() for r in str(getattr(args, "request_id", "") or "").split(",") if r.strip()}
+    if req_id_filter:
+        items = [it for it in items if str(it.get("id") or it.get("itemId") or "") in req_id_filter]
+        if not items:
+            print(f"ERROR: no matching requests for --request-id {sorted(req_id_filter)}", file=sys.stderr)
+            return 1
 
     def _item_profile_name(item: dict) -> str:
         p = str(item.get("profile") or "").strip()
@@ -3134,9 +3206,19 @@ def _cmd_request(args: argparse.Namespace) -> int:
     journey_lines: list[str] = []
     entries: list[dict] = []
     want_docker = bool(getattr(args, "harbor", False))
+    req_model = str(getattr(args, "model", "") or "").strip() or None
+    req_max_mm = float(getattr(args, "max_minimax_usd", 0.0) or 0.0)
+    req_judge_prov = str(getattr(args, "judge_provider", "") or "").strip().lower()
+    req_judge_chain = [req_judge_prov, "minimax"] if req_judge_prov else None
 
     with ExitStack() as stack:
         for idx_i, item in enumerate(items, 1):
+            if req_max_mm > 0.0 and float(ledger.get("minimaxCostUsd") or 0.0) >= req_max_mm:
+                print(
+                    f"==> Stopping request batch: MiniMax spend "
+                    f"${float(ledger.get('minimaxCostUsd') or 0.0):.4f} >= cap ${req_max_mm:.2f}"
+                )
+                break
             iid = str(item.get("id") or item.get("itemId") or f"req-{idx_i:02d}")
             txt = str(item.get("text") or "")
             prof_name = _item_profile_name(item)
@@ -3242,6 +3324,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "itemId": iid,
                     "text": txt,
                     "profile": prof_name,
+                    "model_override": req_model,
                     "p2p_files": ctx["p2p_files"],
                     "p2p_checksums": ctx["p2p_checksums"],
                 },
@@ -3252,6 +3335,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 memory_lessons=ctx["lessons"],
                 gate_runner=_gate_runner,
                 sub_cap_bucket="request_demo",
+                judge_override_chain=req_judge_chain,
             )
             journey_lines.append(res_item.journey_line)
             print(res_item.journey_line)
@@ -3276,6 +3360,11 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 sum(float(ev.get("costUsd") or 0.0) for ev in (ledger.get("events") or []) if ev.get("itemId") == iid),
                 6,
             )
+            item_cached = sum(
+                int(ev.get("cachedTokens") or (ev.get("tokens") or {}).get("cached") or 0)
+                for ev in (ledger.get("events") or [])
+                if ev.get("itemId") == iid
+            )
             entries.append(
                 {
                     "index": idx_i,
@@ -3285,6 +3374,11 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "instructionStyle": getattr(contract, "instruction_style", "business") if contract else "business",
                     "slug": contract.slug if contract else None,
                     "title": contract.title if contract else None,
+                    "modelUsed": (
+                        cand.synthesis.model_used
+                        if (cand and cand.synthesis)
+                        else (req_model or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3"))
+                    ),
                     "accepted": accepted,
                     "status": res_item.status,
                     "policyRule": res_item.decision.rule,
@@ -3292,6 +3386,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "validation": stashed.get("validation"),
                     "docker": stashed.get("docker"),
                     "ambiguity": stashed.get("ambiguity"),
+                    "cachedTokens": item_cached,
                     "estimatedCostUsd": item_cost,
                 }
             )
@@ -3300,6 +3395,9 @@ def _cmd_request(args: argparse.Namespace) -> int:
     ledger["recordedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ledger["proposedCount"] = len(entries)
     ledger["acceptedCount"] = accepted_cnt
+    ledger["cachedTokens"] = sum(int(e.get("cachedTokens", 0) or 0) for e in entries)
+    if req_model:
+        ledger["modelUsed"] = req_model
     ledger["entries"] = entries
     ok_chain, chain_err = verify_ledger(ledger)
     if not ok_chain:

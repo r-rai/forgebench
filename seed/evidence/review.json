@@ -1,0 +1,19 @@
+{
+  "schema": "forgebench.review/v1",
+  "exportedAt": "2026-12-04T21:00:44+00:00",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "decisions": [],
+  "escalations": [
+    {
+      "escalationId": "esc-prop-05",
+      "itemId": "prop-05",
+      "slug": "click-result-exit-exception-assertions",
+      "taskType": "feature",
+      "policyRule": "P10",
+      "reason": "revise_unavailable_revise",
+      "decision": null,
+      "note": "Action 'escalate' triggered under P10 (revise_unavailable_revise) after Judge uncertainty or panel evaluation ({'taskType': 'feature', 'revisionRounds': 2, 'reason': 'revise_unavailable_revise'}).",
+      "decidedAt": null
+    }
+  ]
+}

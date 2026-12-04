@@ -203,3 +203,80 @@ def test_h7_author_roles_cannot_be_reassigned() -> None:
     reg = ProviderRegistry(modes=base_modes, env={"MINIMAX_API_KEY": "mm-test", "GEMINI_API_KEY": "gm-test", "GEMINI_MODEL_ID": "gemini-3.8-flash"})
     for role in sorted(AUTHOR_ROLES):
         assert reg.resolve_role_chain(role) == ["minimax"]
+
+
+def test_m4_pricing_all_three_paths_with_cached_tokens(monkeypatch) -> None:
+    from backend import cli as cli_mod
+    from backend.factory.synthesizer import (
+        BlindDualHeadSynthesizer,
+        estimate_cost_usd,
+        estimate_synth_cost_usd,
+    )
+
+    # 100k prompt tokens (40k cached @ $0.05/1M + 60k uncached @ $0.80/1M) + 20k output @ $3.10/1M
+    # = 0.002 + 0.048 + 0.062 = $0.112
+    expected_usd = 0.112
+    fake_usage = SimpleNamespace(
+        prompt_tokens=100_000,
+        completion_tokens=20_000,
+        prompt_tokens_details=SimpleNamespace(cached_tokens=40_000),
+        completion_tokens_details=SimpleNamespace(reasoning_tokens=5_000),
+    )
+    fake_resp = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content='{"ok": true}'), finish_reason="stop")],
+        usage=fake_usage,
+    )
+
+    monkeypatch.delenv("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", raising=False)
+
+    # Path 1: providers.py (ProviderRegistry)
+    reg = ProviderRegistry(
+        modes=load_modes(),
+        env={"MINIMAX_API_KEY": "mm-test", "MINIMAX_SYNTH_MODEL": "MiniMax-M4"},
+        client_factory=lambda *_: _FakeClient(lambda **kw: fake_resp),
+    )
+    assert reg.estimate_provider_cost("minimax", 100_000, 20_000, model="MiniMax-M4", cached_tokens=40_000) == pytest.approx(expected_usd)
+    res = reg.call_role("router", [{"role": "user", "content": "route"}], override_chain=["minimax"])
+    assert res.ok
+    assert res.model == "MiniMax-M4"
+    assert res.cached_tokens == 40_000
+    assert res.cost_usd == pytest.approx(expected_usd)
+
+    # Path 2: synthesizer.py (estimate_synth_cost_usd, estimate_cost_usd, _record_completion_telemetry)
+    assert estimate_synth_cost_usd(100_000, 20_000, model="MiniMax-M4", cached_tokens=40_000) == pytest.approx(expected_usd)
+    assert estimate_cost_usd(100_000, 20_000, model="MiniMax-M4", cached_tokens=40_000) == pytest.approx(expected_usd)
+    tel: dict = {}
+    BlindDualHeadSynthesizer._record_completion_telemetry(fake_resp, "MiniMax-M4", tel)
+    assert tel["cachedTokens"] == 40_000
+    assert tel["costUsd"] == pytest.approx(expected_usd)
+
+    # Path 3: cli.py report pricing
+    report_md = cli_mod._render_eval_report(
+        [
+            {
+                "slug": "click-demo-m4",
+                "evalModel": "MiniMax-M4",
+                "evalRecordedAt": "2026-12-05T00:00:00Z",
+                "validation": {"p2pTotal": 100},
+                "evalMatrix": [
+                    {
+                        "reasoningEffort": "medium",
+                        "reward": 1.0,
+                        "f2pPassed": 5,
+                        "f2pTotal": 5,
+                        "promptTokens": 100_000,
+                        "completionTokens": 20_000,
+                        "reasoningTokens": 5_000,
+                        "cachedTokens": 40_000,
+                        "latencyMs": 1000,
+                        "costUsd": expected_usd,
+                        "outcome": "solved",
+                    }
+                ],
+            }
+        ]
+    )
+    assert "$0.80 / 1M input ($0.05 / 1M cached reads) and $3.10 / 1M output" in report_md
+    assert "$0.1120" in report_md

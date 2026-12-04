@@ -73,9 +73,9 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 | **Reusability proof (`marshmallow@4.4.0` features)** | `4` tasks (`27` F2P; `44/46` AST mutants killed; `1192/1192` P2P) | [`docs/VALIDATION-EVIDENCE.md`](docs/VALIDATION-EVIDENCE.md) |
 | **Total committed Harbor inventory** | `19` packages (`13` click + `6` marshmallow; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) | [`seed/evidence/variation.json`](seed/evidence/variation.json) |
 | **Docker repeatability & packaging parity** | `114/114` Docker runs (`0.000` variance across `3` nop + `3` oracle trials/task); `5/5` curated SHA-256 identical (`bdd630ca9cb6`) | [`seed/evidence/repeatability.json`](seed/evidence/repeatability.json) |
-| **Factory run scorecard (`31` runs)** | `91` proposed → `14` accepted (`15.38%` yield; `$13.64` ledger spend, `$0.97`/accepted task; `feature 64→10`, `bugfix 13→4`, `refactor 14→0`) | [`seed/evidence/factory-scorecard.json`](seed/evidence/factory-scorecard.json) |
+| **Factory run scorecard (`33` runs)** | `103` proposed → `14` accepted (`13.59%` yield; `$15.30` ledger spend: `$13.64` across `31` M3 runs + `$1.67` across `2` M4 orchestrated click runs, `$1.09`/accepted task; `feature 76→10`, `bugfix 13→4`, `refactor 14→0`) | [`seed/evidence/factory-scorecard.json`](seed/evidence/factory-scorecard.json) |
 | **Behavioral orthogonality** | `19/19` diagonal pass, `0/799` off-diagonal F2P passes (`0/106` base control) | [`seed/evidence/orthogonality.json`](seed/evidence/orthogonality.json) |
-| **Contamination & blindness audits** | `0` contamination hits (`14` generated tasks); `29` runs / `43` checks / `0` blindness violations | [`seed/evidence/contamination.json`](seed/evidence/contamination.json), [`seed/evidence/blindness-audit.json`](seed/evidence/blindness-audit.json) |
+| **Contamination & blindness audits** | `0` contamination hits (`14` generated tasks); `31` runs / `52` checks / `0` blindness violations | [`seed/evidence/contamination.json`](seed/evidence/contamination.json), [`seed/evidence/blindness-audit.json`](seed/evidence/blindness-audit.json) |
 | **Reward-hack & bugfix leak probes** | `3/3` reward-hack probes `0.0`; `4/4` bugfix leak probes PASS | `scripts/probe_reward_hacks.sh`, `scripts/probe_bugfix_leaks.sh` |
 | **Empirical difficulty spread (`19/19`)** | `6 reject (saturated) / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`; `bugfix`: `0R/0E/0M/4H` format-limited) | [`seed/evidence/difficulty.json`](seed/evidence/difficulty.json) |
 
@@ -83,11 +83,11 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 
 | What the explainer asks for | Where ForgeBench shows it |
 | :--- | :--- |
-| "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `31` recorded factory runs: `91` proposals → `14` accepted, with every rejection reason in a ledger ([5-gate failure gallery](docs/FAILURE-GALLERY.md)). |
+| "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `33` recorded factory runs: `103` proposals → `14` accepted, with every rejection reason in a ledger ([5-gate failure gallery](docs/FAILURE-GALLERY.md)). |
 | Task anatomy: requirement + reference code + tests | `instruction.md`, `solution/feature.patch`, and `tests/` (`test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`) in every Harbor package |
 | Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `114/114` repeat runs with `0.000` variance ([per-task evidence](docs/VALIDATION-EVIDENCE.md)) |
 | Meaningful variation, not cosmetic (a "Black Friday" vs. "Christmas" banner is weak) | `5` behaviour dimensions mapped to different modules, a novelty gate (AST Jaccard `< 0.45`), and a cross-task check: `0/799` off-diagonal F2P passes, so no task's tests are satisfied by another task's solution |
-| Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `43` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
+| Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `52` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
 
 **How rewards are decided:** every reward comes from deterministic `pytest` in the separate Harbor verifier (`tests/grade.py`): `0.0` if any P2P test fails, otherwise `passed_F2P / total_F2P`. The LLM Judge only curates. It decides whether a gate-passing candidate ships (accept, revise or escalate to a human), never sets a reward, and cannot override a failed gate.
 
@@ -131,13 +131,13 @@ ForgeBench's submission suite is `feature` tasks. The pipeline can also build `b
 
 ## Provenance & Honest Disclosures
 
-All `14` factory-generated tasks (`MiniMax-M3` + `gemini-3.8-flash` Judge/Router) and `5` deterministic curated baseline tasks ship with full ledgers, calibration metrics, and post-emission manual fix records. Format-limited difficulty labels, `6` saturated feature tasks, `2` historical `P15` drops, `1` replay policy divergence, and all `8` Tier 1/Tier 2 cuts (including the `0`-sealed `refactor` pipeline) are documented in full in [`docs/DISCLOSURES.md`](docs/DISCLOSURES.md) and [`docs/MANUAL-FIXES.md`](docs/MANUAL-FIXES.md).
+All `14` factory-generated tasks (`MiniMax-M3` + `gemini-3.8-flash` Judge/Router) and `5` deterministic curated baseline tasks ship with full ledgers, calibration metrics, and post-emission manual fix records. An orchestrated `MiniMax-M4` click batch (`10` mining + `2` request proposals, `$1.67` total) ran `2` proposals through Docker `nop=0.0`/`oracle=1.0` before hitting `P1`/`P10` gates and MiniMax `529`/`429` cluster/plan limits (`0` M4 tasks accepted; all `11` click submission tasks stay M3-authored/curated). Format-limited difficulty labels, `6` saturated feature tasks, `2` historical `P15` drops, `1` replay policy divergence, and Tier 1/Tier 2 cuts (including the `0`-sealed `refactor` pipeline) are documented in full in [`docs/DISCLOSURES.md`](docs/DISCLOSURES.md) and [`docs/MANUAL-FIXES.md`](docs/MANUAL-FIXES.md).
 
 ## Sponsor Technologies, AI Tools & Libraries
 
 | Name | Category | Role |
 | :--- | :--- | :--- |
-| `MiniMax-M3` | Runtime AI model (`https://api.minimax.io/v1`) | Sole factory author (`head0`, `headA_ref`, `headB`, `headR`, `bugsmith`) across `feature`, `bugfix`, `refactor` |
+| `MiniMax-M3` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Factory author (`MiniMax-M3` authored all `14` shipped generated tasks; `MiniMax-M4` priced at `$0.80`/`$3.10`/`$0.05` per 1M and exercised in orchestrated click mining + request runs, `0` accepted) |
 | `MiniMax-M3.1-Flash` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Candidate evaluation arena (`v3-edit-blocks` harness in `docs/EVAL-MATRIX.md`: `12` technical tasks on Flash, `7` W9/W10 tasks on M4) |
 | `Google Gemini (gemini-3.8-flash)` | Runtime AI model (`GEMINI_API_KEY`) | Router (`thinking=low`), ambiguity blind solvers (`thinking=medium`), and calibrated Judge (`thinking=medium`) |
 | `Groq` | Free-tier AI model (`GROQ_API_KEY`) | Free-tier fallback & multi-family Judge panel slot (`$0.00` spend) |

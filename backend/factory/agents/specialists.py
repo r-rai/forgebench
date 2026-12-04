@@ -32,6 +32,7 @@ class Candidate:
     cost_usd: float = 0.0
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    cached_tokens: int = 0
     error: str | None = None
 
 
@@ -89,6 +90,8 @@ class FeatureSpecialist(Specialist):
             prop = self.synthesizer.propose_contract(
                 dimension,
                 existing_contracts=brief.get("existing_contracts") or [],
+                model_override=brief.get("model_override"),
+                reasoning_effort=brief.get("reasoning_effort"),
                 negative_feedback=feedback,
                 instruction_style=instr_style,
                 request_context=req_ctx,
@@ -100,16 +103,19 @@ class FeatureSpecialist(Specialist):
                     cost_usd=prop.cost_usd,
                     prompt_tokens=prop.prompt_tokens,
                     completion_tokens=prop.completion_tokens,
+                    cached_tokens=prop.cached_tokens,
                     error=prop.rejection_reason or "Head 0 failed",
                 )
             contract = prop.contract
             prop_cost = prop.cost_usd
             prop_in = prop.prompt_tokens
             prop_out = prop.completion_tokens
+            prop_cached = prop.cached_tokens
         else:
             prop_cost = 0.0
             prop_in = 0
             prop_out = 0
+            prop_cached = 0
 
         fb_names = "; ".join(
             f"{fb.get('criterion', '')} ({fb.get('test', '')})"
@@ -124,6 +130,8 @@ class FeatureSpecialist(Specialist):
             blueprint=brief.get("blueprint"),
             demo_mode=bool(brief.get("demo_mode", False)),
             peer_tasks=brief.get("peer_tasks"),
+            model_override=brief.get("model_override"),
+            reasoning_effort=brief.get("reasoning_effort"),
             p2p_files=brief.get("p2p_files"),
             p2p_checksums=brief.get("p2p_checksums"),
             judge_feedback_names=fb_names,
@@ -140,6 +148,7 @@ class FeatureSpecialist(Specialist):
             cost_usd=round(prop_cost + synth.estimated_cost_usd, 6),
             prompt_tokens=prop_in + synth.total_prompt_tokens,
             completion_tokens=prop_out + synth.total_completion_tokens,
+            cached_tokens=prop_cached + synth.total_cached_tokens,
             error=synth.rejection_reason,
         )
 

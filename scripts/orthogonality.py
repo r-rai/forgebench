@@ -108,6 +108,11 @@ def summarize(slugs: list[str], cells: list[dict]) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=pathlib.Path, default=DEFAULT_OUT)
+    parser.add_argument(
+        "--only-missing",
+        action="store_true",
+        help="Reuse already-recorded cells from --out and evaluate only cells involving new tasks",
+    )
     args = parser.parse_args()
 
     from backend.factory.profile import load_profile, profile_for_repo_url  # read-only reuse
@@ -118,6 +123,18 @@ def main() -> int:
         print("no harbor_tasks/*/task.toml found", file=sys.stderr)
         return 1
     slugs = [t["slug"] for t in tasks]
+
+    prior_cells: dict[tuple[str, str | None], dict] = {}
+    prior_slugs: set[str] = set()
+    if args.only_missing and args.out.is_file():
+        try:
+            prior = json.loads(args.out.read_text(encoding="utf-8"))
+            prior_slugs = set(prior.get("tasks") or [])
+            for c in prior.get("cells") or []:
+                prior_cells[(str(c.get("testsOf")), c.get("patchOf"))] = c
+        except Exception:
+            prior_cells = {}
+            prior_slugs = set()
 
     # Group tasks by (repo profile, taskType) so features, bugfixes, and refactors pair cleanly (+ base control).
     by_group: dict[tuple[str, str], tuple[object, list[dict]]] = {}
@@ -134,24 +151,38 @@ def main() -> int:
     started = time.monotonic()
 
     for (repo_slug, _task_type), (prof, group_tasks) in by_group.items():
-        verifier = WorktreeVerifier(profile=prof)
+        verifier: WorktreeVerifier | None = None
         for tests_task in group_tasks:
             for patch_task in [*group_tasks, None]:
                 patch_of = patch_task["slug"] if patch_task else None
-                res = _evaluate(verifier, patch_task["patch"] if patch_task else None, tests_task)
-                cell = {
-                    "testsOf": tests_task["slug"],
-                    "patchOf": patch_of,
-                    "repo": repo_slug,
-                    "patchApplied": res.patch_applied,
-                    "f2pPassed": res.f2p_passed,
-                    "f2pTotal": res.f2p_total,
-                    "f2pResults": res.f2p_results,
-                }
+                key = (tests_task["slug"], patch_of)
+                if (
+                    args.only_missing
+                    and key in prior_cells
+                    and tests_task["slug"] in prior_slugs
+                    and (patch_of is None or patch_of in prior_slugs)
+                ):
+                    cell = prior_cells[key]
+                else:
+                    if verifier is None:
+                        verifier = WorktreeVerifier(profile=prof)
+                    res = _evaluate(verifier, patch_task["patch"] if patch_task else None, tests_task)
+                    cell = {
+                        "testsOf": tests_task["slug"],
+                        "patchOf": patch_of,
+                        "repo": repo_slug,
+                        "patchApplied": res.patch_applied,
+                        "f2pPassed": res.f2p_passed,
+                        "f2pTotal": res.f2p_total,
+                        "f2pResults": res.f2p_results,
+                    }
+                    print(
+                        f"[{repo_slug}] tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
+                        f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}",
+                        flush=True,
+                    )
                 cells.append(cell)
                 repo_cells_map.setdefault(repo_slug, []).append(cell)
-                print(f"[{repo_slug}] tests={tests_task['slug']:<34} patch={patch_of or '(none)':<34} "
-                      f"{res.f2p_passed}/{res.f2p_total} applied={res.patch_applied}", flush=True)
         repo_slugs_map.setdefault(repo_slug, []).extend(t["slug"] for t in group_tasks)
 
     for repo_slug, group_slugs in repo_slugs_map.items():

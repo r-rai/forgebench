@@ -21,6 +21,7 @@ from .blueprints import BLUEPRINTS, FeatureContract, TaskBlueprint
 from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, UpstreamCheckResult
 from .governance.access import ContextBroker, check_write_scope
 from .profile import RepoProfile, load_profile
+from .providers import extract_cached_tokens
 from .tasktypes import get_task_type_spec
 from .tasktypes.blackbox_gate import check_blackbox_tests, collect_public_package_exports
 from .tasktypes.leak_gate import check_leak_gate
@@ -179,6 +180,7 @@ class ProposalResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     reasoning_tokens: int = 0
+    cached_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: int = 0
 
@@ -269,6 +271,7 @@ class SynthesisResult:
     total_prompt_tokens: int = 0
     total_completion_tokens: int = 0
     total_reasoning_tokens: int = 0
+    total_cached_tokens: int = 0
     estimated_cost_usd: float = 0.0
 
 
@@ -385,38 +388,66 @@ def _classify_eval_outcome(res) -> tuple[str, str | None]:
     return "applied; new tests failed", None
 
 
-def estimate_cost_usd(prompt_tokens: int, completion_tokens: int) -> float:
+def _read_price_env(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def _minimax_model_rates(model: str = "") -> tuple[float, float, float]:
+    """Return (input_per_mtok, output_per_mtok, cached_read_per_mtok) for a MiniMax model."""
+    model_l = model.lower()
+    if "flash" in model_l:
+        return (
+            _read_price_env("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15),
+            _read_price_env("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60),
+            _read_price_env("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", 0.0),
+        )
+    if "m4" in model_l:
+        return (
+            _read_price_env("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.80),
+            _read_price_env("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 3.10),
+            _read_price_env("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.05),
+        )
+    if model_l:
+        return (
+            _read_price_env("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.30),
+            _read_price_env("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 1.20),
+            _read_price_env("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.03),
+        )
+    return (
+        _read_price_env("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15),
+        _read_price_env("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60),
+        _read_price_env("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", 0.0),
+    )
+
+
+def estimate_cost_usd(
+    prompt_tokens: int,
+    completion_tokens: int,
+    model: str = "",
+    cached_tokens: int = 0,
+) -> float:
     """List-price estimate; completion_tokens includes reasoning tokens (billed as output)."""
-
-    def _price(name: str, default: float) -> float:
-        try:
-            return float(os.environ.get(name, default))
-        except ValueError:
-            return default
-
-    per_in = _price("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15)
-    per_out = _price("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60)
-    return round((prompt_tokens * per_in + completion_tokens * per_out) / 1_000_000, 6)
+    per_in, per_out, per_cache = _minimax_model_rates(model)
+    cached_in = max(0, min(int(cached_tokens or 0), int(prompt_tokens or 0)))
+    uncached_in = max(0, int(prompt_tokens or 0) - cached_in)
+    return round((uncached_in * per_in + cached_in * per_cache + completion_tokens * per_out) / 1_000_000, 6)
 
 
 def estimate_synth_cost_usd(
-    prompt_tokens: int, completion_tokens: int, model: str = ""
+    prompt_tokens: int,
+    completion_tokens: int,
+    model: str = "",
+    cached_tokens: int = 0,
 ) -> float:
-    """Cost estimate for synthesis models (M3 promo $0.30/$1.20 or Flash $0.15/$0.60 per 1M)."""
-
-    def _price(name: str, default: float) -> float:
-        try:
-            return float(os.environ.get(name, default))
-        except ValueError:
-            return default
-
-    if "flash" in model.lower():
-        per_in = _price("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15)
-        per_out = _price("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60)
-    else:
-        per_in = _price("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.30)
-        per_out = _price("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 1.20)
-    return round((prompt_tokens * per_in + completion_tokens * per_out) / 1_000_000, 6)
+    """Cost estimate for synthesis models (M4 $0.80/$3.10/$0.05, M3 $0.30/$1.20, Flash $0.15/$0.60 per 1M)."""
+    eff_model = model or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
+    per_in, per_out, per_cache = _minimax_model_rates(eff_model)
+    cached_in = max(0, min(int(cached_tokens or 0), int(prompt_tokens or 0)))
+    uncached_in = max(0, int(prompt_tokens or 0) - cached_in)
+    return round((uncached_in * per_in + cached_in * per_cache + completion_tokens * per_out) / 1_000_000, 6)
 
 
 def _strip_think_tags(text: str) -> str:
@@ -1152,6 +1183,7 @@ class BlindDualHeadSynthesizer:
         usage = getattr(resp, "usage", None)
         prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
         completion_toks = int(getattr(usage, "completion_tokens", 0) or 0)
+        cached_toks = extract_cached_tokens(usage)
         details = getattr(usage, "completion_tokens_details", None)
         reasoning_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
         tel["attempts"] = tel.get("attempts", 0) + 1
@@ -1159,9 +1191,12 @@ class BlindDualHeadSynthesizer:
         tel["promptTokens"] = tel.get("promptTokens", 0) + prompt_toks
         tel["completionTokens"] = tel.get("completionTokens", 0) + completion_toks
         tel["reasoningTokens"] = tel.get("reasoningTokens", 0) + reasoning_toks
+        tel["cachedTokens"] = tel.get("cachedTokens", 0) + cached_toks
         tel["costUsd"] = round(
             tel.get("costUsd", 0.0)
-            + estimate_synth_cost_usd(prompt_toks, completion_toks, model),
+            + estimate_synth_cost_usd(
+                prompt_toks, completion_toks, model, cached_tokens=cached_toks
+            ),
             6,
         )
 
@@ -1744,6 +1779,7 @@ class BlindDualHeadSynthesizer:
         total_in = 0
         total_out = 0
         total_reason = 0
+        total_cached = 0
         total_cost = 0.0
         live_rounds: list[dict] = []
         extra_fb = ""
@@ -1773,6 +1809,7 @@ class BlindDualHeadSynthesizer:
             total_in += int(hb_tel.get("promptTokens", 0) or 0)
             total_out += int(hb_tel.get("completionTokens", 0) or 0)
             total_reason += int(hb_tel.get("reasoningTokens", 0) or 0)
+            total_cached += int(hb_tel.get("cachedTokens", 0) or 0)
             total_cost = round(total_cost + float(hb_tel.get("costUsd", 0.0) or 0.0), 6)
 
             if test_py is None or not nodes:
@@ -1849,6 +1886,7 @@ class BlindDualHeadSynthesizer:
                     total_prompt_tokens=total_in,
                     total_completion_tokens=total_out,
                     total_reasoning_tokens=total_reason,
+                    total_cached_tokens=total_cached,
                     estimated_cost_usd=total_cost,
                 )
 
@@ -2120,6 +2158,7 @@ class BlindDualHeadSynthesizer:
         total_in = 0
         total_out = 0
         total_reason = 0
+        total_cached = 0
         total_cost = 0.0
         last_reason = "Proposal failed"
 
@@ -2144,6 +2183,7 @@ class BlindDualHeadSynthesizer:
             total_in += tel.get("promptTokens", 0)
             total_out += tel.get("completionTokens", 0)
             total_reason += tel.get("reasoningTokens", 0)
+            total_cached += tel.get("cachedTokens", 0)
             total_cost = round(total_cost + tel.get("costUsd", 0.0), 6)
 
             raw = resp.choices[0].message.content or ""
@@ -2192,6 +2232,7 @@ class BlindDualHeadSynthesizer:
                             prompt_tokens=total_in,
                             completion_tokens=total_out,
                             reasoning_tokens=total_reason,
+                            cached_tokens=total_cached,
                             cost_usd=total_cost,
                             latency_ms=int((time.monotonic() - t0) * 1000),
                         )
@@ -2231,6 +2272,7 @@ class BlindDualHeadSynthesizer:
             prompt_tokens=total_in,
             completion_tokens=total_out,
             reasoning_tokens=total_reason,
+            cached_tokens=total_cached,
             cost_usd=total_cost,
             latency_ms=int((time.monotonic() - t0) * 1000),
         )
@@ -2275,6 +2317,7 @@ class BlindDualHeadSynthesizer:
         total_prompt_tokens = 0
         total_completion_tokens = 0
         total_reasoning_tokens = 0
+        total_cached_tokens = 0
         estimated_cost_usd = 0.0
         repairs = 0
         note = (
@@ -2298,8 +2341,8 @@ class BlindDualHeadSynthesizer:
                     prev_tests_b: str | None = None
                     prev_nodes_b: list[str] | None = None
                     for round_idx, temp in ((1, 0.1), (2, 0.2)):
-                        tel_a: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
-                        tel_b: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "costUsd": 0.0}
+                        tel_a: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
+                        tel_b: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
                         with ThreadPoolExecutor(max_workers=2) as pool:
                             fut_a = pool.submit(
                                 self._synthesize_head_a,
@@ -2328,6 +2371,7 @@ class BlindDualHeadSynthesizer:
                         total_prompt_tokens += tel_a["promptTokens"] + tel_b["promptTokens"]
                         total_completion_tokens += tel_a["completionTokens"] + tel_b["completionTokens"]
                         total_reasoning_tokens += tel_a["reasoningTokens"] + tel_b["reasoningTokens"]
+                        total_cached_tokens += tel_a["cachedTokens"] + tel_b["cachedTokens"]
                         estimated_cost_usd = round(
                             estimated_cost_usd + tel_a["costUsd"] + tel_b["costUsd"], 6
                         )
@@ -2506,6 +2550,7 @@ class BlindDualHeadSynthesizer:
             total_prompt_tokens=total_prompt_tokens,
             total_completion_tokens=total_completion_tokens,
             total_reasoning_tokens=total_reasoning_tokens,
+            total_cached_tokens=total_cached_tokens,
             estimated_cost_usd=estimated_cost_usd,
         )
 
@@ -2694,6 +2739,7 @@ class BlindDualHeadSynthesizer:
                 usage = getattr(resp, "usage", None)
                 prompt_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
                 completion_toks = int(getattr(usage, "completion_tokens", 0) or 0)
+                cached_toks = extract_cached_tokens(usage)
                 details = getattr(usage, "completion_tokens_details", None)
                 usage_out.update(
                     finishReason=finish,
@@ -2701,8 +2747,14 @@ class BlindDualHeadSynthesizer:
                     promptTokens=prompt_toks,
                     completionTokens=completion_toks,
                     reasoningTokens=int(getattr(details, "reasoning_tokens", 0) or 0),
+                    cachedTokens=cached_toks,
                     apiLatencyMs=max(1, int((time.monotonic() - t0) * 1000)),
-                    costUsd=estimate_cost_usd(prompt_toks, completion_toks),
+                    costUsd=estimate_cost_usd(
+                        prompt_toks,
+                        completion_toks,
+                        model=candidate_model,
+                        cached_tokens=cached_toks,
+                    ),
                 )
             raw = resp.choices[0].message.content or ""
             edits, parse_err = parse_search_replace_blocks(raw)

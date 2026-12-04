@@ -39,11 +39,36 @@ class ProviderCallResult:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     reasoning_tokens: int = 0
+    cached_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: int = 0
     reasoning_effort: str | None = None
     hops: list[ProviderHop] = field(default_factory=list)
     error: str | None = None
+
+
+def extract_cached_tokens(usage: Any) -> int:
+    """Extract cached input token count from `usage.prompt_tokens_details.cached_tokens`."""
+    if usage is None:
+        return 0
+    details = (
+        usage.get("prompt_tokens_details")
+        if isinstance(usage, Mapping)
+        else getattr(usage, "prompt_tokens_details", None)
+    )
+    if details is None:
+        raw_top = (
+            usage.get("cache_read_input_tokens")
+            if isinstance(usage, Mapping)
+            else getattr(usage, "cache_read_input_tokens", None)
+        )
+        return max(0, int(raw_top or 0))
+    raw = (
+        details.get("cached_tokens")
+        if isinstance(details, Mapping)
+        else getattr(details, "cached_tokens", None)
+    )
+    return max(0, int(raw or 0))
 
 
 def estimate_tokens(text: str) -> int:
@@ -298,24 +323,35 @@ class ProviderRegistry:
         prompt_tokens: int,
         completion_tokens: int,
         model: str = "",
+        cached_tokens: int = 0,
     ) -> float:
         base_prov = "minimax" if provider == "minimax-flash" else provider
+        cached_in = max(0, min(int(cached_tokens or 0), int(prompt_tokens or 0)))
+        uncached_in = max(0, int(prompt_tokens or 0) - cached_in)
         if base_prov == "groq":
             return 0.0
         if base_prov == "gemini":
             budget = self._provider_budget("gemini")
             in_p = float(budget.get("inputPricePerMtok") or 0.0)
             out_p = float(budget.get("outputPricePerMtok") or 0.0)
-            return round((prompt_tokens * in_p + completion_tokens * out_p) / 1_000_000, 6)
+            cache_p = float(budget.get("cachedInputPricePerMtok") or 0.0)
+            return round((uncached_in * in_p + cached_in * cache_p + completion_tokens * out_p) / 1_000_000, 6)
 
         # MiniMax
-        if "flash" in model.lower() or provider == "minimax-flash":
+        model_l = model.lower()
+        if "flash" in model_l or provider == "minimax-flash":
             in_p = float(self.env.get("MINIMAX_PRICE_INPUT_PER_MTOK", 0.15))
             out_p = float(self.env.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60))
+            cache_p = float(self.env.get("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", 0.0))
+        elif "m4" in model_l:
+            in_p = float(self.env.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.80))
+            out_p = float(self.env.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 3.10))
+            cache_p = float(self.env.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.05))
         else:
             in_p = float(self.env.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.30))
             out_p = float(self.env.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 1.20))
-        return round((prompt_tokens * in_p + completion_tokens * out_p) / 1_000_000, 6)
+            cache_p = float(self.env.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.03))
+        return round((uncached_in * in_p + cached_in * cache_p + completion_tokens * out_p) / 1_000_000, 6)
 
     def reserve_call(
         self,
@@ -569,9 +605,12 @@ class ProviderRegistry:
             usage = getattr(resp, "usage", None)
             p_toks = int(getattr(usage, "prompt_tokens", 0) or 0)
             c_toks = int(getattr(usage, "completion_tokens", 0) or 0)
+            cached_toks = extract_cached_tokens(usage)
             details = getattr(usage, "completion_tokens_details", None)
             r_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
-            actual_cost = self.estimate_provider_cost(prov, p_toks, c_toks, model=model_id)
+            actual_cost = self.estimate_provider_cost(
+                prov, p_toks, c_toks, model=model_id, cached_tokens=cached_toks
+            )
             self.reconcile_call(prov, res_est, actual_cost, sub_cap_bucket=sub_cap_bucket)
 
             content = (resp.choices[0].message.content or "") if getattr(resp, "choices", None) else ""
@@ -585,6 +624,7 @@ class ProviderRegistry:
                 prompt_tokens=p_toks,
                 completion_tokens=c_toks,
                 reasoning_tokens=r_toks,
+                cached_tokens=cached_toks,
                 cost_usd=actual_cost,
                 latency_ms=latency_ms,
                 reasoning_effort=effort,
