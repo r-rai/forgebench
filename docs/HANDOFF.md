@@ -40,6 +40,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | Add-ons A1–A8, merged `main` review/P0–P2 fixes, rubric audit (`7.6/10`) + `SCORE-PLAN` | L, M×2, S |
 | Pivot | — | `opus` | `TASK-TYPES-PLAN`, `ORCHESTRATION-PLAN` v1.0 (Parts G/H) → v1.1 → v1.2 (Gemini `$10` cap) | M×4, S×2 |
 | Freeze | — | `opus` | E2E review of W5–W12 `main` (`d0c2320`): gates, Docker spot-check, replay, Studio, policy probes → R1–R8 (read-only, no code edits) | M |
+| Freeze | — | `opus` | Judge review of `main` (`dcf63bb`): fresh-clone tests 157/157, `VERIFY_SUBMIT` PASS, Docker quickstart + 2 nop/oracle spot-checks OK; flagged repo-rule compliance + missing public repo (read-only) | M |
 
 ## Recent Decisions & Verified Outcomes
 - **GET `/api/tasks` Fix:** Forwarded `taskType` & `instructionStyle` on `TaskPackageSummary` in `backend/app/main.py`, unlocking `bugfix (4)` & `business (7)` Studio filter pills + assertions in `test_smoke.py`.

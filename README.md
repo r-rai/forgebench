@@ -1,6 +1,6 @@
 # ForgeBench
 
-Manual RLVR coding benchmarks leak via memorized PRs and coupled tests. ForgeBench is a governed, profile-driven task factory (`pallets/click@8.5.1`, `marshmallow-code/marshmallow@4.4.0`) that synthesizes multi-type coding tasks (**feature**, **bugfix**, and **refactor**) under blind agent isolation, deterministic Harbor `v0.25.0` gates (which strictly veto), and calibrated LLM Judges.
+Manual RLVR coding benchmarks leak via memorized PRs and coupled tests. ForgeBench is a **reusable coding-task factory, not a hand-made task set**. It reads a repository, proposes new features, and writes each task package: requirement (`instruction.md`), reference code (`solution/feature.patch`) and tests (`tests/`). Blind author agents write the parts, and deterministic Harbor `v0.25.0` gates (which always veto) prove every task gradable before it ships. **The submission suite is built on `pallets/click@8.5.1`.** The same pipeline, plugged into `marshmallow-code/marshmallow@4.4.0` with nothing changed but a profile file, shows that it can switch repositories.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,36 @@ flowchart LR
   REQ["Business Request / Mining Slot"] --> RTR["Router (Gemini, thinking=low)"] --> H0
 ```
 
-**Across both repos (Feature Freeze):** **19 Harbor tasks** (`13 pallets/click@8.5.1` + `6 marshmallow-code/marshmallow@4.4.0`; `14` factory-generated + `5` curated baseline; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) · **Scorecard (`31` runs):** `91 proposed → 14 accepted` (`15.38%` yield; `$13.64` total ledger spend, **`$0.97`/accepted task**; `feature 64→10`, `bugfix 13→4 [30.77%]`, `refactor 14→0` Tier 2 cut; detailed `factoryRuns[]` subset shows `11 of 31` runs: `47 → 14` at `$6.84`) · **`114/114` Docker repeatability (`0.000` variance)** + identical packaging SHA-256 · **`19/19` diag / `0/799` off-diag orthogonality** (`0/106` base control) · **`0` contamination hits** across all `14` generated tasks · **`29` runs / `43` checks / `0` blindness violations** · **`4/4` bug-fix leak probes PASS** · **`3/3` reward-hack probes `0.0`** · **v3 difficulty (`19/19` evaluated):** `6 reject / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`, `0/3` hard format-limited; `bugfix`: `0R/0E/0M/4H`, `4/4` format-limited).
+## Submission Suite & Reusability Proof
+
+| Set | Tasks | Role |
+| :--- | :--- | :--- |
+| **Submission suite: `pallets/click@8.5.1` feature tasks** | **`11`** (`6` factory-generated + `5` curated baseline) | The Track 1 deliverable: new behaviour on the unmodified release commit, absent upstream, across all `5` click dimensions (`constraints 2`, `param_types 2`, `lifecycle 2`, `formatting 2`, `testing 3`). All `11` score Docker `nop = 0.0` / `oracle = 1.0` with `P2P = 2434/2434`. |
+| Reusability proof: `marshmallow-code/marshmallow@4.4.0` | `4` feature tasks | The same factory code with a second profile (`backend/factory/profiles/marshmallow.json`): `P2P = 1192/1192`, `nop 0.0` / `oracle 1.0`. |
+| Extension (outside Track 1 scope) | `4` bug-fix tasks (`2` click + `2` marshmallow) | The Participant Guide puts bug fixes out of scope, so these aren't part of the submission suite. They show the pipeline's procedural defect injection through a history-scrubbed `environment/base.patch`. |
+| Refactor pipeline | `0` sealed | Built and run, and `4` candidates passed every deterministic gate, but none was sealed (see Disclosed Cuts). |
+
+## How ForgeBench Answers the Track 1 Brief
+
+| What the explainer asks for | Where ForgeBench shows it |
+| :--- | :--- |
+| "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `31` recorded factory runs: `91` proposals → `14` accepted, with every rejection reason in a ledger. |
+| Task anatomy: requirement + reference code + tests | `instruction.md`, `solution/feature.patch`, and `tests/` (`test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`) in every Harbor package |
+| Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `114/114` repeat runs with `0.000` variance |
+| Meaningful variation, not cosmetic (a "Black Friday" vs. "Christmas" banner is weak) | `5` behaviour dimensions mapped to different modules, a novelty gate (AST Jaccard `< 0.45`), and a cross-task check: `0/799` off-diagonal F2P passes, so no task's tests are satisfied by another task's solution |
+| Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `43` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
+
+**How rewards are decided:** every reward comes from deterministic `pytest` in the separate Harbor verifier (`tests/grade.py`): `0.0` if any P2P test fails, otherwise `passed_F2P / total_F2P`. The LLM Judge only curates. It decides whether a gate-passing candidate ships (accept, revise or escalate to a human), never sets a reward, and cannot override a failed gate.
+
+## Bring Your Own Repo
+
+1. Write `backend/factory/profiles/<name>.json`: clone URL, release tag + full `baseCommit`, `srcRoot` / `package` / `testsRoot`, test command and extra test dependencies, the environment Dockerfile lines, and which modules map to each of the `5` variation dimensions (with a one-line behaviour description). `marshmallow.json` is a complete example.
+2. Clone the repo at that commit into `.cache/<name>` (`git clone <cloneUrl> .cache/<name> && git -C .cache/<name> checkout <baseCommit>`).
+3. Run the factory: `.venv/bin/python -m backend.cli generate --profile <name> --propose 8 --live --harbor --task-types feature,bugfix,refactor --styles technical,business`, then `validate --profile <name> --harbor`.
+
+**Current limits:** Python repos with a `pytest` suite only (cartography and mutation testing use Python's `ast`). The profile is written by hand. The `5` variation dimensions are a fixed vocabulary that each profile maps onto its own modules.
+
+**All `19` committed tasks (Feature Freeze):** **19 Harbor tasks** (`13 pallets/click@8.5.1` + `6 marshmallow-code/marshmallow@4.4.0`; `14` factory-generated + `5` curated baseline; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) · **Scorecard (`31` runs):** `91 proposed → 14 accepted` (`15.38%` yield; `$13.64` total ledger spend, **`$0.97`/accepted task**; `feature 64→10`, `bugfix 13→4 [30.77%]`, `refactor 14→0` Tier 2 cut; detailed `factoryRuns[]` subset shows `11 of 31` runs: `47 → 14` at `$6.84`) · **`114/114` Docker repeatability (`0.000` variance)** + identical packaging SHA-256 · **`19/19` diag / `0/799` off-diag orthogonality** (`0/106` base control) · **`0` contamination hits** across all `14` generated tasks · **`29` runs / `43` checks / `0` blindness violations** · **`4/4` bug-fix leak probes PASS** · **`3/3` reward-hack probes `0.0`** · **v3 difficulty (`19/19` evaluated):** `6 reject / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`, `0/3` hard format-limited; `bugfix`: `0R/0E/0M/4H`, `4/4` format-limited).
 
 **Quickstart (Docker — single command, Studio + Demo Mode at `:8000`):**
 ```bash
@@ -47,7 +76,7 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 
 ## Task Types, Instruction Styles & Orchestration (`§8.2` & `P1–P15`)
 
-ForgeBench supports three task types (`feature`, `bugfix`, `refactor`) and two instruction styles (`technical`, `business`), governed by `backend/factory/tasktypes/` and deterministic orchestrator policy rules (`docs/GOVERNANCE.md`):
+ForgeBench's submission suite is `feature` tasks. The pipeline can also build `bugfix` tasks (a disclosed extension; bug fixes are outside Track 1 scope) and has a `refactor` pipeline (`0` sealed). It supports two instruction styles (`technical`, `business`), governed by `backend/factory/tasktypes/` and deterministic orchestrator policy rules (`docs/GOVERNANCE.md`):
 
 | Gate | `feature` (`15` in suite) | `bugfix` (`4` in suite) | `refactor` (`Tier 2` — pipeline verified, `0` sealed) |
 | :--- | :--- | :--- | :--- |

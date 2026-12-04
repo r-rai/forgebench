@@ -1,5 +1,11 @@
 # Hackathon Specification — ForgeBench (Innodata AI Hackathon 2026)
 
+> **Freeze amendment (4 Dec 2026, owner decision).** The §1 rules match the official Participant Guide and still apply to the submission. §2–§4 describe the H1 plan (7 tasks), and current numbers live in `README.md` and `docs/HANDOFF.md`. What shipped, measured against those rules:
+> - **Submission suite (fully within §1):** `11` `pallets/click@8.5.1` feature tasks (`6` factory-generated + `5` curated). Each starts from the unmodified `base_commit`, adds behaviour absent upstream, and scores Docker `nop 0.0` / `oracle 1.0`.
+> - **Reusability proof:** `4` `marshmallow@4.4.0` feature tasks, made by the same pipeline with a second profile. They answer the explainer's ask for a reusable pipeline that can switch repositories. They are not a second foundation repo.
+> - **Extension, outside Track 1 scope:** `4` bug-fix tasks that apply `environment/base.patch` to the pinned commit. They are disclosed, and they are not part of the submission suite.
+> - **LLM Judge:** curation only. Every reward still comes from deterministic `pytest` (`tests/grade.py`), so the §5 "no LLM-as-a-judge grading" non-goal holds.
+
 ## 1. Event, Track Archetype & Judging Alignment
 - **Hackathon Name & Deadline:** Innodata AI Hackathon 2026 — **6 December 2026, 11:55 PM IST** (internal submit target: 6 December 2026, 9:55 PM IST)
 - **Track Archetype:** `Web App` + `AI Agent / CLI` (Dual-Surface: reproducible Python `forgebench` CLI factory for automated Docker grading + FastAPI/React Interactive Benchmark Studio)
@@ -54,7 +60,7 @@
 - **Secret patterns:** MiniMax `sk-api-...` and `sk-cp-...` keys are covered by `sk-[A-Za-z0-9_-]{20,}` in `scripts/secret-patterns.txt` (verify during H1 freeze).
 
 ## 5. Explicit Non-Goals (Cut Before Building)
-- [x] No bug-fix task generation, historical PR scraping, or modified starting repositories (strictly prohibited by Track 1 rules).
-- [x] No multi-repository sprawl (`colinhacks/zod`, `jsoncpp`, or arbitrary web frameworks)—100% depth on `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`.
+- [x] No bug-fix task generation, historical PR scraping, or modified starting repositories (strictly prohibited by Track 1 rules). *Holds for the submission suite. `4` procedural bug-fix tasks ship as a disclosed extension outside it. No PRs are scraped.*
+- [x] No multi-repository sprawl (`colinhacks/zod`, `jsoncpp`, or arbitrary web frameworks)—100% depth on `pallets/click@cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`. *Holds for the submission suite (click only). `marshmallow` appears only as the reusability proof, built from the same pipeline with a second profile.*
 - [x] No user authentication, OAuth login walls, billing, or database-backed multi-tenant accounts.
-- [x] No LLM-as-a-judge grading—100% of rewards come from deterministic `pytest` execution (`fail_to_pass.json` + `pass_to_pass.json`).
+- [x] No LLM-as-a-judge grading—100% of rewards come from deterministic `pytest` execution (`fail_to_pass.json` + `pass_to_pass.json`). *Still true: the Gemini Judge only curates candidates, and deterministic gates veto it.*
