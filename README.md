@@ -16,12 +16,21 @@ flowchart LR
 
 **Across both repos (Feature Freeze):** **19 Harbor tasks** (`13 pallets/click@8.5.1` + `6 marshmallow-code/marshmallow@4.4.0`; `14` factory-generated + `5` curated baseline; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) · **Scorecard (`31` runs):** `91 proposed → 14 accepted` (`15.38%` yield; `feature 64→10`, `bugfix 13→4 [30.77%]`, `refactor 14→0` Tier 2 cut; Studio `factoryRuns[]`: `47 → 14` across `11` accepted-yielding runs at `$6.84`, `$0.49`/task) · **`114/114` Docker repeatability (`0.000` variance)** + identical packaging SHA-256 · **`19/19` diag / `0/799` off-diag orthogonality** (`0/106` base control) · **`0` contamination hits** across all `14` generated tasks · **`29` runs / `43` checks / `0` blindness violations** · **`4/4` bug-fix leak probes PASS** · **`3/3` reward-hack probes `0.0`** · **v3 difficulty (`19/19` evaluated):** `6 reject / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`, `0/3` hard format-limited; `bugfix`: `0R/0E/0M/4H`, `4/4` format-limited).
 
-**Quickstart (3 commands):**
+**Quickstart (Docker — single command, Studio + Demo Mode at `:8000`):**
+```bash
+git clone https://github.com/r-rai/forgebench.git && cd forgebench
+docker build -t forgebench . && docker run --rm -p 8000:7860 forgebench
+```
+*(The container listens on port `7860` per `Dockerfile`; `-p 8000:7860` exposes the Studio at `http://127.0.0.1:8000`.)*
+
+**Quickstart (Local source on a fresh clone):**
 ```bash
 git clone https://github.com/r-rai/forgebench.git && cd forgebench && cp .env.example .env
-.venv/bin/python -m backend.cli validate --profile click --harbor   # + --profile marshmallow
-.venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8000  # Studio + Demo Mode at :8000
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # includes harbor==0.25.0
+(cd frontend && npm ci && npm run build)                                     # builds frontend/dist/ served at /
+.venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8000            # Studio + Demo Mode at http://127.0.0.1:8000
 ```
+*(Optional CLI validation: `.venv/bin/python -m backend.cli validate --profile click --harbor`, or `--profile marshmallow`.)*
 
 **Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
 
