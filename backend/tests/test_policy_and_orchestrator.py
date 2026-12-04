@@ -442,3 +442,56 @@ def test_p13_and_p15_yield_to_p10_once_panel_votes_recorded() -> None:
     after_panel = {**base_state, "panel_votes": ["revise", "accept", "accept"]}
     dec2 = decide(after_panel, events)
     assert dec2.rule == "P10" and dec2.action == "accept"
+
+
+def test_human_accept_fails_closed_when_gates_not_run(tmp_path: pathlib.Path) -> None:
+    """R3: human accept and P7/P10 accept must fail closed when gates were never evaluated."""
+    modes = load_modes()
+
+    # Pure policy checks with gates_evaluated=False
+    d_human = decide(_base_state(gates_evaluated=False, gates_passed=False, human_decision="accept"), [], modes=modes)
+    assert d_human.rule == "P1" and d_human.action == "reject" and d_human.reason == "gates_not_run"
+
+    d_p7 = decide(_base_state(gates_evaluated=False, gates_passed=True), [], modes=modes)
+    assert not (d_p7.rule == "P7" and d_p7.action == "accept")
+
+    d_p10 = decide(
+        _base_state(gates_evaluated=False, gates_passed=True, judge_verdict="uncertain", panel_votes=["accept", "accept", "reject"]),
+        [],
+        modes=modes,
+    )
+    assert not (d_p10.rule == "P10" and d_p10.action == "accept")
+
+    # Resume probe against a copy of seed/evidence/factory-run-request-feature-2.json (req-cli-1 escalated at P5)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    src_ledger = root / "seed" / "evidence" / "factory-run-request-feature-2.json"
+    ledger_copy = json.loads(src_ledger.read_text(encoding="utf-8"))
+    rev_path = tmp_path / "review.json"
+    rev_path.write_text(
+        json.dumps(
+            {
+                "schema": "forgebench.review/v1",
+                "decisions": [],
+                "escalations": [
+                    {
+                        "escalationId": "esc-req-cli-1",
+                        "itemId": "req-cli-1",
+                        "reason": "type_unsupported",
+                        "decision": "accept",
+                        "note": "override attempt without candidate or gates",
+                        "decidedAt": "2026-12-04T12:00:00Z",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    resumed = resume_from_review(ledger_copy, rev_path, reviewer="Test Reviewer", modes=modes)
+    assert len(resumed) == 1
+    assert resumed[0]["itemId"] == "req-cli-1"
+    assert resumed[0]["finalAction"] == "reject"
+    assert resumed[0]["policyRule"] == "P1"
+    assert resumed[0]["reason"] == "gates_not_run"
+    assert resumed[0]["accepted"] is False
+    ok_chain, errs = verify_ledger(ledger_copy)
+    assert ok_chain and not errs

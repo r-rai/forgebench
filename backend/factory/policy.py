@@ -347,10 +347,16 @@ def decide(
 
     # --- 8. P1: Deterministic gate veto (ALWAYS enforce) ---
     gates_evaluated = bool(state.get("gates_evaluated", False))
-    gates_passed = bool(state.get("gates_passed", True))
+    gates_passed = bool(state.get("gates_passed", False))
     human_decision = state.get("human_decision")
-    if (gates_evaluated and not gates_passed) or (human_decision == "accept" and not gates_passed):
-        failed_gate = str(state.get("failed_gate") or "gate_failed")
+    if (gates_evaluated and not gates_passed) or (
+        human_decision == "accept" and (not gates_evaluated or not gates_passed)
+    ):
+        failed_gate = (
+            "gates_not_run"
+            if not gates_evaluated
+            else str(state.get("failed_gate") or "gate_failed")
+        )
         return _apply_mode(
             action="reject",
             rule="P1",
@@ -467,7 +473,7 @@ def decide(
         )
 
     # --- 11. P7: Accept ---
-    if gates_passed and verdict == "accept" and all_ge_3 and mean_score >= 3.5:
+    if gates_evaluated and gates_passed and verdict == "accept" and all_ge_3 and mean_score >= 3.5:
         return _apply_mode(
             action="accept",
             rule="P7",
@@ -545,7 +551,7 @@ def decide(
         accepts = sum(1 for v in panel_votes if v == "accept")
         rejects = sum(1 for v in panel_votes if v == "reject")
         inputs = {"panel": panel_votes, "acceptVotes": accepts, "rejectVotes": rejects, "meanScore": mean_score}
-        if accepts >= 2 and gates_passed:
+        if accepts >= 2 and gates_evaluated and gates_passed:
             return _apply_mode(
                 action="accept",
                 rule="P10",

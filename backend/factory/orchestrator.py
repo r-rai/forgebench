@@ -187,6 +187,11 @@ def _apply_event_to_state(state: dict[str, Any], ev: dict[str, Any]) -> None:
         state["human_decision"] = parsed.get("decision") or ev.get("decision")
 
     elif agent == "orchestrator":
+        if ev.get("name") == "gate all":
+            state["gates_evaluated"] = True
+            state["gates_passed"] = bool(parsed.get("passed", ev.get("verdict") == "pass"))
+            if not state["gates_passed"]:
+                state["failed_gate"] = str(parsed.get("failedGate") or parsed.get("reason") or "gate_failed")
         dec = ev.get("decision") or ev.get("verdict")
         if dec == "revise":
             state["revision_rounds"] = int(state.get("revision_rounds", 0)) + 1
@@ -855,7 +860,7 @@ def resume_from_review(
     # Index latest gate status per itemId from ledger events
     latest_gates: dict[str, tuple[bool, str]] = {}
     for ev in ledger.get("events") or []:
-        if ev.get("agent") == "gates":
+        if ev.get("agent") == "gates" or (ev.get("agent") == "orchestrator" and ev.get("name") == "gate all"):
             iid = str(ev.get("itemId") or ev.get("slug") or "")
             parsed = ev.get("parsedOutput") or {}
             passed = bool(parsed.get("passed", ev.get("verdict") == "pass"))
@@ -895,11 +900,21 @@ def resume_from_review(
             },
         )
 
-        # P1 hard rule: human accept is refused if any deterministic gate failed
-        gates_passed, failed_gate = latest_gates.get(iid, (True, ""))
-        if decision == "accept" and not gates_passed:
+        # P1 hard rule: human accept is refused if deterministic gates never ran or any gate failed
+        if iid in latest_gates:
+            gates_evaluated = True
+            gates_passed, failed_gate = latest_gates[iid]
+        else:
+            gates_evaluated = False
+            gates_passed, failed_gate = False, "gates_not_run"
+        if decision == "accept" and (not gates_evaluated or not gates_passed):
             p1_dec = policy.decide(
-                {"gates_evaluated": True, "gates_passed": False, "failed_gate": failed_gate, "human_decision": "accept"},
+                {
+                    "gates_evaluated": gates_evaluated,
+                    "gates_passed": gates_passed,
+                    "failed_gate": failed_gate,
+                    "human_decision": "accept",
+                },
                 [],
                 modes=eff_modes,
             )
@@ -922,8 +937,8 @@ def resume_from_review(
                     "itemId": iid,
                     "requestedDecision": "accept",
                     "finalAction": "reject",
-                    "policyRule": "P1",
-                    "reason": failed_gate,
+                    "policyRule": p1_dec.rule,
+                    "reason": p1_dec.reason,
                     "accepted": False,
                 }
             )
