@@ -3,11 +3,12 @@ import { CheckCircle2, Factory, XCircle } from "lucide-react";
 import {
   FACTORY_RUN,
   FACTORY_RUNS,
+  FACTORY_SCORECARD,
   type FactoryRun,
   type FactoryRunEntry,
   type FactoryStage,
 } from "../lib/evidenceSnapshot.ts";
-import { entryStageLabel } from "../lib/ledgerHeadline.ts";
+import { computeLedgerHeadline, entryStageLabel } from "../lib/ledgerHeadline.ts";
 
 interface FactoryRunLedgerProps {
   selectedSlug: string;
@@ -85,7 +86,10 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
   );
 
   const visibleRuns = useMemo(() => visibleGroups.flatMap(([, runs]) => runs), [visibleGroups]);
-  const agg = useMemo(() => summarizeRuns(allRuns), [allRuns]);
+  const headline = useMemo(
+    () => computeLedgerHeadline(FACTORY_SCORECARD, allRuns),
+    [allRuns]
+  );
   const shown = useMemo(() => summarizeRuns(visibleRuns), [visibleRuns]);
 
   return (
@@ -100,20 +104,23 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
             <span>Factory Run Ledger</span>
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            Head 0 proposes a new feature contract → Head A (patch, never sees tests) ‖ Head B
-            (tests, never sees the patch) → nop 0.0 / oracle 1.0 agreement → lint, P2P, mutants,
-            novelty → Docker <code className="text-slate-200">harbor run</code>. Every rejection is
-            recorded across all {allRuns.length} run{allRuns.length === 1 ? "" : "s"}.
+            Head 0 proposes a new contract → Head A (patch, never sees tests) ‖ Head B (tests,
+            never sees the patch) → nop 0.0 / oracle 1.0 agreement → lint, P2P, mutants, novelty
+            → Docker <code className="text-slate-200">harbor run</code>. Scorecard totals:{" "}
+            {headline.totalRuns} runs, {headline.proposedCount} → {headline.acceptedCount} (
+            {headline.yieldPct} yield, {fmtUsd(headline.totalCostUsd)} total); showing{" "}
+            {headline.detailedRuns} of {headline.totalRuns} runs below.
           </p>
         </div>
-        {allRuns.length > 0 && (
+        {(allRuns.length > 0 || headline.totalRuns > 0) && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex shrink-0 items-center rounded-full border border-violet-500/40 bg-violet-500/15 px-3 py-1 font-mono text-sm font-bold text-violet-200">
-              {agg.proposedCount} proposed → {agg.acceptedCount} accepted
+              {headline.totalRuns} runs · {headline.proposedCount} → {headline.acceptedCount} (
+              {headline.yieldPct})
             </span>
-            {agg.acceptedCount > 0 && (
+            {headline.acceptedCount > 0 && (
               <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-200 tabular-nums">
-                {fmtUsd(agg.totalCostUsd / agg.acceptedCount)} / accepted task
+                {fmtUsd(headline.costPerAccepted)} / accepted task
               </span>
             )}
           </div>
@@ -142,7 +149,7 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  All repos ({allRuns.length} runs)
+                  All repos ({allRuns.length} of {headline.totalRuns} runs)
                 </button>
                 {groupedRepos.map(([repo, runs]) => {
                   const s = summarizeRuns(runs);

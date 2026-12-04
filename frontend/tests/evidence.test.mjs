@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import {
   CONTAMINATION,
   DIFFICULTY,
   FACTORY_RUN,
   FACTORY_RUNS,
+  FACTORY_SCORECARD,
   ORTHOGONALITY,
   REPEATABILITY,
   VARIATION_MATRIX,
 } from "../src/lib/evidenceSnapshot.ts";
 import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
-import { entryStageLabel } from "../src/lib/ledgerHeadline.ts";
+import { computeLedgerHeadline, entryStageLabel } from "../src/lib/ledgerHeadline.ts";
 import { SEED_TASK_FILES } from "../src/lib/seedFilesSnapshot.ts";
 import {
   REVIEW_SCHEMA,
@@ -160,4 +163,30 @@ test("multi-repo factory runs and repeatability snapshots are consistent", () =>
   for (const slug of SEED_SLUGS) {
     assert.ok(REPEATABILITY.grader.bySlug[slug], `repeatability lacks ${slug}`);
   }
+});
+
+test("Factory Run Ledger headline matches factory-scorecard.json totals", () => {
+  assert.ok(FACTORY_SCORECARD, "FACTORY_SCORECARD missing");
+  const scorecardRaw = JSON.parse(
+    fs.readFileSync(
+      path.resolve(import.meta.dirname, "../../seed/evidence/factory-scorecard.json"),
+      "utf-8"
+    )
+  );
+  const headline = computeLedgerHeadline(FACTORY_SCORECARD, FACTORY_RUNS);
+  assert.equal(headline.totalRuns, scorecardRaw.runCount);
+  assert.equal(headline.totalRuns, 31);
+  assert.equal(headline.detailedRuns, FACTORY_RUNS.length);
+  assert.equal(headline.proposedCount, scorecardRaw.overall.counts.proposed);
+  assert.equal(headline.acceptedCount, scorecardRaw.overall.counts.accepted);
+  assert.equal(headline.yieldRate, scorecardRaw.overall.yield);
+  assert.equal(headline.yieldPct, `${(scorecardRaw.overall.yield * 100).toFixed(2)}%`);
+  assert.equal(headline.costPerAccepted, scorecardRaw.overall.costPerAccepted);
+  assert.equal(headline.totalCostUsd, scorecardRaw.overall.spend.totalCostUsd);
+
+  const ledgerTsx = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../src/components/FactoryRunLedger.tsx"),
+    "utf-8"
+  );
+  assert.equal(ledgerTsx.includes("Every rejection is recorded across all"), false);
 });

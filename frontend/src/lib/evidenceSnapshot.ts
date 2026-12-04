@@ -5589,6 +5589,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
 
 export const FACTORY_SCORECARD: FactoryScorecard | null = {
   "recordedAt": "2026-12-04T09:55:03.670420+00:00",
+  "runCount": 31,
   "proposedCount": 91,
   "acceptedCount": 14,
   "yield": 0.1538,

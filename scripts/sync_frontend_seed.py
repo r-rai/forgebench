@@ -429,6 +429,7 @@ def _scorecard_view(data: dict | None) -> dict | None:
 
     return {
         "recordedAt": data.get("generatedAt"),
+        "runCount": data.get("runCount", len(by_run)),
         "proposedCount": proposed,
         "acceptedCount": accepted,
         "yield": overall.get("yield"),

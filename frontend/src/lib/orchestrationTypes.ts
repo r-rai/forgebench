@@ -70,6 +70,7 @@ export interface ScorecardBreakdownRow {
 
 export interface FactoryScorecard {
   recordedAt: string | null;
+  runCount?: number | null;
   proposedCount?: number | null;
   acceptedCount?: number | null;
   yield: number | null;
