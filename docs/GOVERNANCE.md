@@ -23,6 +23,7 @@
 - **`P9` (Judge reject):** starts in `advisory` per `(taskType, provider)` so rejections escalate to humans until `scripts/judge_calibration.py` records `recall >= 0.75` and `cleanAcceptRate >= 0.75` in `seed/evidence/judge-calibration.json`. Promotion to `enforce` is code-driven only, never manual.
 - **`G4` prompt-injection detector:** starts in `log_only` (logs `wouldHave` without blocking) before moving to `enforce` (`suspicious_input`).
 - **Tamper-evident ledgers (`G11`):** Starting at `schemaVersion: 2`, every ledger event carries `prevHash` (genesis `"0" * 64`) and `hash = sha256(canonical_json_without_hash)`, with `headHash` recorded in the ledger header. Existing `v1` ledgers are preserved as historical records without rewriting history. Task lifecycle states follow `draft -> gated -> judged -> accepted -> published -> quarantined`; exports include `published` tasks only.
+- **Disclosed historical replay divergence:** `25/26` schema-v2 ledgers under `seed/evidence/` replay identically under `backend.cli request --simulate`. `seed/evidence/factory-run-business-marshmallow.json` (`prop-01`, seq `12`) records `P13 panel` while current policy replays `P10 escalate` because `P13` was updated after that run to yield to `P10` once `panel_votes` are present; per `G11`, the recorded ledger is disclosed rather than rewritten.
 
 ---
 

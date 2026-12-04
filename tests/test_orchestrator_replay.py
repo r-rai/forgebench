@@ -9,10 +9,35 @@ import sys
 
 import pytest
 
+from backend.factory.governance.ledger import verify_ledger
 from backend.factory.orchestrator import format_journey_line, simulate_ledger
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FIXTURES_DIR = ROOT / "seed" / "evidence" / "fixtures"
+EVIDENCE_DIR = ROOT / "seed" / "evidence"
+FIXTURES_DIR = EVIDENCE_DIR / "fixtures"
+
+# Disclosed historical policy-evolution divergence: P13 was updated to yield to P10 once panel_votes exist.
+KNOWN_REPLAY_DIVERGENCES: dict[str, list[tuple[str, str, str, str, str]]] = {
+    "factory-run-business-marshmallow.json": [
+        ("prop-01", "P13", "panel", "P10", "escalate"),
+    ],
+}
+
+
+def _discover_v2_evidence_ledgers() -> list[pathlib.Path]:
+    candidates = sorted(EVIDENCE_DIR.glob("factory-run-*.json"))
+    req_run = EVIDENCE_DIR / "request-run.json"
+    if req_run.is_file():
+        candidates.append(req_run)
+    out: list[pathlib.Path] = []
+    for path in sorted(candidates, key=lambda p: p.name):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("schemaVersion") == 2 and data.get("events"):
+            out.append(path)
+    return out
+
+
+V2_EVIDENCE_LEDGERS = _discover_v2_evidence_ledgers()
 
 FIXTURE_LEDGERS = (
     ("ledger-auto-accept.json", "P7", "accept"),
@@ -174,3 +199,39 @@ def test_generate_propose_defaults_to_orchestrated_and_legacy_disables(monkeypat
         else:
             assert data.get("schemaVersion", 1) == 1
             assert data.get("mode") == "propose"
+
+
+def test_v2_evidence_ledger_inventory_count() -> None:
+    assert len(V2_EVIDENCE_LEDGERS) == 26
+
+
+@pytest.mark.parametrize("ledger_path", V2_EVIDENCE_LEDGERS, ids=lambda p: p.name)
+def test_all_v2_evidence_ledgers_replay_exact_or_disclosed_divergence(
+    ledger_path: pathlib.Path,
+) -> None:
+    ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+    ok_chain, errs = verify_ledger(ledger)
+    assert ok_chain and not errs, f"{ledger_path.name} failed G11 integrity check: {errs}"
+
+    summaries = simulate_ledger(ledger)
+    assert summaries, f"{ledger_path.name} produced no item summaries"
+
+    mismatches = [
+        (
+            row["itemId"],
+            dec["recordedRule"],
+            dec["recordedAction"],
+            dec["replayedRule"],
+            dec["replayedAction"],
+        )
+        for row in summaries
+        for dec in row.get("decisions") or []
+        if not dec.get("matched")
+    ]
+
+    expected_div = KNOWN_REPLAY_DIVERGENCES.get(ledger_path.name)
+    if expected_div is not None:
+        assert mismatches == expected_div
+    else:
+        assert mismatches == [], f"{ledger_path.name} replay mismatches: {mismatches}"
+        assert all(row["allMatched"] for row in summaries)
