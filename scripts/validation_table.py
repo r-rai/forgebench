@@ -150,11 +150,12 @@ def render() -> str:
         "",
         _summary_line(marshmallow_rows, "Marshmallow reusability proof"),
         "",
-        "## Scope Note",
+        f"## Scope Note",
         "",
         f"- The `{len(bugfix_rows)}` committed `bugfix` tasks (`{sum(1 for r in bugfix_rows if r['repo'] == 'pallets/click')}` `pallets/click` + "
         f"`{sum(1 for r in bugfix_rows if r['repo'] == 'marshmallow-code/marshmallow')}` `marshmallow-code/marshmallow`) are a disclosed extension outside Track 1 scope and are omitted from the submission suite above. "
         f"All `{rep_summary['taskCount']}` tasks across `harbor_tasks/` passed `{rep_summary['totalRuns']}/{rep_summary['totalRuns']}` Docker repeat runs (`{rep_summary['trialsPerAgent']}` `nop` + `{rep_summary['trialsPerAgent']}` `oracle` per task, `maxVariance = {rep_summary['maxVariance']:.3f}`).",
+        "- See [`docs/FAILURE-GALLERY.md`](FAILURE-GALLERY.md) for 5 rejected `pallets/click` proposals caught by 5 distinct pipeline gates.",
         "",
     ]
     return "\n".join(out)
