@@ -495,3 +495,219 @@ def test_human_accept_fails_closed_when_gates_not_run(tmp_path: pathlib.Path) ->
     assert resumed[0]["accepted"] is False
     ok_chain, errs = verify_ledger(ledger_copy)
     assert ok_chain and not errs
+
+
+def test_orchestrated_runs_end_with_terminal_decision_including_bugfix_revise(
+    monkeypatch, tmp_path: pathlib.Path
+) -> None:
+    """R4: every item in Orchestrator and cli._cmd_generate_propose ends with accept|reject|escalate|defer."""
+    from types import SimpleNamespace
+    import backend.cli as cli_mod
+    from backend.app.schemas import ValidationEvidence
+    from backend.factory.agents.judge import JudgeEvalResult, verify_grounding_map
+    from backend.factory.agents.schemas import JudgeGroundingItem
+    from backend.factory.blueprints import TaskBlueprint
+    from backend.factory.profile import load_profile
+
+    modes = load_modes()
+    terminal_actions = {"accept", "reject", "escalate", "defer"}
+
+    # 1. Orchestrator.run_item paths: accept, gate reject, and budget defer
+    orch = Orchestrator(
+        modes=modes,
+        router=_StubRouter(),  # type: ignore[arg-type]
+        judge=_StubJudge(),  # type: ignore[arg-type]
+        specialists={"feature": _StubSpecialist()},
+    )
+    l_acc = orch.create_ledger(run_id="run-term-acc")
+    r_acc = orch.run_item(
+        {"itemId": "req-acc", "text": "Add demo option"},
+        ledger=l_acc,
+        gate_runner=lambda c: {"passed": True, "nopReward": 0.0, "oracleReward": 1.0},
+    )
+    assert r_acc.decision.action in terminal_actions
+
+    l_rej = orch.create_ledger(run_id="run-term-rej")
+    r_rej = orch.run_item(
+        {"itemId": "req-rej", "text": "Add demo option"},
+        ledger=l_rej,
+        gate_runner=lambda c: {"passed": False, "failedGate": "mutants"},
+    )
+    assert r_rej.decision.action in terminal_actions
+
+    tight_modes = copy.deepcopy(modes)
+    tight_modes["limits"]["maxCalls"] = 1
+    orch_def = Orchestrator(
+        modes=tight_modes,
+        router=_StubRouter(),  # type: ignore[arg-type]
+        judge=_StubJudge(),  # type: ignore[arg-type]
+        specialists={"feature": _StubSpecialist()},
+    )
+    l_def = orch_def.create_ledger(run_id="run-term-def")
+    r_def = orch_def.run_item({"itemId": "req-def", "text": "Add demo option"}, ledger=l_def)
+    assert r_def.decision.action == "defer"
+
+    # 2. cli._cmd_generate_propose bugfix slot hitting P15 revise must escalate cleanly (never drop)
+    monkeypatch.setenv("MINIMAX_API_KEY", "dummy-key-for-unit-test")
+    prof = load_profile("click")
+    contract = FeatureContract(
+        task_id="click-bugfix-revise-probe",
+        slug="click-bugfix-revise-probe",
+        title="Bugfix Revise Escalation Probe",
+        dimension="constraints",
+        task_type="bugfix",
+        instruction_style="business",
+        target_modules=["src/click/core.py"],
+        proposed_symbols=[],
+        public_api_contract=["Command.make_context"],
+        error_contracts=["UsageError"],
+        instruction_md="## Summary\nCommand misses flag check.\n\n## Acceptance criteria\n1. Preserve parent flag.\n",
+    )
+    bp = TaskBlueprint(
+        contract=contract,
+        difficulty="hard",
+        tags=["python", "click", "generated", "bugfix"],
+        feature_patch="diff --git a/src/click/core.py b/src/click/core.py\n+    pass\n",
+        test_feature_py="def test_parent_flag():\n    assert True\n",
+        fail_to_pass=["tests/test_feature.py::test_parent_flag"],
+    )
+    fake_synth = SimpleNamespace(
+        model_used="MiniMax-M3",
+        feature_patch=bp.feature_patch,
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+        novelty_score=1.0,
+        head_a_applied=True,
+        head_b_valid=True,
+        live_rounds=[],
+        blueprint=bp,
+    )
+
+    monkeypatch.setattr(
+        cli_mod,
+        "_run_bugfix_proposal_slot",
+        lambda **kw: (
+            {
+                "contract": contract,
+                "synth": fake_synth,
+                "prop_attempts": 1,
+                "base_patch": "diff --git a/src/click/core.py b/src/click/core.py\n",
+                "extra_tags": ["generated", "bugfix", "escaped"],
+                "extra_metadata": {"task_type": "bugfix"},
+                "bug_source": "procedural",
+                "bug_class": "escaped",
+                "tot_in": 100,
+                "tot_out": 50,
+                "tot_reason": 0,
+                "synth_cost": 0.01,
+                "tot_cost": 0.01,
+                "tot_lat": 1000,
+                "ambiguity_summary": {"k": 2, "valid": 2, "passed": 2, "passedGate": True},
+                "amb_solver_cost": 0.0,
+                "amb_solver_provider": "gemini",
+            },
+            None,
+        ),
+    )
+    stage_dir = tmp_path / "stage_pkg"
+    stage_dir.mkdir()
+    monkeypatch.setattr(
+        cli_mod,
+        "_package_and_verify_gates",
+        lambda *a, **kw: (
+            stage_dir,
+            ValidationEvidence(
+                harborLintPassed=True,
+                nopReward=0.0,
+                oracleReward=1.0,
+                f2pPassed=1,
+                f2pTotal=1,
+                p2pPassed=10,
+                p2pTotal=10,
+                p2pSha256Verified=True,
+                mutantsKilled=0,
+                mutantsTotal=0,
+                noveltyScore=1.0,
+            ),
+            [],
+            {"nopReward": 0.0, "oracleReward": 1.0},
+        ),
+    )
+
+    def _fake_judge_eval(self, **kwargs):
+        out = JudgeOutput(
+            verdict="accept",
+            scores=JudgeScores(realism=5, clarity=5, traceability=2, scope=4, type_fit=5, leakage=5),
+            feedback=[],
+            grounding=[JudgeGroundingItem(requirement="AC1", quote="1. Preserve parent flag.", tests=["test_parent_flag"])],
+        )
+        gc = verify_grounding_map(out.grounding, kwargs["instruction"], kwargs["tests"])
+        gc.traceability_capped = True
+        gc.untested_requirements = ["AC1"]
+        return JudgeEvalResult(
+            ok=True,
+            output=out,
+            citations_valid=True,
+            grounding_check=gc,
+            provider="gemini",
+            model="gemini-3.8-flash",
+            calibrated=True,
+            cost_usd=0.002,
+        )
+
+    monkeypatch.setattr(cli_mod.JudgeAgent, "evaluate", _fake_judge_eval)
+
+    ledger_out = tmp_path / "ledger.json"
+    parser = cli_mod.build_parser()
+    args = parser.parse_args(
+        [
+            "generate",
+            "--profile",
+            "click",
+            "--propose",
+            "1",
+            "--task-types",
+            "bugfix",
+            "--styles",
+            "business",
+            "--dimensions",
+            "constraints",
+            "--live",
+            "--ledger-out",
+            str(ledger_out),
+        ]
+    )
+    rc = cli_mod._cmd_generate_propose(
+        args,
+        output_dir=tmp_path / "out",
+        cartographer=SimpleNamespace(profile=prof),
+        verifier=SimpleNamespace(),
+        synthesizer=SimpleNamespace(),
+        packager=SimpleNamespace(),
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums={"tests/test_basic.py": "abc"},
+        integrity={"p2p_expected_passed": 1},
+    )
+    assert rc == 1
+    written = json.loads(ledger_out.read_text(encoding="utf-8"))
+    ok_chain, errs = verify_ledger(written)
+    assert ok_chain and not errs
+    orch_events = [ev for ev in written["events"] if ev.get("agent") == "orchestrator"]
+    assert orch_events[-1]["decision"] == "escalate"
+    assert orch_events[-1]["policyRule"] == "P10"
+    assert orch_events[-1]["reason"] == "bugfix_revise_unsupported"
+    assert written["entries"][0]["status"] == "escalated"
+
+    replayed = simulate_ledger(written)
+    assert len(replayed) == 1
+    assert replayed[0]["allMatched"] is True
+    assert replayed[0]["finalAction"] in terminal_actions
+    assert replayed[0]["finalAction"] == "escalate"
+
+    review_path = tmp_path / "review.json"
+    assert review_path.is_file()
+    review_data = json.loads(review_path.read_text(encoding="utf-8"))
+    assert review_data["schema"] == "forgebench.review/v1"
+    assert len(review_data["escalations"]) == 1
+    assert review_data["escalations"][0]["slug"] == "click-bugfix-revise-probe"
+    assert review_data["escalations"][0]["reason"] == "bugfix_revise_unsupported"

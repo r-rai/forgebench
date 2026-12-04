@@ -202,7 +202,7 @@ export interface RepeatabilityEvidence {
 }
 
 /** Where a proposal stopped in the factory pipeline. */
-export type FactoryStage = "contract" | "synthesis" | "agreement" | "seal" | "accepted";
+export type FactoryStage = "contract" | "synthesis" | "agreement" | "seal" | "escalated" | "accepted";
 
 export interface FactoryRunEntry {
   index: number;
@@ -215,6 +215,7 @@ export interface FactoryRunEntry {
   proposedSymbols: string[];
   targetModules: string[];
   stage: FactoryStage;
+  policyRule?: string | null;
   accepted: boolean;
   rejectionReason: string | null;
   rounds: number;
@@ -3644,6 +3645,7 @@ export const FACTORY_RUN: FactoryRun | null = {
         "src/click/core.py"
       ],
       "stage": "synthesis",
+      "policyRule": null,
       "accepted": false,
       "rejectionReason": "round 2: Head A failed: Block #2 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1321. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
       "rounds": 2,
@@ -3670,6 +3672,7 @@ export const FACTORY_RUN: FactoryRun | null = {
         "src/click/__init__.py"
       ],
       "stage": "synthesis",
+      "policyRule": null,
       "accepted": false,
       "rejectionReason": "round 1: Head A failed: Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 45. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
       "rounds": 1,
@@ -3695,6 +3698,7 @@ export const FACTORY_RUN: FactoryRun | null = {
         "src/click/formatting.py"
       ],
       "stage": "agreement",
+      "policyRule": null,
       "accepted": false,
       "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
       "rounds": 2,
@@ -3720,6 +3724,7 @@ export const FACTORY_RUN: FactoryRun | null = {
         "src/click/core.py"
       ],
       "stage": "accepted",
+      "policyRule": null,
       "accepted": true,
       "rejectionReason": null,
       "rounds": 1,
@@ -3758,6 +3763,7 @@ export const FACTORY_RUN: FactoryRun | null = {
         "src/click/testing.py"
       ],
       "stage": "accepted",
+      "policyRule": null,
       "accepted": true,
       "rejectionReason": null,
       "rounds": 2,
@@ -3812,6 +3818,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: Block #2 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1321. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 2,
@@ -3838,6 +3845,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 1: Head A failed: Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 45. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 1,
@@ -3863,6 +3871,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/formatting.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -3888,6 +3897,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -3926,6 +3936,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/testing.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 2,
@@ -3977,6 +3988,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "APITimeoutError: Request timed out.",
         "rounds": 1,
@@ -4002,6 +4014,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/fields.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
         "rounds": 2,
@@ -4030,6 +4043,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -4057,6 +4071,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -4082,6 +4097,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
         "rounds": 2,
@@ -4107,6 +4123,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/fields.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -4135,6 +4152,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: Block #6 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1182. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 2,
@@ -4161,6 +4179,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -4212,6 +4231,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -4233,6 +4253,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -4260,6 +4281,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "seal",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "post-seal repo placeholder gate: generated Email test used banned example address (disqualified rather than hand-edited)",
         "rounds": 1,
@@ -4296,6 +4318,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -4336,6 +4359,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -4372,6 +4396,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/fields.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
         "rounds": 2,
@@ -4401,6 +4426,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: Block #6 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 213. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 2,
@@ -4426,6 +4452,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -4468,6 +4495,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: Block #4 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1194. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 2,
@@ -4495,6 +4523,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
         "rounds": 2,
@@ -4522,6 +4551,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -4560,6 +4590,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: SyntaxError in src/click/decorators.py:244: expected an indented block after 'if' statement on line 243",
         "rounds": 2,
@@ -4586,6 +4617,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -4623,6 +4655,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=3/6, p2p_ok=True)",
         "rounds": 2,
@@ -4652,6 +4685,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "accepted",
+        "policyRule": null,
         "accepted": true,
         "rejectionReason": null,
         "rounds": 2,
@@ -4689,6 +4723,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
         "rounds": 2,
@@ -4736,6 +4771,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 2,
@@ -4772,6 +4808,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/fields.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -4800,6 +4837,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
         "rounds": 2,
@@ -4826,6 +4864,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/__init__.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
         "rounds": 2,
@@ -4868,6 +4907,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 0,
@@ -4926,6 +4966,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/testing.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -4963,6 +5004,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/__init__.py"
         ],
         "stage": "synthesis",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -4990,6 +5032,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
         "rounds": 2,
@@ -5054,6 +5097,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/validate.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -5086,6 +5130,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "Head R leak/template gate: APITimeoutError: Request timed out.",
         "rounds": 0,
@@ -5135,6 +5180,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/marshmallow/schema.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -5210,6 +5256,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/core.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -5244,6 +5291,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/types.py"
         ],
         "stage": "agreement",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])",
         "rounds": 2,
@@ -5293,6 +5341,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/formatting.py"
         ],
         "stage": "seal",
+        "policyRule": "P1",
         "accepted": false,
         "rejectionReason": "ambiguity=0/0 passed",
         "rounds": 1,
@@ -5352,7 +5401,8 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "targetModules": [
           "src/click/core.py"
         ],
-        "stage": "seal",
+        "stage": "escalated",
+        "policyRule": "P15",
         "accepted": false,
         "rejectionReason": "Judge/Policy P15: revise (grounding_cap_revise)",
         "rounds": 1,
@@ -5400,6 +5450,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
+        "policyRule": null,
         "accepted": false,
         "rejectionReason": "Head R leak/template gate: Bug report leaks diff-only identifiers: pass",
         "rounds": 0,
@@ -5449,6 +5500,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
           "src/click/types.py"
         ],
         "stage": "accepted",
+        "policyRule": "P7",
         "accepted": true,
         "rejectionReason": null,
         "rounds": 1,
@@ -5508,7 +5560,8 @@ export const FACTORY_RUNS: FactoryRun[] = [
         "targetModules": [
           "src/click/formatting.py"
         ],
-        "stage": "seal",
+        "stage": "escalated",
+        "policyRule": "P15",
         "accepted": false,
         "rejectionReason": "Judge/Policy P15: revise (grounding_cap_revise)",
         "rounds": 1,

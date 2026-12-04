@@ -1056,6 +1056,7 @@ def _cmd_generate_propose(
 
     entries: list[dict] = []
     journey_lines: list[str] = []
+    review_escalations: list[dict] = []
     for idx, (slot_type, slot_style, dim) in enumerate(proposal_slots, 1):
         item_t0 = time.monotonic()
         item_id = f"prop-{idx:02d}"
@@ -1461,7 +1462,11 @@ def _cmd_generate_propose(
             judge_verdict_str = "skip"
             policy_rule = "LEGACY"
             judge_summary: dict | None = None
+            terminal_action = "accept" if len(gate_failures) == 0 else "reject"
 
+            # Note: _cmd_generate_propose mirrors the Orchestrator decision loop instead of calling
+            # Orchestrator.run_item because batch proposal drives BlindDualHeadSynthesizer/BugSmith/
+            # RefactorSpecialist, ambiguity, and Docker staging directly while sharing policy.decide.
             if use_orchestrated and ledger is not None and judge_agent is not None:
                 item_events: list[dict] = []
                 item_state: dict = {
@@ -1773,9 +1778,76 @@ def _cmd_generate_propose(
                                 continue
                         break
 
+                    # R4: Never drop an item in a non-terminal state (e.g. bugfix revise).
+                    if dec.action not in ("accept", "reject", "escalate", "defer"):
+                        esc_reason = (
+                            "bugfix_revise_unsupported"
+                            if (dec.action == "revise" and slot_type == "bugfix")
+                            else f"revise_unavailable_{dec.action}"
+                        )
+                        ev_rev_skip = append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "specialist",
+                                "round": rev_round,
+                                "name": "revise_skipped",
+                                "provider": "deterministic",
+                                "model": synth.model_used,
+                                "parsedOutput": {
+                                    "taskType": getattr(active_contract, "task_type", slot_type),
+                                    "status": "revise_skipped",
+                                    "reason": esc_reason,
+                                    "priorRule": dec.rule,
+                                    "priorAction": dec.action,
+                                },
+                                "costUsd": 0.0,
+                            },
+                        )
+                        item_events.append(ev_rev_skip)
+                        _apply_event_to_state(item_state, ev_rev_skip)
+                        dec = policy.decide(item_state, item_events, modes=modes)
+                        policy_rule = dec.rule
+                        ev_dec_esc = append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "orchestrator",
+                                "round": rev_round,
+                                "name": f"decide {dec.rule}",
+                                "decision": dec.action,
+                                "verdict": dec.action,
+                                "policyRule": dec.rule,
+                                "reason": dec.reason,
+                                "mode": dec.mode,
+                                "inputsUsed": dec.inputs_used,
+                                "explanation": dec.explanation,
+                                "wouldHave": dec.would_have,
+                                "costUsd": 0.0,
+                            },
+                        )
+                        item_events.append(ev_dec_esc)
+                        _apply_event_to_state(item_state, ev_dec_esc)
+
+                    terminal_action = dec.action
+                    if dec.action == "escalate":
+                        review_escalations.append(
+                            {
+                                "escalationId": f"esc-{item_id}",
+                                "itemId": item_id,
+                                "slug": active_contract.slug,
+                                "taskType": getattr(active_contract, "task_type", slot_type),
+                                "policyRule": dec.rule,
+                                "reason": dec.reason,
+                                "decision": None,
+                                "note": (dec.explanation or "")[:280],
+                                "decidedAt": None,
+                            }
+                        )
                     if dec.action != "accept":
                         gate_failures.append(f"Judge/Policy {dec.rule}: {dec.action} ({dec.reason})")
                 else:
+                    terminal_action = dec.action
                     policy_rule = dec.rule
                     ev_dec_fail = append_event(
                         ledger,
@@ -1863,6 +1935,14 @@ def _cmd_generate_propose(
                 "ambiguity": ambiguity_summary,
                 "judge": judge_summary,
                 "policyRule": policy_rule,
+                "status": (
+                    "accepted"
+                    if accepted_task
+                    else {
+                        "escalate": "escalated",
+                        "defer": "deferred",
+                    }.get(terminal_action, "rejected")
+                ),
                 "accepted": accepted_task,
                 "rejectionReason": None if accepted_task else "; ".join(gate_failures),
                 "promptTokens": tot_in,
@@ -1919,6 +1999,19 @@ def _cmd_generate_propose(
         ledger_path.parent.mkdir(parents=True, exist_ok=True)
         ledger_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"==> Wrote factory ledger JSON to {ledger_path}")
+
+    if review_escalations:
+        review_dir = pathlib.Path(ledger_out).resolve().parent if ledger_out else output_dir
+        review_path = review_dir / "review.json"
+        review_payload = {
+            "schema": "forgebench.review/v1",
+            "exportedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "baseCommit": profile.base_commit,
+            "decisions": [],
+            "escalations": review_escalations,
+        }
+        review_path.write_text(json.dumps(review_payload, indent=2) + "\n", encoding="utf-8")
+        print(f"==> Wrote {len(review_escalations)} escalation(s) to {review_path}")
 
     report_out = getattr(args, "report_out", "").strip()
     if report_out:

@@ -10,6 +10,7 @@ import {
   VARIATION_MATRIX,
 } from "../src/lib/evidenceSnapshot.ts";
 import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
+import { entryStageLabel } from "../src/lib/ledgerHeadline.ts";
 import { SEED_TASK_FILES } from "../src/lib/seedFilesSnapshot.ts";
 import {
   REVIEW_SCHEMA,
@@ -138,6 +139,18 @@ test("multi-repo factory runs and repeatability snapshots are consistent", () =>
       const detail = Object.values(FALLBACK_TASK_DETAILS).find((t) => t.slug === e.slug);
       assert.ok(detail && isGeneratedTask(detail), `${e.slug} is not tagged generated`);
     }
+  }
+
+  const droppedBugfixSlugs = [
+    "click-context-object-propagation",
+    "click-paragraph-wrap-indentation",
+  ];
+  for (const slug of droppedBugfixSlugs) {
+    const entry = FACTORY_RUNS.flatMap((r) => r.entries).find((e) => e.slug === slug);
+    assert.ok(entry, `expected ${slug} in FACTORY_RUNS`);
+    assert.equal(entry.accepted, false);
+    assert.equal(entry.stage, "escalated");
+    assert.equal(entryStageLabel(entry), "Escalated / not completed");
   }
 
   assert.ok(REPEATABILITY, "repeatability snapshot missing");

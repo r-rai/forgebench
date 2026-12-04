@@ -149,6 +149,9 @@ def _apply_event_to_state(state: dict[str, Any], ev: dict[str, Any]) -> None:
     elif agent in ("specialist", "head0", "headA", "headB", "headR", "bugsmith"):
         if parsed.get("status") == "type_unsupported":
             state["specialist_status"] = "type_unsupported"
+        if parsed.get("status") == "revise_skipped":
+            state["revise_unavailable"] = True
+            state["revise_unavailable_reason"] = str(parsed.get("reason") or "revise_unavailable")
         if parsed.get("taskType"):
             state["task_type"] = parsed["taskType"]
         if ev.get("verdict") == "reject" or parsed.get("passed") is False:

@@ -382,6 +382,21 @@ def decide(
             modes=cfg,
         )
 
+    # Terminal escalation when a requested revision cannot run (e.g., procedural bugfix slots)
+    if state.get("revise_unavailable"):
+        esc_reason = str(state.get("revise_unavailable_reason") or "revise_unavailable")
+        return _apply_mode(
+            action="escalate",
+            rule="P10",
+            reason=esc_reason,
+            inputs_used={
+                "taskType": str(state.get("task_type") or "feature"),
+                "revisionRounds": int(state.get("revision_rounds", 0)),
+                "reason": esc_reason,
+            },
+            modes=cfg,
+        )
+
     scores: dict[str, int] = {k: int(v) for k, v in (state.get("judge_scores") or {}).items()}
     verdict = str(state.get("judge_verdict") or "uncertain")
     citations_valid = bool(state.get("citations_valid", True))

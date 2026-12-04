@@ -7,20 +7,13 @@ import {
   type FactoryRunEntry,
   type FactoryStage,
 } from "../lib/evidenceSnapshot.ts";
+import { entryStageLabel } from "../lib/ledgerHeadline.ts";
 
 interface FactoryRunLedgerProps {
   selectedSlug: string;
   /** Opens an accepted task (it ships in harbor_tasks/ and the Studio suite). */
   onOpenSlug?: (slug: string) => void;
 }
-
-const STAGE_LABEL: Record<FactoryStage, string> = {
-  contract: "Rejected at Head 0 contract gate",
-  synthesis: "Rejected: a blind head failed",
-  agreement: "Rejected: heads disagreed",
-  seal: "Rejected at seal gate",
-  accepted: "Accepted · Docker-sealed",
-};
 
 const reached = (entries: FactoryRunEntry[], stages: FactoryStage[]) =>
   entries.filter((e) => stages.includes(e.stage)).length;
@@ -222,7 +215,7 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
               },
               {
                 label: "Heads cross-checked",
-                value: reached(shown.entries, ["agreement", "seal", "accepted"]),
+                value: reached(shown.entries, ["agreement", "seal", "escalated", "accepted"]),
               },
               { label: "Accepted + sealed", value: shown.acceptedCount },
             ].map((step) => (
@@ -306,6 +299,8 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
                                     className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                                       e.accepted
                                         ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
+                                        : e.stage === "escalated"
+                                        ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
                                         : "border-rose-500/40 bg-rose-500/10 text-rose-200"
                                     }`}
                                   >
@@ -314,7 +309,7 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
                                     ) : (
                                       <XCircle className="h-3 w-3" />
                                     )}
-                                    {STAGE_LABEL[e.stage]}
+                                    {entryStageLabel(e)}
                                   </span>
                                 </div>
                                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-slate-400">

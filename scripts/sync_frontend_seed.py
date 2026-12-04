@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -284,11 +285,16 @@ def _repeatability_view(data: dict | None) -> dict | None:
 
 
 def _rejection_stage(entry: dict) -> str:
-    """Where a proposal stopped: contract gate, synthesis (a head failed), agreement, seal, or accepted."""
+    """Where a proposal stopped: contract gate, synthesis (a head failed), agreement, seal, escalated, or accepted."""
     if entry.get("accepted"):
         return "accepted"
     if not entry.get("contractGatePassed"):
         return "contract"
+    reason_str = str(entry.get("rejectionReason") or "")
+    if entry.get("status") == "escalated" or re.search(
+        r":\s*(revise|escalate)\b", reason_str, re.IGNORECASE
+    ):
+        return "escalated"
     if entry.get("validation"):
         return "seal"
     rounds = entry.get("rounds") or []
@@ -315,6 +321,7 @@ def _factory_run_view(data: dict | None) -> dict | None:
             "proposedSymbols": e.get("proposedSymbols") or [],
             "targetModules": e.get("targetModules") or [],
             "stage": _rejection_stage(e),
+            "policyRule": e.get("policyRule"),
             "accepted": bool(e.get("accepted")),
             "rejectionReason": e.get("rejectionReason"),
             "rounds": len(e.get("rounds") or []),
@@ -815,7 +822,7 @@ def render_evidence() -> str:
         "  };\n"
         "}\n\n"
         "/** Where a proposal stopped in the factory pipeline. */\n"
-        "export type FactoryStage = \"contract\" | \"synthesis\" | \"agreement\" | \"seal\" | \"accepted\";\n\n"
+        "export type FactoryStage = \"contract\" | \"synthesis\" | \"agreement\" | \"seal\" | \"escalated\" | \"accepted\";\n\n"
         "export interface FactoryRunEntry {\n"
         "  index: number;\n"
         "  dimension: string;\n"
@@ -827,6 +834,7 @@ def render_evidence() -> str:
         "  proposedSymbols: string[];\n"
         "  targetModules: string[];\n"
         "  stage: FactoryStage;\n"
+        "  policyRule?: string | null;\n"
         "  accepted: boolean;\n"
         "  rejectionReason: string | null;\n"
         "  rounds: number;\n"
