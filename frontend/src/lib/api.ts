@@ -220,7 +220,7 @@ function normalizeStageEvent(
       : "active";
 
   return {
-    stageId: matched?.id ?? rawId ?? "ast_cartography",
+    stageId: matched?.id ?? rawId ?? "router",
     index: matched?.index ?? rawIndex ?? 1,
     label: typeof payload.label === "string" ? payload.label : (matched?.label ?? String(rawId)),
     detail:

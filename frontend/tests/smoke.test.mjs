@@ -87,7 +87,7 @@ test("API client enforces 10000ms timeout constant and falls back cleanly offlin
 
 test("SSE frame parser and streamGenerateTask emit immediate progressive stage feedback", async () => {
   const sampleSse =
-    'event: stage\ndata: {"stageId":"ast_cartography","index":1,"status":"completed","elapsedMs":25}\n\n' +
+    'event: stage\ndata: {"stageId":"router","index":1,"status":"completed","elapsedMs":25}\n\n' +
     'event: result\ndata: {"task":{"taskId":"test"}}\n\n';
   const parsed = parseSseFrames(sampleSse);
   assert.equal(parsed.frames.length, 2);

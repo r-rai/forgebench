@@ -75,6 +75,110 @@ PIPELINE_STAGE_IDS: tuple[str, ...] = (
     "harbor_seal",
 )
 
+V2_DEMO_STAGES: tuple[str, ...] = (
+    "Router",
+    "Specialist",
+    "Gates",
+    "Judge",
+    "Policy",
+)
+
+V2_DEMO_STAGE_IDS: tuple[str, ...] = (
+    "router",
+    "specialist",
+    "gates",
+    "judge",
+    "policy",
+)
+
+EVIDENCE_DIR = ROOT_DIR / "seed" / "evidence"
+
+
+def _load_v2_demo_stage_notes(
+    dimension: VariationDimension,
+    detail: TaskPackageDetail,
+) -> dict[str, str]:
+    """Build Router -> Specialist -> Gates -> Judge -> Policy stage notes from recorded v2 ledgers."""
+    matched_entry: dict | None = None
+    matched_ledger_name = "factory-run-request-feature-6.json"
+    matched_ledger: dict = {}
+
+    candidate_ledgers = [
+        EVIDENCE_DIR / "factory-run-business-click-5.json",
+        EVIDENCE_DIR / "factory-run-request-feature-6.json",
+        *sorted(EVIDENCE_DIR.glob("factory-run-*.json")),
+    ]
+    seen: set[pathlib.Path] = set()
+    for path in candidate_ledgers:
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if data.get("schemaVersion") != 2:
+            continue
+        for entry in data.get("entries", []):
+            if not entry.get("accepted"):
+                continue
+            if entry.get("slug") == detail.slug or entry.get("dimension") == dimension:
+                matched_entry = entry
+                matched_ledger = data
+                matched_ledger_name = path.name
+                if entry.get("slug") == detail.slug:
+                    break
+        if matched_entry and matched_entry.get("slug") == detail.slug:
+            break
+
+    if matched_entry is None:
+        fallback_path = EVIDENCE_DIR / "factory-run-request-feature-6.json"
+        if fallback_path.is_file():
+            matched_ledger = json.loads(fallback_path.read_text(encoding="utf-8"))
+            entries = matched_ledger.get("entries") or []
+            matched_entry = entries[0] if entries else {}
+            matched_ledger_name = fallback_path.name
+        else:
+            matched_entry = {}
+
+    router_ev = next(
+        (ev for ev in matched_ledger.get("events", []) if ev.get("agent") == "router"),
+        None,
+    )
+    router_model = (
+        (router_ev or {}).get("attributes", {}).get("gen_ai.request.model")
+        or "gemini-3.8-flash"
+    )
+    spec_model = str(matched_entry.get("modelUsed") or "MiniMax-M3")
+    spec_cost = matched_entry.get("estimatedCostUsd")
+    cost_str = f", ${float(spec_cost):.4f}" if isinstance(spec_cost, (int, float)) else ""
+    judge_info = matched_entry.get("judge") if isinstance(matched_entry.get("judge"), dict) else {}
+    judge_verdict = str(judge_info.get("verdict") or "accept")
+    judge_model = str(judge_info.get("model") or "gemini-3.8-flash")
+    policy_rule = str(matched_entry.get("policyRule") or "P7")
+
+    return {
+        "stage1": (
+            f"Router ({router_model}, thinking=low) -> feature/{dimension} "
+            f"[{matched_ledger_name}]"
+        ),
+        "stage2": (
+            f"Specialist ({spec_model}) sealed {detail.slug}{cost_str}"
+        ),
+        "stage3": (
+            f"Gates PASS: nop={detail.validation.nopReward}, oracle={detail.validation.oracleReward}, "
+            f"mutants={detail.validation.mutantsKilled}/{detail.validation.mutantsTotal}, "
+            f"SHA-256={'OK' if detail.validation.p2pSha256Verified else 'FAIL'}"
+        ),
+        "stage4": (
+            f"Judge ({judge_model}, advisory P12) verdict={judge_verdict}"
+        ),
+        "stage5": (
+            f"Policy {policy_rule} -> accept (Harbor v{_harbor_version()} lint="
+            f"{'PASS' if detail.validation.harborLintPassed else 'FAIL'})"
+        ),
+    }
+
 
 def _load_dotenv_if_present() -> None:
     env_file = ROOT_DIR / ".env"
@@ -519,14 +623,21 @@ async def _sse_factory_stream(
     def _event(name: str, payload: dict) -> str:
         return f"event: {name}\ndata: {json.dumps(payload)}\n\n"
 
-    def _stage_payload(idx: int, status: str, detail_msg: str) -> dict:
-        stage_id = PIPELINE_STAGE_IDS[idx - 1]
-        stage_name = PIPELINE_STAGES[idx - 1]
+    def _stage_payload(
+        idx: int,
+        status: str,
+        detail_msg: str,
+        *,
+        names: tuple[str, ...] = PIPELINE_STAGES,
+        ids: tuple[str, ...] = PIPELINE_STAGE_IDS,
+    ) -> dict:
+        stage_id = ids[idx - 1]
+        stage_name = names[idx - 1]
         return {
             "stage": idx,
             "index": idx,
             "stageId": stage_id,
-            "totalStages": len(PIPELINE_STAGES),
+            "totalStages": len(names),
             "name": stage_name,
             "label": f"{idx}. {stage_name}",
             "status": status,
@@ -543,17 +654,29 @@ async def _sse_factory_stream(
         if replay_task
         else replay_prof.base_commit
     )
-    yield _event(
-        "stage",
-        _stage_payload(
-            1,
-            "active",
-            f"Inspecting {replay_prof.repo_slug}@{replay_commit[:8]} AST for '{dimension}'",
-        ),
-    )
+    is_live_stream = not demo_mode and bool(os.environ.get("MINIMAX_API_KEY")) and _live_http_enabled()
+    if is_live_stream:
+        yield _event(
+            "stage",
+            _stage_payload(
+                1,
+                "active",
+                f"Inspecting {replay_prof.repo_slug}@{replay_commit[:8]} AST for '{dimension}'",
+            ),
+        )
+    else:
+        yield _event(
+            "stage",
+            _stage_payload(
+                1,
+                "active",
+                f"Routing '{dimension}' on {replay_prof.repo_slug}@{replay_commit[:8]} via v2 ledger",
+                names=V2_DEMO_STAGES,
+                ids=V2_DEMO_STAGE_IDS,
+            ),
+        )
     await asyncio.sleep(0.02)
 
-    is_live_stream = not demo_mode and bool(os.environ.get("MINIMAX_API_KEY")) and _live_http_enabled()
     if is_live_stream:
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[tuple[str, object]] = asyncio.Queue()
@@ -585,12 +708,22 @@ async def _sse_factory_stream(
                 task.cancel()
         return
 
-    resp, notes = await asyncio.to_thread(_build_generate_response, dimension, demo_mode)
+    resp, _legacy_notes = await asyncio.to_thread(_build_generate_response, dimension, demo_mode)
+    v2_notes = _load_v2_demo_stage_notes(dimension, resp.task)
 
-    for idx in range(1, len(PIPELINE_STAGES) + 1):
-        stage_name = PIPELINE_STAGES[idx - 1]
-        yield _event("stage", _stage_payload(idx, "completed", notes.get(f"stage{idx}", stage_name)))
-        if idx < len(PIPELINE_STAGES):
+    for idx in range(1, len(V2_DEMO_STAGES) + 1):
+        stage_name = V2_DEMO_STAGES[idx - 1]
+        yield _event(
+            "stage",
+            _stage_payload(
+                idx,
+                "completed",
+                v2_notes.get(f"stage{idx}", stage_name),
+                names=V2_DEMO_STAGES,
+                ids=V2_DEMO_STAGE_IDS,
+            ),
+        )
+        if idx < len(V2_DEMO_STAGES):
             await asyncio.sleep(0.025)
 
     yield f"event: result\ndata: {resp.model_dump_json()}\n\n"

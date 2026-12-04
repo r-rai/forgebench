@@ -16,7 +16,7 @@ ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from backend.app.main import HARBOR_TASKS_DIR, PIPELINE_STAGES, app  # noqa: E402
+from backend.app.main import HARBOR_TASKS_DIR, PIPELINE_STAGES, V2_DEMO_STAGE_IDS, V2_DEMO_STAGES, app  # noqa: E402
 from backend.app.schemas import (  # noqa: E402
     EvalRunResponse,
     GenerateTaskResponse,
@@ -148,9 +148,9 @@ def test_generate_and_sse_streaming_endpoints() -> None:
         ]
         assert stage_events[0]["status"] == "active"
         assert stage_events[0]["elapsedMs"] < 300
-        assert [ev["name"] for ev in completed_events] == list(PIPELINE_STAGES)
+        assert [ev["name"] for ev in completed_events] == list(V2_DEMO_STAGES)
         assert [ev["index"] for ev in completed_events] == [1, 2, 3, 4, 5]
-        assert all(isinstance(ev.get("stageId"), str) and ev["stageId"] for ev in completed_events)
+        assert [ev["stageId"] for ev in completed_events] == list(V2_DEMO_STAGE_IDS)
         assert len(result_events) == 1
         streamed_result = GenerateTaskResponse(**result_events[0])
         assert streamed_result.task.validation.oracleReward == 1.0

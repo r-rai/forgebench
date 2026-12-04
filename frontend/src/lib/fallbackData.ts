@@ -128,34 +128,34 @@ export interface PipelineStageDefinition {
 
 export const PIPELINE_STAGES: PipelineStageDefinition[] = [
   {
-    id: "ast_cartography",
+    id: "router",
     index: 1,
-    label: "1. AST Cartography",
-    detail: "Scanning click@8.5.1 AST extension points and upstream main non-existence.",
+    label: "1. Router",
+    detail: "Gemini 3.8 Flash (thinking=low) routes request/slot and runs upstream non-existence probe.",
   },
   {
-    id: "contract_novelty",
+    id: "specialist",
     index: 2,
-    label: "2. Contract & Novelty Lock",
-    detail: "Locking FeatureContract IR and pairwise AST Jaccard novelty threshold.",
+    label: "2. Specialist",
+    detail: "MiniMax-M3 blind dual heads synthesize requirement, solution patch, and F2P tests.",
   },
   {
-    id: "dual_head_synthesis",
+    id: "gates",
     index: 3,
-    label: "3. Blind Dual-Head Synthesis",
-    detail: "feature.patch (Head A) and F2P tests (Head B) kept decoupled; replay loads the recorded factory output.",
+    label: "3. Gates",
+    detail: "Deterministic Harbor P2P SHA-256 lock, nop=0.0 / oracle=1.0, AST mutants, and leak gates.",
   },
   {
-    id: "worktree_mutant_proof",
+    id: "judge",
     index: 4,
-    label: "4. Worktree + Mutation Score",
-    detail: "Verifying P2P SHA-256 lock and scoring killed/total AST mutants of the oracle patch.",
+    label: "4. Judge",
+    detail: "Calibrated Gemini Judge scores 6 rubric criteria (advisory P12; deterministic gates veto).",
   },
   {
-    id: "harbor_seal",
+    id: "policy",
     index: 5,
-    label: "5. Harbor v0.25 Seal",
-    detail: "Running harbor lint plus Docker -a nop (0.0) and -a oracle (1.0) seal.",
+    label: "5. Policy",
+    detail: "Policy table P1-P15 commits accept/revise/escalate and seals Harbor v0.25.0 package.",
   },
 ];
 
