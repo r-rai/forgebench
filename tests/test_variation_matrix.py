@@ -1,4 +1,4 @@
-"""Tests for scripts/variation_matrix.py and W12 difficulty byTaskType grouping."""
+"""Tests for scripts/variation_matrix.py, W12 difficulty grouping, and README behaviour table."""
 
 from __future__ import annotations
 
@@ -27,6 +27,15 @@ def test_variation_matrix_check_and_consistency() -> None:
     assert sum(var["byStyle"].values()) == total
     assert sum(var["byDimension"].values()) == total
     assert sum(c["count"] for c in var["cells"]) == total
+
+    suite = var["clickSubmissionSuite"]
+    assert len(suite) == 11
+    allowed_types = {"new rule", "new interaction", "new surface"}
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    for row in suite:
+        assert row["variationType"] in allowed_types
+        assert row["slug"] in readme_text, f"missing {row['slug']} in README.md behaviour table"
+        assert row["newBehaviour"]
 
     diff_path = ROOT / "seed" / "evidence" / "difficulty.json"
     diff = json.loads(diff_path.read_text(encoding="utf-8"))

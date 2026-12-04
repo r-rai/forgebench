@@ -23,6 +23,24 @@ flowchart LR
 | Extension (outside Track 1 scope) | `4` bug-fix tasks (`2` click + `2` marshmallow) | The Participant Guide puts bug fixes out of scope, so these aren't part of the submission suite. They show the pipeline's procedural defect injection through a history-scrubbed `environment/base.patch`. |
 | Refactor pipeline | `0` sealed | Built and run, and `4` candidates passed every deterministic gate, but none was sealed (see Disclosed Cuts). |
 
+### Submission Suite Behaviour Variation (`11` `pallets/click` Feature Tasks)
+
+<!-- BEGIN:CLICK_BEHAVIOUR_TABLE -->
+| Slug | New Behaviour | Target Module(s) | Dimension | Variation Type | Difficulty | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`click-at-least-one-option-requirements`](harbor_tasks/click-at-least-one-option-requirements/) | At-Least-One Option Requirement Groups (`at_least_one_of`, `OptionConstraint`, `add_option_constraint`) | `src/click/__init__.py`, `src/click/core.py`, `src/click/decorators.py` | `constraints` | `new rule` | `easy` | `generated` |
+| [`click-mutex-option-groups`](harbor_tasks/click-mutex-option-groups/) | Mutually Exclusive Option Constraint Groups (`mutually_exclusive`, `constraint_groups`) | `src/click/core.py`, `src/click/decorators.py`, `src/click/__init__.py` | `constraints` | `new rule` | `easy (saturated)` | `curated` |
+| [`click-grouped-help-sections`](harbor_tasks/click-grouped-help-sections/) | Grouped Option Help Sections (`help_group`, `write_grouped_dl`) | `src/click/formatting.py`, `src/click/core.py` | `formatting` | `new surface` | `easy (saturated)` | `curated` |
+| [`click-ranked-help-ordering`](harbor_tasks/click-ranked-help-ordering/) | Ranked Help Definition Lists (`write_ranked_dl`, `help_order`) | `src/click/core.py`, `src/click/formatting.py` | `formatting` | `new rule` | `hard` | `generated` |
+| [`click-command-exception-interceptor`](harbor_tasks/click-command-exception-interceptor/) | Per-command callback exception interception (`on_exception`) | `src/click/core.py` | `lifecycle` | `new interaction` | `easy` | `generated` |
+| [`click-command-lifecycle-hooks`](harbor_tasks/click-command-lifecycle-hooks/) | Command Pre/Post Invocation Lifecycle Hooks (`before_invoke`, `after_invoke`, `before_invoke_hooks`, `after_invoke_hooks`) | `src/click/core.py`, `src/click/decorators.py`, `src/click/__init__.py` | `lifecycle` | `new interaction` | `medium` | `curated` |
+| [`click-byte-size-param-type`](harbor_tasks/click-byte-size-param-type/) | ByteSize parameter type (`ByteSize`) | `src/click/__init__.py`, `src/click/types.py` | `param_types` | `new surface` | `hard` | `generated` |
+| [`click-duration-paramtype`](harbor_tasks/click-duration-paramtype/) | Human-Readable Duration ParamType (`Duration`, `DurationInfoDict`) | `src/click/types.py`, `src/click/__init__.py` | `param_types` | `new surface` | `easy` | `curated` |
+| [`click-result-channel-aware-output-assertions`](harbor_tasks/click-result-channel-aware-output-assertions/) | Post-invocation, channel-specific output assertions (`assert_output`, `assert_output_contains`) | `src/click/testing.py` | `testing` | `new interaction` | `easy (saturated)` | `generated` |
+| [`click-runner-transcript-json`](harbor_tasks/click-runner-transcript-json/) | CliRunner JSON Invocation & Execution Transcript Helpers (`stdout_lines`, `stderr_lines`, `assert_ok`, `invoke_json`) | `src/click/testing.py` | `testing` | `new surface` | `easy (saturated)` | `curated` |
+| [`click-testing-env-mutation-capture`](harbor_tasks/click-testing-env-mutation-capture/) | CLI Runner Environment Mutation Capture (`EnvChange`, `diff_environment`, `env_changes`) | `src/click/testing.py` | `testing` | `new interaction` | `easy` | `generated` |
+<!-- END:CLICK_BEHAVIOUR_TABLE -->
+
 ## How ForgeBench Answers the Track 1 Brief
 
 | What the explainer asks for | Where ForgeBench shows it |

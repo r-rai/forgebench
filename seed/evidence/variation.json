@@ -24,6 +24,206 @@
     "param_types": 3,
     "testing": 3
   },
+  "clickVariationTypes": {
+    "click-at-least-one-option-requirements": "new rule",
+    "click-byte-size-param-type": "new surface",
+    "click-command-exception-interceptor": "new interaction",
+    "click-command-lifecycle-hooks": "new interaction",
+    "click-duration-paramtype": "new surface",
+    "click-grouped-help-sections": "new surface",
+    "click-mutex-option-groups": "new rule",
+    "click-ranked-help-ordering": "new rule",
+    "click-result-channel-aware-output-assertions": "new interaction",
+    "click-runner-transcript-json": "new surface",
+    "click-testing-env-mutation-capture": "new interaction"
+  },
+  "clickVariationTypeCounts": {
+    "new interaction": 4,
+    "new rule": 3,
+    "new surface": 4
+  },
+  "clickSubmissionSuite": [
+    {
+      "slug": "click-at-least-one-option-requirements",
+      "newBehaviour": "At-Least-One Option Requirement Groups (`at_least_one_of`, `OptionConstraint`, `add_option_constraint`)",
+      "proposedSymbols": [
+        "at_least_one_of",
+        "OptionConstraint",
+        "add_option_constraint"
+      ],
+      "targetModules": [
+        "src/click/__init__.py",
+        "src/click/core.py",
+        "src/click/decorators.py"
+      ],
+      "dimension": "constraints",
+      "variationType": "new rule",
+      "difficulty": "easy",
+      "source": "generated"
+    },
+    {
+      "slug": "click-mutex-option-groups",
+      "newBehaviour": "Mutually Exclusive Option Constraint Groups (`mutually_exclusive`, `constraint_groups`)",
+      "proposedSymbols": [
+        "mutually_exclusive",
+        "constraint_groups"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "dimension": "constraints",
+      "variationType": "new rule",
+      "difficulty": "easy (saturated)",
+      "source": "curated"
+    },
+    {
+      "slug": "click-grouped-help-sections",
+      "newBehaviour": "Grouped Option Help Sections (`help_group`, `write_grouped_dl`)",
+      "proposedSymbols": [
+        "help_group",
+        "write_grouped_dl"
+      ],
+      "targetModules": [
+        "src/click/formatting.py",
+        "src/click/core.py"
+      ],
+      "dimension": "formatting",
+      "variationType": "new surface",
+      "difficulty": "easy (saturated)",
+      "source": "curated"
+    },
+    {
+      "slug": "click-ranked-help-ordering",
+      "newBehaviour": "Ranked Help Definition Lists (`write_ranked_dl`, `help_order`)",
+      "proposedSymbols": [
+        "write_ranked_dl",
+        "help_order"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/formatting.py"
+      ],
+      "dimension": "formatting",
+      "variationType": "new rule",
+      "difficulty": "hard",
+      "source": "generated"
+    },
+    {
+      "slug": "click-command-exception-interceptor",
+      "newBehaviour": "Per-command callback exception interception (`on_exception`)",
+      "proposedSymbols": [
+        "on_exception"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "dimension": "lifecycle",
+      "variationType": "new interaction",
+      "difficulty": "easy",
+      "source": "generated"
+    },
+    {
+      "slug": "click-command-lifecycle-hooks",
+      "newBehaviour": "Command Pre/Post Invocation Lifecycle Hooks (`before_invoke`, `after_invoke`, `before_invoke_hooks`, `after_invoke_hooks`)",
+      "proposedSymbols": [
+        "before_invoke",
+        "after_invoke",
+        "before_invoke_hooks",
+        "after_invoke_hooks"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "dimension": "lifecycle",
+      "variationType": "new interaction",
+      "difficulty": "medium",
+      "source": "curated"
+    },
+    {
+      "slug": "click-byte-size-param-type",
+      "newBehaviour": "ByteSize parameter type (`ByteSize`)",
+      "proposedSymbols": [
+        "ByteSize"
+      ],
+      "targetModules": [
+        "src/click/__init__.py",
+        "src/click/types.py"
+      ],
+      "dimension": "param_types",
+      "variationType": "new surface",
+      "difficulty": "hard",
+      "source": "generated"
+    },
+    {
+      "slug": "click-duration-paramtype",
+      "newBehaviour": "Human-Readable Duration ParamType (`Duration`, `DurationInfoDict`)",
+      "proposedSymbols": [
+        "Duration",
+        "DurationInfoDict"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "dimension": "param_types",
+      "variationType": "new surface",
+      "difficulty": "easy",
+      "source": "curated"
+    },
+    {
+      "slug": "click-result-channel-aware-output-assertions",
+      "newBehaviour": "Post-invocation, channel-specific output assertions (`assert_output`, `assert_output_contains`)",
+      "proposedSymbols": [
+        "assert_output",
+        "assert_output_contains"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "dimension": "testing",
+      "variationType": "new interaction",
+      "difficulty": "easy (saturated)",
+      "source": "generated"
+    },
+    {
+      "slug": "click-runner-transcript-json",
+      "newBehaviour": "CliRunner JSON Invocation & Execution Transcript Helpers (`stdout_lines`, `stderr_lines`, `assert_ok`, `invoke_json`)",
+      "proposedSymbols": [
+        "stdout_lines",
+        "stderr_lines",
+        "assert_ok",
+        "invoke_json",
+        "clear_history"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "dimension": "testing",
+      "variationType": "new surface",
+      "difficulty": "easy (saturated)",
+      "source": "curated"
+    },
+    {
+      "slug": "click-testing-env-mutation-capture",
+      "newBehaviour": "CLI Runner Environment Mutation Capture (`EnvChange`, `diff_environment`, `env_changes`)",
+      "proposedSymbols": [
+        "EnvChange",
+        "diff_environment",
+        "env_changes"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "dimension": "testing",
+      "variationType": "new interaction",
+      "difficulty": "easy",
+      "source": "generated"
+    }
+  ],
   "cells": [
     {
       "repo": "marshmallow-code/marshmallow",
