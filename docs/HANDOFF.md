@@ -3,7 +3,7 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** **W12 Complete — Feature Freeze Ready (`git tag freeze`, ahead of 6 Dec 08:00 IST)**
+- **Phase:** **Submission sprint (4–6 Dec): execute `docs/SUBMISSION-PLAN.md` S0–S10 in order.** Scope (owner, 4 Dec): submission suite = `11` click feature tasks; marshmallow = reusability proof; bug-fix = disclosed extension outside Track 1 scope.
 - **Last Gate (`VERIFY_SUBMIT=1 bash scripts/verify.sh`):** PASS (`89` root + `68` backend = `157` pytest, `21` Node tests, `tsc`, `vite build`, `README`/assets clean, `variation_matrix.py --check` PASS, `harbor lint` `19/19` PASS, `114/114` Docker repeatability `0.000` var, curated SHA `bdd630ca9cb6`) — clean-checkout auto-clones `.cache/{click,marshmallow}` on demand.
 - **Docker Harbor Gate:** `19/19` PASS (`13/13` `click` `P2P=2434/2434` + `6/6` `marshmallow` `P2P=1192/1192`; all `nop=0.0` / `oracle=1.0`)
 - **Budgets:** MiniMax v1 `$5.0431` · **v2 W8–W12 MiniMax:** `$7.2572 / $12.00` (+ v3 M4 evals; `$12.3003` scorecard ledgers; W10 bugfix `$0.4323 / $3.50`; W11 refactor `$1.9617 / $2.00`) · **Gemini:** `$1.3383` ledgers + `$0.3124` calibrations = `$1.6507 / $10.00` · **Groq:** `$0.00`
@@ -16,7 +16,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Eval Difficulty (`19/19`, `seed/evidence/difficulty.json`):** `6 reject / 5 easy / 1 medium / 7 hard` · **`feature` (`15/15`):** `6R/5E/1M/3H` (`0/3` hard format-limited) · **`bugfix` (`4/4`):** `0R/0E/0M/4H` (`4/4` format-limited on 1-shot edit blocks vs symptom-only bug reports + `base.patch`).
 - **Scorecard (`seed/evidence/factory-scorecard.json`):** `31` runs, `91 proposed → 14 accepted` (`15.38%` yield) · `feature 64→10`, `bugfix 13→4 (30.77%)`, `refactor 14→0` (Tier 2 cut cleanly at `$1.9617 / $2.00` sub-cap without touching `$1.50` reserve; request-mode bugfix/refactor execution cut per Tier 2).
 - **Quality Proofs:** `114/114` Docker repeatability (`0.000` var, identical SHA-256) · `19/19` diag / `0/799` off-diag orthogonality · `0` contamination hits · `29/43/0` blindness · `4/4` bugfix leak probes PASS · `3/3` reward hacks `0.0`.
-- **Owner Remaining Checklist:** Record 120s demo video (`6 Dec 12:00 IST`) · Request Claude `judge-auditor` pass (`6 Dec 16:00 IST`) · Push `main` + `freeze` tag to `r-rai/forgebench` & paste `docs/DECK-OUTLINE.md` onto official template · Submit (`6 Dec 20:00 IST`).
+- **Owner Remaining Checklist:** S0 publish (public repo + push `main` + move `freeze` tag to `main`) · deck + 120s video script with Claude in a new chat after S7 hand-back · record video `6 Dec 12:00 IST` · submit `6 Dec 21:55 IST`.
 
 ## Claude E2E Review of `d0c2320` (4 Dec, Opus) — All R1–R8 Resolved
 - **Verified OK:** Docker nop `0.0`/oracle `1.0` re-run by Claude on 3 tasks (2 bugfix + `marshmallow-semver-validator`); click `8.5.1` / marshmallow `4.4.0` tags match the pinned SHAs; `base.patch` is applied, deleted and the git history reset in the image; `25/26` v2 ledgers replay exactly; Studio has `0` console errors; 1 request-mode task sealed end to end.
