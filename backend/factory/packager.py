@@ -7,6 +7,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -216,7 +217,7 @@ def _find_harbor_bin() -> str:
     py_harbor = pathlib.Path(sys.executable).resolve().parent / "harbor"
     if py_harbor.is_file():
         return str(py_harbor)
-    return "harbor"
+    return shutil.which("harbor") or "harbor"
 
 
 class HarborPackager:

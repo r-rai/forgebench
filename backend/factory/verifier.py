@@ -10,6 +10,7 @@ import pathlib
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -314,7 +315,7 @@ class WorktreeVerifier:
         self.base_commit = base_commit or self.profile.base_commit
         venv_py = pathlib.Path(__file__).resolve().parents[2] / ".venv" / "bin" / "python"
         self.python_executable = python_executable or (
-            str(venv_py) if venv_py.exists() else "python3"
+            str(venv_py) if venv_py.exists() else sys.executable
         )
         self.mutation_engine = AstMutationEngine()
         self._cached_baseline: tuple[list[str], dict[str, str], int] | None = None
