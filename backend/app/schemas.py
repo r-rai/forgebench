@@ -85,6 +85,7 @@ class TaskPackageDetail(BaseModel):
     basePatch: str | None = None
     bugSource: str | None = None
     bugClass: str | None = None
+    refactorMetrics: dict[str, int] | None = None
 
 
 class VariationMetrics(BaseModel):

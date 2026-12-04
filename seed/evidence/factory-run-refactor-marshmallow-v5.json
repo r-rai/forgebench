@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-48ee5e6b804b",
+  "traceId": "457f85e9f0094fbeaf734def61354187",
+  "recordedAt": "2026-12-04T09:24:45+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.117123,
+  "geminiCostUsd": 0.0,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.117123,
+  "headHash": "554ebd2e9e8c4a1a725424a94b61631cb4017b5e7c8466216bff725742481099",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "marshmallow",
+      "slug": "marshmallow-refactor-extract-url-hostname-pattern",
+      "title": "Extract URL hostname pattern construction into a helper",
+      "proposedSymbols": [
+        "build_url_hostname_pattern"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2203,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019861
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-refactor-extract-url-hostname-pattern",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18245,
+          "completionTokens": 1673,
+          "reasoningTokens": 203,
+          "costUsd": 0.007481
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 24557,
+            "completionTokens": 8029,
+            "reasoningTokens": 5750,
+            "costUsd": 0.017002,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 4,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34407,
+            "completionTokens": 17705,
+            "reasoningTokens": 16365,
+            "costUsd": 0.031568,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 3,
+          "f2pTotal": 4,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_build_url_hostname_pattern_is_public_and_keyword_only": true,
+            "tests/test_feature.py::test_build_url_hostname_pattern_matches_required_host_forms": true,
+            "tests/test_feature.py::test_regex_generator_delegates_to_hostname_pattern_helper": false,
+            "tests/test_feature.py::test_url_validator_retains_its_baseline_behavior": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 8890,
+            "completionTokens": 6702,
+            "reasoningTokens": 5568,
+            "costUsd": 0.010709,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 4,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 34407,
+            "completionTokens": 16817,
+            "reasoningTokens": 16100,
+            "costUsd": 0.030502,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 3,
+          "f2pTotal": 4,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_build_url_hostname_pattern_has_required_keyword_only_signature": true,
+            "tests/test_feature.py::test_regex_generator_delegates_hostname_selection_and_has_fewer_statements": false,
+            "tests/test_feature.py::test_build_url_hostname_pattern_distinguishes_dotless_hostnames": true,
+            "tests/test_feature.py::test_url_validator_preserves_hostname_matching_and_error_contract": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)",
+      "promptTokens": 122709,
+      "completionTokens": 66926,
+      "reasoningTokens": 59986,
+      "estimatedCostUsd": 0.117123,
+      "latencyMs": 621256
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)"
+      },
+      "costUsd": 0.117123,
+      "tokens": {
+        "input": 122709,
+        "output": 66926
+      },
+      "seq": 1,
+      "traceId": "457f85e9f0094fbeaf734def61354187",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:24:45.926+00:00",
+      "endTime": "2026-12-04T09:24:45.926+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 122709,
+        "gen_ai.usage.output_tokens": 66926,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.117123,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "5f220e8f9445dbadf00f962741f0bd5015da0a0b666e64a8b12af5c9a2645521"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 2,
+      "traceId": "457f85e9f0094fbeaf734def61354187",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:24:45.926+00:00",
+      "endTime": "2026-12-04T09:24:45.926+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "5f220e8f9445dbadf00f962741f0bd5015da0a0b666e64a8b12af5c9a2645521",
+      "hash": "554ebd2e9e8c4a1a725424a94b61631cb4017b5e7c8466216bff725742481099"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 1,
+  "acceptedCount": 0
+}

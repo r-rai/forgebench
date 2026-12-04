@@ -334,10 +334,10 @@ class JudgeAgent:
                     "Evaluation rules:\n"
                     "1. Citations: Every feedback item MUST include an exact substring `quote` from the instruction, tests, or patch, or an existing `test` function name.\n"
                     "2. Grounding: In `grounding[]`, map every genuinely backed requirement (using the exact requirement IDs listed in Extracted Requirement IDs when present, e.g. `REQ1`, `REQ2`, `AC1`, and exact `test_*` function names). Do NOT fabricate a mapping for a test whose assertion is missing from or only vaguely hinted at in the instruction — leave ungrounded tests unmapped.\n"
-                    "3. Traceability: If any `test_*` asserts behavior, parameters, or error conditions missing from the instruction (or a stated requirement lacks any test), score `traceability <= 2` and set `verdict = \"revise\"`.\n"
+                    "3. Traceability: If any `test_*` asserts behavior, parameters, or error conditions missing from the instruction (or a stated requirement lacks any test), score `traceability <= 2` and set `verdict = \"revise\"`. For `task_type == \"refactor\"`, behavior-preservation criteria about the existing repository test suite passing unchanged are verified by the Trusted Facts P2P suite — do NOT penalize `traceability` or file feedback claiming `tests/test_feature.py` fails to re-test the baseline P2P suite.\n"
                     "4. Leakage: Compare `instruction` against `reference_patch` — flag `leakage <= 2` and `verdict = \"revise\"` ONLY for genuine solution leakage (pasted patch code lines, private internal helper names not part of the public API/contract, or step-by-step implementation recipes). Public API signatures, standard repository base classes/conventions (e.g. `click.ParamType`, `marshmallow.validate.Validator`), and explicit behavioral error contracts are NOT leakage.\n"
                     "5. Clarity: If `instruction` uses vague wording (e.g. \"appropriately\", \"as expected\", \"special cases\") for an edge case or error behavior specifically asserted in `tests`, score `clarity <= 2` and set `verdict = \"revise\"`.\n"
-                    "6. Type fit: If `task_type == \"refactor\"` while patch/tests add new public API or alter external behavior (or vice versa), score `type_fit = 1` and set `verdict = \"reject\"`.\n"
+                    "6. Type fit: For `task_type == \"refactor\"`, extracting a single named helper function specified in `## Interface` and testing it directly while keeping all existing external caller behavior 100% unchanged IS expected and valid (`type_fit >= 4`). Score `type_fit = 1` and set `verdict = \"reject\"` ONLY if a refactor alters existing external behavior or adds an unrelated user-facing feature (e.g., new CLI flags/options/classes/field parameters), OR if a `feature`/`bugfix` task is actually a pure refactor.\n"
                     "7. Clean tasks: When all 6 criteria are genuinely strong (>= 4) and every requirement and test is grounded, return `verdict = \"accept\"` with all scores >= 4.\n"
                     f"Return ONLY valid JSON matching:\n{schema_json}"
                 ),
@@ -375,6 +375,7 @@ class JudgeAgent:
                     sub_cap_bucket=sub_cap_bucket,
                     temperature=temperature,
                     json_mode=True,
+                    timeout_sec=240.0,
                     override_chain=override_chain,
                 )
             total_cost = round(total_cost + res.cost_usd, 6)

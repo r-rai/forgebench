@@ -3,25 +3,21 @@
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
 ## Current Milestone & Live Links
-- **Phase:** **W10 Complete (ahead of CP3 `5 Dec 12:00 IST`)** → Next: **Phase 4B (bugfix Judge calibration + W11 procedural refactor + W12 v3 eval/Studio/docs -> Freeze 6 Dec 08:00 IST)**
-- **Last Gate (`verify.sh` + Full Suites):** PASS (`VERIFY_FAST=1`, `60` root + `63` backend = `123` pytest, `20` Node, `tsc`, `vite build`, `12` cards, `114/114` Docker repeatability `0.0` var, `19/19` diag / `0/799` off-diag across `126` cells / `0/106` control, `37/37` blindness across `23` runs `0` violations, `probe_bugfix_leaks.sh` `4/4` PASS)
-- **Budgets:** MiniMax v1 Score-Plan `$5.0431` · **v2 W8–W12 MiniMax:** `$5.2955 / $12.00` (`$10.3386` total; W10 bugfix `$0.4323 / $3.50` sub-cap) · **Gemini:** `$1.0500` ledgers + `$0.2357` calibrations = `$1.2857 / $10.00` · **Groq:** `$0.00`
+- **Phase:** **Bugfix Calibration + W11 Refactor Pipeline Complete (ahead of CP3 `5 Dec 12:00 IST`)** → Next: **Phase 4B-2 (W12 v3 evals + `variation.json` + Studio polish + README/deck/storyboard + `VERIFY_SUBMIT=1` -> Freeze 6 Dec 08:00 IST)**
+- **Last Gate (`verify.sh` + Full Suites):** PASS (`VERIFY_FAST=1`, `61` root + `66` backend = `127` pytest, `20` Node tests, `tsc`, `vite build`, `12` cards, `29/29` runs / `43/43` blindness checks `0` violations, all `6` W11 ledgers `request --simulate` PASS)
+- **Budgets:** MiniMax v1 Score-Plan `$5.0431` · **v2 W8–W12 MiniMax:** `$7.2572 / $12.00` (`$12.3003` all ledgers; W10 bugfix `$0.4323 / $3.50`; W11 refactor `$1.9617 / $2.00`) · **Gemini:** `$1.3383` ledgers + `$0.3124` calibrations = `$1.6507 / $10.00` · **Groq:** `$0.00`
 - **Staging / Live URL:** Unified FastAPI + Vite Studio (`http://127.0.0.1:8000`; HF Spaces `Dockerfile` ready, optional deploy)
-- **Sponsor / Model API Ping:** PASS (`MiniMax-M3`, `MiniMax-M3.1-Flash` v3 evals, `gemini-3.8-flash` Router/Judge/solvers calibrated live)
-- **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified at `1440x900` in W6 (`browser`, 0 console/HTTP errors, 0 mobile overflow)
+- **Sponsor / Model API Ping:** PASS (`MiniMax-M3`, `MiniMax-M3.1-Flash` v3 evals, `gemini-3.8-flash` Router/Judge/solvers calibrated)
+- **Screenshots (`docs/assets/`):** `01-hero.png`, `02-workflow.png`, `03-result.png` verified in W6; refresh after W12 Studio updates
 
-## Active Locks & W10 Verified Summary
-- **Harbor Inventory (`19` tasks across `2` repos):** `pallets/click@8.5.1` (`13` = `5` curated + `6` feature + `2` bugfix) · `marshmallow-code/marshmallow@4.4.0` (`6` = `4` feature + `2` bugfix) · SWE-bench `19` rows (`exports/forgebench.swebench.jsonl`, with `base_patch` for bugfix rows).
-- **Scorecard (`seed/evidence/factory-scorecard.json`):** `77 proposed → 14 accepted` (`18.18%` yield; `61` rejected, `2` escalated) · By type: `feature 64→10`, `bugfix 13→4 (30.77%)` · By repo: `click 32→8`, `marshmallow 45→6` · By style: `technical 29→7`, `business 48→7`.
-- **W10 Procedural Bug-Fix Acceptance (`4` tasks: `3 escaped` + `1 ci_red`; `2 marshmallow` + `2 click`; all `--simulate` replayable & `probe_bugfix_leaks.sh` PASS):**
-  - `marshmallow-long-malformed-urls-are-rejected-more` (`escaped`, `constraints`, `F2P=2/2`, `P2P=1192/1192`, `P7`)
-  - `marshmallow-register-false-schema-registration` (`ci_red`, `lifecycle`, `F2P=2/2`, `P2P=1192/1192`, `P7`)
-  - `click-badparameter-explicit-param-overwritten` (`escaped`, `constraints`, `F2P=2/2`, `P2P=2434/2434`, `P7`)
-  - `click-string-fails-to-decode-bytes-with` (`escaped`, `param_types`, `F2P=2/2`, `P2P=2434/2434`, `P7`)
-- **Calibrations (`efe86e2`):** Gemini feature Judge `recall=0.9375 (15/16)`, `precision=0.8824`, `cleanAcceptRate=0.50`, `advisory` (`$0.2118`); Router `--route-only` `raw=12/12`, `final=11/12`, `oos P/R=1.00/1.00` (`$0.0239`). Bugfix Judge calibration next in Phase 4B. All v2 ledgers pass G11 SHA-256 chain & offline `--simulate` replay.
-- **W10 Pipeline Additions:** `bugsmith.py` (AST mutations + removed-line uniqueness pre-filter), `reporter.py` (Head R + leak retry), `synthesizer.py` (buggy-worktree excerpts + `synthesize_bugfix_tests`), `access.py` (`## Steps to reproduce` setup exemption w/ assertion blocking), `leak_gate.py` (keyword guard), `export_swebench.py`/`orthogonality.py`/`sync_frontend_seed.py` bugfix support.
+## Active Locks & W11 + Bugfix Calibration Summary
+- **Harbor Inventory (`19` tasks untouched from `fd5a8f5`):** `pallets/click@8.5.1` (`13` = `5` curated + `6` feature + `2` bugfix) · `marshmallow-code/marshmallow@4.4.0` (`6` = `4` feature + `2` bugfix) · SWE-bench `19` rows (`exports/forgebench.swebench.jsonl`).
+- **Scorecard (`seed/evidence/factory-scorecard.json`):** `91 proposed → 14 accepted` (`15.38%` yield; `75` rejected, `2` escalated) · `feature 64→10`, `bugfix 13→4 (30.77%)`, `refactor 14→0` (Tier 2 live acceptance cut at `$1.9617 / $2.00` sub-cap, disclosed honestly).
+- **W11 Refactor Pipeline Built & Tested:** `smells.py` (duplicate/branch/long-fn AST ranking), `verifier.py` (`compute_refactor_deltas`, `run_helper_p2p_mutation_check`), `synthesizer.py`/`packager.py`/`schemas.py` (`fb_structure.py` auto-injection, `refactorMetrics`), `RefactorSpecialist` + `cli.py`, `test_w11_refactor.py` (3/3 offline pass).
+- **W11 Live Proof (`6` runs, `$1.9617` MiniMax / `$0.2883` Gemini):** `4` candidates passed deterministic + F2P + Docker Harbor `nop=0.0/oracle=1.0` + helper-P2P mutations (`8/10` on `click-refactor-resolve-version-metadata`, `8/8` on `marshmallow-refactor-extract-mapping-deserialization-helper`) and `2/2` ambiguity on `marshmallow` (`marshmallow-refactor-url-regex-parts-helper`, `marshmallow-refactor-deserialize-mapping-fields`), vetoed only at P10/P12 Judge policy before sub-cap (`$2.00`) stopped spend cleanly. All 6 ledgers replay `0` offline via `request --simulate`.
+- **Calibrations (`seed/evidence/judge-calibration.json`):** `gemini/feature` `recall=0.9375`, `precision=0.8824`, `clean=0.50`, `advisory` (`$0.2118`); **`gemini/bugfix` `recall=0.75 (12/16)`, `precision=0.8571`, `clean=0.50`, `advisory` (`$0.0766`)**; `gemini` Router `--route-only` `raw=12/12`, `final=11/12` (`$0.0239`).
 - **Remaining external step (owner):** Create `r-rai/forgebench` remote & push `main` + download official Innodata deck template (HF Space optional).
-- **NEXT (Phase 4B -> Freeze 6 Dec 08:00 IST):** Bugfix Judge calibration (`<= $0.30`), W11 procedural `refactor` pipeline (`>= 2` tasks inside `$2.00`), W12 v3 evals (`low,medium`) on new tasks + `variation.json` + Studio badges/filters + README/deck/storyboard + `VERIFY_SUBMIT=1` + tag `freeze`.
+- **NEXT (Phase 4B-2 → Freeze 6 Dec 08:00 IST):** W12 v3 evals (`low,medium`) on W9/W10 new tasks + `difficulty.json` by type + `variation.json` matrix + Studio badges/filters/Before-vs-After/refactor-metrics UI + README/deck/storyboard + `VERIFY_SUBMIT=1` + tag `freeze`.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - None currently.
@@ -38,4 +34,5 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | `TASK-TYPES-PLAN`, `ORCHESTRATION-PLAN` v1.0 (Parts G/H) → v1.1 → v1.2 (Gemini `$10` cap) | M×4, S×2 |
 
 ## Recent Decisions & Verified Outcomes
-- **19-Task Multi-Repo Proof (`click` 13 + `marshmallow` 6):** `19/19` diagonal, `0/799` off-diagonal F2P (`126` cells), `0/106` control, `114/114` Docker repeatability (`0.0` var, identical packaging SHA-256), `37/37` blindness audit across `23` runs (`0` violations), `4/4` bugfix leak probes `PASS`, `3/3` reward hack probes `0.0`.
+- **Bugfix Calibration + W11 Pipeline Hardening:** `modes.json`/`providers.py` set `thinking.solver="medium"` + Judge MiniMax->Gemini fallback; `judge.py` tuned for `refactor` helper `type_fit` & Trusted Facts P2P traceability.
+- **19-Task Verified Corpus (`click` 13 + `marshmallow` 6):** `114/114` Docker repeatability (`0.0` var), `19/19` diag / `0/799` off-diag orthogonality, `43/43` blindness (`29` runs, `0` violations), `4/4` bugfix leak probes PASS.

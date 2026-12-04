@@ -36,7 +36,7 @@ from backend.factory.orchestrator import (
     resume_from_review,
     simulate_ledger,
 )
-from backend.factory.packager import HarborPackager, build_integrity_manifest
+from backend.factory.packager import FB_STRUCTURE_PY, HarborPackager, build_integrity_manifest
 from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
 from backend.factory.providers import ProviderRegistry
 from backend.factory.retrieval import RetrievalIndex
@@ -50,6 +50,7 @@ from backend.factory.synthesizer import (
 )
 from backend.factory.tasktypes import get_task_type_spec
 from backend.factory.tasktypes.ambiguity import run_ambiguity_gate
+from backend.factory.tasktypes.smells import detect_smells
 from backend.factory.verifier import WorktreeVerifier
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[1]
@@ -371,6 +372,7 @@ def _package_and_verify_gates(
 ) -> tuple[pathlib.Path, object, list[str], dict | None]:
     """Write a staging Harbor package, check all deterministic gates, and optionally run Docker seal."""
     contract = blueprint.contract
+    spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
     merged_meta = {
         "task_id": contract.task_id,
         "proposed_symbols": contract.proposed_symbols,
@@ -378,6 +380,13 @@ def _package_and_verify_gates(
     }
     if extra_metadata:
         merged_meta.update(extra_metadata)
+    extra_files_for_pkg: dict[str, str] | None = None
+    if spec.requires_fb_structure:
+        extra_files_for_pkg = {"fb_structure.py": FB_STRUCTURE_PY}
+        deltas = verifier.compute_refactor_deltas(feature_patch)
+        merged_meta["refactor_lines_delta"] = deltas["linesDelta"]
+        merged_meta["refactor_branches_delta"] = deltas["branchesDelta"]
+        merged_meta["refactor_metrics"] = deltas
     stage_task_dir = packager.write_package(
         output_dir=stage_root,
         blueprint=blueprint,
@@ -402,9 +411,11 @@ def _package_and_verify_gates(
         p2p_checksums=p2p_checksums,
         expected_p2p_passed=integrity.get("p2p_expected_passed"),
         base_patch=base_patch,
+        extra_test_files=extra_files_for_pkg,
+        mutation_mode="helper_p2p" if spec.requires_fb_structure else "patch",
+        helper_symbols=list(contract.proposed_symbols) if spec.requires_fb_structure else None,
     )
 
-    spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
     gate_failures: list[str] = []
     if not lint_ok:
         gate_failures.append(f"harbor lint failed: {lint_out}")
@@ -470,6 +481,7 @@ def _run_ambiguity_for_contract(
     model_override: str | None,
     effort_override: str | None,
     sub_cap_bucket: str,
+    smell_candidate=None,
 ):
     """Run W9 blind-solver ambiguity gate (with one instruction refinement if needed)."""
     latest_contract = contract
@@ -514,6 +526,8 @@ def _run_ambiguity_for_contract(
             negative_feedback=fb,
             instruction_style=getattr(cur_contract, "instruction_style", "business"),
             request_context=hint,
+            task_type=getattr(cur_contract, "task_type", "feature"),
+            smell_candidate=smell_candidate,
         )
         refine_cost += prop2.cost_usd
         total_in += prop2.prompt_tokens
@@ -979,6 +993,8 @@ def _cmd_generate_propose(
     existing_contracts = [BLUEPRINTS[d].contract for d in DIMENSIONS] if profile.name == "click" else []
     existing_slugs: set[str] = set(curated_slugs)
     seen_bug_sites: set[tuple[str, str]] = set()
+    seen_refactor_sites: set[tuple[str, str]] = set()
+    bucket_minimax_spent: dict[str, float] = {}
     peers: list[dict] = (
         [
             {
@@ -1006,6 +1022,10 @@ def _cmd_generate_propose(
                 if "::" in bsite:
                     bfile, bqual = bsite.split("::", 1)
                     seen_bug_sites.add((bfile.strip(), bqual.strip()))
+                rsite = str(toml_meta.get("refactor_site") or "").strip()
+                if "::" in rsite:
+                    rfile, rqual = rsite.split("::", 1)
+                    seen_refactor_sites.add((rfile.strip(), rqual.strip()))
             except Exception:
                 pass
             if td.name in curated_slugs:
@@ -1042,8 +1062,19 @@ def _cmd_generate_propose(
         sub_cap_bucket = (
             "w10_bugfix"
             if slot_type == "bugfix"
-            else ("w9_business" if slot_style == "business" else "calibration")
+            else (
+                "w11_refactor"
+                if slot_type == "refactor"
+                else ("w9_business" if slot_style == "business" else "calibration")
+            )
         )
+        if slot_type == "refactor" and bucket_minimax_spent.get("w11_refactor", 0.0) >= 0.15:
+            print(
+                f"==> [{idx}/{propose_count}] Stopping refactor batch: "
+                f"batch w11_refactor MiniMax spend ${bucket_minimax_spent['w11_refactor']:.4f} >= $0.15 cap headroom limit"
+            )
+            break
+        selected_smell = None
         base_patch: str | None = None
         extra_tags: list[str] | None = None
         extra_metadata: dict | None = None
@@ -1094,6 +1125,66 @@ def _cmd_generate_propose(
             active_contract = contract
             active_bp = synth.blueprint
         else:
+            if slot_type == "refactor":
+                smell_list = detect_smells(
+                    synthesizer.cartographer,
+                    profile,
+                    dim,
+                    seen_sites=seen_refactor_sites,
+                )
+                if not smell_list:
+                    reason = f"No refactor smell candidates found for {profile.name}/{dim}"
+                    print(f"    REJECTED (smell detector): {reason}")
+                    if use_orchestrated:
+                        _append_early_p1_reject(
+                            ledger,
+                            item_id=item_id,
+                            round_no=0,
+                            agent="smell_detector",
+                            event_name="smell_detector_empty",
+                            provider="deterministic",
+                            model="ast-smells",
+                            reason=reason,
+                            cost_usd=0.0,
+                            prompt_tokens=0,
+                            completion_tokens=0,
+                            artifacts_shown=[
+                                {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
+                            ],
+                        )
+                    entries.append(
+                        {
+                            "index": idx,
+                            "dimension": dim,
+                            "taskType": slot_type,
+                            "instructionStyle": slot_style,
+                            "slug": None,
+                            "title": None,
+                            "modelUsed": model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3"),
+                            "contractGatePassed": False,
+                            "proposalAttempts": 0,
+                            "headAApplied": False,
+                            "headBValid": False,
+                            "accepted": False,
+                            "rejectionReason": reason,
+                            "promptTokens": 0,
+                            "completionTokens": 0,
+                            "reasoningTokens": 0,
+                            "estimatedCostUsd": 0.0,
+                            "latencyMs": int((time.monotonic() - item_t0) * 1000),
+                        }
+                    )
+                    continue
+                selected_smell = smell_list[0]
+                seen_refactor_sites.add((selected_smell.target_file, selected_smell.primary_qualname))
+                extra_metadata = {
+                    "refactor_site": f"{selected_smell.target_file}::{selected_smell.primary_qualname}",
+                    "smell_kind": selected_smell.kind,
+                }
+                print(
+                    f"==> [{idx}/{propose_count}] Smell detected [{dim}]: {selected_smell.summary}"
+                )
+
             print(
                 f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract "
                 f"(type={slot_type}, style={slot_style})..."
@@ -1105,8 +1196,13 @@ def _cmd_generate_propose(
                 reasoning_effort=effort_override,
                 negative_feedback=negative_feedback,
                 instruction_style=slot_style,
+                task_type=slot_type,
+                smell_candidate=selected_smell,
             )
             if not prop.passed or prop.contract is None:
+                bucket_minimax_spent[sub_cap_bucket] = round(
+                    bucket_minimax_spent.get(sub_cap_bucket, 0.0) + prop.cost_usd, 6
+                )
                 print(
                     f"    Head 0 REJECTED: {prop.rejection_reason} "
                     f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cost=${prop.cost_usd:.4f})"
@@ -1162,6 +1258,9 @@ def _cmd_generate_propose(
             )
 
             if contract.slug in curated_slugs:
+                bucket_minimax_spent[sub_cap_bucket] = round(
+                    bucket_minimax_spent.get(sub_cap_bucket, 0.0) + prop.cost_usd, 6
+                )
                 reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
                 print(f"    REJECTED: {reason}")
                 if use_orchestrated:
@@ -1232,6 +1331,9 @@ def _cmd_generate_propose(
             tot_out = prop.completion_tokens + synth.total_completion_tokens
             tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
             synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
+            bucket_minimax_spent[sub_cap_bucket] = round(
+                bucket_minimax_spent.get(sub_cap_bucket, 0.0) + synth_cost, 6
+            )
             tot_cost = synth_cost
             tot_lat = prop.latency_ms + synth.latency_ms
 
@@ -1290,7 +1392,7 @@ def _cmd_generate_propose(
             amb_refine_cost = 0.0
             active_contract = contract
             active_bp = synth.blueprint
-            if use_orchestrated and registry is not None and slot_style == "business":
+            if use_orchestrated and registry is not None and (slot_style == "business" or slot_type == "refactor"):
                 amb, refined_contract, amb_solver_cost, amb_refine_cost, amb_solver_provider, amb_in, amb_out = _run_ambiguity_for_contract(
                     synthesizer,
                     active_contract,
@@ -1304,8 +1406,12 @@ def _cmd_generate_propose(
                     model_override=model_override,
                     effort_override=effort_override,
                     sub_cap_bucket=sub_cap_bucket,
+                    smell_candidate=selected_smell,
                 )
                 ambiguity_summary = amb.to_summary()
+                bucket_minimax_spent[sub_cap_bucket] = round(
+                    bucket_minimax_spent.get(sub_cap_bucket, 0.0) + amb_refine_cost, 6
+                )
                 synth_cost = round(synth_cost + amb_refine_cost, 6)
                 tot_cost = round(synth_cost + amb_solver_cost, 6)
                 tot_in += amb_in
@@ -1316,11 +1422,19 @@ def _cmd_generate_propose(
                 print(
                     f"    Ambiguity Gate [{active_contract.slug}]: valid={amb.valid}/{amb.k} "
                     f"passed={amb.passed}/{amb.k} refined={amb.refined} pass={amb.passed_gate}"
+                    + (
+                        f" failing={ambiguity_summary.get('failingTests')}"
+                        if ambiguity_summary and ambiguity_summary.get("failingTests")
+                        else ""
+                    )
                 )
 
         with tempfile.TemporaryDirectory(prefix="forgebench-stage-", dir="/tmp") as tmp_dir:
             stage_root = pathlib.Path(tmp_dir)
             want_docker = bool(getattr(args, "harbor", False))
+            run_docker_now = want_docker and (
+                ambiguity_summary is None or bool(ambiguity_summary.get("passedGate", True))
+            )
             stage_task_dir, ev, gate_failures, docker_summary = _package_and_verify_gates(
                 stage_root,
                 packager=packager,
@@ -1334,7 +1448,7 @@ def _cmd_generate_propose(
                 p2p_files=p2p_files,
                 p2p_checksums=p2p_checksums,
                 integrity=integrity,
-                run_docker=want_docker,
+                run_docker=run_docker_now,
                 base_patch=base_patch,
                 extra_tags=extra_tags,
                 extra_metadata=extra_metadata,
@@ -1572,6 +1686,9 @@ def _cmd_generate_propose(
                             tot_in += rev_synth.total_prompt_tokens
                             tot_out += rev_synth.total_completion_tokens
                             tot_reason += rev_synth.total_reasoning_tokens
+                            bucket_minimax_spent[sub_cap_bucket] = round(
+                                bucket_minimax_spent.get(sub_cap_bucket, 0.0) + rev_synth.estimated_cost_usd, 6
+                            )
                             tot_cost = round(tot_cost + rev_synth.estimated_cost_usd, 6)
                             tot_lat += rev_synth.latency_ms
                             if rev_synth.accepted and not rev_synth.fallback_used:
@@ -1590,7 +1707,9 @@ def _cmd_generate_propose(
                                     p2p_files=p2p_files,
                                     p2p_checksums=p2p_checksums,
                                     integrity=integrity,
-                                    run_docker=want_docker,
+                                    run_docker=run_docker_now,
+                                    extra_tags=extra_tags,
+                                    extra_metadata=extra_metadata,
                                 )
                                 if ambiguity_summary is not None and not ambiguity_summary.get("passedGate", True):
                                     gate_failures.append(
@@ -2204,6 +2323,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
             p2p_checksums=p2p_checksums or stable_checksums,
             base_patch=base_patch_text,
             extra_test_files=extra_test_files,
+            mutation_mode="helper_p2p" if spec.requires_fb_structure else "patch",
+            helper_symbols=list(bp.contract.proposed_symbols) if spec.requires_fb_structure else None,
         )
 
         if args.harbor:

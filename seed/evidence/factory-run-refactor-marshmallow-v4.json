@@ -1,0 +1,1128 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-7b2d72ac008e",
+  "traceId": "332c385905944a27a0c856b87e39b88a",
+  "recordedAt": "2026-12-04T09:11:51+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.250964,
+  "geminiCostUsd": 0.061439,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.312403,
+  "headHash": "4198b526fc3e99021fee7cb932adf8dfa2c6370180672c76da356850d9ad76cd",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-refactor-extract-url-hostname-variants",
+          "passed": false,
+          "errors": [
+            "Contains forbidden placeholder text"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2107,
+          "completionTokens": 11674,
+          "reasoningTokens": 10227,
+          "costUsd": 0.014641
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-refactor-extract-url-hostname-variants",
+          "passed": false,
+          "errors": [
+            "Contains forbidden placeholder text"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 13817,
+          "completionTokens": 2036,
+          "reasoningTokens": 594,
+          "costUsd": 0.006588
+        },
+        {
+          "attempt": 3,
+          "slug": "marshmallow-refactor-extract-url-hostname-variants",
+          "passed": false,
+          "errors": [
+            "Contains forbidden placeholder text"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 4179,
+          "completionTokens": 1925,
+          "reasoningTokens": 481,
+          "costUsd": 0.003564
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: Contains forbidden placeholder text",
+      "promptTokens": 20103,
+      "completionTokens": 15635,
+      "reasoningTokens": 11302,
+      "estimatedCostUsd": 0.024793,
+      "latencyMs": 150134
+    },
+    {
+      "index": 2,
+      "itemId": "prop-02",
+      "dimension": "param_types",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "marshmallow",
+      "slug": "marshmallow-refactor-deserialize-mapping-fields",
+      "title": "Extract Mapping field deserialization into a module-level helper",
+      "proposedSymbols": [
+        "deserialize_mapping_fields"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1589,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.019677
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-refactor-deserialize-mapping-fields",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17631,
+          "completionTokens": 2199,
+          "reasoningTokens": 585,
+          "costUsd": 0.007928
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 24504,
+            "completionTokens": 4347,
+            "reasoningTokens": 3479,
+            "costUsd": 0.012568,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 5,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 65612,
+            "completionTokens": 17835,
+            "reasoningTokens": 16830,
+            "costUsd": 0.041086,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 5,
+          "f2pTotal": 5,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_deserialize_mapping_fields_has_required_module_level_signature": true,
+            "tests/test_feature.py::test_mapping_deserialize_has_structural_delegation_and_fewer_statements": true,
+            "tests/test_feature.py::test_mapping_deserialize_delegates_exact_arguments_and_keeps_invalid_guard": true,
+            "tests/test_feature.py::test_deserialize_mapping_fields_handles_successful_field_combinations": true,
+            "tests/test_feature.py::test_deserialize_mapping_fields_reports_key_and_value_errors_with_valid_data": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 5,
+        "f2pTotal": 5,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 8,
+        "mutantsTotal": 8,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "[helper P2P] Drop raise statement in deserialize_mapping_fields (src/marshmallow/fields.py:1619)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is' to 'is not' in deserialize_mapping_fields (src/marshmallow/fields.py:1590)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "[helper P2P] Return empty/None value early in deserialize_mapping_fields (src/marshmallow/fields.py:1585)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Relax 'and' to 'or' in deserialize_mapping_fields (src/marshmallow/fields.py:1584)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "[helper P2P] Skip patched loop execution in deserialize_mapping_fields (src/marshmallow/fields.py:1594)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is' to 'is not' in deserialize_mapping_fields (src/marshmallow/fields.py:1602)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "return_empty",
+            "description": "[helper P2P] Return empty/None value early in deserialize_mapping_fields (src/marshmallow/fields.py:1621)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Negate conditional branch guard in deserialize_mapping_fields (src/marshmallow/fields.py:1584)",
+            "reward": 0.0,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.89
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 4,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 2
+        },
+        "feedback": [
+          {
+            "target": "router",
+            "criterion": "leakage",
+            "issue": "The instruction substantially reveals the reference implementation through a step-by-step recipe covering the helper's control flow, data structure, branch order, and error handling. The helper contract and structural extraction goal are legitimate requirements, but the internal algorithm should be left to the implementer and described only through observable behavior and acceptance criteria.",
+            "quote": "The helper must contain the real optional-field conditional and return logic formerly located in `Mapping._deserialize`. It must preserve the baseline short-circuit check `not value_field and not key_field`, then use `collections.defaultdict(dict)` for errors. When `key_field is None`, it must build the identity key mapping; otherwise it must deserialize each key and record key-field `ValidationError.messages` under `errors[key]['key']`.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `src/marshmallow/fields.py` defines the module-level symbol `deserialize_mapping_fields` and that its signature is exactly `(value, mapping_type, key_field, value_field, **kwargs)`.",
+            "tests": [
+              "test_deserialize_mapping_fields_has_required_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `Mapping._deserialize` delegates to `deserialize_mapping_fields` with the specified arguments and that its AST statement count is strictly below the current baseline count of 28, without imposing an arbitrary tighter cap.",
+            "tests": [
+              "test_mapping_deserialize_has_structural_delegation_and_fewer_statements",
+              "test_mapping_deserialize_delegates_exact_arguments_and_keeps_invalid_guard"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct helper tests in `tests/test_feature.py` verify that `dict` with `{'a': 1}` and two None fields returns `{'a': 1}`; a key-only stub mapping `a` to `A` returns `{'A': 1}`; a value-only stub mapping `1` to `2` returns `{'a': 2}`; successful key and value stubs return `{'A': 2}`; a key stub raising `ValidationError('bad key')` produces messages `{'a': {'key': ['bad key']}}` with `valid_data == {}`; and a successful key stub plus a value stub raising `ValidationError('bad value', valid_data=0)` produces messages `{'a': {'value': ['bad value']}}` with `valid_data == {'A': 0}`.",
+            "tests": [
+              "test_deserialize_mapping_fields_handles_successful_field_combinations",
+              "test_deserialize_mapping_fields_reports_key_and_value_errors_with_valid_data"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "policyRule": "P10",
+      "accepted": false,
+      "rejectionReason": "Judge/Policy P10: escalate (judge_split)",
+      "promptTokens": 410334,
+      "completionTokens": 103676,
+      "reasoningTokens": 79933,
+      "estimatedCostUsd": 0.28761,
+      "latencyMs": 915481
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "Contains forbidden placeholder text"
+      },
+      "costUsd": 0.024793,
+      "tokens": {
+        "input": 20103,
+        "output": 15635
+      },
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "e225063b944e4b1d9f7de7e824d9a757bb24aafb2b76187af8cebd0ca2e94929"
+        }
+      ],
+      "seq": 1,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:50:21.352+00:00",
+      "endTime": "2026-12-04T08:50:21.352+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 20103,
+        "gen_ai.usage.output_tokens": 15635,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.024793,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "2ded50a239a493c9f8c098b4ce84dd576b6ae0259d36390f600a7494c47e71ed"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "Contains forbidden placeholder text"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): Contains forbidden placeholder text",
+      "costUsd": 0.0,
+      "seq": 2,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:50:21.352+00:00",
+      "endTime": "2026-12-04T08:50:21.352+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2ded50a239a493c9f8c098b4ce84dd576b6ae0259d36390f600a7494c47e71ed",
+      "hash": "e0672d8a5fb393e9024c5a7e1648e615da735919e018b57cd77b91c55d641ef7"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "refactor"
+      },
+      "costUsd": 0.149547,
+      "tokens": {
+        "input": 289649,
+        "output": 69995
+      },
+      "seq": 3,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:04:22.388+00:00",
+      "endTime": "2026-12-04T09:04:22.388+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 289649,
+        "gen_ai.usage.output_tokens": 69995,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.149547,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e0672d8a5fb393e9024c5a7e1648e615da735919e018b57cd77b91c55d641ef7",
+      "hash": "68ffcd791de5baa08dd26711707af7cef7edf3693e3169404e294d176d0b47cf"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.054762,
+      "seq": 4,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:04:22.388+00:00",
+      "endTime": "2026-12-04T09:04:22.388+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.054762,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "68ffcd791de5baa08dd26711707af7cef7edf3693e3169404e294d176d0b47cf",
+      "hash": "53b093882a9d91632a12e5660ff582703a1954caf9bc360d09bbb796ef7e9be9"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "5/5",
+        "p2p": "1192/1192",
+        "mutantsKilled": 8,
+        "noveltyScore": 0.89,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:04:22.388+00:00",
+      "endTime": "2026-12-04T09:04:22.388+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "53b093882a9d91632a12e5660ff582703a1954caf9bc360d09bbb796ef7e9be9",
+      "hash": "ad18bf6b51741d9a6c727c19450d35efa3d2cb49ea0690cdd455cddf1ddeab53"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 2
+        },
+        "feedback": [
+          {
+            "target": "head0",
+            "criterion": "leakage",
+            "issue": "The instruction provides a step-by-step recipe for the reference implementation, including its internal branching and error-container data structure. Although the helper signature and observable outcomes are appropriate contract details, prescribing the implementation flow substantially gives away the solution. The instruction should retain the signature, delegation requirements, and observable results while leaving the internal algorithm to the implementer.",
+            "quote": "The helper must contain the real optional-field conditional and return logic formerly located in `Mapping._deserialize`. It must preserve the baseline short-circuit check `not value_field and not key_field`, then use `collections.defaultdict(dict)` for errors. When `key_field is None`, it must build the identity key mapping; otherwise it must deserialize each key and record key-field `ValidationError.messages` under `errors[key]['key']`.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `src/marshmallow/fields.py` defines the module-level symbol `deserialize_mapping_fields` and that its signature is exactly `(value, mapping_type, key_field, value_field, **kwargs)`.",
+            "tests": [
+              "test_deserialize_mapping_fields_has_exact_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `Mapping._deserialize` delegates to `deserialize_mapping_fields` with the specified arguments and that its AST statement count is strictly below the current baseline count of 28, without imposing an arbitrary tighter cap.",
+            "tests": [
+              "test_mapping_deserialize_structurally_delegates_to_the_helper",
+              "test_mapping_keeps_its_type_guard_and_delegates_exact_arguments"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct helper tests in `tests/test_feature.py` verify that `dict` with `{'a': 1}` and two None fields returns `{'a': 1}`; a key-only stub mapping `a` to `A` returns `{'A': 1}`; a value-only stub mapping `1` to `2` returns `{'a': 2}`; successful key and value stubs return `{'A': 2}`; a key stub raising `ValidationError('bad key')` produces messages `{'a': {'key': ['bad key']}}` with `valid_data == {}`; and a successful key stub plus a value stub raising `ValidationError('bad value', valid_data=0)` produces messages `{'a': {'value': ['bad value']}}` with `valid_data == {'A': 0}`.",
+            "tests": [
+              "test_deserialize_mapping_fields_success_paths_and_kwargs_forwarding",
+              "test_deserialize_mapping_fields_preserves_error_and_valid_data_contracts"
+            ]
+          },
+          {
+            "requirement": "Only the existing `**kwargs` may be forwarded to child field deserializers.",
+            "quote": "Only the existing `**kwargs` may be forwarded to child field deserializers.",
+            "tests": [
+              "test_deserialize_mapping_fields_success_paths_and_kwargs_forwarding",
+              "test_mapping_keeps_its_type_guard_and_delegates_exact_arguments"
+            ]
+          },
+          {
+            "requirement": "`Mapping._deserialize` must retain its existing `_Mapping` type check and `self.make_error('invalid')` call.",
+            "quote": "`Mapping._deserialize` must retain its existing `_Mapping` type check and `self.make_error('invalid')` call.",
+            "tests": [
+              "test_mapping_keeps_its_type_guard_and_delegates_exact_arguments"
+            ]
+          },
+          {
+            "requirement": "The `attr` and `data` arguments of `Mapping._deserialize` must remain unused as they are in the baseline.",
+            "quote": "The `attr` and `data` arguments of `Mapping._deserialize` must remain unused as they are in the baseline.",
+            "tests": [
+              "test_mapping_keeps_its_type_guard_and_delegates_exact_arguments"
+            ]
+          },
+          {
+            "requirement": "Do not re-export the helper from the top-level `marshmallow` package.",
+            "quote": "do not re-export the helper from the top-level `marshmallow` package.",
+            "tests": [
+              "test_deserialize_mapping_fields_has_exact_module_level_signature"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "eacfa0fbde4581cc87a18d2be2a1a10fd58b008338942f90f8837c466b391793"
+        },
+        {
+          "kind": "tests",
+          "sha256": "6ce77091f77542fd7df4b4a80a482a96d2cb626aa5d64ff0d7dd593061ad58c0"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "c7aff762a4377a96667a77a3dda49d521294e85ee32f9fdadef61832a8f98f2c"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "da93674e088dbf02ec0a336186e3781a3c33520f0d7545b7cffbcd36cb484e40"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "00b4db9a5281d8dc675dc8b4724799e9ac77fbadf921bbfd02175d30a69592ab"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "1cae92b7e5fbb5c46d343d0525676847208397ff640695082dbe37119277d8cc"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.012272,
+      "tokens": {
+        "input": 15790,
+        "output": 6279
+      },
+      "latencyMs": 54825,
+      "error": null,
+      "seq": 6,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:05:17.225+00:00",
+      "endTime": "2026-12-04T09:05:17.225+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 15790,
+        "gen_ai.usage.output_tokens": 6279,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.012272,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ad18bf6b51741d9a6c727c19450d35efa3d2cb49ea0690cdd455cddf1ddeab53",
+      "hash": "b2810eb0ce49114240585020ef442aba4fc78efc70fff59d1d33eb542cc288fe"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P8",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P8",
+      "reason": "judge_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "revise",
+        "revisionRounds": 0,
+        "maxRevisionRounds": 2,
+        "feedbackCount": 1
+      },
+      "explanation": "Sent back for revision under P8 (round 1/2) with cited Judge feedback.",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:05:17.225+00:00",
+      "endTime": "2026-12-04T09:05:17.225+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P8",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "b2810eb0ce49114240585020ef442aba4fc78efc70fff59d1d33eb542cc288fe",
+      "hash": "a2d8b711ad7ea5d81b8810066f7e37788ddb1a10eb5939ac602b67d23e5c6310"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "refactor"
+      },
+      "costUsd": 0.053654,
+      "seq": 8,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:10:53.923+00:00",
+      "endTime": "2026-12-04T09:10:53.923+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.053654,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "a2d8b711ad7ea5d81b8810066f7e37788ddb1a10eb5939ac602b67d23e5c6310",
+      "hash": "0b68a2de6846309567ef4e0bd0a579a100d3a790e1391936659c064d973cc6db"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "gates",
+      "round": 2,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "5/5",
+        "p2p": "1192/1192",
+        "mutantsKilled": 8,
+        "noveltyScore": 0.89,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:10:53.924+00:00",
+      "endTime": "2026-12-04T09:10:53.924+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0b68a2de6846309567ef4e0bd0a579a100d3a790e1391936659c064d973cc6db",
+      "hash": "32668e157aa2f3f16296093b64997413bb2df2c3e25e38392807546402ca4864"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge",
+      "round": 2,
+      "name": "invoke_agent judge",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "revise",
+        "scores": {
+          "realism": 4,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 2
+        },
+        "feedback": [
+          {
+            "target": "router",
+            "criterion": "leakage",
+            "issue": "The instruction substantially reveals the reference implementation through a step-by-step recipe covering the helper's control flow, data structure, branch order, and error handling. The helper contract and structural extraction goal are legitimate requirements, but the internal algorithm should be left to the implementer and described only through observable behavior and acceptance criteria.",
+            "quote": "The helper must contain the real optional-field conditional and return logic formerly located in `Mapping._deserialize`. It must preserve the baseline short-circuit check `not value_field and not key_field`, then use `collections.defaultdict(dict)` for errors. When `key_field is None`, it must build the identity key mapping; otherwise it must deserialize each key and record key-field `ValidationError.messages` under `errors[key]['key']`.",
+            "test": ""
+          }
+        ],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `src/marshmallow/fields.py` defines the module-level symbol `deserialize_mapping_fields` and that its signature is exactly `(value, mapping_type, key_field, value_field, **kwargs)`.",
+            "tests": [
+              "test_deserialize_mapping_fields_has_required_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `Mapping._deserialize` delegates to `deserialize_mapping_fields` with the specified arguments and that its AST statement count is strictly below the current baseline count of 28, without imposing an arbitrary tighter cap.",
+            "tests": [
+              "test_mapping_deserialize_has_structural_delegation_and_fewer_statements",
+              "test_mapping_deserialize_delegates_exact_arguments_and_keeps_invalid_guard"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct helper tests in `tests/test_feature.py` verify that `dict` with `{'a': 1}` and two None fields returns `{'a': 1}`; a key-only stub mapping `a` to `A` returns `{'A': 1}`; a value-only stub mapping `1` to `2` returns `{'a': 2}`; successful key and value stubs return `{'A': 2}`; a key stub raising `ValidationError('bad key')` produces messages `{'a': {'key': ['bad key']}}` with `valid_data == {}`; and a successful key stub plus a value stub raising `ValidationError('bad value', valid_data=0)` produces messages `{'a': {'value': ['bad value']}}` with `valid_data == {'A': 0}`.",
+            "tests": [
+              "test_deserialize_mapping_fields_handles_successful_field_combinations",
+              "test_deserialize_mapping_fields_reports_key_and_value_errors_with_valid_data"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": "minimax"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "eacfa0fbde4581cc87a18d2be2a1a10fd58b008338942f90f8837c466b391793"
+        },
+        {
+          "kind": "tests",
+          "sha256": "f31a9dd87703847355b49a97d4bf0e1e665c01cf76e4b25e7fa3eb9a137b097a"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "9db8a6e6abe3f5ad67aa7b42555d102c20484a91e33e09496f684b5c6f7fa24f"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "da93674e088dbf02ec0a336186e3781a3c33520f0d7545b7cffbcd36cb484e40"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "00b4db9a5281d8dc675dc8b4724799e9ac77fbadf921bbfd02175d30a69592ab"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "1cae92b7e5fbb5c46d343d0525676847208397ff640695082dbe37119277d8cc"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.010698,
+      "tokens": {
+        "input": 14779,
+        "output": 5220
+      },
+      "latencyMs": 43892,
+      "error": null,
+      "seq": 10,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:11:37.825+00:00",
+      "endTime": "2026-12-04T09:11:37.825+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 14779,
+        "gen_ai.usage.output_tokens": 5220,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.010698,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "32668e157aa2f3f16296093b64997413bb2df2c3e25e38392807546402ca4864",
+      "hash": "1bca69c6946b3c4516157261a66f9cd941e76268d222efcd7e4607cd07c9e0dc"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge_panel_1",
+      "round": 2,
+      "name": "invoke_agent judge_panel",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": []
+      },
+      "costUsd": 0.0,
+      "seq": 11,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:11:51.109+00:00",
+      "endTime": "2026-12-04T09:11:51.109+00:00",
+      "attributes": {
+        "gen_ai.request.model": "openai/gpt-oss-20b",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1bca69c6946b3c4516157261a66f9cd941e76268d222efcd7e4607cd07c9e0dc",
+      "hash": "fe559dfc3e4398eadc253da276a2175dd815ea82a32083641cb425d7c73d1dfc"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge_panel_2",
+      "round": 2,
+      "name": "invoke_agent judge_panel",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 5,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `src/marshmallow/fields.py` defines the module-level symbol `deserialize_mapping_fields` and that its signature is exactly `(value, mapping_type, key_field, value_field, **kwargs)`.",
+            "tests": [
+              "test_deserialize_mapping_fields_has_required_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "A structural test in `tests/test_feature.py` verifies that `Mapping._deserialize` delegates to `deserialize_mapping_fields` with the specified arguments and that its AST statement count is strictly below the current baseline count of 28, without imposing an arbitrary tighter cap.",
+            "tests": [
+              "test_mapping_deserialize_has_structural_delegation_and_fewer_statements",
+              "test_mapping_deserialize_delegates_exact_arguments_and_keeps_invalid_guard"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct helper tests in `tests/test_feature.py` verify that `dict` with `{'a': 1}` and two None fields returns `{'a': 1}`; a key-only stub mapping `a` to `A` returns `{'A': 1}`; a value-only stub mapping `1` to `2` returns `{'a': 2}`; successful key and value stubs return `{'A': 2}`; a key stub raising `ValidationError('bad key')` produces messages `{'a': {'key': ['bad key']}}` with `valid_data == {}`; and a successful key stub plus a value stub raising `ValidationError('bad value', valid_data=0)` produces messages `{'a': {'value': ['bad value']}}` with `valid_data == {'A': 0}`.",
+            "tests": [
+              "test_deserialize_mapping_fields_handles_successful_field_combinations",
+              "test_deserialize_mapping_fields_reports_key_and_value_errors_with_valid_data"
+            ]
+          }
+        ]
+      },
+      "costUsd": 0.006677,
+      "seq": 12,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:11:51.109+00:00",
+      "endTime": "2026-12-04T09:11:51.109+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.006677,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "fe559dfc3e4398eadc253da276a2175dd815ea82a32083641cb425d7c73d1dfc",
+      "hash": "ca97d3337448ac9613f899120e0881f6c76315d9c03e5e68e5a86179eb8ac182"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "panel",
+      "round": 2,
+      "name": "decide P10_panel",
+      "parsedOutput": {
+        "votes": [
+          "revise",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "costUsd": 0.0,
+      "seq": 13,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "000000000000000d",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:11:51.109+00:00",
+      "endTime": "2026-12-04T09:11:51.109+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ca97d3337448ac9613f899120e0881f6c76315d9c03e5e68e5a86179eb8ac182",
+      "hash": "f0dc95b3ab69ee9ae8e700affe0c4a43cfb656ea9af6d69a181b21e53715b0f9"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P10",
+      "decision": "escalate",
+      "verdict": "escalate",
+      "policyRule": "P10",
+      "reason": "judge_split",
+      "mode": "enforce",
+      "inputsUsed": {
+        "panel": [
+          "revise",
+          "uncertain",
+          "uncertain"
+        ],
+        "acceptVotes": 0,
+        "rejectVotes": 0,
+        "meanScore": 4.33
+      },
+      "explanation": "Action 'escalate' triggered under P10 (judge_split) after Judge uncertainty or panel evaluation ({'panel': ['revise', 'uncertain', 'uncertain'], 'acceptVotes': 0, 'rejectVotes': 0, 'meanScore': 4.33}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 14,
+      "traceId": "332c385905944a27a0c856b87e39b88a",
+      "spanId": "000000000000000e",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T09:11:51.109+00:00",
+      "endTime": "2026-12-04T09:11:51.109+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P10",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "f0dc95b3ab69ee9ae8e700affe0c4a43cfb656ea9af6d69a181b21e53715b0f9",
+      "hash": "4198b526fc3e99021fee7cb932adf8dfa2c6370180672c76da356850d9ad76cd"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 2,
+  "acceptedCount": 0
+}

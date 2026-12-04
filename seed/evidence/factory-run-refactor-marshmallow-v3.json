@@ -1,0 +1,799 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-8cb6b58af291",
+  "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+  "recordedAt": "2026-12-04T08:42:48+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.112666,
+  "geminiCostUsd": 0.071724,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.18439,
+  "headHash": "1c383bc9ca2526cf77d79557de3762dc9d15695765f1dc0421237c0dbf24e418",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "marshmallow",
+      "slug": "marshmallow-refactor-extract-url-regex-parts",
+      "title": "Extract URL regex fragment selection from URL.RegexMemoizer._regex_generator into resolve_url_regex_parts",
+      "proposedSymbols": [
+        "resolve_url_regex_parts"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-refactor-extract-url-regex-parts",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2068,
+          "completionTokens": 7891,
+          "reasoningTokens": 5579,
+          "costUsd": 0.01009
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "rounds": [],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 2068,
+      "completionTokens": 7891,
+      "reasoningTokens": 5579,
+      "estimatedCostUsd": 0.01009,
+      "latencyMs": 476501
+    },
+    {
+      "index": 2,
+      "itemId": "prop-02",
+      "dimension": "param_types",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "marshmallow",
+      "slug": "marshmallow-refactor-extract-mapping-deserialization-helper",
+      "title": "Extract Mapping deserialization branching into a helper",
+      "proposedSymbols": [
+        "deserialize_mapping"
+      ],
+      "targetModules": [
+        "src/marshmallow/fields.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 1657,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.019697
+        },
+        {
+          "attempt": 2,
+          "slug": "marshmallow-refactor-extract-mapping-deserialization-helper",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17699,
+          "completionTokens": 4573,
+          "reasoningTokens": 2591,
+          "costUsd": 0.010797
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 24557,
+            "completionTokens": 8388,
+            "reasoningTokens": 7380,
+            "costUsd": 0.017433,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 4,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 94100,
+            "completionTokens": 22015,
+            "reasoningTokens": 17587,
+            "costUsd": 0.054649,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 4,
+          "f2pTotal": 4,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_deserialize_mapping_has_exact_public_module_level_signature": true,
+            "tests/test_feature.py::test_mapping_deserialize_validates_then_delegates_and_has_reduced_ast_size": true,
+            "tests/test_feature.py::test_deserialize_mapping_success_paths_preserve_construction_order_and_context": true,
+            "tests/test_feature.py::test_deserialize_mapping_error_paths_preserve_namespaces_and_partial_data": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 4,
+        "f2pTotal": 4,
+        "p2pPassed": 1192,
+        "p2pTotal": 1192,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 8,
+        "mutantsTotal": 8,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "[helper P2P] Drop raise statement in deserialize_mapping (src/marshmallow/fields.py:1628)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is' to 'is not' in deserialize_mapping (src/marshmallow/fields.py:1599)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "[helper P2P] Return empty/None value early in deserialize_mapping (src/marshmallow/fields.py:1594)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Relax 'and' to 'or' in deserialize_mapping (src/marshmallow/fields.py:1593)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "[helper P2P] Skip patched loop execution in deserialize_mapping (src/marshmallow/fields.py:1603)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is' to 'is not' in deserialize_mapping (src/marshmallow/fields.py:1611)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "return_empty",
+            "description": "[helper P2P] Return empty/None value early in deserialize_mapping (src/marshmallow/fields.py:1630)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Negate conditional branch guard in deserialize_mapping (src/marshmallow/fields.py:1593)",
+            "reward": 0.0,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.86
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "citationsValid": false,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": ""
+      },
+      "policyRule": "P10",
+      "accepted": false,
+      "rejectionReason": "Judge/Policy P10: escalate (judge_split)",
+      "promptTokens": 201769,
+      "completionTokens": 53341,
+      "reasoningTokens": 43557,
+      "estimatedCostUsd": 0.1743,
+      "latencyMs": 361298
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.01009,
+      "tokens": {
+        "input": 2068,
+        "output": 7891
+      },
+      "seq": 1,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:31:31.374+00:00",
+      "endTime": "2026-12-04T08:31:31.374+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 2068,
+        "gen_ai.usage.output_tokens": 7891,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.01009,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "0ca857121624f7911af7d476783ae6d9cc893942f3c2628c9ef5572c5771208c"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "APITimeoutError: Request timed out."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+      "costUsd": 0.0,
+      "seq": 2,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:31:31.374+00:00",
+      "endTime": "2026-12-04T08:31:31.374+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0ca857121624f7911af7d476783ae6d9cc893942f3c2628c9ef5572c5771208c",
+      "hash": "fd52142cba1c3b70d5e95df71eba48e4f7253eb83cf93daefb4e95ed4741628c"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "refactor"
+      },
+      "costUsd": 0.102576,
+      "tokens": {
+        "input": 201769,
+        "output": 53341
+      },
+      "seq": 3,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:40:23.225+00:00",
+      "endTime": "2026-12-04T08:40:23.225+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 201769,
+        "gen_ai.usage.output_tokens": 53341,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.102576,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "fd52142cba1c3b70d5e95df71eba48e4f7253eb83cf93daefb4e95ed4741628c",
+      "hash": "9014b2e5bd8661f20c6fdf80d3f8c402353167bfc6c314cbfbfc893a30cf64b3"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 2,
+        "refined": false,
+        "passedGate": true
+      },
+      "costUsd": 0.056686,
+      "seq": 4,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:40:23.225+00:00",
+      "endTime": "2026-12-04T08:40:23.225+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.056686,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "9014b2e5bd8661f20c6fdf80d3f8c402353167bfc6c314cbfbfc893a30cf64b3",
+      "hash": "ac74097eee07d87a1f5afc657bd14e7f40e9a7a2982e8059e1c4a3c8251d1f86"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "4/4",
+        "p2p": "1192/1192",
+        "mutantsKilled": 8,
+        "noveltyScore": 0.86,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 5,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:40:23.225+00:00",
+      "endTime": "2026-12-04T08:40:23.225+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ac74097eee07d87a1f5afc657bd14e7f40e9a7a2982e8059e1c4a3c8251d1f86",
+      "hash": "ae8492a60508d25f404a23dcf8ddd281a55ea9ce3eb695839faadc3fbe311edc"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "",
+      "model": "",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "citationsValid": false,
+        "groundingCapped": false,
+        "ungroundedTests": [],
+        "untestedRequirements": [],
+        "provider": ""
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "a2140dca2a1e407c0b915a7182aef36b7b380ae21cb13e4197584f2e52663f51"
+        },
+        {
+          "kind": "tests",
+          "sha256": "9d4393e3631233ac4943875894a35e910933f34fa291888bfdcd1002432615f4"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "3e3ee8436746552dd12f3929f618373cc92124f70b7b18166f9692d3b01998ce"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "7456bdc4591702763149f27e337f109e89e7645b056a1102d4497d4e8e4a7eaa"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "25cea39b892c1821ac4dc377b7740f227f57f52efc060f51d6c59d990c2a09fb"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "1cae92b7e5fbb5c46d343d0525676847208397ff640695082dbe37119277d8cc"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "latencyMs": 0,
+      "error": "minimax:provider_error(APITimeoutError: Request timed out.)",
+      "seq": 6,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:42:23.352+00:00",
+      "endTime": "2026-12-04T08:42:23.352+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "ae8492a60508d25f404a23dcf8ddd281a55ea9ce3eb695839faadc3fbe311edc",
+      "hash": "a9f59e610658a13faefcc3edb101d36d20830b2d2dd4ca32f294b52d9ebb8f85"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge_panel_1",
+      "round": 1,
+      "name": "invoke_agent judge_panel",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "The exact public helper signature from the Interface section exists in src/marshmallow/fields.py, and the helper owns the real deserialization branches and return paths.",
+            "tests": [
+              "test_deserialize_mapping_has_exact_public_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Mapping._deserialize performs its unchanged invalid-input check and delegates the remaining work to the helper, reducing its AST statement count strictly below the baseline of 28 without imposing an arbitrary new statement cap.",
+            "tests": [
+              "test_mapping_deserialize_validates_then_delegates_and_has_reduced_ast_size"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct calls to deserialize_mapping can independently assert all success and failure paths, including both error namespaces, partial valid_data, identity keys, raw values, custom result construction, and contextual keyword forwarding.",
+            "tests": [
+              "test_deserialize_mapping_success_paths_preserve_construction_order_and_context",
+              "test_deserialize_mapping_error_paths_preserve_namespaces_and_partial_data"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "The existing test suite passes at 100%, and existing Mapping consumers observe identical results, errors, messages, and keyword-argument behavior.",
+            "tests": [
+              "test_mapping_deserialize_validates_then_delegates_and_has_reduced_ast_size"
+            ]
+          }
+        ]
+      },
+      "costUsd": 0.007519,
+      "seq": 7,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:42:48.757+00:00",
+      "endTime": "2026-12-04T08:42:48.757+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.007519,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "a9f59e610658a13faefcc3edb101d36d20830b2d2dd4ca32f294b52d9ebb8f85",
+      "hash": "22ecd282a1a26750ff8cd78b87f39386ef858c3232ad7880a1ef26835aa25e13"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "judge_panel_2",
+      "round": 1,
+      "name": "invoke_agent judge_panel",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "parsedOutput": {
+        "verdict": "uncertain",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "The exact public helper signature from the Interface section exists in src/marshmallow/fields.py, and the helper owns the real deserialization branches and return paths.",
+            "tests": [
+              "test_deserialize_mapping_has_exact_public_module_level_signature"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Mapping._deserialize performs its unchanged invalid-input check and delegates the remaining work to the helper, reducing its AST statement count strictly below the baseline of 28 without imposing an arbitrary new statement cap.",
+            "tests": [
+              "test_mapping_deserialize_validates_then_delegates_and_has_reduced_ast_size"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Direct calls to deserialize_mapping can independently assert all success and failure paths, including both error namespaces, partial valid_data, identity keys, raw values, custom result construction, and contextual keyword forwarding.",
+            "tests": [
+              "test_deserialize_mapping_success_paths_preserve_construction_order_and_context",
+              "test_deserialize_mapping_error_paths_preserve_namespaces_and_partial_data"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "The existing test suite passes at 100%, and existing Mapping consumers observe identical results, errors, messages, and keyword-argument behavior.",
+            "tests": [
+              "test_mapping_deserialize_validates_then_delegates_and_has_reduced_ast_size"
+            ]
+          }
+        ]
+      },
+      "costUsd": 0.007519,
+      "seq": 8,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:42:48.757+00:00",
+      "endTime": "2026-12-04T08:42:48.757+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.007519,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "22ecd282a1a26750ff8cd78b87f39386ef858c3232ad7880a1ef26835aa25e13",
+      "hash": "800352d2f97d87b1543892f53e92debb2d5f779e4ed240b8fc6cab76c55b4cbe"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "panel",
+      "round": 1,
+      "name": "decide P10_panel",
+      "parsedOutput": {
+        "votes": [
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:42:48.757+00:00",
+      "endTime": "2026-12-04T08:42:48.757+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "800352d2f97d87b1543892f53e92debb2d5f779e4ed240b8fc6cab76c55b4cbe",
+      "hash": "08d54e599043e7620b182c6bf9e1b72894053c82da50cf2a131f3d09e56a494a"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P10",
+      "decision": "escalate",
+      "verdict": "escalate",
+      "policyRule": "P10",
+      "reason": "judge_split",
+      "mode": "enforce",
+      "inputsUsed": {
+        "panel": [
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ],
+        "acceptVotes": 0,
+        "rejectVotes": 0,
+        "meanScore": 0.0
+      },
+      "explanation": "Action 'escalate' triggered under P10 (judge_split) after Judge uncertainty or panel evaluation ({'panel': ['uncertain', 'uncertain', 'uncertain'], 'acceptVotes': 0, 'rejectVotes': 0, 'meanScore': 0.0}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 10,
+      "traceId": "03665c4640b746a7bb168fa17d8e44d4",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:42:48.757+00:00",
+      "endTime": "2026-12-04T08:42:48.757+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P10",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "08d54e599043e7620b182c6bf9e1b72894053c82da50cf2a131f3d09e56a494a",
+      "hash": "1c383bc9ca2526cf77d79557de3762dc9d15695765f1dc0421237c0dbf24e418"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 2,
+  "acceptedCount": 0
+}

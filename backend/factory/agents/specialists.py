@@ -273,15 +273,150 @@ class BugfixSpecialist(Specialist):
 
 
 class RefactorSpecialist(Specialist):
-    """Placeholder Refactor specialist returning type_unsupported until W11 lands."""
+    """W11 Procedural Refactor specialist detecting structural smells, proposing public extraction contracts, and synthesizing blind Head A/B + fb_structure tests."""
 
     task_type = "refactor"
 
+    def __init__(
+        self,
+        profile: RepoProfile | None = None,
+        synthesizer: BlindDualHeadSynthesizer | None = None,
+        cartographer: RepoCartographer | None = None,
+    ) -> None:
+        self.profile = profile or load_profile("click")
+        self.cartographer = cartographer or RepoCartographer(profile=self.profile)
+        self.synthesizer = synthesizer or BlindDualHeadSynthesizer(
+            cartographer=self.cartographer, profile=self.profile
+        )
+
     def build(self, brief: dict[str, Any], feedback: list[dict[str, Any]] | None = None) -> Candidate:
-        return Candidate(task_type="refactor", status="type_unsupported", error="W11 refactor specialist not yet active")
+        from backend.factory.tasktypes.smells import detect_smells  # noqa: PLC0415
+
+        contract: FeatureContract | None = brief.get("contract")
+        prop_cost = 0.0
+        prop_in = 0
+        prop_out = 0
+
+        if contract is None:
+            dimension = brief.get("dimension")
+            if not dimension:
+                target_mods = set(brief.get("targetModules") or [])
+                dim_map = self.profile.dimension_modules()
+                dimension = (
+                    max(
+                        dim_map.keys(),
+                        key=lambda d: len(target_mods & set(dim_map[d])),
+                        default=next(iter(self.profile.dimensions.keys())),
+                    )
+                    if target_mods and dim_map
+                    else next(iter(self.profile.dimensions.keys()))
+                )
+
+            smell = brief.get("smell_candidate")
+            if smell is None:
+                smells = detect_smells(
+                    self.cartographer,
+                    self.profile,
+                    dimension,
+                    seen_sites=brief.get("seen_sites"),
+                )
+                if not smells:
+                    return Candidate(
+                        task_type="refactor",
+                        status="failed",
+                        error=f"No refactor smell candidates found for {self.profile.name}/{dimension}",
+                    )
+                smell = smells[0]
+
+            prop = self.synthesizer.propose_contract(
+                dimension,
+                existing_contracts=brief.get("existing_contracts") or [],
+                negative_feedback=feedback,
+                instruction_style=brief.get("instructionStyle") or "technical",
+                request_context=brief.get("router_brief") or brief.get("text") or None,
+                task_type="refactor",
+                smell_candidate=smell,
+            )
+            if not prop.passed or prop.contract is None:
+                return Candidate(
+                    task_type="refactor",
+                    status="failed",
+                    cost_usd=prop.cost_usd,
+                    prompt_tokens=prop.prompt_tokens,
+                    completion_tokens=prop.completion_tokens,
+                    error=prop.rejection_reason or "Head 0 refactor proposal failed",
+                )
+            contract = prop.contract
+            prop_cost = prop.cost_usd
+            prop_in = prop.prompt_tokens
+            prop_out = prop.completion_tokens
+
+        fb_names = "; ".join(
+            f"{fb.get('criterion', '')} ({fb.get('test', '')})"
+            for fb in (feedback or [])
+            if isinstance(fb, dict) and fb.get("target") == "headA"
+        )
+        if brief.get("p2p_files") is not None:
+            self._last_p2p_files = brief.get("p2p_files")
+            self._last_p2p_checksums = brief.get("p2p_checksums")
+
+        synth = self.synthesizer.synthesize_contract(
+            contract,
+            blueprint=brief.get("blueprint"),
+            demo_mode=bool(brief.get("demo_mode", False)),
+            peer_tasks=brief.get("peer_tasks"),
+            p2p_files=brief.get("p2p_files"),
+            p2p_checksums=brief.get("p2p_checksums"),
+            judge_feedback_names=fb_names,
+        )
+        ok = synth.accepted or (brief.get("demo_mode") and bool(synth.feature_patch))
+        return Candidate(
+            task_type="refactor",
+            status="built" if ok else "failed",
+            contract=synth.contract,
+            feature_patch=synth.feature_patch,
+            test_feature_py=synth.test_feature_py,
+            fail_to_pass=synth.fail_to_pass,
+            synthesis=synth,
+            cost_usd=round(prop_cost + synth.estimated_cost_usd, 6),
+            prompt_tokens=prop_in + synth.total_prompt_tokens,
+            completion_tokens=prop_out + synth.total_completion_tokens,
+            error=synth.rejection_reason,
+        )
 
     def revise(self, candidate: Candidate, feedback_items: list[dict[str, Any]]) -> Candidate:
-        return Candidate(task_type="refactor", status="type_unsupported", error="W11 refactor specialist not yet active")
+        if candidate.contract is None:
+            return Candidate(task_type="refactor", status="failed", error="No refactor contract to revise")
+        brief: dict[str, Any] = {"contract": candidate.contract}
+        if getattr(self, "_last_p2p_files", None) is not None:
+            brief["p2p_files"] = self._last_p2p_files
+            brief["p2p_checksums"] = getattr(self, "_last_p2p_checksums", None)
+        return self.build(brief, feedback=feedback_items)
 
     def precondition(self, candidate: Candidate) -> ProbeResult:
-        return ProbeResult(passed=False, reason="type_unsupported")
+        if candidate.contract is None:
+            return ProbeResult(passed=False, reason="missing_contract")
+        syms = [s for s in (candidate.contract.proposed_symbols or []) if s]
+        if not syms or any(s.split(".")[-1].startswith("_") for s in syms):
+            return ProbeResult(passed=False, reason="missing_or_private_proposed_symbols")
+        iface = candidate.contract.interface
+        has_iface = (
+            any(str(x).strip() for x in iface)
+            if isinstance(iface, list)
+            else bool(str(iface or "").strip())
+        )
+        if not has_iface:
+            return ProbeResult(passed=False, reason="missing_interface_section")
+        for ref_name in (self.profile.base_commit, self.profile.default_branch):
+            up = self.cartographer.check_upstream_non_existence(
+                candidate.contract.target_modules,
+                syms,
+                ref=ref_name,
+            )
+            if not up.passed:
+                return ProbeResult(
+                    passed=False,
+                    reason=f"symbol_collision:{ref_name}",
+                    details={"collidingSymbols": up.collidingSymbols, "ref": ref_name},
+                )
+        return ProbeResult(passed=True, reason="refactor_contract_valid")

@@ -28,6 +28,12 @@ from .tasktypes.templates import validate_instruction_template
 from .verifier import WorktreeVerifier
 
 
+def _fb_structure_source() -> str:
+    return (
+        pathlib.Path(__file__).resolve().parent / "templates" / "fb_structure.py"
+    ).read_text(encoding="utf-8")
+
+
 DIMENSION_FAMILIES: dict[VariationDimension, str] = {
     "constraints": (
         "Command/parameter validation constraints, option/argument relationship rules, "
@@ -612,9 +618,11 @@ def validate_proposed_contract(
     elif task_type == "refactor":
         if not getattr(contract, "interface", None):
             errors.append("refactor contract must populate 'interface' naming the helper with signature and location.")
+        if not contract.proposed_symbols:
+            errors.append("refactor proposed_symbols must list the extracted helper function name.")
         for sym in contract.proposed_symbols:
-            if not _IDENT_RE.match(sym):
-                errors.append(f"refactor helper symbol {sym!r} must be a valid Python identifier.")
+            if not _IDENT_RE.match(sym) or sym.startswith("_"):
+                errors.append(f"refactor helper symbol {sym!r} must be a public Python identifier (no dots or leading underscore).")
 
     spec = get_task_type_spec(task_type)
     if not errors and spec.check_upstream_symbols and contract.proposed_symbols:
@@ -1080,6 +1088,7 @@ class BlindDualHeadSynthesizer:
         test_py: str,
         nodes: list[str],
         base_patch: str | None = None,
+        extra_test_files: dict[str, str] | None = None,
     ) -> tuple[bool, str | None]:
         """Verify Head B tests collect cleanly and fail on the untouched base commit (plus base_patch if any)."""
         wt: pathlib.Path | None = None
@@ -1087,6 +1096,8 @@ class BlindDualHeadSynthesizer:
         try:
             wt = self.verifier._create_worktree(prefix="forgebench-wt-headb-", base_patch=base_patch)
             tmp_tests_dir = pathlib.Path(tempfile.mkdtemp(prefix="forgebench-btests-", dir="/tmp"))
+            for extra_name, extra_body in (extra_test_files or {}).items():
+                (tmp_tests_dir / extra_name).write_text(extra_body, encoding="utf-8")
             test_file = tmp_tests_dir / "test_feature.py"
             test_file.write_text(test_py, encoding="utf-8")
 
@@ -1178,6 +1189,14 @@ class BlindDualHeadSynthesizer:
         )
         instr_text = ctx["instruction"]
         src_text = ctx["source_excerpt"]
+        task_type = getattr(contract, "task_type", "feature")
+        refactor_guidance = (
+            "\n- This is a PURE REFACTORING task: define the helper with the exact signature in `## Interface`, "
+            "delegate the named call sites to call it, eliminate duplicate/inlined code in those call sites, "
+            "and preserve 100% of existing external behavior so every baseline test passes unchanged."
+            if task_type == "refactor"
+            else ""
+        )
         return [
             {
                 "role": "system",
@@ -1199,6 +1218,7 @@ class BlindDualHeadSynthesizer:
                     "- Include at least 3 unchanged context lines in each SEARCH block so every match is unique.\n"
                     "- Multiple edit blocks per file are allowed (repeat the `<<<<<<< SEARCH ... >>>>>>> REPLACE` block "
                     "or repeat `FILE: <path>`)."
+                    f"{refactor_guidance}"
                 ),
             },
             {
@@ -1376,6 +1396,11 @@ class BlindDualHeadSynthesizer:
                 "error": last_err,
             }
 
+        extra_files = (
+            {"fb_structure.py": _fb_structure_source()}
+            if getattr(contract, "task_type", "feature") == "refactor"
+            else None
+        )
         ora_r = self.verifier.evaluate_patch_in_worktree(
             patch_text,
             test_feature_py,
@@ -1384,6 +1409,7 @@ class BlindDualHeadSynthesizer:
             p2p_checksums or {},
             run_p2p=False,
             base_patch=base_patch,
+            extra_test_files=extra_files,
         )
         failing_tests = [node for node, ok in ora_r.f2p_results.items() if not ok]
         return {
@@ -1513,13 +1539,14 @@ class BlindDualHeadSynthesizer:
         spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
         instr_style = getattr(contract, "instruction_style", "technical")
         is_bugfix = spec.name == "bugfix"
+        is_refactor = spec.name == "refactor"
         biz_scope_rule = (
             "- Business-style scope rule: Assert ONLY behaviors, defaults, and error conditions explicitly stated in "
             "`## Acceptance criteria` and `## Interface`; do not assert unstated exception message wording or unrequested "
             "edge-case quirks that an independent engineer reading only the specification could reasonably implement differently. "
             "Prefer 5 to 6 focused, atomic `def test_*():` functions — roughly one clean test per Acceptance Criterion — "
             "avoiding multi-clause compound tests.\n"
-            if (instr_style == "business" and not is_bugfix)
+            if (instr_style == "business" and not is_bugfix and not is_refactor)
             else ""
         )
         bugfix_rule = (
@@ -1529,6 +1556,19 @@ class BlindDualHeadSynthesizer:
             "Each test MUST reproduce the symptom described in the bug report (so it FAILS on the buggy source below) "
             "and assert the standard documented/expected behavior (so it PASSES once fixed without inventing new APIs).\n"
             if is_bugfix
+            else ""
+        )
+        refactor_rule = (
+            "- Refactor verification rule: Write 3 to 5 crisp, focused tests mixing:\n"
+            "  (a) Structural AST checks via `import fb_structure` inside the test body using dotted module names "
+            "(e.g. `fb_structure.signature_of('<pkg>.<mod>', '<helper>')`, "
+            "`fb_structure.calls('<pkg>.<mod>', '<caller_qualname>', '<helper>')`, "
+            "and optionally `fb_structure.max_statements('<pkg>.<mod>', '<caller_qualname>') < <baseline_stmts>` using strictly less than the current baseline statement count — NEVER invent arbitrary tight statement caps). "
+            "Note: check parameter NAMES via `sig['paramNames']` only — NEVER assert type annotations, default literal spellings, or `inspect.getsource`; and do NOT call `fb_structure.has_clone` unless you know the exact fingerprint hash from the spec.\n"
+            "  (b) 1 to 2 direct behavioral tests importing `<helper>` from `<pkg>.<mod>` inside the test function and calling it using ONLY explicitly specified inputs/outputs from `## Interface` and `## Acceptance criteria`.\n"
+            "  (c) NEVER import private `_` symbols (e.g. `click.types._`) or access stdlib modules via package attributes (e.g. `click_types.os`); use standard `import os`, `tmp_path`, public package APIs, and the new helper directly.\n"
+            "  Always pass dotted module paths like `'click.core'` or `'marshmallow.schema'` (never filesystem paths) so tests work in any container.\n"
+            if is_refactor
             else ""
         )
         fail_rule = (
@@ -1554,7 +1594,7 @@ class BlindDualHeadSynthesizer:
                     "`__annotations__` or annotation-string equality): `typing.Callable` and "
                     "`collections.abc.Callable` are both correct. Signature checks may cover parameter names, "
                     "kinds and defaults only.\n"
-                    f"{biz_scope_rule}{bugfix_rule}"
+                    f"{biz_scope_rule}{bugfix_rule}{refactor_rule}"
                     f"{fail_rule}"
                 ),
             },
@@ -1611,8 +1651,9 @@ class BlindDualHeadSynthesizer:
                         if not bb_res.passed:
                             err = "Black-box test gate failed: " + "; ".join(bb_res.violations)
                     if err is None and has_git_repo:
+                        extra_b = {"fb_structure.py": _fb_structure_source()} if spec.requires_fb_structure else None
                         ok_base, base_err = self._validate_head_b_on_base(
-                            test_py, nodes, base_patch=base_patch
+                            test_py, nodes, base_patch=base_patch, extra_test_files=extra_b
                         )
                         if not ok_base:
                             err = base_err
@@ -1894,8 +1935,11 @@ class BlindDualHeadSynthesizer:
         negative_feedback: list[dict] | None = None,
         instruction_style: str = "technical",
         request_context: str | None = None,
+        task_type: str = "feature",
+        smell_candidate=None,
+        client_override=None,
     ) -> ProposalResult:
-        """Head 0: propose a novel, additive, unambiguous FeatureContract JSON and validate it."""
+        """Head 0: propose a novel, additive FeatureContract JSON (feature or refactor) and validate it."""
         t0 = time.monotonic()
         synth_model = (
             model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3")
@@ -1903,7 +1947,7 @@ class BlindDualHeadSynthesizer:
         effort = _synth_reasoning_effort(reasoning_effort)
         max_toks = _synth_max_tokens(effort)
 
-        client = self._build_client()
+        client = client_override or self._build_client()
         if client is None:
             return ProposalResult(
                 contract=None,
@@ -1938,74 +1982,128 @@ class BlindDualHeadSynthesizer:
         pkg_name = self.profile.package
         pkg_dir = f"{self.profile.src_root.rstrip('/')}/{pkg_name}"
         is_business = instruction_style == "business"
-        style_schema_fields = (
-            '  "instruction_style": "business",\n'
-            '  "interface": ["<exact public signature/export name the solver must implement>"],\n'
-            '  "acceptance_criteria": ["1. <observable criterion>", "2. ...", "3. ..."],\n'
-            if is_business
-            else ""
-        )
-        style_rules = (
-            "- instruction_style MUST be \"business\".\n"
-            "- interface MUST list every new/modified public symbol with its exact signature.\n"
-            "- acceptance_criteria MUST list 4 to 6 crisp, atomic, unambiguous acceptance criteria "
-            "(one observable behavior per item; avoid sprawling multi-clause or undocumented composition corners).\n"
-            "- instruction_md MUST follow the exact Business template sections in order:\n"
-            "  `## Context` -> `## User story` -> `## Acceptance criteria` (4-6 numbered `1. ...` atomic observable items) "
-            "-> `## Interface` (fenced signatures only) -> `## Out of scope` -> `## Grading Rules`.\n"
-            "- Code fences (```) are STRICTLY FORBIDDEN anywhere outside `## Interface`.\n"
-            if is_business
-            else f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
-        )
+        is_refactor = task_type == "refactor"
         req_block = (
             f"\n\nBUSINESS REQUEST TO FULFILL (preserve every requested capability and public name):\n{request_context}\n"
             if request_context
             else ""
         )
+        if is_refactor:
+            style_schema_fields = (
+                f'  "task_type": "refactor",\n'
+                f'  "instruction_style": "{instruction_style}",\n'
+                '  "interface": ["<exact module.helper(params) signature and return semantics>"],\n'
+                '  "acceptance_criteria": ["1. <structural + behavior preservation criterion>", "2. ..."],\n'
+            )
+            smell_file = getattr(smell_candidate, "target_file", dim_mods[0])
+            smell_dotted = smell_file.removeprefix(f"{self.profile.src_root.rstrip('/')}/").removesuffix(".py").replace("/", ".")
+            smell_qns = ", ".join(getattr(smell_candidate, "qualnames", []) or []) or "<call_sites>"
+            smell_stmts = dict(getattr(smell_candidate, "stmt_counts", {}) or {})
+            smell_branches = dict(getattr(smell_candidate, "branch_counts", {}) or {})
+            smell_lines = dict(getattr(smell_candidate, "line_counts", {}) or {})
+            smell_block = (
+                f"Detected smell ({getattr(smell_candidate, 'kind', 'complexity')}): {getattr(smell_candidate, 'summary', '')}\n"
+                f"Target file: {smell_file} (dotted module: {smell_dotted})\n"
+                f"Call sites to refactor: {smell_qns}\n"
+                f"Current AST statement counts: {smell_stmts} | lines: {smell_lines} | branches: {smell_branches}\n\n"
+                f"Real source excerpt(s) at {self.verifier.base_commit[:12]}:\n"
+                f"{getattr(smell_candidate, 'source_excerpt', ast_summary)}"
+            )
+            system_prompt = (
+                f"You are Head 0 (Refactor Architect) for {self.repo_name} ({self.release_label}, "
+                f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
+                f"Propose ONE clean helper-extraction refactoring ticket resolving the detected AST smell in `{smell_file}` "
+                f"without changing any observable external behavior of existing APIs or breaking any existing tests.\n\n"
+                "Output ONLY a valid JSON object matching this exact schema:\n"
+                "{\n"
+                '  "task_id": "<unique-slug>",\n'
+                f'  "slug": "{pkg_name}-refactor-<kebab-case-name>",\n'
+                '  "title": "<concise refactoring title>",\n'
+                f'  "dimension": "{dimension}",\n'
+                f"{style_schema_fields}"
+                f'  "target_modules": ["{smell_file}"],\n'
+                '  "proposed_symbols": ["<new_helper_function_name>"],\n'
+                '  "public_api_contract": ["<exact helper signature, parameters, defaults, return semantics>"],\n'
+                '  "error_contracts": ["Preserve all existing exception types and messages from the refactored call sites"],\n'
+                '  "instruction_md": "<full Markdown refactoring ticket>",\n'
+                '  "non_goals": ["<explicitly preserve external behavior; no unrelated changes>"]\n'
+                "}\n\n"
+                "Strict contract rules:\n"
+                f"- task_type MUST be \"refactor\" and dimension MUST be \"{dimension}\".\n"
+                f"- target_modules MUST be [\"{smell_file}\"].\n"
+                f"- proposed_symbols MUST list 1 new public module-level helper identifier (e.g. `resolve_...` or `normalize_...`, no leading `_`, no dots, not already in `{pkg_name}`).\n"
+                f"- interface MUST pin the exact helper signature (`def <helper>(...): ...`) inside `{smell_file}` (dotted module `{smell_dotted}`), AND name the call site(s) (`{smell_qns}`) that must delegate to it.\n"
+                "- CRITICAL MUTATION & TESTABILITY DESIGN: Make sure the extracted helper contains real conditional/return logic from the existing call site(s) so that mutations inside the helper break existing callers, AND all behavior can be tested cleanly both structurally and via direct helper calls.\n"
+                "- NEVER describe internal implementation steps, control-flow recipes, or internal data structures (e.g., defaultdict) in `instruction_md` — specify ONLY the helper's public signature, parameter semantics, return value, and observable behavior.\n"
+                "- NEVER use generic placeholder domains, emails, or dummy tokens anywhere in `instruction_md`; use realistic domain examples like `marshmallow.test` or `docs.palletsprojects.org`.\n"
+                "- In `instruction_md`, include sections `## Context`, `## Interface` (fenced helper signature ONLY — code fences are FORBIDDEN outside `## Interface`), `## Call Sites`, `## Acceptance criteria` (exactly 3 crisp, atomic numbered items directly verifiable by `tests/test_feature.py`: 1. exact helper signature/location, 2. call-site delegation & reduced caller AST statement count strictly below the current baseline count without inventing arbitrary tight statement caps, 3. direct helper behavior on specified valid/edge inputs — state existing baseline P2P behavior preservation in `## Context` / `## Grading Rules` rather than as an unmappable numbered AC), and `## Grading Rules` (restrict edits to `{pkg_dir}/` and preserve 100% of existing baseline behavior)."
+            )
+            user_prompt = (
+                f"Target dimension: {dimension}\n{req_block}\n"
+                f"{smell_block}\n\n"
+                f"DO NOT REPEAT any existing contracts:\n{do_not_repeat}{feedback_block}\n\n"
+                "Return ONLY the JSON object."
+            )
+        else:
+            style_schema_fields = (
+                '  "instruction_style": "business",\n'
+                '  "interface": ["<exact public signature/export name the solver must implement>"],\n'
+                '  "acceptance_criteria": ["1. <observable criterion>", "2. ...", "3. ..."],\n'
+                if is_business
+                else ""
+            )
+            style_rules = (
+                "- instruction_style MUST be \"business\".\n"
+                "- interface MUST list every new/modified public symbol with its exact signature.\n"
+                "- acceptance_criteria MUST list 4 to 6 crisp, atomic, unambiguous acceptance criteria "
+                "(one observable behavior per item; avoid sprawling multi-clause or undocumented composition corners).\n"
+                "- instruction_md MUST follow the exact Business template sections in order:\n"
+                "  `## Context` -> `## User story` -> `## Acceptance criteria` (4-6 numbered `1. ...` atomic observable items) "
+                "-> `## Interface` (fenced signatures only) -> `## Out of scope` -> `## Grading Rules`.\n"
+                "- Code fences (```) are STRICTLY FORBIDDEN anywhere outside `## Interface`.\n"
+                if is_business
+                else f"- End instruction_md with the standard '## Grading Rules' section restricting edits to {pkg_dir}/ only."
+            )
+            system_prompt = (
+                f"You are Head 0 (Contract Proposer) for {self.repo_name} ({self.release_label}, "
+                f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
+                f"Propose ONE novel, additive, pure-stdlib Python feature for the requested variation dimension "
+                f"that does NOT already exist in {pkg_name} and does NOT repeat any listed existing contract.\n\n"
+                "Output ONLY a valid JSON object matching this exact schema:\n"
+                "{\n"
+                '  "task_id": "<unique-slug>",\n'
+                f'  "slug": "{pkg_name}-<kebab-case-name>",\n'
+                '  "title": "<concise feature title>",\n'
+                f'  "dimension": "{dimension}",\n'
+                f"{style_schema_fields}"
+                f'  "target_modules": ["{pkg_dir}/...py"],\n'
+                '  "proposed_symbols": ["new_symbol_1"],\n'
+                '  "public_api_contract": ["<exact signature, defaults, and return semantics>"],\n'
+                '  "error_contracts": ["<exact exception type and message substring>"],\n'
+                '  "instruction_md": "<full Markdown specification>",\n'
+                '  "non_goals": ["<explicit out-of-scope note>"]\n'
+                "}\n\n"
+                "Strict contract rules:\n"
+                f"- dimension MUST be \"{dimension}\".\n"
+                f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add {self.profile.public_api_module} only if exporting top-level {pkg_name}.<symbol>).\n"
+                f"- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in {pkg_name}).\n"
+                f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or public API defaults.\n"
+                "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
+                "- NEVER refer to 'error_contracts', 'public_api_contract', or 'specified above' inside instruction_md; inline every exception type, message substring, parameter default, and validation rule directly inside instruction_md because downstream judges and solvers see ONLY instruction_md.\n"
+                "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
+                f"{style_rules}"
+            )
+            user_prompt = (
+                f"Target dimension: {dimension}\n"
+                f"Behavior family: {dim_behaviour}{req_block}\n\n"
+                f"Codebase AST summary at {self.verifier.base_commit[:12]}:\n{ast_summary}\n\n"
+                f"DO NOT REPEAT any of these existing contracts (use different symbols, mechanisms, and behaviors):\n"
+                f"{do_not_repeat}{feedback_block}\n\n"
+                "Return ONLY the JSON object."
+            )
         messages = [
-            {
-                "role": "system",
-                "content": (
-                    f"You are Head 0 (Contract Proposer) for {self.repo_name} ({self.release_label}, "
-                    f"commit {self.verifier.base_commit}). Do NOT attempt tool calls or shell commands.\n\n"
-                    f"Propose ONE novel, additive, pure-stdlib Python feature for the requested variation dimension "
-                    f"that does NOT already exist in {pkg_name} and does NOT repeat any listed existing contract.\n\n"
-                    "Output ONLY a valid JSON object matching this exact schema:\n"
-                    "{\n"
-                    '  "task_id": "<unique-slug>",\n'
-                    f'  "slug": "{pkg_name}-<kebab-case-name>",\n'
-                    '  "title": "<concise feature title>",\n'
-                    f'  "dimension": "{dimension}",\n'
-                    f"{style_schema_fields}"
-                    f'  "target_modules": ["{pkg_dir}/...py"],\n'
-                    '  "proposed_symbols": ["new_symbol_1"],\n'
-                    '  "public_api_contract": ["<exact signature, defaults, and return semantics>"],\n'
-                    '  "error_contracts": ["<exact exception type and message substring>"],\n'
-                    '  "instruction_md": "<full Markdown specification>",\n'
-                    '  "non_goals": ["<explicit out-of-scope note>"]\n'
-                    "}\n\n"
-                    "Strict contract rules:\n"
-                    f"- dimension MUST be \"{dimension}\".\n"
-                    f"- target_modules: 1 to 3 existing files, primarily from [{allowed_mods}] (add {self.profile.public_api_module} only if exporting top-level {pkg_name}.<symbol>).\n"
-                    f"- proposed_symbols: 1 to 4 plain public Python identifier names (no dots, no leading underscores, not already in {pkg_name}).\n"
-                    f"- Scope: clean, self-contained, ~40-120 lines of pure stdlib code; zero breaking changes to existing {pkg_name} tests or public API defaults.\n"
-                    "- instruction_md (500-4500 chars): MUST pin exact symbol names, signatures, parameter defaults, return types/formats, exact exception types and message substrings, decorator/help interactions, and edge cases so two independent engineers (one writing code, one writing pytest tests) will agree 100%.\n"
-                    "- NEVER refer to 'error_contracts', 'public_api_contract', or 'specified above' inside instruction_md; inline every exception type, message substring, parameter default, and validation rule directly inside instruction_md because downstream judges and solvers see ONLY instruction_md.\n"
-                    "- NEVER include implementation code, patches, diff markers, or pytest test functions in instruction_md.\n"
-                    f"{style_rules}"
-                ),
-            },
-            {
-                "role": "user",
-                "content": (
-                    f"Target dimension: {dimension}\n"
-                    f"Behavior family: {dim_behaviour}{req_block}\n\n"
-                    f"Codebase AST summary at {self.verifier.base_commit[:12]}:\n{ast_summary}\n\n"
-                    f"DO NOT REPEAT any of these existing contracts (use different symbols, mechanisms, and behaviors):\n"
-                    f"{do_not_repeat}{feedback_block}\n\n"
-                    "Return ONLY the JSON object."
-                ),
-            },
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
         ]
 
         attempts_log: list[dict] = []
@@ -2051,6 +2149,8 @@ class BlindDualHeadSynthesizer:
                 try:
                     if isinstance(obj, dict) and instruction_style == "business":
                         obj.setdefault("instruction_style", "business")
+                    if isinstance(obj, dict) and is_refactor:
+                        obj.setdefault("task_type", "refactor")
                     parsed = FeatureContract.model_validate(obj)
                 except Exception as exc:
                     errors = [f"Schema validation error: {exc}"]
@@ -2274,9 +2374,15 @@ class BlindDualHeadSynthesizer:
 
                         if candidate_pairs:
                             matched_cross = False
+                            extra_files = (
+                                {"fb_structure.py": _fb_structure_source()}
+                                if get_task_type_spec(getattr(contract, "task_type", "feature")).requires_fb_structure
+                                else None
+                            )
                             for idx_cp, (cand_patch, cand_tests, cand_nodes, is_cross) in enumerate(candidate_pairs):
                                 nop_r = self.verifier.evaluate_patch_in_worktree(
-                                    None, cand_tests, cand_nodes, p2p_files, p2p_checksums, run_p2p=False
+                                    None, cand_tests, cand_nodes, p2p_files, p2p_checksums, run_p2p=False,
+                                    extra_test_files=extra_files,
                                 )
                                 ora_r = self.verifier.evaluate_patch_in_worktree(
                                     cand_patch,
@@ -2285,6 +2391,7 @@ class BlindDualHeadSynthesizer:
                                     p2p_files,
                                     p2p_checksums,
                                     run_p2p=not bool(p2p_files),
+                                    extra_test_files=extra_files,
                                 )
                                 if idx_cp == 0 or (nop_r.reward == 0.0 and ora_r.reward == 1.0):
                                     round_rec["nopReward"] = nop_r.reward
@@ -2633,6 +2740,11 @@ class BlindDualHeadSynthesizer:
                     fallbackUsed=False,
                 )
 
+            extra_eval_files = (
+                {"fb_structure.py": _fb_structure_source()}
+                if getattr(task_detail, "taskType", None) == "refactor"
+                else None
+            )
             res = self.verifier.evaluate_patch_in_worktree(
                 feature_patch=cand_patch,
                 test_feature_py=task_detail.testFeaturePy,
@@ -2642,6 +2754,7 @@ class BlindDualHeadSynthesizer:
                 run_p2p=True,
                 fuzzy_apply=False,
                 base_patch=eff_base_patch,
+                extra_test_files=extra_eval_files,
             )
             if usage_out is not None:
                 outcome, apply_error = _classify_eval_outcome(res)

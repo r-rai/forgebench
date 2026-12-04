@@ -78,6 +78,7 @@ export interface TaskPackageDetail {
   basePatch?: string | null;
   bugSource?: string | null;
   bugClass?: string | null;
+  refactorMetrics?: Record<string, number> | null;
 }
 
 export interface VariationMetrics {

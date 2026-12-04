@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-c6e00463866f",
+  "traceId": "6583ba231e4d4cef9c74ad030358f695",
+  "recordedAt": "2026-12-04T08:22:13+00:00",
+  "mode": "orchestrated",
+  "profile": "marshmallow",
+  "repo": "marshmallow-code/marshmallow",
+  "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.054649,
+  "geminiCostUsd": 0.0,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.054649,
+  "headHash": "1af78bedcd00550915a47a0ac02d8c8f4e0dbefe4d1c9ac0397761787a058d1e",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "marshmallow",
+      "slug": "marshmallow-refactor-resolve-url-regex-parts",
+      "title": "Extract URL regex fragment assembly from URL.RegexMemoizer._regex_generator into a module-level resolve_url_regex_parts helper",
+      "proposedSymbols": [
+        "resolve_url_regex_parts"
+      ],
+      "targetModules": [
+        "src/marshmallow/validate.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "marshmallow-refactor-resolve-url-regex-parts",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2068,
+          "completionTokens": 9107,
+          "reasoningTokens": 7020,
+          "costUsd": 0.011549
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 9227,
+            "completionTokens": 5776,
+            "reasoningTokens": 4142,
+            "costUsd": 0.009699,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 4,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 35082,
+            "completionTokens": 19063,
+            "reasoningTokens": 17463,
+            "costUsd": 0.033401,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 2,
+          "f2pTotal": 4,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.5, F2P=2/4, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_resolve_url_regex_parts_has_pinned_keyword_only_interface": true,
+            "tests/test_feature.py::test_resolve_url_regex_parts_preserves_all_legacy_regex_sources": false,
+            "tests/test_feature.py::test_regex_generator_delegates_with_reduced_statement_count": true,
+            "tests/test_feature.py::test_validate_module_adds_only_the_resolve_url_regex_parts_symbol": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "APITimeoutError: Request timed out.",
+      "promptTokens": 46377,
+      "completionTokens": 33946,
+      "reasoningTokens": 28625,
+      "estimatedCostUsd": 0.054649,
+      "latencyMs": 474011
+    },
+    {
+      "index": 2,
+      "dimension": "lifecycle",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "slug": null,
+      "title": null,
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": false,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "errors": [
+            "APITimeoutError: Request timed out."
+          ]
+        }
+      ],
+      "headAApplied": false,
+      "headBValid": false,
+      "accepted": false,
+      "rejectionReason": "Head 0 contract gate: APITimeoutError: Request timed out.",
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 0.0,
+      "latencyMs": 240184
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.054649,
+      "tokens": {
+        "input": 46377,
+        "output": 33946
+      },
+      "seq": 1,
+      "traceId": "6583ba231e4d4cef9c74ad030358f695",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:18:12.954+00:00",
+      "endTime": "2026-12-04T08:18:12.954+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 46377,
+        "gen_ai.usage.output_tokens": 33946,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.054649,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "219c3d1321a8c0b6b5e73c409896abdeb615e7765ce58bd6668e1e4a44398ac8"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "APITimeoutError: Request timed out."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+      "costUsd": 0.0,
+      "seq": 2,
+      "traceId": "6583ba231e4d4cef9c74ad030358f695",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:18:12.954+00:00",
+      "endTime": "2026-12-04T08:18:12.954+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "219c3d1321a8c0b6b5e73c409896abdeb615e7765ce58bd6668e1e4a44398ac8",
+      "hash": "e9737a385329e775f8fab7f14f8c49cae854d5ccde607819bac8ed3d7b7be12a"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "passed": false,
+        "reason": "APITimeoutError: Request timed out."
+      },
+      "costUsd": 0.0,
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+        }
+      ],
+      "seq": 3,
+      "traceId": "6583ba231e4d4cef9c74ad030358f695",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:22:13.391+00:00",
+      "endTime": "2026-12-04T08:22:13.391+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e9737a385329e775f8fab7f14f8c49cae854d5ccde607819bac8ed3d7b7be12a",
+      "hash": "303c4157867ba9f5e9c476872149e870957a6c71eac8ef1d63c04ff1c8a27f72"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 0,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "APITimeoutError: Request timed out."
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): APITimeoutError: Request timed out.",
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "6583ba231e4d4cef9c74ad030358f695",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T08:22:13.391+00:00",
+      "endTime": "2026-12-04T08:22:13.391+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "303c4157867ba9f5e9c476872149e870957a6c71eac8ef1d63c04ff1c8a27f72",
+      "hash": "1af78bedcd00550915a47a0ac02d8c8f4e0dbefe4d1c9ac0397761787a058d1e"
+    }
+  ],
+  "releaseTag": "4.4.0",
+  "defaultBranch": "dev",
+  "p2pExpectedPassed": 1192,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 2,
+  "acceptedCount": 0
+}

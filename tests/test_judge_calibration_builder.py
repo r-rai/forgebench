@@ -99,3 +99,17 @@ def test_dry_run_cli_offline() -> None:
     assert out["totalCases"] == 20
     assert out["cleanCases"] == 4
     assert out["corruptedCases"] == 16
+
+
+def test_bugfix_20_case_builder() -> None:
+    seed = json.loads((ROOT / "seed" / "demo-data.json").read_text(encoding="utf-8"))
+    tasks = jc.select_accepted_tasks(seed, task_type="bugfix", max_tasks=4)
+    assert len(tasks) == 4
+    cases = jc.build_calibration_cases(tasks, task_type="bugfix")
+    assert len(cases) == 20
+    clean_by_slug = {c["slug"]: c for c in cases if c["corruption"] == "clean"}
+    for c in cases:
+        if c["corruption"] == "drop_criterion":
+            assert len(c["instructionMd"]) < len(clean_by_slug[c["slug"]]["instructionMd"])
+        elif c["corruption"] == "relabel_refactor":
+            assert c["taskType"] == "refactor"

@@ -317,7 +317,7 @@ class Orchestrator:
         self.specialists: dict[str, Specialist] = specialists or {
             "feature": FeatureSpecialist(profile=self.profile),
             "bugfix": BugfixSpecialist(profile=self.profile),
-            "refactor": RefactorSpecialist(),
+            "refactor": RefactorSpecialist(profile=self.profile),
         }
 
     def create_ledger(self, *, run_id: str | None = None, mode: str = "orchestrated") -> dict[str, Any]:

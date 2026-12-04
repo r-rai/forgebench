@@ -21,6 +21,14 @@ class AmbiguityResult:
 
     def to_summary(self) -> dict[str, Any]:
         errors = [str(r.get("error"))[:140] for r in self.sample_results if r.get("error")][:3]
+        failing = sorted(
+            {
+                str(t)
+                for r in self.sample_results
+                for t in (r.get("failingTests") or [])
+                if str(t).strip()
+            }
+        )[:6]
         out: dict[str, Any] = {
             "k": self.k,
             "valid": self.valid,
@@ -28,6 +36,8 @@ class AmbiguityResult:
             "refined": self.refined,
             "passedGate": self.passed_gate,
         }
+        if failing:
+            out["failingTests"] = failing
         if errors:
             out["errors"] = errors
         return out

@@ -1,0 +1,1121 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-0cb294c8d216",
+  "traceId": "82dd3b99a98147588bf0d143f040e639",
+  "recordedAt": "2026-12-04T07:26:38+00:00",
+  "mode": "orchestrated",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 1.070218,
+  "geminiCostUsd": 0.051847,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 1.122065,
+  "headHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3",
+  "entries": [
+    {
+      "index": 1,
+      "itemId": "prop-01",
+      "dimension": "constraints",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-refactor-resolve-version-metadata",
+      "title": "Extract shared version metadata resolution",
+      "proposedSymbols": [
+        "resolve_version_metadata"
+      ],
+      "targetModules": [
+        "src/click/decorators.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 3052,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.020116
+        },
+        {
+          "attempt": 2,
+          "slug": "click-refactor-resolve-version-metadata",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 19097,
+          "completionTokens": 7672,
+          "reasoningTokens": 6130,
+          "costUsd": 0.014936
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 42401,
+            "completionTokens": 19706,
+            "reasoningTokens": 17975,
+            "costUsd": 0.036367,
+            "finishReason": "stop",
+            "lastError": "Block #1 (src/click/decorators.py): search text not found. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 56632,
+            "completionTokens": 38421,
+            "reasoningTokens": 36112,
+            "costUsd": 0.063095,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 6,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head A failed: Block #1 (src/click/decorators.py): search text not found. Copy exact unmodified lines (with indentation, without 'N: ' prefixes)."
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 7967,
+            "completionTokens": 15174,
+            "reasoningTokens": 14295,
+            "costUsd": 0.020599,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 56621,
+            "completionTokens": 34947,
+            "reasoningTokens": 29872,
+            "costUsd": 0.058923,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_resolve_version_metadata_explicit_version_skips_metadata_lookup": true,
+            "tests/test_feature.py::test_resolve_version_metadata_installed_package_uses_metadata_version": true,
+            "tests/test_feature.py::test_resolve_version_metadata_unique_distribution_fallback": true,
+            "tests/test_feature.py::test_resolve_version_metadata_ambiguous_distributions_raise_runtime_error": true,
+            "tests/test_feature.py::test_resolve_version_metadata_missing_distribution_raises_runtime_error": true,
+            "tests/test_feature.py::test_resolve_version_metadata_unresolved_version_raises_runtime_error": true,
+            "tests/test_feature.py::test_decorators_share_single_version_resolution_helper": true,
+            "tests/test_feature.py::test_version_option_delegates_to_shared_helper_and_keeps_behavior": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 8,
+        "mutantsTotal": 10,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "[helper P2P] Drop raise statement in resolve_version_metadata (src/click/decorators.py:440)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is' to 'is not' in resolve_version_metadata (src/click/decorators.py:424)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "[helper P2P] Return empty/None value early in resolve_version_metadata (src/click/decorators.py:456)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Relax 'and' to 'or' in resolve_version_metadata (src/click/decorators.py:424)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "[helper P2P] Mutate numeric boundary constant 1 in resolve_version_metadata (src/click/decorators.py:436)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "[helper P2P] Drop raise statement in resolve_version_metadata (src/click/decorators.py:446)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "[helper P2P] Invert 'is not' to 'is' in resolve_version_metadata (src/click/decorators.py:424)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "bool_negate",
+            "description": "[helper P2P] Negate conditional branch guard in resolve_version_metadata (src/click/decorators.py:439)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "boundary_shift",
+            "description": "[helper P2P] Mutate numeric boundary constant 1 in resolve_version_metadata (src/click/decorators.py:439)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "[helper P2P] Drop raise statement in resolve_version_metadata (src/click/decorators.py:452)",
+            "reward": 1.0,
+            "killed": false
+          }
+        ],
+        "noveltyScore": 0.76
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 2,
+        "valid": 2,
+        "passed": 0,
+        "refined": true,
+        "passedGate": false
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "accepted": false,
+      "rejectionReason": "ambiguity=0/2 passed",
+      "promptTokens": 276995,
+      "completionTokens": 169453,
+      "reasoningTokens": 120384,
+      "estimatedCostUsd": 0.318717,
+      "latencyMs": 950554
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-refactor-extract-path-constraint-validation",
+      "title": "Extract Path constraint validation from Path.convert",
+      "proposedSymbols": [
+        "validate_path_constraints"
+      ],
+      "targetModules": [
+        "src/click/types.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Invalid JSON: Expecting ',' delimiter: line 30 column 3 (char 6906)"
+          ],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 2284,
+          "completionTokens": 15058,
+          "reasoningTokens": 13545,
+          "costUsd": 0.018755
+        },
+        {
+          "attempt": 2,
+          "slug": "click-refactor-extract-path-constraint-validation",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 17393,
+          "completionTokens": 3181,
+          "reasoningTokens": 1675,
+          "costUsd": 0.009035
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "promptTokens": 16135,
+            "completionTokens": 9307,
+            "reasoningTokens": 8293,
+            "costUsd": 0.016009,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": false,
+            "nodeCount": 0,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 81090,
+            "completionTokens": 36976,
+            "reasoningTokens": 30410,
+            "costUsd": 0.068698,
+            "finishReason": "stop",
+            "lastError": "Black-box test gate failed: Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface"
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 0,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head B failed: Black-box test gate failed: Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Private import click.types._ not listed in interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface; Package attribute 'click_types.os' is not in public API or interface"
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 39552,
+            "completionTokens": 8738,
+            "reasoningTokens": 7030,
+            "costUsd": 0.022352,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 5,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 73193,
+            "completionTokens": 32710,
+            "reasoningTokens": 25932,
+            "costUsd": 0.06121,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8,
+          "f2pPassed": 4,
+          "f2pTotal": 5,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_validate_path_constraints_structure_and_delegation": false,
+            "tests/test_feature.py::test_validate_path_constraints_returns_none_for_valid_paths": true,
+            "tests/test_feature.py::test_validate_path_constraints_rejects_invalid_file_and_directory_modes": true,
+            "tests/test_feature.py::test_validate_path_constraints_access_checks_use_expected_paths_and_order": true,
+            "tests/test_feature.py::test_path_convert_delegates_after_stat_and_before_coercion": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)",
+      "promptTokens": 229647,
+      "completionTokens": 105970,
+      "reasoningTokens": 86885,
+      "estimatedCostUsd": 0.196059,
+      "latencyMs": 748358
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-refactor-resolve-option-default-help",
+      "title": "Extract option default-help resolution from Option.get_help_extra",
+      "proposedSymbols": [
+        "resolve_option_default_help"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 2566,
+          "completionTokens": 16000,
+          "reasoningTokens": 16000,
+          "costUsd": 0.01997
+        },
+        {
+          "attempt": 2,
+          "slug": "click-refactor-resolve-option-default-help",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 18608,
+          "completionTokens": 2000,
+          "reasoningTokens": 220,
+          "costUsd": 0.007982
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 94561,
+            "completionTokens": 9260,
+            "reasoningTokens": 7138,
+            "costUsd": 0.03948,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 154157,
+            "completionTokens": 22984,
+            "reasoningTokens": 18809,
+            "costUsd": 0.073828,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.6667,
+          "f2pPassed": 4,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.6667, F2P=4/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_resolve_option_default_help_structure_and_delegation": false,
+            "tests/test_feature.py::test_resolve_option_default_help_selects_the_effective_default": true,
+            "tests/test_feature.py::test_resolve_option_default_help_rendering_precedence": true,
+            "tests/test_feature.py::test_option_get_help_extra_delegates_to_the_helper": true,
+            "tests/test_feature.py::test_option_help_extra_preserves_entries_and_insertion_order": false,
+            "tests/test_feature.py::test_get_help_extra_restores_resilient_parsing_and_propagates_errors": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 147902,
+            "completionTokens": 29867,
+            "reasoningTokens": 25708,
+            "costUsd": 0.080211,
+            "finishReason": "length",
+            "lastError": "Unterminated edit block for src/click/core.py (missing '=======' or '>>>>>>> REPLACE')."
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 105658,
+            "completionTokens": 18082,
+            "reasoningTokens": 16113,
+            "costUsd": 0.053396,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8571,
+          "f2pPassed": 6,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_resolve_option_default_help_structure_and_delegation": false,
+            "tests/test_feature.py::test_resolve_option_default_help_selects_default_with_original_precedence": true,
+            "tests/test_feature.py::test_resolve_option_default_help_preserves_rendering_precedence": true,
+            "tests/test_feature.py::test_option_get_help_extra_delegates_and_preserves_entry_order": true,
+            "tests/test_feature.py::test_option_get_help_extra_assigns_only_nonempty_helper_result": true,
+            "tests/test_feature.py::test_option_get_help_extra_restores_resilient_parsing_and_propagates_error": true,
+            "tests/test_feature.py::test_option_get_help_extra_preserves_option_and_context_default_policy": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "promptTokens": 523452,
+      "completionTokens": 98193,
+      "reasoningTokens": 83988,
+      "estimatedCostUsd": 0.274867,
+      "latencyMs": 688415
+    },
+    {
+      "index": 4,
+      "dimension": "lifecycle",
+      "taskType": "refactor",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-refactor-extract-command-lifecycle-dispatch",
+      "title": "Extract Command.main lifecycle dispatch into a module-level helper",
+      "proposedSymbols": [
+        "invoke_command_lifecycle"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "",
+          "passed": false,
+          "errors": [
+            "Response did not contain a valid JSON object."
+          ],
+          "attempts": 1,
+          "finishReason": "length",
+          "promptTokens": 3180,
+          "completionTokens": 16000,
+          "reasoningTokens": 15999,
+          "costUsd": 0.020154
+        },
+        {
+          "attempt": 2,
+          "slug": "click-refactor-extract-command-lifecycle-dispatch",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "finishReason": "stop",
+          "promptTokens": 19222,
+          "completionTokens": 3021,
+          "reasoningTokens": 1067,
+          "costUsd": 0.009392
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 165898,
+            "completionTokens": 34727,
+            "reasoningTokens": 33547,
+            "costUsd": 0.091442,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 158432,
+            "completionTokens": 27570,
+            "reasoningTokens": 22429,
+            "costUsd": 0.080614,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8333,
+          "f2pPassed": 5,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_lifecycle_helper_is_module_level_and_main_delegates": false,
+            "tests/test_feature.py::test_lifecycle_success_and_explicit_exit_preserve_order_and_results": true,
+            "tests/test_feature.py::test_lifecycle_abort_and_interrupt_conversion_match_click": true,
+            "tests/test_feature.py::test_lifecycle_click_exception_and_unexpected_exception_contracts": true,
+            "tests/test_feature.py::test_lifecycle_epipe_wraps_streams_and_non_epipe_is_propagated": true,
+            "tests/test_feature.py::test_command_main_uses_lifecycle_result_and_completion_precedes_it": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "promptTokens": 105238,
+            "completionTokens": 18306,
+            "reasoningTokens": 17020,
+            "costUsd": 0.053539,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 2,
+            "attempts": 3,
+            "promptTokens": 156022,
+            "completionTokens": 25395,
+            "reasoningTokens": 20376,
+            "costUsd": 0.077281,
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.1667,
+          "f2pPassed": 1,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_lifecycle_helper_is_module_level_and_main_delegates_once": false,
+            "tests/test_feature.py::test_helper_success_modes_preserve_context_and_result_order": false,
+            "tests/test_feature.py::test_helper_preserves_explicit_exit_and_abort_contracts": false,
+            "tests/test_feature.py::test_helper_converts_interrupts_and_defers_click_exception_report": false,
+            "tests/test_feature.py::test_helper_handles_epipe_wrapping_and_other_os_errors": true,
+            "tests/test_feature.py::test_main_uses_lifecycle_results_and_keeps_completion_dispatch": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
+      "promptTokens": 607992,
+      "completionTokens": 125019,
+      "reasoningTokens": 110438,
+      "estimatedCostUsd": 0.332422,
+      "latencyMs": 757758
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "parsedOutput": {
+        "taskType": "refactor"
+      },
+      "costUsd": 0.26687,
+      "tokens": {
+        "input": 276995,
+        "output": 169453
+      },
+      "seq": 1,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T06:50:03.063+00:00",
+      "endTime": "2026-12-04T06:50:03.063+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 276995,
+        "gen_ai.usage.output_tokens": 169453,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.26687,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "2f4c4de5a212391e90d5b1b4e9a24dd80a00acbd55e2435d2da51caa3c0294a3"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "verdict": "fail",
+      "parsedOutput": {
+        "k": 2,
+        "valid": 2,
+        "passed": 0,
+        "refined": true,
+        "passedGate": false
+      },
+      "costUsd": 0.051847,
+      "seq": 2,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T06:50:03.064+00:00",
+      "endTime": "2026-12-04T06:50:03.064+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.051847,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2f4c4de5a212391e90d5b1b4e9a24dd80a00acbd55e2435d2da51caa3c0294a3",
+      "hash": "eb664837aedefecbeec6d767553bf9595f2591be380c806ae4ecafa8af488172"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "ambiguity=0/2 passed",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 8,
+        "noveltyScore": 0.76,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 0,
+          "refined": true,
+          "passedGate": false
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T06:50:03.064+00:00",
+      "endTime": "2026-12-04T06:50:03.064+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "eb664837aedefecbeec6d767553bf9595f2591be380c806ae4ecafa8af488172",
+      "hash": "9157a94f9d68a249ce1a016c32c6ca4c245eeb3daabace97d5e4477f1cac6c36"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "ambiguity=0/2 passed",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "ambiguity=0/2 passed",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/2 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/2 passed', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T06:50:03.064+00:00",
+      "endTime": "2026-12-04T06:50:03.064+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "9157a94f9d68a249ce1a016c32c6ca4c245eeb3daabace97d5e4477f1cac6c36",
+      "hash": "8e83d57ec4c7c2e872b84c810764daae0088110d3f5c02dab22352562b46960f"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)"
+      },
+      "costUsd": 0.196059,
+      "tokens": {
+        "input": 229647,
+        "output": 105970
+      },
+      "seq": 5,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:02:31.499+00:00",
+      "endTime": "2026-12-04T07:02:31.499+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 229647,
+        "gen_ai.usage.output_tokens": 105970,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.196059,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "8e83d57ec4c7c2e872b84c810764daae0088110d3f5c02dab22352562b46960f",
+      "hash": "c81bcd60b1d431d16b32676cae1dc675d0c342613778ad46123367aa5a40bd47"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 6,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:02:31.499+00:00",
+      "endTime": "2026-12-04T07:02:31.499+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c81bcd60b1d431d16b32676cae1dc675d0c342613778ad46123367aa5a40bd47",
+      "hash": "cf4fcb0ad88ac8077aac5572e664af0dc09f890d1e6966b3da46cab6ddfddd7f"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+      },
+      "costUsd": 0.274867,
+      "tokens": {
+        "input": 523452,
+        "output": 98193
+      },
+      "seq": 7,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:14:00.275+00:00",
+      "endTime": "2026-12-04T07:14:00.275+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 523452,
+        "gen_ai.usage.output_tokens": 98193,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.274867,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "cf4fcb0ad88ac8077aac5572e664af0dc09f890d1e6966b3da46cab6ddfddd7f",
+      "hash": "e137f4eedef16a2d044641a3dc6a84b8630ca4bbdd1df1abbc8842bc30d20d2b"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 8,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:14:00.275+00:00",
+      "endTime": "2026-12-04T07:14:00.275+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e137f4eedef16a2d044641a3dc6a84b8630ca4bbdd1df1abbc8842bc30d20d2b",
+      "hash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "refactor",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)"
+      },
+      "costUsd": 0.332422,
+      "tokens": {
+        "input": 607992,
+        "output": 125019
+      },
+      "seq": 9,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:26:38.380+00:00",
+      "endTime": "2026-12-04T07:26:38.380+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3",
+        "gen_ai.usage.input_tokens": 607992,
+        "gen_ai.usage.output_tokens": 125019,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.332422,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c",
+      "hash": "29c2f725d226233cf74f70c5e8970d941d695616ca3fd39e441fa22f6f34c7b0"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 10,
+      "traceId": "82dd3b99a98147588bf0d143f040e639",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-04T07:26:38.380+00:00",
+      "endTime": "2026-12-04T07:26:38.380+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "29c2f725d226233cf74f70c5e8970d941d695616ca3fd39e441fa22f6f34c7b0",
+      "hash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3"
+    }
+  ],
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "modelUsed": "MiniMax-M3",
+  "reasoningEffort": "medium",
+  "proposedCount": 4,
+  "acceptedCount": 0
+}

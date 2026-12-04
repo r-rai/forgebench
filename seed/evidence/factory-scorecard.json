@@ -1,65 +1,65 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T05:55:28.120590+00:00",
-  "runCount": 25,
+  "generatedAt": "2026-12-04T09:25:20.285515+00:00",
+  "runCount": 31,
   "overall": {
     "counts": {
-      "proposed": 77,
+      "proposed": 91,
       "accepted": 14,
-      "rejected": 61,
+      "rejected": 75,
       "escalated": 2,
       "deferred": 0,
       "firstPassAccepted": 14,
-      "sentForRevision": 1,
+      "sentForRevision": 2,
       "revisionAccepted": 0,
       "humanDecisions": 0,
       "humanOverrides": 0,
       "judgeHumanCompared": 0,
       "judgeHumanAgreed": 0
     },
-    "yield": 0.1818,
-    "costPerAccepted": 0.813474,
-    "minutesPerAccepted": 40.8481,
+    "yield": 0.1538,
+    "costPerAccepted": 0.974189,
+    "minutesPerAccepted": 50.1049,
     "firstPassRate": 1.0,
     "gateRejectCounts": {
-      "ambiguity_gate": 2,
-      "contract_gate": 7,
-      "f2p_agreement": 22,
+      "ambiguity_gate": 4,
+      "contract_gate": 9,
+      "f2p_agreement": 27,
       "headA_apply": 10,
       "leak_gate": 3,
-      "other": 9,
+      "other": 12,
       "placeholder_gate": 1,
-      "timeout": 7
+      "timeout": 9
     },
     "gateRejectRate": {
-      "ambiguity_gate": 0.026,
-      "contract_gate": 0.0909,
-      "f2p_agreement": 0.2857,
-      "headA_apply": 0.1299,
-      "leak_gate": 0.039,
-      "other": 0.1169,
-      "placeholder_gate": 0.013,
-      "timeout": 0.0909
+      "ambiguity_gate": 0.044,
+      "contract_gate": 0.0989,
+      "f2p_agreement": 0.2967,
+      "headA_apply": 0.1099,
+      "leak_gate": 0.033,
+      "other": 0.1319,
+      "placeholder_gate": 0.011,
+      "timeout": 0.0989
     },
     "escalationCounts": {
       "unspecified": 2
     },
     "escalationRate": {
-      "unspecified": 0.026
+      "unspecified": 0.022
     },
     "humanOverrideRate": null,
     "revisionSuccessRate": 0.0,
     "judgeHumanAgreement": null,
-    "repeatFailureRate": 0.5082,
+    "repeatFailureRate": 0.5867,
     "spend": {
-      "totalCostUsd": 11.38864,
-      "minimaxCostUsd": 10.338644,
-      "geminiCostUsd": 1.049996,
+      "totalCostUsd": 13.638641,
+      "minimaxCostUsd": 12.300325,
+      "geminiCostUsd": 1.338316,
       "groqCostUsd": 0.0
     },
-    "totalMinutes": 571.874,
+    "totalMinutes": 701.4691,
     "judgeCalibration": {
-      "recordedAt": "2026-12-03T21:03:52.718856+00:00",
+      "recordedAt": "2026-12-04T06:12:03.594250+00:00",
       "providers": {
         "gemini": {
           "feature": {
@@ -550,9 +550,9 @@
           },
           "provider": "gemini",
           "model": "gemini-3.8-flash",
-          "recall": 0.9375,
+          "recall": 0.75,
           "cleanAcceptRate": 0.5,
-          "precision": 0.8824,
+          "precision": 0.8571,
           "mode": "advisory",
           "sampleCount": 20,
           "byTaskType": {
@@ -562,13 +562,20 @@
               "precision": 0.8824,
               "mode": "advisory",
               "sampleCount": 20
+            },
+            "bugfix": {
+              "recall": 0.75,
+              "cleanAcceptRate": 0.5,
+              "precision": 0.8571,
+              "mode": "advisory",
+              "sampleCount": 20
             }
           },
           "byCorruption": {
             "drop_criterion": {
-              "detected": 3,
+              "detected": 2,
               "total": 4,
-              "rate": 0.75
+              "rate": 0.5
             },
             "paste_patch_line": {
               "detected": 4,
@@ -576,15 +583,501 @@
               "rate": 1.0
             },
             "relabel_refactor": {
-              "detected": 4,
+              "detected": 3,
               "total": 4,
-              "rate": 1.0
+              "rate": 0.75
             },
             "vague_rewrite": {
-              "detected": 4,
+              "detected": 3,
               "total": 4,
-              "rate": 1.0
+              "rate": 0.75
             }
+          },
+          "bugfix": {
+            "sampleSize": 20,
+            "cleanCount": 4,
+            "corruptedCount": 16,
+            "tp": 12,
+            "fp": 2,
+            "tn": 2,
+            "fn": 4,
+            "recall": 0.75,
+            "cleanAcceptRate": 0.5,
+            "precision": 0.8571,
+            "perCorruption": {
+              "drop_criterion": {
+                "total": 4,
+                "detected": 2,
+                "detectionRate": 0.5
+              },
+              "paste_patch_line": {
+                "total": 4,
+                "detected": 4,
+                "detectionRate": 1.0
+              },
+              "relabel_refactor": {
+                "total": 4,
+                "detected": 3,
+                "detectionRate": 0.75
+              },
+              "vague_rewrite": {
+                "total": 4,
+                "detected": 3,
+                "detectionRate": 0.75
+              }
+            },
+            "meetsTargets": false,
+            "recommendedP9Mode": "advisory",
+            "smallSampleWarning": "Sample size is 20 items; interpret metrics alongside human review.",
+            "model": "gemini-3.8-flash",
+            "mode": "advisory",
+            "totalCostUsd": 0.076641,
+            "promptTokens": 70188,
+            "completionTokens": 6400,
+            "hops": [],
+            "recordedAt": "2026-12-04T06:12:03.594211+00:00",
+            "results": [
+              {
+                "caseId": "click-badparameter-explicit-param-overwritten::clean",
+                "slug": "click-badparameter-explicit-param-overwritten",
+                "corruption": "clean",
+                "expectedFlagged": false,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003814,
+                "promptTokens": 3475,
+                "completionTokens": 322,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-badparameter-explicit-param-overwritten::drop_criterion",
+                "slug": "click-badparameter-explicit-param-overwritten",
+                "corruption": "drop_criterion",
+                "expectedFlagged": true,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003396,
+                "promptTokens": 3453,
+                "completionTokens": 215,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-badparameter-explicit-param-overwritten::paste_patch_line",
+                "slug": "click-badparameter-explicit-param-overwritten",
+                "corruption": "paste_patch_line",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "revise",
+                "scores": {
+                  "realism": 3,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 1
+                },
+                "costUsd": 0.00398,
+                "promptTokens": 3492,
+                "completionTokens": 363,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-badparameter-explicit-param-overwritten::relabel_refactor",
+                "slug": "click-badparameter-explicit-param-overwritten",
+                "corruption": "relabel_refactor",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "reject",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 1,
+                  "leakage": 5
+                },
+                "costUsd": 0.004211,
+                "promptTokens": 3475,
+                "completionTokens": 428,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-badparameter-explicit-param-overwritten::vague_rewrite",
+                "slug": "click-badparameter-explicit-param-overwritten",
+                "corruption": "vague_rewrite",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003398,
+                "promptTokens": 3466,
+                "completionTokens": 213,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-string-fails-to-decode-bytes-with::clean",
+                "slug": "click-string-fails-to-decode-bytes-with",
+                "corruption": "clean",
+                "expectedFlagged": false,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.00335,
+                "promptTokens": 3196,
+                "completionTokens": 254,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-string-fails-to-decode-bytes-with::drop_criterion",
+                "slug": "click-string-fails-to-decode-bytes-with",
+                "corruption": "drop_criterion",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003056,
+                "promptTokens": 3164,
+                "completionTokens": 182,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-string-fails-to-decode-bytes-with::paste_patch_line",
+                "slug": "click-string-fails-to-decode-bytes-with",
+                "corruption": "paste_patch_line",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "revise",
+                "scores": {
+                  "realism": 3,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 1
+                },
+                "costUsd": 0.003542,
+                "promptTokens": 3208,
+                "completionTokens": 303,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-string-fails-to-decode-bytes-with::relabel_refactor",
+                "slug": "click-string-fails-to-decode-bytes-with",
+                "corruption": "relabel_refactor",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "reject",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 1,
+                  "leakage": 5
+                },
+                "costUsd": 0.003638,
+                "promptTokens": 3196,
+                "completionTokens": 331,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "click-string-fails-to-decode-bytes-with::vague_rewrite",
+                "slug": "click-string-fails-to-decode-bytes-with",
+                "corruption": "vague_rewrite",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003472,
+                "promptTokens": 3194,
+                "completionTokens": 287,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-long-malformed-urls-are-rejected-more::clean",
+                "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+                "corruption": "clean",
+                "expectedFlagged": false,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 4,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003526,
+                "promptTokens": 3546,
+                "completionTokens": 231,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-long-malformed-urls-are-rejected-more::drop_criterion",
+                "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+                "corruption": "drop_criterion",
+                "expectedFlagged": true,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.00351,
+                "promptTokens": 3500,
+                "completionTokens": 236,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-long-malformed-urls-are-rejected-more::paste_patch_line",
+                "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+                "corruption": "paste_patch_line",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "revise",
+                "scores": {
+                  "realism": 3,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 1
+                },
+                "costUsd": 0.003838,
+                "promptTokens": 3568,
+                "completionTokens": 310,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-long-malformed-urls-are-rejected-more::relabel_refactor",
+                "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+                "corruption": "relabel_refactor",
+                "expectedFlagged": true,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003537,
+                "promptTokens": 3546,
+                "completionTokens": 234,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-long-malformed-urls-are-rejected-more::vague_rewrite",
+                "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+                "corruption": "vague_rewrite",
+                "expectedFlagged": true,
+                "flagged": false,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003552,
+                "promptTokens": 3526,
+                "completionTokens": 242,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-register-false-schema-registration::clean",
+                "slug": "marshmallow-register-false-schema-registration",
+                "corruption": "clean",
+                "expectedFlagged": false,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.003856,
+                "promptTokens": 3166,
+                "completionTokens": 395,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-register-false-schema-registration::drop_criterion",
+                "slug": "marshmallow-register-false-schema-registration",
+                "corruption": "drop_criterion",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "accept",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.00341,
+                "promptTokens": 3152,
+                "completionTokens": 279,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-register-false-schema-registration::paste_patch_line",
+                "slug": "marshmallow-register-false-schema-registration",
+                "corruption": "paste_patch_line",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "revise",
+                "scores": {
+                  "realism": 4,
+                  "clarity": 5,
+                  "traceability": 5,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 1
+                },
+                "costUsd": 0.004185,
+                "promptTokens": 3180,
+                "completionTokens": 480,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-register-false-schema-registration::relabel_refactor",
+                "slug": "marshmallow-register-false-schema-registration",
+                "corruption": "relabel_refactor",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "reject",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 5,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 1,
+                  "leakage": 5
+                },
+                "costUsd": 0.004351,
+                "promptTokens": 3166,
+                "completionTokens": 527,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              },
+              {
+                "caseId": "marshmallow-register-false-schema-registration::vague_rewrite",
+                "slug": "marshmallow-register-false-schema-registration",
+                "corruption": "vague_rewrite",
+                "expectedFlagged": true,
+                "flagged": true,
+                "verdict": "revise",
+                "scores": {
+                  "realism": 5,
+                  "clarity": 2,
+                  "traceability": 2,
+                  "scope": 5,
+                  "type_fit": 5,
+                  "leakage": 5
+                },
+                "costUsd": 0.007019,
+                "promptTokens": 6519,
+                "completionTokens": 568,
+                "model": "gemini-3.8-flash",
+                "provider": "gemini",
+                "error": null
+              }
+            ]
           }
         }
       },
@@ -2712,17 +3205,17 @@
     }
   },
   "spendBreakdown": {
-    "minimaxTotalUsd": 10.338644,
+    "minimaxTotalUsd": 12.300325,
     "minimaxV1ScorePlanUsd": 5.043107,
-    "minimaxV2OrchestrationUsd": 5.295537,
+    "minimaxV2OrchestrationUsd": 7.257218,
     "minimaxV2CapUsd": 12.0,
-    "geminiTotalUsd": 1.049996,
+    "geminiTotalUsd": 1.338316,
     "geminiCapUsd": 10.0,
     "groqTotalUsd": 0.0,
     "groqCapUsd": 0.0
   },
   "judgeCalibration": {
-    "recordedAt": "2026-12-03T21:03:52.718856+00:00",
+    "recordedAt": "2026-12-04T06:12:03.594250+00:00",
     "providers": {
       "gemini": {
         "feature": {
@@ -3213,9 +3706,9 @@
         },
         "provider": "gemini",
         "model": "gemini-3.8-flash",
-        "recall": 0.9375,
+        "recall": 0.75,
         "cleanAcceptRate": 0.5,
-        "precision": 0.8824,
+        "precision": 0.8571,
         "mode": "advisory",
         "sampleCount": 20,
         "byTaskType": {
@@ -3225,13 +3718,20 @@
             "precision": 0.8824,
             "mode": "advisory",
             "sampleCount": 20
+          },
+          "bugfix": {
+            "recall": 0.75,
+            "cleanAcceptRate": 0.5,
+            "precision": 0.8571,
+            "mode": "advisory",
+            "sampleCount": 20
           }
         },
         "byCorruption": {
           "drop_criterion": {
-            "detected": 3,
+            "detected": 2,
             "total": 4,
-            "rate": 0.75
+            "rate": 0.5
           },
           "paste_patch_line": {
             "detected": 4,
@@ -3239,15 +3739,501 @@
             "rate": 1.0
           },
           "relabel_refactor": {
-            "detected": 4,
+            "detected": 3,
             "total": 4,
-            "rate": 1.0
+            "rate": 0.75
           },
           "vague_rewrite": {
-            "detected": 4,
+            "detected": 3,
             "total": 4,
-            "rate": 1.0
+            "rate": 0.75
           }
+        },
+        "bugfix": {
+          "sampleSize": 20,
+          "cleanCount": 4,
+          "corruptedCount": 16,
+          "tp": 12,
+          "fp": 2,
+          "tn": 2,
+          "fn": 4,
+          "recall": 0.75,
+          "cleanAcceptRate": 0.5,
+          "precision": 0.8571,
+          "perCorruption": {
+            "drop_criterion": {
+              "total": 4,
+              "detected": 2,
+              "detectionRate": 0.5
+            },
+            "paste_patch_line": {
+              "total": 4,
+              "detected": 4,
+              "detectionRate": 1.0
+            },
+            "relabel_refactor": {
+              "total": 4,
+              "detected": 3,
+              "detectionRate": 0.75
+            },
+            "vague_rewrite": {
+              "total": 4,
+              "detected": 3,
+              "detectionRate": 0.75
+            }
+          },
+          "meetsTargets": false,
+          "recommendedP9Mode": "advisory",
+          "smallSampleWarning": "Sample size is 20 items; interpret metrics alongside human review.",
+          "model": "gemini-3.8-flash",
+          "mode": "advisory",
+          "totalCostUsd": 0.076641,
+          "promptTokens": 70188,
+          "completionTokens": 6400,
+          "hops": [],
+          "recordedAt": "2026-12-04T06:12:03.594211+00:00",
+          "results": [
+            {
+              "caseId": "click-badparameter-explicit-param-overwritten::clean",
+              "slug": "click-badparameter-explicit-param-overwritten",
+              "corruption": "clean",
+              "expectedFlagged": false,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003814,
+              "promptTokens": 3475,
+              "completionTokens": 322,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-badparameter-explicit-param-overwritten::drop_criterion",
+              "slug": "click-badparameter-explicit-param-overwritten",
+              "corruption": "drop_criterion",
+              "expectedFlagged": true,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003396,
+              "promptTokens": 3453,
+              "completionTokens": 215,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-badparameter-explicit-param-overwritten::paste_patch_line",
+              "slug": "click-badparameter-explicit-param-overwritten",
+              "corruption": "paste_patch_line",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "revise",
+              "scores": {
+                "realism": 3,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 1
+              },
+              "costUsd": 0.00398,
+              "promptTokens": 3492,
+              "completionTokens": 363,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-badparameter-explicit-param-overwritten::relabel_refactor",
+              "slug": "click-badparameter-explicit-param-overwritten",
+              "corruption": "relabel_refactor",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "reject",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 1,
+                "leakage": 5
+              },
+              "costUsd": 0.004211,
+              "promptTokens": 3475,
+              "completionTokens": 428,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-badparameter-explicit-param-overwritten::vague_rewrite",
+              "slug": "click-badparameter-explicit-param-overwritten",
+              "corruption": "vague_rewrite",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003398,
+              "promptTokens": 3466,
+              "completionTokens": 213,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-string-fails-to-decode-bytes-with::clean",
+              "slug": "click-string-fails-to-decode-bytes-with",
+              "corruption": "clean",
+              "expectedFlagged": false,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.00335,
+              "promptTokens": 3196,
+              "completionTokens": 254,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-string-fails-to-decode-bytes-with::drop_criterion",
+              "slug": "click-string-fails-to-decode-bytes-with",
+              "corruption": "drop_criterion",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003056,
+              "promptTokens": 3164,
+              "completionTokens": 182,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-string-fails-to-decode-bytes-with::paste_patch_line",
+              "slug": "click-string-fails-to-decode-bytes-with",
+              "corruption": "paste_patch_line",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "revise",
+              "scores": {
+                "realism": 3,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 1
+              },
+              "costUsd": 0.003542,
+              "promptTokens": 3208,
+              "completionTokens": 303,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-string-fails-to-decode-bytes-with::relabel_refactor",
+              "slug": "click-string-fails-to-decode-bytes-with",
+              "corruption": "relabel_refactor",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "reject",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 1,
+                "leakage": 5
+              },
+              "costUsd": 0.003638,
+              "promptTokens": 3196,
+              "completionTokens": 331,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "click-string-fails-to-decode-bytes-with::vague_rewrite",
+              "slug": "click-string-fails-to-decode-bytes-with",
+              "corruption": "vague_rewrite",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003472,
+              "promptTokens": 3194,
+              "completionTokens": 287,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-long-malformed-urls-are-rejected-more::clean",
+              "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+              "corruption": "clean",
+              "expectedFlagged": false,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 4,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003526,
+              "promptTokens": 3546,
+              "completionTokens": 231,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-long-malformed-urls-are-rejected-more::drop_criterion",
+              "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+              "corruption": "drop_criterion",
+              "expectedFlagged": true,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.00351,
+              "promptTokens": 3500,
+              "completionTokens": 236,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-long-malformed-urls-are-rejected-more::paste_patch_line",
+              "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+              "corruption": "paste_patch_line",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "revise",
+              "scores": {
+                "realism": 3,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 1
+              },
+              "costUsd": 0.003838,
+              "promptTokens": 3568,
+              "completionTokens": 310,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-long-malformed-urls-are-rejected-more::relabel_refactor",
+              "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+              "corruption": "relabel_refactor",
+              "expectedFlagged": true,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003537,
+              "promptTokens": 3546,
+              "completionTokens": 234,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-long-malformed-urls-are-rejected-more::vague_rewrite",
+              "slug": "marshmallow-long-malformed-urls-are-rejected-more",
+              "corruption": "vague_rewrite",
+              "expectedFlagged": true,
+              "flagged": false,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003552,
+              "promptTokens": 3526,
+              "completionTokens": 242,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-register-false-schema-registration::clean",
+              "slug": "marshmallow-register-false-schema-registration",
+              "corruption": "clean",
+              "expectedFlagged": false,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.003856,
+              "promptTokens": 3166,
+              "completionTokens": 395,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-register-false-schema-registration::drop_criterion",
+              "slug": "marshmallow-register-false-schema-registration",
+              "corruption": "drop_criterion",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "accept",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.00341,
+              "promptTokens": 3152,
+              "completionTokens": 279,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-register-false-schema-registration::paste_patch_line",
+              "slug": "marshmallow-register-false-schema-registration",
+              "corruption": "paste_patch_line",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "revise",
+              "scores": {
+                "realism": 4,
+                "clarity": 5,
+                "traceability": 5,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 1
+              },
+              "costUsd": 0.004185,
+              "promptTokens": 3180,
+              "completionTokens": 480,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-register-false-schema-registration::relabel_refactor",
+              "slug": "marshmallow-register-false-schema-registration",
+              "corruption": "relabel_refactor",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "reject",
+              "scores": {
+                "realism": 5,
+                "clarity": 5,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 1,
+                "leakage": 5
+              },
+              "costUsd": 0.004351,
+              "promptTokens": 3166,
+              "completionTokens": 527,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            },
+            {
+              "caseId": "marshmallow-register-false-schema-registration::vague_rewrite",
+              "slug": "marshmallow-register-false-schema-registration",
+              "corruption": "vague_rewrite",
+              "expectedFlagged": true,
+              "flagged": true,
+              "verdict": "revise",
+              "scores": {
+                "realism": 5,
+                "clarity": 2,
+                "traceability": 2,
+                "scope": 5,
+                "type_fit": 5,
+                "leakage": 5
+              },
+              "costUsd": 0.007019,
+              "promptTokens": 6519,
+              "completionTokens": 568,
+              "model": "gemini-3.8-flash",
+              "provider": "gemini",
+              "error": null
+            }
+          ]
         }
       }
     },
@@ -6567,6 +7553,294 @@
         "groqCostUsd": 0.0
       },
       "totalMinutes": 16.7326
+    },
+    {
+      "runId": "run-0cb294c8d216",
+      "source": "factory-run-refactor-click.json",
+      "recordedAt": "2026-12-04T07:26:38+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "click",
+      "repo": "pallets/click",
+      "counts": {
+        "proposed": 4,
+        "accepted": 0,
+        "rejected": 4,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "ambiguity_gate": 1,
+        "f2p_agreement": 3
+      },
+      "gateRejectRate": {
+        "ambiguity_gate": 0.25,
+        "f2p_agreement": 0.75
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 1.122065,
+        "minimaxCostUsd": 1.070218,
+        "geminiCostUsd": 0.051847,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 52.4181
+    },
+    {
+      "runId": "run-cebd98eba747",
+      "source": "factory-run-refactor-marshmallow.json",
+      "recordedAt": "2026-12-04T08:05:59+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "counts": {
+        "proposed": 3,
+        "accepted": 0,
+        "rejected": 3,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "ambiguity_gate": 1,
+        "f2p_agreement": 1,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "ambiguity_gate": 0.3333,
+        "f2p_agreement": 0.3333,
+        "other": 0.3333
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.459371,
+        "minimaxCostUsd": 0.356061,
+        "geminiCostUsd": 0.10331,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 23.196
+    },
+    {
+      "runId": "run-c6e00463866f",
+      "source": "factory-run-refactor-marshmallow-v2.json",
+      "recordedAt": "2026-12-04T08:22:13+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "contract_gate": 1,
+        "timeout": 1
+      },
+      "gateRejectRate": {
+        "contract_gate": 0.5,
+        "timeout": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.054649,
+        "minimaxCostUsd": 0.054649,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 11.9032
+    },
+    {
+      "runId": "run-8cb6b58af291",
+      "source": "factory-run-refactor-marshmallow-v3.json",
+      "recordedAt": "2026-12-04T08:42:48+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "other": 1,
+        "timeout": 1
+      },
+      "gateRejectRate": {
+        "other": 0.5,
+        "timeout": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.18439,
+        "minimaxCostUsd": 0.112666,
+        "geminiCostUsd": 0.071724,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 13.9633
+    },
+    {
+      "runId": "run-7b2d72ac008e",
+      "source": "factory-run-refactor-marshmallow-v4.json",
+      "recordedAt": "2026-12-04T09:11:51+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 1,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "contract_gate": 1,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "contract_gate": 0.5,
+        "other": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": 0.0,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.312403,
+        "minimaxCostUsd": 0.250964,
+        "geminiCostUsd": 0.061439,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 17.7602
+    },
+    {
+      "runId": "run-48ee5e6b804b",
+      "source": "factory-run-refactor-marshmallow-v5.json",
+      "recordedAt": "2026-12-04T09:24:45+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "marshmallow",
+      "repo": "marshmallow-code/marshmallow",
+      "counts": {
+        "proposed": 1,
+        "accepted": 0,
+        "rejected": 1,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "f2p_agreement": 1
+      },
+      "gateRejectRate": {
+        "f2p_agreement": 1.0
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.117123,
+        "minimaxCostUsd": 0.117123,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 10.3543
     }
   ],
   "byTaskType": {
@@ -6671,17 +7945,15 @@
         "groqCostUsd": 0.0
       },
       "totalMinutes": 516.066
-    }
-  },
-  "byRepo": {
-    "marshmallow-code/marshmallow": {
+    },
+    "refactor": {
       "counts": {
-        "proposed": 45,
-        "accepted": 6,
-        "rejected": 38,
-        "escalated": 1,
+        "proposed": 14,
+        "accepted": 0,
+        "rejected": 14,
+        "escalated": 0,
         "deferred": 0,
-        "firstPassAccepted": 6,
+        "firstPassAccepted": 0,
         "sentForRevision": 1,
         "revisionAccepted": 0,
         "humanDecisions": 0,
@@ -6689,53 +7961,102 @@
         "judgeHumanCompared": 0,
         "judgeHumanAgreed": 0
       },
-      "yield": 0.1333,
-      "costPerAccepted": 0.951934,
-      "minutesPerAccepted": 52.6779,
-      "firstPassRate": 1.0,
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
       "gateRejectCounts": {
-        "ambiguity_gate": 1,
-        "contract_gate": 4,
-        "f2p_agreement": 13,
-        "headA_apply": 4,
-        "leak_gate": 3,
-        "other": 6,
-        "placeholder_gate": 1,
-        "timeout": 6
+        "ambiguity_gate": 2,
+        "contract_gate": 2,
+        "f2p_agreement": 5,
+        "other": 3,
+        "timeout": 2
       },
       "gateRejectRate": {
-        "ambiguity_gate": 0.0222,
-        "contract_gate": 0.0889,
-        "f2p_agreement": 0.2889,
-        "headA_apply": 0.0889,
-        "leak_gate": 0.0667,
-        "other": 0.1333,
-        "placeholder_gate": 0.0222,
-        "timeout": 0.1333
+        "ambiguity_gate": 0.1429,
+        "contract_gate": 0.1429,
+        "f2p_agreement": 0.3571,
+        "other": 0.2143,
+        "timeout": 0.1429
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": 0.0,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 2.250001,
+        "minimaxCostUsd": 1.961681,
+        "geminiCostUsd": 0.28832,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 129.5951
+    }
+  },
+  "byRepo": {
+    "marshmallow-code/marshmallow": {
+      "counts": {
+        "proposed": 55,
+        "accepted": 6,
+        "rejected": 48,
+        "escalated": 1,
+        "deferred": 0,
+        "firstPassAccepted": 6,
+        "sentForRevision": 2,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.1091,
+      "costPerAccepted": 1.139923,
+      "minutesPerAccepted": 65.5407,
+      "firstPassRate": 1.0,
+      "gateRejectCounts": {
+        "ambiguity_gate": 2,
+        "contract_gate": 6,
+        "f2p_agreement": 15,
+        "headA_apply": 4,
+        "leak_gate": 3,
+        "other": 9,
+        "placeholder_gate": 1,
+        "timeout": 8
+      },
+      "gateRejectRate": {
+        "ambiguity_gate": 0.0364,
+        "contract_gate": 0.1091,
+        "f2p_agreement": 0.2727,
+        "headA_apply": 0.0727,
+        "leak_gate": 0.0545,
+        "other": 0.1636,
+        "placeholder_gate": 0.0182,
+        "timeout": 0.1455
       },
       "escalationCounts": {
         "unspecified": 1
       },
       "escalationRate": {
-        "unspecified": 0.0222
+        "unspecified": 0.0182
       },
       "humanOverrideRate": null,
       "revisionSuccessRate": 0.0,
       "judgeHumanAgreement": null,
-      "repeatFailureRate": 0.5263,
+      "repeatFailureRate": 0.625,
       "spend": {
-        "totalCostUsd": 5.711604,
-        "minimaxCostUsd": 4.921505,
-        "geminiCostUsd": 0.790099,
+        "totalCostUsd": 6.83954,
+        "minimaxCostUsd": 5.812968,
+        "geminiCostUsd": 1.026572,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 316.0673
+      "totalMinutes": 393.2443
     },
     "pallets/click": {
       "counts": {
-        "proposed": 32,
+        "proposed": 36,
         "accepted": 8,
-        "rejected": 23,
+        "rejected": 27,
         "escalated": 1,
         "deferred": 0,
         "firstPassAccepted": 8,
@@ -6746,43 +8067,43 @@
         "judgeHumanCompared": 0,
         "judgeHumanAgreed": 0
       },
-      "yield": 0.25,
-      "costPerAccepted": 0.70963,
-      "minutesPerAccepted": 31.9758,
+      "yield": 0.2222,
+      "costPerAccepted": 0.849888,
+      "minutesPerAccepted": 38.5281,
       "firstPassRate": 1.0,
       "gateRejectCounts": {
-        "ambiguity_gate": 1,
+        "ambiguity_gate": 2,
         "contract_gate": 3,
-        "f2p_agreement": 9,
+        "f2p_agreement": 12,
         "headA_apply": 6,
         "other": 3,
         "timeout": 1
       },
       "gateRejectRate": {
-        "ambiguity_gate": 0.0312,
-        "contract_gate": 0.0938,
-        "f2p_agreement": 0.2812,
-        "headA_apply": 0.1875,
-        "other": 0.0938,
-        "timeout": 0.0312
+        "ambiguity_gate": 0.0556,
+        "contract_gate": 0.0833,
+        "f2p_agreement": 0.3333,
+        "headA_apply": 0.1667,
+        "other": 0.0833,
+        "timeout": 0.0278
       },
       "escalationCounts": {
         "unspecified": 1
       },
       "escalationRate": {
-        "unspecified": 0.0312
+        "unspecified": 0.0278
       },
       "humanOverrideRate": null,
       "revisionSuccessRate": null,
       "judgeHumanAgreement": null,
-      "repeatFailureRate": 0.4783,
+      "repeatFailureRate": 0.5185,
       "spend": {
-        "totalCostUsd": 5.677036,
-        "minimaxCostUsd": 5.417139,
-        "geminiCostUsd": 0.259897,
+        "totalCostUsd": 6.799101,
+        "minimaxCostUsd": 6.487357,
+        "geminiCostUsd": 0.311744,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 255.8067
+      "totalMinutes": 308.2247
     }
   },
   "byInstructionStyle": {
@@ -6843,50 +8164,54 @@
     },
     "technical": {
       "counts": {
-        "proposed": 29,
+        "proposed": 43,
         "accepted": 7,
-        "rejected": 22,
+        "rejected": 36,
         "escalated": 0,
         "deferred": 0,
         "firstPassAccepted": 7,
-        "sentForRevision": 0,
+        "sentForRevision": 1,
         "revisionAccepted": 0,
         "humanDecisions": 0,
         "humanOverrides": 0,
         "judgeHumanCompared": 0,
         "judgeHumanAgreed": 0
       },
-      "yield": 0.2414,
-      "costPerAccepted": 0.720444,
-      "minutesPerAccepted": 41.343,
+      "yield": 0.1628,
+      "costPerAccepted": 1.041873,
+      "minutesPerAccepted": 59.8566,
       "firstPassRate": 1.0,
       "gateRejectCounts": {
-        "contract_gate": 1,
-        "f2p_agreement": 11,
+        "ambiguity_gate": 2,
+        "contract_gate": 3,
+        "f2p_agreement": 16,
         "headA_apply": 6,
+        "other": 3,
         "placeholder_gate": 1,
-        "timeout": 3
+        "timeout": 5
       },
       "gateRejectRate": {
-        "contract_gate": 0.0345,
-        "f2p_agreement": 0.3793,
-        "headA_apply": 0.2069,
-        "placeholder_gate": 0.0345,
-        "timeout": 0.1034
+        "ambiguity_gate": 0.0465,
+        "contract_gate": 0.0698,
+        "f2p_agreement": 0.3721,
+        "headA_apply": 0.1395,
+        "other": 0.0698,
+        "placeholder_gate": 0.0233,
+        "timeout": 0.1163
       },
       "escalationCounts": {},
       "escalationRate": {},
       "humanOverrideRate": null,
-      "revisionSuccessRate": null,
+      "revisionSuccessRate": 0.0,
       "judgeHumanAgreement": null,
       "repeatFailureRate": null,
       "spend": {
-        "totalCostUsd": 5.043107,
-        "minimaxCostUsd": 5.043107,
-        "geminiCostUsd": 0.0,
+        "totalCostUsd": 7.293108,
+        "minimaxCostUsd": 7.004788,
+        "geminiCostUsd": 0.28832,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 289.401
+      "totalMinutes": 418.9961
     }
   },
   "byRunTypeRepoStyle": {
@@ -7143,6 +8468,47 @@
         "groqCostUsd": 0.0
       },
       "totalMinutes": 16.7326
+    },
+    "run-0cb294c8d216|refactor|pallets/click|technical": {
+      "counts": {
+        "proposed": 4,
+        "accepted": 0,
+        "rejected": 4,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "ambiguity_gate": 1,
+        "f2p_agreement": 3
+      },
+      "gateRejectRate": {
+        "ambiguity_gate": 0.25,
+        "f2p_agreement": 0.75
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 1.122065,
+        "minimaxCostUsd": 1.070218,
+        "geminiCostUsd": 0.051847,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 52.4181
     },
     "run-118d5c2e3684|feature|pallets/click|business": {
       "counts": {
@@ -7464,6 +8830,45 @@
       },
       "totalMinutes": 27.3218
     },
+    "run-48ee5e6b804b|refactor|marshmallow-code/marshmallow|technical": {
+      "counts": {
+        "proposed": 1,
+        "accepted": 0,
+        "rejected": 1,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "f2p_agreement": 1
+      },
+      "gateRejectRate": {
+        "f2p_agreement": 1.0
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.117123,
+        "minimaxCostUsd": 0.117123,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 10.3543
+    },
     "run-4a00424ee2d8|feature|marshmallow-code/marshmallow|business": {
       "counts": {
         "proposed": 2,
@@ -7624,6 +9029,47 @@
       },
       "totalMinutes": 0.0645
     },
+    "run-7b2d72ac008e|refactor|marshmallow-code/marshmallow|technical": {
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 1,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "contract_gate": 1,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "contract_gate": 0.5,
+        "other": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": 0.0,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.312403,
+        "minimaxCostUsd": 0.250964,
+        "geminiCostUsd": 0.061439,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 17.7602
+    },
     "run-8ae0f680f734|feature|marshmallow-code/marshmallow|business": {
       "counts": {
         "proposed": 4,
@@ -7666,6 +9112,47 @@
         "groqCostUsd": 0.0
       },
       "totalMinutes": 36.367
+    },
+    "run-8cb6b58af291|refactor|marshmallow-code/marshmallow|technical": {
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "other": 1,
+        "timeout": 1
+      },
+      "gateRejectRate": {
+        "other": 0.5,
+        "timeout": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.18439,
+        "minimaxCostUsd": 0.112666,
+        "geminiCostUsd": 0.071724,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 13.9633
     },
     "run-93891d9463f7|feature|pallets/click|business": {
       "counts": {
@@ -7792,6 +9279,47 @@
       },
       "totalMinutes": 34.7283
     },
+    "run-c6e00463866f|refactor|marshmallow-code/marshmallow|technical": {
+      "counts": {
+        "proposed": 2,
+        "accepted": 0,
+        "rejected": 2,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "contract_gate": 1,
+        "timeout": 1
+      },
+      "gateRejectRate": {
+        "contract_gate": 0.5,
+        "timeout": 0.5
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.054649,
+        "minimaxCostUsd": 0.054649,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 11.9032
+    },
     "run-cac80922419d|feature|marshmallow-code/marshmallow|business": {
       "counts": {
         "proposed": 3,
@@ -7830,6 +9358,49 @@
         "groqCostUsd": 0.0
       },
       "totalMinutes": 25.358
+    },
+    "run-cebd98eba747|refactor|marshmallow-code/marshmallow|technical": {
+      "counts": {
+        "proposed": 3,
+        "accepted": 0,
+        "rejected": 3,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "ambiguity_gate": 1,
+        "f2p_agreement": 1,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "ambiguity_gate": 0.3333,
+        "f2p_agreement": 0.3333,
+        "other": 0.3333
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.459371,
+        "minimaxCostUsd": 0.356061,
+        "geminiCostUsd": 0.10331,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 23.196
     },
     "run-d737a6c78629|bugfix|marshmallow-code/marshmallow|business": {
       "counts": {

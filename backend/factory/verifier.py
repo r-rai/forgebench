@@ -673,16 +673,7 @@ class WorktreeVerifier:
                 )
 
             # Interleave across mutation_type so M1..M3 represent diverse AST transformations
-            by_type: dict[str, list[AstMutantCandidate]] = {}
-            for cand in all_candidates:
-                by_type.setdefault(cand.mutation_type, []).append(cand)
-
-            ordered: list[AstMutantCandidate] = []
-            while any(by_type.values()):
-                for mtype in list(by_type.keys()):
-                    bucket = by_type[mtype]
-                    if bucket:
-                        ordered.append(bucket.pop(0))
+            ordered = self._interleave_mutants(all_candidates)
 
             # Evaluate EVERY sampled mutant (killed and surviving) so mutantsKilled/mutantsTotal
             # is an honest mutation score, not a count of the first N kills.
@@ -733,6 +724,161 @@ class WorktreeVerifier:
                 shutil.rmtree(tmp_tests_dir, ignore_errors=True)
             self._cleanup_worktree(wt_dir)
 
+    @staticmethod
+    def _interleave_mutants(candidates: list[AstMutantCandidate]) -> list[AstMutantCandidate]:
+        by_type: dict[str, list[AstMutantCandidate]] = {}
+        for cand in candidates:
+            by_type.setdefault(cand.mutation_type, []).append(cand)
+        ordered: list[AstMutantCandidate] = []
+        while any(by_type.values()):
+            for mtype in list(by_type.keys()):
+                bucket = by_type[mtype]
+                if bucket:
+                    ordered.append(bucket.pop(0))
+        return ordered
+
+    def compute_refactor_deltas(self, feature_patch: str) -> dict[str, int]:
+        """Measure non-comment LOC and AST branch deltas across patched Python files."""
+        from backend.factory.tasktypes.smells import compute_code_metrics
+
+        added_lines_by_file = parse_patch_added_lines(feature_patch)
+        touched = sorted(p for p in added_lines_by_file if p.endswith(".py"))
+        if not touched:
+            return {
+                "linesBefore": 0,
+                "linesAfter": 0,
+                "linesDelta": 0,
+                "branchesBefore": 0,
+                "branchesAfter": 0,
+                "branchesDelta": 0,
+            }
+        wt_before = self._create_worktree(prefix="forgebench-wt-deltab-")
+        wt_after = self._create_worktree(prefix="forgebench-wt-deltaa-")
+        try:
+            proc = subprocess.run(
+                ["git", "apply", "--whitespace=nowarn", "-"],
+                cwd=wt_after,
+                input=feature_patch,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(f"Cannot apply patch for delta computation: {proc.stderr}")
+            lb = la = bb = ba = 0
+            for rel in touched:
+                pb = wt_before / rel
+                pa = wt_after / rel
+                mb = compute_code_metrics(pb.read_text(encoding="utf-8")) if pb.is_file() else {"lines": 0, "branches": 0}
+                ma = compute_code_metrics(pa.read_text(encoding="utf-8")) if pa.is_file() else {"lines": 0, "branches": 0}
+                lb += mb["lines"]
+                la += ma["lines"]
+                bb += mb["branches"]
+                ba += ma["branches"]
+            return {
+                "linesBefore": lb,
+                "linesAfter": la,
+                "linesDelta": la - lb,
+                "branchesBefore": bb,
+                "branchesAfter": ba,
+                "branchesDelta": ba - bb,
+            }
+        finally:
+            self._cleanup_worktree(wt_before)
+            self._cleanup_worktree(wt_after)
+
+    def run_helper_p2p_mutation_check(
+        self,
+        feature_patch: str,
+        p2p_files: list[str],
+        *,
+        helper_symbols: list[str] | None = None,
+        max_mutants: int = 8,
+        timeout_per_mutant: int = 90,
+    ) -> list[MutantCheckResult]:
+        """Mutate extracted refactor helper bodies and verify the existing P2P suite kills mutants."""
+        added_lines_by_file = parse_patch_added_lines(feature_patch)
+        helper_set = {s.split(".")[-1] for s in (helper_symbols or ()) if s.strip()}
+        wt_dir: pathlib.Path | None = None
+        try:
+            wt_dir = self._create_worktree(prefix="forgebench-wt-hmut-")
+            patch_proc = subprocess.run(
+                ["git", "apply", "--whitespace=nowarn", "-"],
+                cwd=wt_dir,
+                input=feature_patch,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+            if patch_proc.returncode != 0:
+                raise RuntimeError(f"Cannot apply oracle patch for helper mutation check: {patch_proc.stderr}")
+
+            all_candidates: list[AstMutantCandidate] = []
+            originals: dict[str, str] = {}
+            for rel_path, target_lines in added_lines_by_file.items():
+                if not rel_path.endswith(".py") or not target_lines:
+                    continue
+                target_file = wt_dir / rel_path
+                if not target_file.is_file():
+                    continue
+                orig_src = target_file.read_text(encoding="utf-8")
+                originals[rel_path] = orig_src
+                tree = ast.parse(orig_src)
+                helper_lines: set[int] = set()
+                for node in ast.walk(tree):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        start = node.lineno
+                        end = getattr(node, "end_lineno", node.lineno)
+                        fn_lines = set(range(start, end + 1))
+                        if helper_set:
+                            if node.name in helper_set and (fn_lines & target_lines):
+                                helper_lines.update(fn_lines)
+                        elif fn_lines & target_lines:
+                            helper_lines.update(fn_lines)
+                if not helper_lines:
+                    helper_lines = set(target_lines)
+                all_candidates.extend(
+                    self.mutation_engine.generate_mutants(rel_path, orig_src, helper_lines)
+                )
+
+            ordered = self._interleave_mutants(all_candidates)
+            results: list[MutantCheckResult] = []
+            seen_descriptions: set[str] = set()
+            for cand in ordered:
+                if len(results) >= max_mutants:
+                    break
+                if cand.description in seen_descriptions:
+                    continue
+                seen_descriptions.add(cand.description)
+                target_file = wt_dir / cand.rel_path
+                try:
+                    target_file.write_text(cand.mutated_source, encoding="utf-8")
+                    killed = False
+                    try:
+                        pproc = self._run_pytest(
+                            wt_dir,
+                            p2p_files,
+                            timeout=timeout_per_mutant,
+                            extra_args=["-x", "--tb=no", "-q"],
+                        )
+                        killed = pproc.returncode != 0
+                    except subprocess.TimeoutExpired:
+                        killed = True
+                    results.append(
+                        MutantCheckResult(
+                            mutantId=f"M{len(results) + 1}",
+                            mutationType=cand.mutation_type,
+                            description=f"[helper P2P] {cand.description}",
+                            reward=0.0 if killed else 1.0,
+                            killed=killed,
+                        )
+                    )
+                finally:
+                    target_file.write_text(originals[cand.rel_path], encoding="utf-8")
+            return results
+        finally:
+            self._cleanup_worktree(wt_dir)
+
     def verify_task_package(
         self,
         feature_patch: str,
@@ -747,8 +893,10 @@ class WorktreeVerifier:
         expected_p2p_passed: int | None = None,
         base_patch: str | None = None,
         extra_test_files: dict[str, str] | None = None,
+        mutation_mode: str = "patch",
+        helper_symbols: list[str] | None = None,
     ) -> tuple[ValidationEvidence, list[str], dict[str, str]]:
-        """Run full local deterministic verification (3x P2P, SHA-256, nop, oracle, 3x AST mutants)."""
+        """Run full local deterministic verification (3x P2P, SHA-256, nop, oracle, AST mutants)."""
         if p2p_files is None or p2p_checksums is None:
             stable_files, checksums, cached_p2p_count = self.filter_stable_p2p_3x(runs=baseline_runs)
             if expected_p2p_passed is None and cached_p2p_count > 0:
@@ -778,13 +926,20 @@ class WorktreeVerifier:
             base_patch=base_patch,
             extra_test_files=extra_test_files,
         )
-        mutants = self.run_ast_mutation_check(
-            feature_patch=feature_patch,
-            test_feature_py=test_feature_py,
-            fail_to_pass_nodes=fail_to_pass_nodes,
-            base_patch=base_patch,
-            extra_test_files=extra_test_files,
-        )
+        if mutation_mode == "helper_p2p":
+            mutants = self.run_helper_p2p_mutation_check(
+                feature_patch=feature_patch,
+                p2p_files=stable_files,
+                helper_symbols=helper_symbols,
+            )
+        else:
+            mutants = self.run_ast_mutation_check(
+                feature_patch=feature_patch,
+                test_feature_py=test_feature_py,
+                fail_to_pass_nodes=fail_to_pass_nodes,
+                base_patch=base_patch,
+                extra_test_files=extra_test_files,
+            )
 
         evidence = ValidationEvidence(
             harborLintPassed=harbor_lint_passed,

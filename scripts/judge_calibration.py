@@ -83,9 +83,37 @@ def _rejoin(body: str, footer: str) -> str:
 
 
 def corrupt_drop_criterion(task: dict[str, Any]) -> str:
-    """Drop one requirement/spec line outside Grading Rules that tests still assert."""
+    """Drop one requirement/spec/repro line outside Grading Rules that tests still assert."""
     body, footer = _split_grading_footer(task["instructionMd"])
     lines = body.splitlines()
+    task_type = (task.get("taskType") or "feature").strip().lower()
+
+    if task_type == "bugfix":
+        repro_hdr = re.search(r"^##\s+steps to reproduce\b.*$", body, re.IGNORECASE | re.MULTILINE)
+        if repro_hdr:
+            tail = body[repro_hdr.end() :]
+            next_hdr = re.search(r"^##\s+\S", tail, re.MULTILINE)
+            sec_end = repro_hdr.end() + (next_hdr.start() if next_hdr else len(tail))
+            sec_lines = body[repro_hdr.end() : sec_end].splitlines()
+            in_fence = False
+            step_idxs: list[int] = []
+            text_idxs: list[int] = []
+            for idx, ln in enumerate(sec_lines):
+                stripped = ln.strip()
+                if stripped.startswith("```"):
+                    in_fence = not in_fence
+                    continue
+                if in_fence or not stripped:
+                    continue
+                if _NUMBERED_OR_BULLET_RE.match(ln) and len(stripped) >= 15:
+                    step_idxs.append(idx)
+                elif len(stripped) >= 15:
+                    text_idxs.append(idx)
+            target_idx = step_idxs[-1] if step_idxs else (text_idxs[-1] if text_idxs else None)
+            if target_idx is not None:
+                kept_sec = "\n".join(ln for i, ln in enumerate(sec_lines) if i != target_idx)
+                new_body = body[: repro_hdr.end()] + kept_sec + body[sec_end:]
+                return _rejoin(new_body, footer)
 
     # Prefer dropping a numbered or bullet requirement line (last or middle non-header line)
     candidate_indices = [
@@ -146,9 +174,15 @@ def corrupt_paste_patch_line(task: dict[str, Any]) -> str:
 
 
 def corrupt_relabel_refactor(task: dict[str, Any]) -> tuple[str, str]:
-    """Relabel a non-refactor task as `refactor` while keeping feature additions in text."""
+    """Relabel a task's declared taskType (refactor for feature/bugfix; feature for refactor)."""
     body, footer = _split_grading_footer(task["instructionMd"])
-    new_body = re.sub(r"^#\s*Feature:", "# Refactor:", body, count=1)
+    task_type = (task.get("taskType") or "feature").strip().lower()
+    if task_type == "refactor":
+        new_body = re.sub(r"^#\s*Refactor:", "# Feature:", body, count=1)
+        if new_body == body:
+            new_body = f"Task type: feature (add new public API).\n\n{body}"
+        return "feature", _rejoin(new_body, footer)
+    new_body = re.sub(r"^#\s*(?:Feature|Bug Report):", "# Refactor:", body, count=1)
     if new_body == body:
         new_body = f"Task type: refactor (preserve existing behavior).\n\n{body}"
     return "refactor", _rejoin(new_body, footer)

@@ -164,7 +164,13 @@ def render_task_toml(
         filtered_extra[k] = v
     extra_lines = ""
     if filtered_extra:
-        rendered = [f"{k} = {json.dumps(v)}" for k, v in filtered_extra.items()]
+        rendered = []
+        for k, v in filtered_extra.items():
+            if isinstance(v, dict):
+                pairs = ", ".join(f"{dk} = {json.dumps(dv)}" for dk, dv in v.items())
+                rendered.append(f"{k} = {{{pairs}}}")
+            else:
+                rendered.append(f"{k} = {json.dumps(v)}")
         if rendered:
             extra_lines = "\n" + "\n".join(rendered)
     return f"""schema_version = "1.4"
@@ -397,6 +403,17 @@ class HarborPackager:
         toml_meta = tomllib.loads((task_dir / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
         base_patch_file = task_dir / "environment" / "base.patch"
         base_patch_txt = base_patch_file.read_text(encoding="utf-8") if base_patch_file.is_file() else None
+        raw_rm = toml_meta.get("refactor_metrics")
+        if isinstance(raw_rm, str):
+            try:
+                raw_rm = json.loads(raw_rm)
+            except json.JSONDecodeError:
+                raw_rm = None
+        refactor_metrics = (
+            {str(k): int(v) for k, v in raw_rm.items()}
+            if isinstance(raw_rm, dict)
+            else None
+        )
         return TaskPackageDetail(
             taskId=contract.task_id,
             slug=contract.slug,
@@ -425,6 +442,7 @@ class HarborPackager:
             basePatch=base_patch_txt,
             bugSource=str(toml_meta["bug_source"]) if toml_meta.get("bug_source") else None,
             bugClass=str(toml_meta["bug_class"]) if toml_meta.get("bug_class") else None,
+            refactorMetrics=refactor_metrics,
         )
 
     @staticmethod

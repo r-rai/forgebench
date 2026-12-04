@@ -38,7 +38,7 @@ DETAIL_KEYS = (
     "testFeaturePy", "testSh", "failToPass", "passToPassCount", "validation",
 )
 OPTIONAL_DETAIL_KEYS = (
-    "taskType", "instructionStyle", "basePatch", "bugSource", "bugClass",
+    "taskType", "instructionStyle", "basePatch", "bugSource", "bugClass", "refactorMetrics",
 )
 
 

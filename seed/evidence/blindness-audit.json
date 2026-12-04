@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-04T05:53:43.032546+00:00",
-  "runsAudited": 23,
-  "totalChecks": 37,
+  "auditedAt": "2026-12-04T09:25:20.347561+00:00",
+  "runsAudited": 29,
+  "totalChecks": 43,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
@@ -170,6 +170,81 @@
       "recordedAt": "2026-12-03T23:51:28+00:00",
       "profile": "marshmallow",
       "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-0cb294c8d216",
+      "source": "seed/evidence/factory-run-refactor-click.json",
+      "recordedAt": "2026-12-04T07:26:38+00:00",
+      "profile": "click",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-c6e00463866f",
+      "source": "seed/evidence/factory-run-refactor-marshmallow-v2.json",
+      "recordedAt": "2026-12-04T08:22:13+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-8cb6b58af291",
+      "source": "seed/evidence/factory-run-refactor-marshmallow-v3.json",
+      "recordedAt": "2026-12-04T08:42:48+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-7b2d72ac008e",
+      "source": "seed/evidence/factory-run-refactor-marshmallow-v4.json",
+      "recordedAt": "2026-12-04T09:11:51+00:00",
+      "profile": "marshmallow",
+      "checks": 3,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "head0",
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-48ee5e6b804b",
+      "source": "seed/evidence/factory-run-refactor-marshmallow-v5.json",
+      "recordedAt": "2026-12-04T09:24:45+00:00",
+      "profile": "marshmallow",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-cebd98eba747",
+      "source": "seed/evidence/factory-run-refactor-marshmallow.json",
+      "recordedAt": "2026-12-04T08:05:59+00:00",
+      "profile": "marshmallow",
+      "checks": 1,
       "violationsCount": 0,
       "violations": [],
       "agentsCovered": [

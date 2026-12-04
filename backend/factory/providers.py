@@ -258,7 +258,7 @@ class ProviderRegistry:
 
         if role == "judge":
             primary = self.primary_judge_provider(task_type)
-            return ["gemini", "minimax"] if primary == "gemini" else ["minimax"]
+            return ["gemini", "minimax"] if primary == "gemini" else ["minimax", "gemini"]
 
         if role == "panel":
             primary = self.primary_judge_provider(task_type)
@@ -441,7 +441,7 @@ class ProviderRegistry:
             if role in ("judge", "panel"):
                 return str(thinking.get("judge", "medium"))
             if role in ("solver", "ambiguity_solver"):
-                return str(thinking.get("solver", "low"))
+                return str(thinking.get("solver", "medium"))
             return "medium"
         if base_prov == "groq":
             return str(self._provider_budget("groq").get("reasoningEffort", "low"))
