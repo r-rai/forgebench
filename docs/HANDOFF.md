@@ -22,7 +22,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - Disclosures & cuts: [`docs/DISCLOSURES.md`](docs/DISCLOSURES.md) · Refreshed goals: [`docs/GOALS.md`](docs/GOALS.md)
 - **Sprint Steps Completed vs. Cut:**
   - **Done:** `S1` (`162cb4f`, clean-clone backend `70/70` without `.venv`), `S2` (`4c31adb`), `S3` (`9bd64be`), `S4` (`623ebe1`), `S5` (`793cd92`), `S6` (`147211e`), `S7` (`6de929c`), `S8` (`40c6375` + `2d1322e`, `category = "bug-fix"` + `114/114` repeatability), `S9` (`893cf6f`, demo SSE replays v2 `Router→Specialist→Gates→Judge→Policy`).
-  - **Skipped / Cut:** `S0` (owner publishes repo/tag/CI badge); `S10` (cut to spend `$0.00` of remaining `$4.74` MiniMax / `$8.35` Gemini and avoid invalidating `difficulty.json` / `orthogonality.json` / `repeatability.json` parity on the verified 11-task click suite).
+  - **Skipped / Cut:** `S0` (owner publishes repo/tag/CI badge); `S10` (**superseded 5 Dec: reopened as the P0 in Requests below**; originally cut to spend `$0.00` of remaining `$4.74` MiniMax / `$8.35` Gemini and avoid invalidating `difficulty.json` / `orthogonality.json` / `repeatability.json` parity on the verified 11-task click suite).
 - **Final Gate (`VERIFY_SUBMIT=1 bash scripts/verify.sh`):** PASS (`93` root + `71` backend = `164` pytest, `21` Node tests, `tsc`, `vite build`, README/asset/placeholder checks, all 4 `--check` generators PASS).
 - **Owner Remaining:** S0 publish (`github.com/r-rai/forgebench` + `freeze` tag + CI badge) · Claude deck + 120s video script · record video `6 Dec 12:00 IST` · submit `6 Dec 21:55 IST`.
 
@@ -30,12 +30,12 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **B1 Judge score spread:** Anchored 1–5 rubric, >=10 clean calibration items, score histogram, and move `P9` to `enforce` at `cleanAcceptRate >= 0.75` (requires new owner Gemini budget).
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- **P0 (owner, 5 Dec; reopens S10): full spec in [`docs/SUBMISSION-RUN-REQUEST.md`](docs/SUBMISSION-RUN-REQUEST.md). Phases run in order.**
+- **P0 (owner, 5 Dec; reopens S10): full spec in [`docs/SUBMISSION-RUN-REQUEST.md`](docs/SUBMISSION-RUN-REQUEST.md). Phases run in order; Phase C1 can run in parallel.**
   - **Click only (`--profile click`). Do not run, edit or re-verify anything on marshmallow.**
   - **A (by 6 Dec 08:00 IST):** price `MiniMax-M4` at `$0.80` / 1M input, `$3.10` / 1M output and `$0.05` / 1M cached input, across all 3 price paths. Then run the M4 `--orchestrated` click run on the 5 submission features: `at-least-one-option-requirements`, `byte-size-param-type`, `ranked-help-ordering`, `command-exception-interceptor`, `testing-env-mutation-capture`. Caps are `$3` MiniMax and the Gemini cap. Evaluate with M3.1-Flash.
-  - **B:** let `LLM_PROVIDER` choose `minimax|openai|anthropic|gemini|groq`, with per-role overrides. Add OpenAI via the `openai` SDK and Claude via the official `anthropic` SDK, all through one client factory, with `$2` caps and mock tests only.
+  - **B (cut line 6 Dec 18:00; revert and disclose if not green):** let `LLM_PROVIDER` choose `minimax|openai|anthropic|gemini|groq`, with per-role overrides. Add OpenAI via the `openai` SDK and Claude via the official `anthropic` SDK, all through one client factory, with `$2` caps and mock tests only.
   - **C (cut line 6 Dec 15:00):** add a Studio "Agents & Policy" panel. Populate H5 memory. MCP and OTLP stay disclosed as cut.
-  - The 11-task click evidence stays unchanged. Each phase ends with `VERIFY_SUBMIT=1 verify.sh` + `judge_run.sh --quick` + `--simulate` 25/26. Report back here, then hand to Claude for deck slides 2, 4 and 8–12.
+  - The 11-task click evidence stays unchanged (per-slug rows byte-identical after regeneration). Each phase ends with `VERIFY_SUBMIT=1 verify.sh` + `judge_run.sh --quick` + `--simulate` 25/26. Report back here, then hand to Claude for deck slides 2, 4 and 8–12.
 - **Deck (Claude, 5 Dec):**
   - The filled official template is in the owner's Drive ("ForgeBench - Innodata Track 1 Submission Deck"). It has 13 slides; slide 8 is orchestration (scaler).
   - Source text is in `docs/DECK-CONTENT.md`; diagrams are in `docs/deck/`.

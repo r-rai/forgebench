@@ -10,6 +10,10 @@ Do the phases **in order**. Never run a live factory job while the provider code
   - It stays as it is on `main`: the reusability proof with 4 feature tasks.
 - **Keep the verified 11-task click suite and its evidence unchanged.**
   - Add M4 tasks next to the 11. Don't delete or move any existing package.
+  - **Re-running the evidence scripts is allowed and required**, because the `--check` generators fail if they aren't regenerated after new packages land.
+  - "Unchanged" means that after regeneration, the per-task rows for the existing 11 slugs are byte-identical. Diff them by slug and paste the result into HANDOFF. Only the aggregates move from 11 to N.
+  - New tasks get orthogonality and difficulty rows appended. If time runs out, disclose the gap; don't let a "19/19 diag"-style claim silently stop covering every package.
+  - The pricing fix applies to new runs only. Old ledger costs, and so the `$13.64` figure, are not recomputed.
 - **Every phase ends with all three:**
   - `VERIFY_SUBMIT=1 ./scripts/verify.sh` passes.
   - `bash scripts/judge_run.sh --quick` passes.
@@ -54,6 +58,9 @@ Do the phases **in order**. Never run a live factory job while the provider code
      --ledger-out seed/evidence/factory-run-click-m4.json --report-out docs/FACTORY-RUN-click-m4.md
    ```
    Use 2 proposals per dimension, across all 5 dimensions. Acceptance gates are unchanged.
+   - **The `$3` cap will probably bind:** M4 costs about 2.6× M3-synth and about 5× Flash.
+   - Interleave the proposals by dimension: one per dimension first, then the second round. That way, if the cap hits, all 5 slots still have a candidate.
+   - If `--propose` doesn't interleave, run `--propose 5` (one per dimension) first, then a second pass with whatever budget is left.
 3. **Request-mode run (Router path):** run 1–2 click feature requests from `seed/requests.json`, the same way as `factory-run-request-feature-1.json`.
 4. **Caps:**
    - `$3.00` MiniMax (from the ~`$4.74` left).
@@ -73,6 +80,7 @@ Do the phases **in order**. Never run a live factory job while the provider code
    If 0 M4 tasks are accepted, record the ledger and the reasons, and tell Claude. Claude then reverts deck slides 2 and 9 to "MiniMax-M3 author".
 
 ## Phase B: judge-selectable LLM providers (OpenAI and Claude), modelled on the scaler projects
+**Cut line: 6 Dec 18:00 IST.** Start only after Phase A's ledgers are committed. If B isn't green by the cut line, revert it so `main` keeps today's MiniMax path, and disclose it as cut.
 Scaler pattern (`scaler-rag-project/code/config.py` + `llms.py`): one `config` module reads `.env`, and one factory function returns the client for the chosen mode. Judges set env vars and change no code.
 
 - **One client factory.** Today three call sites build their own MiniMax clients:
@@ -104,6 +112,8 @@ Scaler pattern (`scaler-rag-project/code/config.py` + `llms.py`): one `config` m
     - No assistant prefill.
     - Use streaming (`messages.stream(...).get_final_message()`) when `max_tokens` > 16000.
     - Check `stop_reason == "refusal"` before reading content, and record it as `provider_error`.
+    - Move the OpenAI-shaped system-role messages into the `system=` parameter. A `system` role inside `messages[0]` returns a 400.
+    - Refusal fallback: use `client.beta.messages.create(..., betas=["server-side-fallback-2026-07-01"], fallbacks="default")`. The ledger must then record `response.model`, the model that actually served the call, not the model requested. This keeps the author≠grader and disclosure claims true.
   - Usage maps to the ledger as follows: `input_tokens` → prompt tokens, `output_tokens` → completion tokens, `cache_read_input_tokens` → `cachedTokens`.
 - **Registry.**
   - Add `openai` and `anthropic` to `_spent`, `_reserved`, `_call_timestamps` and `_check_provider_config`.
@@ -122,7 +132,7 @@ Scaler pattern (`scaler-rag-project/code/config.py` + `llms.py`): one `config` m
   Demo mode must still start with zero keys.
 
 ## Phase C: make the scaler patterns visible (time-boxed; cut line 6 Dec 15:00 IST)
-1. **(Worker 2) Studio "Agents & Policy" panel.** It reads the 12 agent cards in `backend/factory/agents/cards/` and the latest orchestrated ledger, and shows, per run:
+1. **(Worker 2) Studio "Agents & Policy" panel. Start now, in parallel with Phase A.** It only reads existing ledgers and cards, so it doesn't need to wait for A or B. It reads the 12 agent cards in `backend/factory/agents/cards/` and the latest orchestrated ledger, and shows, per run:
    - Router decision;
    - specialist cards used;
    - gate vetoes;
