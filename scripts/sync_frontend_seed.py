@@ -23,12 +23,18 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from backend.factory.governance.ledger import verify_ledger  # noqa: E402
+
 SEED = ROOT / "seed" / "demo-data.json"
 OUT = ROOT / "frontend" / "src" / "lib" / "seedSnapshot.ts"
 FILES_OUT = ROOT / "frontend" / "src" / "lib" / "seedFilesSnapshot.ts"
 HARBOR_TASKS_DIR = ROOT / "harbor_tasks"
 EVIDENCE_DIR = ROOT / "seed" / "evidence"
 EVIDENCE_OUT = ROOT / "frontend" / "src" / "lib" / "evidenceSnapshot.ts"
+CARDS_DIR = ROOT / "backend" / "factory" / "agents" / "cards"
 
 # Must match backend/app/main.py::_add_task_dir_to_zip so both exports ship the same files.
 SKIP_PARTS = {"__pycache__", ".pytest_cache", ".venv", "node_modules"}
@@ -527,6 +533,31 @@ def _router_calibration_view(data: dict | None) -> dict | None:
     }
 
 
+def _agent_cards_view() -> list[dict]:
+    if not CARDS_DIR.is_dir():
+        return []
+    cards: list[dict] = []
+    for path in sorted(CARDS_DIR.glob("*.json")):
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        cards.append({
+            "name": str(raw.get("name") or path.stem),
+            "version": str(raw.get("version") or "1.0.0"),
+            "purpose": str(raw.get("purpose") or ""),
+            "outOfScope": str(raw.get("outOfScope") or ""),
+            "model": str(raw.get("model") or ""),
+            "temperature": raw.get("temperature"),
+            "reasoningEffort": raw.get("reasoningEffort"),
+            "inputs": list(raw.get("inputs") or []),
+            "forbiddenInputs": list(raw.get("forbiddenInputs") or []),
+            "writeScope": list(raw.get("writeScope") or []),
+            "guards": list(raw.get("guards") or []),
+            "limits": dict(raw.get("limits") or {}),
+            "knownLimits": list(raw.get("knownLimits") or []),
+            "evaluation": raw.get("evaluation"),
+        })
+    return cards
+
+
 def _orchestrated_ledgers_view() -> list[dict]:
     if not EVIDENCE_DIR.is_dir():
         return []
@@ -538,6 +569,7 @@ def _orchestrated_ledgers_view() -> list[dict]:
             continue
         if not isinstance(raw, dict) or raw.get("schemaVersion") != 2 or not raw.get("events"):
             continue
+        ok_chain, _ = verify_ledger(raw)
         events = raw.get("events") or []
         by_item: dict[str, list[dict]] = {}
         for ev in events:
@@ -547,8 +579,12 @@ def _orchestrated_ledgers_view() -> list[dict]:
         items = []
         for iid, item_events in by_item.items():
             entry = entry_by_id.get(iid, {})
-            spans = [
-                {
+            spans = []
+            for i, ev in enumerate(item_events):
+                po = ev.get("parsedOutput") if isinstance(ev.get("parsedOutput"), dict) else {}
+                ev_verdict = ev.get("verdict") or po.get("verdict")
+                ev_expl = ev.get("explanation") or po.get("reason") or po.get("failedGate")
+                spans.append({
                     "seq": ev.get("seq", i + 1),
                     "traceId": ev.get("traceId", raw.get("runId", "")),
                     "spanId": ev.get("spanId", f"sp-{i + 1}"),
@@ -564,37 +600,65 @@ def _orchestrated_ledgers_view() -> list[dict]:
                     "model": ev.get("model"),
                     "policyRule": ev.get("policyRule"),
                     "mode": ev.get("mode"),
-                    "verdict": ev.get("verdict"),
+                    "verdict": ev_verdict,
                     "decision": ev.get("decision"),
-                    "explanation": ev.get("explanation"),
+                    "explanation": ev_expl,
                     "inputsUsed": ev.get("inputsUsed"),
                     "wouldHave": ev.get("wouldHave"),
                     "blindnessCheck": ev.get("blindnessCheck"),
                     "artifactsShown": ev.get("artifactsShown") or [],
                     "error": ev.get("error"),
-                }
-                for i, ev in enumerate(item_events)
-            ]
+                })
             last_orch = next((s for s in reversed(spans) if s["agent"] == "orchestrator"), None)
+            last_router_ev = next((e for e in reversed(item_events) if e.get("agent") == "router"), None)
+            router_po = (
+                last_router_ev.get("parsedOutput")
+                if last_router_ev and isinstance(last_router_ev.get("parsedOutput"), dict)
+                else {}
+            )
+            ranked = router_po.get("ranked") if isinstance(router_po.get("ranked"), list) else []
+            top_conf = ranked[0].get("confidence") if ranked and isinstance(ranked[0], dict) else None
+            last_gates_ev = next((e for e in reversed(item_events) if e.get("agent") == "gates"), None)
+            gates_po = (
+                last_gates_ev.get("parsedOutput")
+                if last_gates_ev and isinstance(last_gates_ev.get("parsedOutput"), dict)
+                else {}
+            )
+            gates_passed = (
+                entry.get("gatesPassed")
+                if "gatesPassed" in entry
+                else (bool(gates_po.get("passed")) if "passed" in gates_po else True)
+            )
+            gate_checks: list[dict] = []
+            if gates_po.get("failedGate"):
+                gate_checks.append({
+                    "name": "deterministic_gates",
+                    "status": "fail",
+                    "detail": str(gates_po["failedGate"]),
+                })
+            gate_report = entry.get("gateReport") or {
+                "overallPass": bool(gates_passed),
+                "checks": gate_checks,
+            }
             items.append({
                 "itemId": iid,
                 "slug": entry.get("slug"),
                 "title": entry.get("title"),
                 "repo": entry.get("repo") or raw.get("repo"),
-                "routedType": entry.get("taskType") or "feature",
-                "routeConfidence": entry.get("routeConfidence"),
-                "status": entry.get("status") or "accepted",
+                "routedType": entry.get("taskType") or (ranked[0].get("type") if ranked and isinstance(ranked[0], dict) else None) or "feature",
+                "routeConfidence": entry.get("routeConfidence") if entry.get("routeConfidence") is not None else top_conf,
+                "status": entry.get("status") or ("accepted" if entry.get("accepted") else "rejected"),
                 "policyRule": (last_orch or {}).get("policyRule") or entry.get("policyRule"),
                 "policyMode": (last_orch or {}).get("mode"),
-                "decision": (last_orch or {}).get("decision") or entry.get("status") or "accept",
-                "explanation": (last_orch or {}).get("explanation") or "",
+                "decision": (last_orch or {}).get("decision") or entry.get("status") or ("accept" if entry.get("accepted") else "reject"),
+                "explanation": (last_orch or {}).get("explanation") or entry.get("rejectionReason") or "",
                 "inputsUsed": (last_orch or {}).get("inputsUsed"),
                 "wouldHave": (last_orch or {}).get("wouldHave"),
                 "rounds": entry.get("revisionRounds", 0),
                 "totalCostUsd": entry.get("costUsd", sum(s["costUsd"] for s in spans)),
                 "totalLatencyMs": entry.get("latencyMs", sum(s["latencyMs"] for s in spans)),
-                "gatesPassed": entry.get("gatesPassed", True),
-                "gateReport": entry.get("gateReport") or {"overallPass": True, "checks": []},
+                "gatesPassed": gates_passed,
+                "gateReport": gate_report,
                 "spans": spans,
             })
         ledgers.append({
@@ -605,6 +669,7 @@ def _orchestrated_ledgers_view() -> list[dict]:
             "repo": raw.get("repo"),
             "baseCommit": raw.get("baseCommit"),
             "headHash": raw.get("headHash"),
+            "hashVerified": ok_chain,
             "modesSha256": raw.get("modesSha256"),
             "modes": raw.get("modes"),
             "spendByProvider": {
@@ -629,6 +694,7 @@ def render_evidence() -> str:
     judge_cal = _judge_calibration_view(_evidence("judge-calibration.json"))
     router_cal = _router_calibration_view(_evidence("router-calibration.json"))
     orch_ledgers = _orchestrated_ledgers_view()
+    agent_cards = _agent_cards_view()
     run = _factory_run_view(seed.get("factoryRun"))
     raw_runs = seed.get("factoryRuns")
     runs = (
@@ -647,7 +713,8 @@ def render_evidence() -> str:
         "  JudgeCalibration,\n"
         "  OrchestratedLedger,\n"
         "  RouterCalibration,\n"
-        "} from \"./orchestrationTypes.ts\";\n\n"
+        "} from \"./orchestrationTypes.ts\";\n"
+        "import type { AgentCardSummary } from \"./agentsPolicy.ts\";\n\n"
         "export interface OrthogonalityCell {\n"
         "  testsOf: string;\n"
         "  /** null = no patch (base-commit control). */\n"
@@ -880,7 +947,8 @@ def render_evidence() -> str:
         f"export const FACTORY_SCORECARD: FactoryScorecard | null = {dump(scorecard)};\n\n"
         f"export const JUDGE_CALIBRATION: JudgeCalibration | null = {dump(judge_cal)};\n\n"
         f"export const ROUTER_CALIBRATION: RouterCalibration | null = {dump(router_cal)};\n\n"
-        f"export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = {dump(orch_ledgers)};\n"
+        f"export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = {dump(orch_ledgers)};\n\n"
+        f"export const AGENT_CARDS: AgentCardSummary[] = {dump(agent_cards)};\n"
     )
 
 

@@ -9,6 +9,7 @@ import type {
   OrchestratedLedger,
   RouterCalibration,
 } from "./orchestrationTypes.ts";
+import type { AgentCardSummary } from "./agentsPolicy.ts";
 
 export interface OrthogonalityCell {
   testsOf: string;
@@ -6112,6 +6113,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "1d905051fe8ce49573617e14110b0d0b898350c48f3555923c1993768e5d848b",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -6144,7 +6146,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -6182,7 +6184,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "Head R leak/template gate: Bug report leaks diff-only identifiers: pass",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -6339,7 +6341,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -6412,7 +6414,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P15",
         "policyMode": "enforce",
         "decision": "revise",
@@ -6524,7 +6526,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -6600,6 +6602,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "d8be3524da8be8858ec75c216791fda8e0055a2440e0155db39d08f2fd15ca0d",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -6744,7 +6747,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -6817,7 +6820,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -6855,7 +6858,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "oracle on fixed codebase failed: F2P=0/5 (failing=['tests/test_feature.py::test_string_param_type_decodes_bytes_using_filesystem_encoding', 'tests/test_feature.py::test_string_param_type_call_decodes_bytes_without_bad_parameter', 'tests/test_feature.py::test_string_param_type_explicit_utf8_encoding_decodes_bytes', 'tests/test_feature.py::test_string_param_type_decodes_bytes_for_argument_parameter', 'tests/test_feature.py::test_string_param_type_decodes_bytes_used_as_option_default'])",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -6900,7 +6903,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -6915,10 +6918,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.04961,
         "totalLatencyMs": 338383,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "ambiguity=0/0 passed"
+            }
+          ]
         },
         "spans": [
           {
@@ -6989,7 +6998,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "ambiguity=0/0 passed",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -7035,7 +7044,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P15",
         "policyMode": "enforce",
         "decision": "revise",
@@ -7147,7 +7156,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -7223,6 +7232,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "b42b8e8b38bda6f6a068a6b39220426cd8445789bce42032beb34536cb0e127a",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -7367,7 +7377,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -7440,7 +7450,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -7478,7 +7488,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "Head R leak/template gate: APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -7635,7 +7645,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -7711,6 +7721,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "4d29d78646f6effa8224e30789424c00b0f6d0c11bf34ee980ea906d2f9997dc",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -7743,7 +7754,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -7758,10 +7769,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.035646,
         "totalLatencyMs": 148131,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?"
+            }
+          ]
         },
         "spans": [
           {
@@ -7832,7 +7849,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "probe_bugfix_leaks failed: FAIL  marshmallow-url-validator-string-subclass -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'value' is not defined. Did you mean: 'False'?",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -7878,7 +7895,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -7893,10 +7910,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.081514,
         "totalLatencyMs": 251737,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined"
+            }
+          ]
         },
         "spans": [
           {
@@ -7967,7 +7990,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "probe_bugfix_leaks failed: FAIL  marshmallow-decimal-places-rounding -> removed base.patch line still present in /app\nTraceback (most recent call last):\n  File \"<stdin>\", line 1, in <module>\nNameError: name 'places' is not defined",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8013,7 +8036,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "bugfix",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -8028,10 +8051,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.048266,
         "totalLatencyMs": 150254,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1"
+            }
+          ]
         },
         "spans": [
           {
@@ -8102,7 +8131,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "probe_bugfix_leaks failed: FAIL  marshmallow-meta-register-false-schemas-are-incorrectly -> removed base.patch line still present in /app\n  File \"<stdin>\", line 1\n    if name and cls.opts.register:\nIndentationError: expected an indented block after 'if' statement on line 1",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8151,6 +8180,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -8295,7 +8325,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -8368,10 +8398,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8402,7 +8432,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8418,10 +8448,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8452,7 +8482,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8471,6 +8501,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "06969173eba12d91fd69960e0ba9ce2b3c185439d4078904f50596c0f5680645",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -8503,7 +8534,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -8541,7 +8572,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "instruction_md length 9932 must be between 350 and 9000 characters.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -8591,7 +8622,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -8629,7 +8660,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8674,7 +8705,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -8712,7 +8743,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2: Head A failed: Block #6 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 1001. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8760,6 +8791,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -8792,10 +8824,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8826,7 +8858,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8842,10 +8874,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8876,7 +8908,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -8892,10 +8924,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8926,7 +8958,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -8947,10 +8979,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -8981,7 +9013,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9000,6 +9032,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "90c3b40e75153981dd68444a78915fed5f0370ecaee9c5732d030d2577e26d7b",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -9032,10 +9065,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9066,7 +9099,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9082,10 +9115,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9116,7 +9149,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9132,10 +9165,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9166,7 +9199,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9185,6 +9218,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "1f6bf9c4847d9d614504c181e30f9b27ae7feef5d489ed4f5b4e9ef3603352b4",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -9217,7 +9251,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -9232,10 +9266,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.06918,
         "totalLatencyMs": 143943,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "noveltyScore=0.51 < 0.55"
+            }
+          ]
         },
         "spans": [
           {
@@ -9306,7 +9346,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "noveltyScore=0.51 < 0.55",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9352,10 +9392,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9386,7 +9426,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APIConnectionError: Connection error.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9405,6 +9445,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "accf2fb81db76c105321d8fdccddaf251ca3dd368f997074f854dc29508f041f",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -9437,10 +9478,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9471,7 +9512,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9487,10 +9528,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9521,7 +9562,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9537,7 +9578,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -9552,10 +9593,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.585182,
         "totalLatencyMs": 484188,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "ambiguity=0/0 passed"
+            }
+          ]
         },
         "spans": [
           {
@@ -9626,7 +9673,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "ambiguity=0/0 passed",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9675,6 +9722,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "4bc334b5669f657dd09ac020e2099c650bea4302e424267f9cb5b6c1401603cc",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -9707,7 +9755,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -9722,10 +9770,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.084823,
         "totalLatencyMs": 313207,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "Docker seal failed (nop=0.0, oracle=0.8333)"
+            }
+          ]
         },
         "spans": [
           {
@@ -9796,7 +9850,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "Docker seal failed (nop=0.0, oracle=0.8333)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -9842,10 +9896,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9876,7 +9930,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -9897,10 +9951,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -9931,7 +9985,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -9955,6 +10009,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "2b8be26a0cf81fa03a3ed13e64912bd6d88ab12fd041764531382dc80a1cd9ae",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -10099,7 +10154,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -10172,7 +10227,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -10210,7 +10265,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -10255,7 +10310,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -10293,7 +10348,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2: Head A failed: Block #4 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 1102. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -10338,7 +10393,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -10376,7 +10431,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -10424,6 +10479,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "0870079043549788364ba148871ab15d1ea45b4361b281a9e3aaaf3bc1447899",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -10456,7 +10512,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P13",
         "policyMode": "enforce",
         "decision": "panel",
@@ -10568,7 +10624,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "revise",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -10698,7 +10754,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "revise",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -10748,7 +10804,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "openai/gpt-oss-20b",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -10773,7 +10829,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -10846,10 +10902,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -10880,7 +10936,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -10896,10 +10952,10 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": null,
         "policyMode": null,
-        "decision": "accept",
+        "decision": "reject",
         "explanation": "",
         "inputsUsed": null,
         "wouldHave": null,
@@ -10930,7 +10986,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -10949,6 +11005,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "cd6fc3cf07e834837bde069d203247faeecb606df06abc3fc32b816a1e1cc516",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -10981,7 +11038,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11019,7 +11076,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11079,10 +11136,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.165413,
         "totalLatencyMs": 326126,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "noveltyScore=0.54 < 0.55"
+            }
+          ]
         },
         "spans": [
           {
@@ -11128,7 +11191,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "noveltyScore=0.54 < 0.55",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -11174,7 +11237,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11212,7 +11275,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "Invalid JSON: Expecting ',' delimiter: line 23 column 2186 (char 3337)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11262,7 +11325,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11300,7 +11363,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11431,7 +11494,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -11561,7 +11624,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -11643,7 +11706,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": null,
             "decision": null,
-            "explanation": null,
+            "explanation": "revise_unavailable_revise",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -11688,7 +11751,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11726,7 +11789,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11771,7 +11834,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11809,7 +11872,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11859,7 +11922,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11897,7 +11960,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -11947,7 +12010,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -11985,7 +12048,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12035,7 +12098,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12073,7 +12136,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "InternalServerError: Error code: 529 - The server cluster is currently under high load. Please retry after a short wait and thank you for your patience. (2064)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12126,6 +12189,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -12158,7 +12222,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "refactor",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -12173,10 +12237,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.318717,
         "totalLatencyMs": 950554,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "ambiguity=0/2 passed"
+            }
+          ]
         },
         "spans": [
           {
@@ -12247,7 +12317,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "ambiguity=0/2 passed",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -12293,7 +12363,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12331,7 +12401,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.8, F2P=4/5, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12376,7 +12446,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12414,7 +12484,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12459,7 +12529,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "pallets/click",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12497,7 +12567,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.1667, F2P=1/6, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12545,6 +12615,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "1af78bedcd00550915a47a0ac02d8c8f4e0dbefe4d1c9ac0397761787a058d1e",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -12577,7 +12648,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12615,7 +12686,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12660,7 +12731,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12698,7 +12769,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12751,6 +12822,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "1c383bc9ca2526cf77d79557de3762dc9d15695765f1dc0421237c0dbf24e418",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -12783,7 +12855,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -12821,7 +12893,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "APITimeoutError: Request timed out.",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -12866,7 +12938,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "refactor",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P10",
         "policyMode": "enforce",
         "decision": "escalate",
@@ -13032,7 +13104,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13057,7 +13129,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13137,6 +13209,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "4198b526fc3e99021fee7cb932adf8dfa2c6370180672c76da356850d9ad76cd",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -13169,7 +13242,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -13207,7 +13280,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "Contains forbidden placeholder text",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -13257,7 +13330,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "refactor",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P10",
         "policyMode": "enforce",
         "decision": "escalate",
@@ -13373,7 +13446,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "revise",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13503,7 +13576,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "revise",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13553,7 +13626,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "openai/gpt-oss-20b",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13578,7 +13651,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "gemini-3.8-flash",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "uncertain",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13658,6 +13731,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "554ebd2e9e8c4a1a725424a94b61631cb4017b5e7c8466216bff725742481099",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -13690,7 +13764,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -13728,7 +13802,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=3/4, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -13776,6 +13850,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "cac967f1b6558c6fd67d72cd9c313a52bcfbcef0ca0c1bb644783849b696bd7f",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -13808,7 +13883,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "refactor",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P12",
         "policyMode": "advisory",
         "decision": "escalate",
@@ -13922,7 +13997,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "reject",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -13997,7 +14072,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": null,
         "decision": "reject",
@@ -14035,7 +14110,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "reject",
             "decision": null,
-            "explanation": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.6, F2P=3/5, p2p_ok=True)",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": "pass",
@@ -14080,7 +14155,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "repo": "marshmallow-code/marshmallow",
         "routedType": "refactor",
         "routeConfidence": null,
-        "status": "accepted",
+        "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
         "decision": "reject",
@@ -14095,10 +14170,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.192295,
         "totalLatencyMs": 469027,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "ambiguity=0/2 passed"
+            }
+          ]
         },
         "spans": [
           {
@@ -14169,7 +14250,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "ambiguity=0/2 passed",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14218,6 +14299,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "d90435416f538d599a554bb0e30b053614f1fd68a0437cb7ac1364628e7addf6",
+    "hashVerified": true,
     "modesSha256": "0b2a56152ef1f329407e36996bf49664a6fbd4320cae7357dff17eb92a36a59f",
     "modes": {
       "P1": "enforce",
@@ -14249,7 +14331,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Group Command Aliases with Collision Constraints",
         "repo": "pallets/click",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -14265,10 +14347,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.593783,
         "totalLatencyMs": 3815,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "ambiguity=1/1 passed"
+            }
+          ]
         },
         "spans": [
           {
@@ -14377,7 +14465,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14427,7 +14515,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "ambiguity=1/1 passed",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14472,7 +14560,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": null,
         "repo": "pallets/click",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -14488,10 +14576,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.002181,
         "totalLatencyMs": 3604,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "missing_contract"
+            }
+          ]
         },
         "spans": [
           {
@@ -14600,7 +14694,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "skipped_no_contract",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14625,7 +14719,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_contract",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14674,6 +14768,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "0bc3077054975267e68622c0bb02b49f374c497f8a50b98b7b000544572100f6",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -14705,7 +14800,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Semantic Version Validator",
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -14721,10 +14816,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.016157,
         "totalLatencyMs": 3799,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "missing_candidate_artifacts"
+            }
+          ]
         },
         "spans": [
           {
@@ -14833,7 +14934,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14858,7 +14959,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_candidate_artifacts",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -14907,6 +15008,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "825742412f2accfdc8b9ce518ce18a0de707360d3841c624389c64f1ed36d9e8",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -14938,7 +15040,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": null,
         "repo": "pallets/click",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "escalated",
         "policyRule": "P5",
         "policyMode": "enforce",
@@ -15064,7 +15166,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_contract",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15165,6 +15267,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "68f0641aeb125fb9a1fbe9990c75d304977f632e2006d375eacc2d30f3e0f53f",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -15196,7 +15299,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Semantic Version Validator",
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -15212,10 +15315,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.154397,
         "totalLatencyMs": 3868,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "missing_candidate_artifacts"
+            }
+          ]
         },
         "spans": [
           {
@@ -15324,7 +15433,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15349,7 +15458,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_candidate_artifacts",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15398,6 +15507,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "pallets/click",
     "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
     "headHash": "4a3f436ad3f1352ea0de3e3190bd65d0c4e99546c11ff90ef8dd3f9e418fee1d",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -15429,7 +15539,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Group Command Alias Constraints",
         "repo": "pallets/click",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -15445,10 +15555,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.33635,
         "totalLatencyMs": 3994,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "missing_candidate_artifacts"
+            }
+          ]
         },
         "spans": [
           {
@@ -15557,7 +15673,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15582,7 +15698,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_candidate_artifacts",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15631,6 +15747,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "f6433ae3c5da84c434730b34946b7cccd7077fe85158a856db4cf68ba798dee9",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -15662,7 +15779,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": null,
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "escalated",
         "policyRule": "P5",
         "policyMode": "enforce",
@@ -15788,7 +15905,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_contract",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -15889,6 +16006,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "f9c5cb808ac21a6c1fe6eb7e7cf3325a461473238d20c09d0f55938d2cbf4a91",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -15920,7 +16038,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Semantic Version Constraint Validator",
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "accepted",
         "policyRule": "P7",
         "policyMode": "enforce",
@@ -16048,7 +16166,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -16121,7 +16239,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "model": "MiniMax-M3",
             "policyRule": null,
             "mode": null,
-            "verdict": null,
+            "verdict": "accept",
             "decision": null,
             "explanation": null,
             "inputsUsed": null,
@@ -16197,6 +16315,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
     "repo": "marshmallow-code/marshmallow",
     "baseCommit": "a38b7f6842042e65fd1a485ed152ca99f87880c0",
     "headHash": "02c9c2c89a1e9f54cf61beb0c70acbcd15c5f9dde3965449feeb44fe39929d9f",
+    "hashVerified": true,
     "modesSha256": "f66fbf656f47ae806ec87312238846770ce931c17fda0a8142ea6988689333dd",
     "modes": {
       "P1": "enforce",
@@ -16228,7 +16347,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "title": "Semantic Versioning Validator",
         "repo": "marshmallow-code/marshmallow",
         "routedType": "feature",
-        "routeConfidence": null,
+        "routeConfidence": 0.95,
         "status": "rejected",
         "policyRule": "P1",
         "policyMode": "enforce",
@@ -16244,10 +16363,16 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         "rounds": 0,
         "totalCostUsd": 0.148745,
         "totalLatencyMs": 3036,
-        "gatesPassed": true,
+        "gatesPassed": false,
         "gateReport": {
-          "overallPass": true,
-          "checks": []
+          "overallPass": false,
+          "checks": [
+            {
+              "name": "deterministic_gates",
+              "status": "fail",
+              "detail": "missing_candidate_artifacts"
+            }
+          ]
         },
         "spans": [
           {
@@ -16356,7 +16481,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "pass",
             "decision": null,
-            "explanation": null,
+            "explanation": "symbols_absent",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -16381,7 +16506,7 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "mode": null,
             "verdict": "fail",
             "decision": null,
-            "explanation": null,
+            "explanation": "missing_candidate_artifacts",
             "inputsUsed": null,
             "wouldHave": null,
             "blindnessCheck": null,
@@ -16421,5 +16546,547 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
         ]
       }
     ]
+  }
+];
+
+export const AGENT_CARDS: AgentCardSummary[] = [
+  {
+    "name": "bugsmith",
+    "version": "1.0.0",
+    "purpose": "Inject subtle single-function bugs (<= 15 lines) into target modules along with hidden bug notes.",
+    "outOfScope": "Seeing hidden tests or modifying files outside the target function span.",
+    "model": "MiniMax-M3",
+    "temperature": 0.3,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "source_excerpt"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "headA_output",
+      "reference_patch",
+      "tests"
+    ],
+    "writeScope": [
+      "src/<package>/**@target_span"
+    ],
+    "guards": [
+      "G1",
+      "G2",
+      "G3",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 3,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Locked to MiniMax per H7; edits restricted to 1 function and <= 15 lines."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "yield",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "candidate",
+    "version": "1.0.0",
+    "purpose": "Candidate coding agent evaluated in v3-edit-blocks harness against sealed Harbor tasks.",
+    "outOfScope": "Seeing hidden tests, reference patches, bug diffs, bug notes, or Judge feedback.",
+    "model": "MiniMax-M3.1-Flash",
+    "temperature": 0.1,
+    "reasoningEffort": "low",
+    "inputs": [
+      "instruction",
+      "source_excerpt",
+      "buggy_source"
+    ],
+    "forbiddenInputs": [
+      "acceptance_criteria",
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "failing_criteria_names",
+      "failing_test_output",
+      "gate_report",
+      "headA_output",
+      "interface",
+      "judge_feedback_full",
+      "judge_feedback_names",
+      "memory_lessons",
+      "reference_patch",
+      "request_text",
+      "retrieval_scores",
+      "router_brief",
+      "symbol_summary",
+      "tests",
+      "trusted_facts"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2"
+    ],
+    "limits": {
+      "maxCalls": 1,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Zero repair turns in candidate eval; patch applied in isolated worktree."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/difficulty.json",
+      "metric": "solveRate",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "head0",
+    "version": "1.0.0",
+    "purpose": "Propose novel, additive, unambiguous task contracts (technical or business style) from AST summaries and router briefs.",
+    "outOfScope": "Viewing tests, reference patches, or bug notes; modifying repository files.",
+    "model": "MiniMax-M3",
+    "temperature": 0.4,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "symbol_summary",
+      "source_excerpt",
+      "router_brief",
+      "retrieval_scores",
+      "memory_lessons",
+      "failing_criteria_names",
+      "judge_feedback_full"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "headA_output",
+      "reference_patch",
+      "tests"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 3,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Locked to MiniMax as an H7 author role; must pass upstream non-existence and Jaccard novelty checks."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "yield",
+      "value": null,
+      "threshold": 0.25,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "headA",
+    "version": "1.0.0",
+    "purpose": "Reference solver writing blind search/replace edit blocks against target source modules without seeing tests.",
+    "outOfScope": "Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.",
+    "model": "MiniMax-M3",
+    "temperature": 0.1,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "instruction",
+      "interface",
+      "source_excerpt",
+      "buggy_source",
+      "judge_feedback_names"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "judge_feedback_full",
+      "memory_lessons",
+      "reference_patch",
+      "tests"
+    ],
+    "writeScope": [
+      "src/<package>/**",
+      "!tests/**"
+    ],
+    "guards": [
+      "G1",
+      "G2",
+      "G3",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 6,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Reference headA_ref is locked to MiniMax per H7; receives names-only feedback on Judge revisions."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "firstPassRate",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "headB",
+    "version": "1.0.0",
+    "purpose": "Blind test author generating deterministic F2P pytest suites from the specification and base API only.",
+    "outOfScope": "Seeing reference patches, Head A output, bug diffs, bug notes, or memory lessons; editing package source.",
+    "model": "MiniMax-M3",
+    "temperature": 0.1,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "instruction",
+      "interface",
+      "acceptance_criteria",
+      "symbol_summary",
+      "judge_feedback_full"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "headA_output",
+      "memory_lessons",
+      "reference_patch"
+    ],
+    "writeScope": [
+      "tests/test_feature.py"
+    ],
+    "guards": [
+      "G1",
+      "G2",
+      "G3",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 6,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Locked to MiniMax per H7; must pass blackbox_gate and fail on base commit."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "yield",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "headR",
+    "version": "1.0.0",
+    "purpose": "Bug reporter writing leak-free user-facing bug reports from bug diffs, bug notes, and failing test output.",
+    "outOfScope": "Seeing hidden tests or reference patches; editing files.",
+    "model": "MiniMax-M3",
+    "temperature": 0.2,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "bug_diff",
+      "bug_notes",
+      "failing_test_output",
+      "trusted_facts"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "headA_output",
+      "reference_patch",
+      "tests"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 3,
+      "timeoutSeconds": 240
+    },
+    "knownLimits": [
+      "Locked to MiniMax per H7; output must pass strict bugfix leak gate (no file paths, line numbers, or private names)."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "yield",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "judge-gemini",
+    "version": "1.0.0",
+    "purpose": "Gemini Flash Judge instance with medium thinking effort; becomes primary Judge per type once calibrated.",
+    "outOfScope": "Overriding deterministic gates, seeing author prompts or memory lessons, or modifying repository files.",
+    "model": "GEMINI_MODEL_ID",
+    "temperature": 0.0,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "instruction",
+      "tests",
+      "reference_patch",
+      "gate_report",
+      "trusted_facts",
+      "router_brief"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "memory_lessons"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2"
+    ],
+    "limits": {
+      "maxCalls": 4,
+      "timeoutSeconds": 120
+    },
+    "knownLimits": [
+      "Subject to $10 Gemini cap; falls back to MiniMax-M3 if uncalibrated or at cap."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/judge-calibration.json",
+      "metric": "recall",
+      "value": null,
+      "threshold": 0.75,
+      "mode": "advisory"
+    }
+  },
+  {
+    "name": "judge-groq",
+    "version": "1.0.0",
+    "purpose": "Independent Groq free-tier Judge panel member using openai/gpt-oss-120b with 7000-token trimming.",
+    "outOfScope": "Overriding deterministic gates, seeing author prompts or memory lessons, or serving as primary Judge.",
+    "model": "openai/gpt-oss-120b",
+    "temperature": 0.0,
+    "reasoningEffort": "low",
+    "inputs": [
+      "instruction",
+      "tests",
+      "reference_patch",
+      "gate_report",
+      "trusted_facts",
+      "router_brief"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "memory_lessons"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2"
+    ],
+    "limits": {
+      "maxCalls": 25,
+      "timeoutSeconds": 60
+    },
+    "knownLimits": [
+      "Free tier: <= 1 call/60s, <= 25 calls/day, max 7000 input tokens; uncalibrated verdicts coerce to uncertain."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/judge-calibration.json",
+      "metric": "recall",
+      "value": null,
+      "threshold": 0.75,
+      "mode": "advisory"
+    }
+  },
+  {
+    "name": "judge",
+    "version": "1.0.0",
+    "purpose": "Evaluate gate-passing tasks against the 6-criterion quality rubric with exact citations and requirement-to-test grounding.",
+    "outOfScope": "Overriding deterministic gates, seeing author prompts or memory lessons, or modifying repository files.",
+    "model": "MiniMax-M3 (or calibrated Gemini)",
+    "temperature": 0.0,
+    "reasoningEffort": "medium",
+    "inputs": [
+      "instruction",
+      "tests",
+      "reference_patch",
+      "gate_report",
+      "trusted_facts",
+      "router_brief"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "memory_lessons"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2"
+    ],
+    "limits": {
+      "maxCalls": 4,
+      "timeoutSeconds": 120
+    },
+    "knownLimits": [
+      "Starts in P12 advisory mode per task type until judge-calibration.json meets recall >= 0.75 and cleanAcceptRate >= 0.75."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/judge-calibration.json",
+      "metric": "recall",
+      "value": null,
+      "threshold": 0.75,
+      "mode": "advisory"
+    }
+  },
+  {
+    "name": "router-gemini",
+    "version": "1.0.0",
+    "purpose": "Gemini Flash primary Router instance with low thinking effort and H2 retrieval trusted facts.",
+    "outOfScope": "Reading source code, writing patches, writing tests, or overriding deterministic gates.",
+    "model": "GEMINI_MODEL_ID",
+    "temperature": 0.0,
+    "reasoningEffort": "low",
+    "inputs": [
+      "request_text",
+      "symbol_summary",
+      "retrieval_scores",
+      "memory_lessons"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "buggy_source",
+      "failing_test_output",
+      "headA_output",
+      "reference_patch",
+      "source_excerpt",
+      "tests"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2",
+      "G4_input"
+    ],
+    "limits": {
+      "maxCalls": 2,
+      "timeoutSeconds": 120
+    },
+    "knownLimits": [
+      "Requires GEMINI_API_KEY and GEMINI_MODEL_ID; falls back to MiniMax-M3 on misconfiguration or $10 cap."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/router-calibration.json",
+      "metric": "accuracy",
+      "value": null,
+      "threshold": 0.75,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "router",
+    "version": "1.0.0",
+    "purpose": "Classify business requests into feature, bugfix, refactor, unclear, or out_of_scope with target modules and clarifying questions.",
+    "outOfScope": "Reading source code, writing patches, writing tests, or overriding deterministic gates.",
+    "model": "gemini-flash (fallback MiniMax-M3)",
+    "temperature": 0.0,
+    "reasoningEffort": "low",
+    "inputs": [
+      "request_text",
+      "symbol_summary",
+      "retrieval_scores",
+      "memory_lessons"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "buggy_source",
+      "failing_test_output",
+      "headA_output",
+      "reference_patch",
+      "source_excerpt",
+      "tests"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2",
+      "G4_input"
+    ],
+    "limits": {
+      "maxCalls": 2,
+      "timeoutSeconds": 120
+    },
+    "knownLimits": [
+      "Target modules are restricted to the top-5 BM25 retrieval results for the configured profile."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/router-calibration.json",
+      "metric": "accuracy",
+      "value": null,
+      "threshold": 0.75,
+      "mode": "enforce"
+    }
+  },
+  {
+    "name": "solver-gemini",
+    "version": "1.0.0",
+    "purpose": "Gemini Flash blind ambiguity solver for k=3 business feature and k=2 bugfix/refactor ambiguity gates.",
+    "outOfScope": "Seeing tests, reference patches, bug diffs, bug notes, full Judge feedback, or memory lessons; editing tests.",
+    "model": "GEMINI_MODEL_ID",
+    "temperature": 0.5,
+    "reasoningEffort": "low",
+    "inputs": [
+      "instruction",
+      "interface",
+      "source_excerpt",
+      "buggy_source",
+      "judge_feedback_names"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "bug_diff",
+      "bug_notes",
+      "judge_feedback_full",
+      "memory_lessons",
+      "reference_patch",
+      "tests"
+    ],
+    "writeScope": [
+      "src/<package>/**",
+      "!tests/**"
+    ],
+    "guards": [
+      "G1",
+      "G2",
+      "G3",
+      "G4_output"
+    ],
+    "limits": {
+      "maxCalls": 3,
+      "timeoutSeconds": 120
+    },
+    "knownLimits": [
+      "Format failures are resampled once and excluded from the ambiguity pass count per W9."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/factory-scorecard.json",
+      "metric": "yield",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "enforce"
+    }
   }
 ];

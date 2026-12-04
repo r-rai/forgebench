@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgentTimeline } from "./components/AgentTimeline.tsx";
+import { AgentsPolicyPanel } from "./components/AgentsPolicyPanel.tsx";
 import { BeforeAfterInspector } from "./components/BeforeAfterInspector.tsx";
 import { EvalArena } from "./components/EvalArena.tsx";
 import { EvidenceCard } from "./components/EvidenceCard.tsx";
@@ -16,6 +17,7 @@ import type {
   EscalationItem,
 } from "./lib/orchestrationTypes.ts";
 import {
+  AGENT_CARDS,
   FACTORY_SCORECARD,
   JUDGE_CALIBRATION,
   ORCHESTRATED_LEDGERS,
@@ -381,6 +383,8 @@ export function App() {
 
         {/* Orchestration timeline (--simulate replay + G8 trace) and H1 scorecard / calibration */}
         <AgentTimeline ledger={orchestratedLedger} />
+
+        <AgentsPolicyPanel ledgers={ORCHESTRATED_LEDGERS} cards={AGENT_CARDS} />
 
         <ScorecardPanel
           scorecard={factoryScorecard}

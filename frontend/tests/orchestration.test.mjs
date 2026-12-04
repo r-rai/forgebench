@@ -27,6 +27,9 @@ import {
   hasFailedGate,
   summarizeSpend,
 } from "../src/lib/orchestrationTypes.ts";
+import {
+  summarizeLedgerGovernance,
+} from "../src/lib/agentsPolicy.ts";
 
 function memoryStore() {
   const map = new Map();
@@ -356,4 +359,328 @@ test("timeline waterfall, --simulate step-through, and G8 explanation helpers", 
   const explainEscalate = getExplainCardModel(SIMULATED_REPLAY_LEDGER.items[2]);
   assert.equal(explainEscalate.heading, "Why escalated");
   assert.equal(explainEscalate.policyRule, "P3");
+});
+
+const TEST_AGENT_CARDS = [
+  "router",
+  "router-gemini",
+  "head0",
+  "headA",
+  "headB",
+  "headR",
+  "bugsmith",
+  "judge",
+  "judge-gemini",
+  "judge-groq",
+  "solver-gemini",
+  "candidate",
+].map((name) => ({
+  name,
+  version: "1.0.0",
+  purpose: `${name} purpose`,
+  outOfScope: `${name} out of scope`,
+  model: name.includes("gemini") ? "GEMINI_MODEL_ID" : name.includes("groq") ? "openai/gpt-oss-120b" : "MiniMax-M3",
+  temperature: 0.1,
+  reasoningEffort: "medium",
+  inputs: ["instruction"],
+  forbiddenInputs: ["tests"],
+  writeScope: [],
+  guards: ["G1", "G2"],
+  limits: { maxCalls: 3, timeoutSeconds: 120 },
+  knownLimits: [],
+  evaluation: null,
+}));
+
+test("summarizeLedgerGovernance covers router decision, card mapping, and hash-chain on SIMULATED_REPLAY_LEDGER", () => {
+  const rows = summarizeLedgerGovernance(SIMULATED_REPLAY_LEDGER, TEST_AGENT_CARDS);
+  assert.equal(rows.length, 3);
+
+  const acceptRow = rows[0];
+  assert.equal(acceptRow.runId, SIMULATED_REPLAY_LEDGER.runId);
+  assert.equal(acceptRow.itemId, "sim-req-01");
+  assert.equal(acceptRow.routerDecision, "feature (conf=0.91, provider=gemini)");
+  assert.deepEqual(acceptRow.specialistCardsUsed, ["router", "headA", "judge-gemini"]);
+  assert.deepEqual(acceptRow.gateVetoes, []);
+  assert.equal(acceptRow.judgeVerdict, "accept (gemini · gemini-flash)");
+  assert.equal(acceptRow.policyRule, "P7");
+  assert.equal(acceptRow.policyMode, "enforce");
+  assert.equal(acceptRow.policyDecision, "accept");
+  assert.equal(acceptRow.wouldHave, null);
+  assert.equal(acceptRow.hashChainOk, true);
+  assert.equal(acceptRow.headHash, SIMULATED_REPLAY_LEDGER.headHash);
+  assert.equal(acceptRow.eventCount, 6);
+
+  const reviseRow = rows[1];
+  assert.deepEqual(reviseRow.specialistCardsUsed, ["router", "headA", "judge-gemini", "headB"]);
+  assert.equal(reviseRow.judgeVerdict, "accept (gemini · gemini-flash)");
+
+  const escalatedRow = rows[2];
+  assert.equal(escalatedRow.routerDecision, "unclear (conf=0.51, provider=gemini)");
+  assert.deepEqual(escalatedRow.specialistCardsUsed, ["router"]);
+  assert.equal(escalatedRow.judgeVerdict, "skipped");
+  assert.equal(escalatedRow.policyRule, "P3");
+  assert.equal(escalatedRow.policyDecision, "escalate");
+});
+
+test("summarizeLedgerGovernance handles mining mode, role aliases, gate vetoes, panel votes, and P12 advisory wouldHave", () => {
+  const customLedger = {
+    schemaVersion: 2,
+    runId: "run-gov-test",
+    recordedAt: "2026-12-04T12:00:00Z",
+    profile: "click",
+    repo: "pallets/click",
+    headHash: "abcdef1234567890",
+    hashVerified: false,
+    modesSha256: "9988776655443322",
+    modes: {
+      P1: "enforce",
+      P10: "enforce",
+      P12: "advisory",
+    },
+    spendByProvider: null,
+    items: [
+      {
+        itemId: "mine-01",
+        slug: "click-mining-bugfix",
+        title: "Fix click bug",
+        routedType: "bugfix",
+        routeConfidence: null,
+        status: "rejected",
+        policyRule: "P1",
+        policyMode: "enforce",
+        decision: "reject",
+        explanation: "Deterministic gate nop failed and G4 guard blocked secret.",
+        rounds: 0,
+        totalCostUsd: 0.05,
+        totalLatencyMs: 1200,
+        gatesPassed: false,
+        gateReport: {
+          overallPass: false,
+          checks: [{ name: "nop", status: "fail", detail: "reward=1.0" }],
+        },
+        spans: [
+          {
+            seq: 1,
+            traceId: "t1",
+            spanId: "s1",
+            parentSpanId: null,
+            name: "propose_and_synthesize",
+            agent: "specialist",
+            round: 1,
+            startTime: "2026-12-04T12:00:00Z",
+            endTime: "2026-12-04T12:00:01Z",
+            latencyMs: 500,
+            costUsd: 0.03,
+            provider: "minimax",
+            model: "MiniMax-M3",
+          },
+          {
+            seq: 2,
+            traceId: "t1",
+            spanId: "s2",
+            parentSpanId: null,
+            name: "ambiguity_gate",
+            agent: "ambiguity_solver",
+            round: 1,
+            startTime: "2026-12-04T12:00:01Z",
+            endTime: "2026-12-04T12:00:02Z",
+            latencyMs: 300,
+            costUsd: 0.02,
+            provider: "gemini",
+            model: "gemini-flash",
+            verdict: "pass",
+          },
+          {
+            seq: 3,
+            traceId: "t1",
+            spanId: "s3",
+            parentSpanId: null,
+            name: "guard_input_secrets",
+            agent: "guard_input",
+            round: 1,
+            startTime: "2026-12-04T12:00:02Z",
+            endTime: "2026-12-04T12:00:02Z",
+            latencyMs: 10,
+            costUsd: 0,
+            verdict: "block",
+            explanation: "G4 secret pattern detected",
+          },
+          {
+            seq: 4,
+            traceId: "t1",
+            spanId: "s4",
+            parentSpanId: null,
+            name: "deterministic_gates",
+            agent: "gates",
+            round: 1,
+            startTime: "2026-12-04T12:00:02Z",
+            endTime: "2026-12-04T12:00:03Z",
+            latencyMs: 390,
+            costUsd: 0,
+            verdict: "fail",
+            explanation: "nop reward=1.0",
+          },
+        ],
+      },
+      {
+        itemId: "mine-02",
+        slug: "click-panel-p12",
+        title: "Advisory P12 + Panel",
+        routedType: "refactor",
+        routeConfidence: null,
+        status: "accepted",
+        policyRule: null,
+        policyMode: null,
+        decision: "",
+        explanation: null,
+        inputsUsed: {
+          panel: ["uncertain", "accept", "accept"],
+        },
+        rounds: 1,
+        totalCostUsd: 0.08,
+        totalLatencyMs: 2000,
+        gatesPassed: true,
+        gateReport: {
+          overallPass: true,
+          checks: [{ name: "oracle", status: "pass" }],
+        },
+        spans: [
+          {
+            seq: 1,
+            traceId: "t2",
+            spanId: "s2-1",
+            parentSpanId: null,
+            name: "invoke_agent bugsmith",
+            agent: "bugsmith",
+            round: 1,
+            startTime: "2026-12-04T12:01:00Z",
+            endTime: "2026-12-04T12:01:01Z",
+            latencyMs: 400,
+            costUsd: 0.02,
+            provider: "minimax",
+            model: "MiniMax-M3",
+          },
+          {
+            seq: 2,
+            traceId: "t2",
+            spanId: "s2-2",
+            parentSpanId: null,
+            name: "invoke_agent judge",
+            agent: "judge",
+            round: 1,
+            startTime: "2026-12-04T12:01:01Z",
+            endTime: "2026-12-04T12:01:02Z",
+            latencyMs: 600,
+            costUsd: 0.03,
+            provider: "minimax",
+            model: "MiniMax-M3",
+            verdict: "uncertain",
+          },
+          {
+            seq: 3,
+            traceId: "t2",
+            spanId: "s2-3",
+            parentSpanId: null,
+            name: "invoke_agent judge_panel",
+            agent: "judge_panel_1",
+            round: 1,
+            startTime: "2026-12-04T12:01:02Z",
+            endTime: "2026-12-04T12:01:02Z",
+            latencyMs: 500,
+            costUsd: 0.02,
+            provider: "groq",
+            model: "openai/gpt-oss-120b",
+            verdict: "accept",
+          },
+          {
+            seq: 4,
+            traceId: "t2",
+            spanId: "s2-4",
+            parentSpanId: null,
+            name: "invoke_agent judge_panel",
+            agent: "judge_panel_2",
+            round: 1,
+            startTime: "2026-12-04T12:01:02Z",
+            endTime: "2026-12-04T12:01:03Z",
+            latencyMs: 500,
+            costUsd: 0.01,
+            provider: "gemini",
+            model: "gemini-flash",
+            verdict: "accept",
+          },
+          {
+            seq: 5,
+            traceId: "t2",
+            spanId: "s2-5",
+            parentSpanId: null,
+            name: "decide P10_panel",
+            agent: "panel",
+            round: 1,
+            startTime: "2026-12-04T12:01:03Z",
+            endTime: "2026-12-04T12:01:03Z",
+            latencyMs: 0,
+            costUsd: 0,
+          },
+          {
+            seq: 6,
+            traceId: "t2",
+            spanId: "s2-6",
+            parentSpanId: null,
+            name: "decide P12",
+            agent: "orchestrator",
+            round: 1,
+            startTime: "2026-12-04T12:01:03Z",
+            endTime: "2026-12-04T12:01:03Z",
+            latencyMs: 0,
+            costUsd: 0,
+            policyRule: "P12",
+            mode: "advisory",
+            decision: "allow",
+            explanation: "P12 advisory cap threshold reached (cost=$0.61 > $0.60).",
+            wouldHave: "escalate (budget_cap_exceeded)",
+          },
+        ],
+      },
+    ],
+  };
+
+  const rows = summarizeLedgerGovernance(customLedger, TEST_AGENT_CARDS);
+  assert.equal(rows.length, 2);
+
+  const vetoRow = rows[0];
+  assert.equal(vetoRow.routerDecision, "mining mode (preset bugfix)");
+  assert.deepEqual(vetoRow.specialistCardsUsed, [
+    "head0",
+    "headA",
+    "headB",
+    "headR",
+    "solver-gemini",
+  ]);
+  assert.ok(vetoRow.gateVetoes.some((v) => v.includes("guard_input_secrets")));
+  assert.ok(vetoRow.gateVetoes.some((v) => v.includes("deterministic_gates")));
+  assert.ok(vetoRow.gateVetoes.some((v) => v.includes("nop")));
+  assert.ok(vetoRow.gateVetoes.some((v) => v.includes("P1")));
+  assert.equal(vetoRow.hashChainOk, false);
+  assert.equal(vetoRow.headHash, "abcdef1234567890");
+  assert.equal(vetoRow.modesSha256, "9988776655443322");
+
+  const p12Row = rows[1];
+  assert.equal(p12Row.routerDecision, "mining mode (preset refactor)");
+  assert.deepEqual(p12Row.specialistCardsUsed, [
+    "bugsmith",
+    "judge",
+    "judge-groq",
+    "judge-gemini",
+  ]);
+  assert.deepEqual(p12Row.gateVetoes, []);
+  assert.equal(
+    p12Row.judgeVerdict,
+    "uncertain (minimax · MiniMax-M3) + panel [uncertain, accept, accept]"
+  );
+  assert.equal(p12Row.policyRule, "P12");
+  assert.equal(p12Row.policyMode, "advisory");
+  assert.equal(p12Row.policyDecision, "allow");
+  assert.equal(p12Row.policyExplanation, "P12 advisory cap threshold reached (cost=$0.61 > $0.60).");
+  assert.equal(p12Row.wouldHave, "escalate (budget_cap_exceeded)");
+  assert.equal(p12Row.eventCount, 6);
 });

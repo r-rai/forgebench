@@ -32,7 +32,7 @@ This document records the full provenance of all `19` committed Harbor packages,
 2. **Request-mode execution for `bugfix` and `refactor`:** cut per Tier 2 priority (`backend.cli request --simulate --ledger <path>` replays all recorded orchestrated ledgers offline).
 3. **H8 MCP server:** not built; CLI (`python3 -m backend.cli`) and REST/SSE HTTP API (`backend/app/main.py`) serve all factory and evaluation workflows.
 4. **G6 `export_traces.py` / OTLP wire exporter:** not built; OTel-shaped spans (`traceId`, `spanId`, `parentSpanId`, `attributes`) are stored directly inside schema-v2 ledgers.
-5. **Studio Agents panel:** not built; agent contracts live in `backend/factory/agents/cards/*.json` and [`AGENT-CARDS.md`](AGENT-CARDS.md), while the Studio renders `AgentTimeline`, `ScorecardPanel`, and `ReviewQueue`.
+5. **Studio Agents & Policy panel:** implemented in `frontend/src/components/AgentsPolicyPanel.tsx` and `frontend/src/lib/agentsPolicy.ts`, rendering all `12` agent cards (`backend/factory/agents/cards/*.json`) and per-run Router/Specialist/Gate/Judge/Policy/G11 hash-chain provenance from `seed/evidence/*.json`.
 6. **W10 LLM-rewrite bug injection:** not built; all `4` shipped `bugfix` tasks use deterministic `procedural` AST defect injection (`backend/factory/tasktypes/bugsmith.py`).
-7. **H5 repo-scoped memory (`seed/memory/`):** code exists (`backend/factory/governance/memory.py`), but `seed/memory/` was never populated during recorded factory runs.
+7. **H5 repo-scoped memory (`seed/memory/click.json`):** populated from the Phase A M4 click orchestrated ledgers via `RepoMemoryStore("click")` with verified `eventHash` references (`seed/memory/` stays disabled during `--simulate` offline replay).
 8. **W9 ambiguity auto-refine loop:** code exists (`run_ambiguity_gate` in `backend/factory/tasktypes/ambiguity.py`), but `refined: False` in every recorded run (all accepted tasks passed ambiguity on the initial pass).

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "profile": "click",
+  "lessons": [
+    {
+      "lessonId": "les-c1e3531c52",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "reason": "Proposed click-port-param-type failed novelty gate (noveltyScore=0.54 < 0.55) against existing click ParamType tasks.",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "750235a1df2fcfb1369049d1b0ae08e6e73378166804194b8008d357e205e25b"
+      },
+      "createdAt": "2026-12-04T21:30:25+00:00"
+    },
+    {
+      "lessonId": "les-7c3f5764bd",
+      "kind": "rejected_proposal",
+      "module": "src/click/formatting.py",
+      "reason": "Formatting Head 0 proposal rejected for malformed JSON output; keep instruction_md compact and properly escaped.",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "0609a9716d50774f5662188f5807c0b736c91492c09f7fabc2ab6ec58cafbfc9"
+      },
+      "createdAt": "2026-12-04T21:30:25+00:00"
+    },
+    {
+      "lessonId": "les-5fe0198835",
+      "kind": "judge_critique",
+      "module": "src/click/testing.py",
+      "reason": "click-result-exit-exception-assertions passed Docker 0.0/1.0 and Gemini Judge accept, but triggered P15 grounding cap (ungroundedTests in tests/test_feature.py).",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "939cc79866aebc5c1ff49759d0e9370ad89b2ba0972a63f435cf74fcad1e3571"
+      },
+      "createdAt": "2026-12-04T21:30:25+00:00"
+    },
+    {
+      "lessonId": "les-2fa62d1878",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "reason": "click-group-command-aliases passed Docker 0.0/1.0 and 11/12 mutants, but failed W9 business ambiguity gate (1/1 passed < min 2/3 solvers).",
+      "evidence": {
+        "runId": "run-fa1132ed2e67",
+        "eventHash": "c7be829e6b4f3ec37b10f46a0f891fc195ddd9e8aa7301dd7d2222bea3662493"
+      },
+      "createdAt": "2026-12-04T21:30:25+00:00"
+    }
+  ]
+}
