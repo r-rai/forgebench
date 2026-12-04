@@ -39,6 +39,17 @@ jobs:
             fi
           done
           python -m pip install --quiet pytest
+      - name: Clone pinned target repositories into .cache
+        run: |
+          mkdir -p .cache
+          if [ ! -d .cache/click/.git ]; then
+            git clone --quiet https://github.com/pallets/click.git .cache/click
+            git -C .cache/click checkout --quiet cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+          fi
+          if [ ! -d .cache/marshmallow/.git ]; then
+            git clone --quiet https://github.com/marshmallow-code/marshmallow.git .cache/marshmallow
+            git -C .cache/marshmallow checkout --quiet a38b7f6842042e65fd1a485ed152ca99f87880c0
+          fi
       - name: Gate self-test
         run: bash scripts/test-gate.sh
       - name: Full verification gate
