@@ -7,6 +7,7 @@ import {
   FACTORY_RUNS,
   ORTHOGONALITY,
   REPEATABILITY,
+  VARIATION_MATRIX,
 } from "../src/lib/evidenceSnapshot.ts";
 import { FALLBACK_TASK_DETAILS, isGeneratedTask } from "../src/lib/fallbackData.ts";
 import { SEED_TASK_FILES } from "../src/lib/seedFilesSnapshot.ts";
@@ -62,6 +63,8 @@ test("orthogonality grid is N x (N+1) per repo with a fully passing diagonal", (
 
 test("difficulty labels carry the n=1 caveat", () => {
   assert.equal(DIFFICULTY.caveat, "indicative, n=1 per level");
+  assert.ok(DIFFICULTY.byTaskType && DIFFICULTY.byTaskType.feature && DIFFICULTY.byTaskType.bugfix);
+  assert.ok(VARIATION_MATRIX && VARIATION_MATRIX.totalTasks === SEED_SLUGS.length);
   for (const row of Object.values(DIFFICULTY.bySlug)) {
     assert.ok(row.label === null || ["reject", "hard", "medium", "easy"].includes(row.label));
   }

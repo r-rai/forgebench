@@ -81,6 +81,10 @@ def test_health_tasks_and_detail_endpoints() -> None:
     parsed_list = TasksListResponse(**tasks_resp.json())
     assert len(parsed_list.tasks) >= 2
     assert parsed_list.variationMatrix.totalTasks == len(parsed_list.tasks)
+    task_types = {t.taskType for t in parsed_list.tasks}
+    instruction_styles = {t.instructionStyle for t in parsed_list.tasks}
+    assert "bugfix" in task_types and "feature" in task_types
+    assert "business" in instruction_styles and "technical" in instruction_styles
 
     first_id = parsed_list.tasks[0].taskId
     detail_resp = client.get(f"/api/tasks/{first_id}")

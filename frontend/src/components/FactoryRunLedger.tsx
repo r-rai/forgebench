@@ -44,17 +44,44 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
     []
   );
   const [repoFilter, setRepoFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+
+  const availableTypes = useMemo(() => {
+    const s = new Set<string>();
+    for (const r of allRuns) {
+      for (const e of r.entries) {
+        s.add(e.taskType || "feature");
+      }
+    }
+    return Array.from(s).sort();
+  }, [allRuns]);
 
   const groupedRepos = useMemo(() => {
     const groups = new Map<string, FactoryRun[]>();
     for (const r of allRuns) {
       const repo = r.repo ?? "pallets/click";
+      const filteredEntries =
+        typeFilter === "all"
+          ? r.entries
+          : r.entries.filter((e) => (e.taskType || "feature") === typeFilter);
+      if (typeFilter !== "all" && filteredEntries.length === 0) continue;
+      const scopedRun: FactoryRun =
+        typeFilter === "all"
+          ? r
+          : {
+              ...r,
+              entries: filteredEntries,
+              proposedCount: filteredEntries.length,
+              acceptedCount: filteredEntries.filter((x) => x.accepted).length,
+              totalCostUsd: filteredEntries.reduce((sum, x) => sum + x.estimatedCostUsd, 0),
+              totalLatencyMs: filteredEntries.reduce((sum, x) => sum + x.latencyMs, 0),
+            };
       const list = groups.get(repo) ?? [];
-      list.push(r);
+      list.push(scopedRun);
       groups.set(repo, list);
     }
     return Array.from(groups.entries());
-  }, [allRuns]);
+  }, [allRuns, typeFilter]);
 
   const visibleGroups = useMemo(
     () =>
@@ -111,35 +138,67 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
       ) : (
         <>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
-              <button
-                type="button"
-                onClick={() => setRepoFilter("all")}
-                className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
-                  repoFilter === "all"
-                    ? "bg-violet-500/20 font-semibold text-violet-200"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                All repos ({allRuns.length} runs)
-              </button>
-              {groupedRepos.map(([repo, runs]) => {
-                const s = summarizeRuns(runs);
-                return (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setRepoFilter("all")}
+                  className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
+                    repoFilter === "all"
+                      ? "bg-violet-500/20 font-semibold text-violet-200"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  All repos ({allRuns.length} runs)
+                </button>
+                {groupedRepos.map(([repo, runs]) => {
+                  const s = summarizeRuns(runs);
+                  return (
+                    <button
+                      key={repo}
+                      type="button"
+                      onClick={() => setRepoFilter(repo)}
+                      className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
+                        repoFilter === repo
+                          ? "bg-cyan-500/20 font-semibold text-cyan-200"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {shortRepo(repo)} ({s.proposedCount}→{s.acceptedCount})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {availableTypes.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
                   <button
-                    key={repo}
                     type="button"
-                    onClick={() => setRepoFilter(repo)}
-                    className={`cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11px] transition ${
-                      repoFilter === repo
-                        ? "bg-cyan-500/20 font-semibold text-cyan-200"
+                    onClick={() => setTypeFilter("all")}
+                    className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                      typeFilter === "all"
+                        ? "bg-emerald-500/20 font-semibold text-emerald-200"
                         : "text-slate-400 hover:text-slate-200"
                     }`}
                   >
-                    {shortRepo(repo)} ({s.proposedCount}→{s.acceptedCount})
+                    All types
                   </button>
-                );
-              })}
+                  {availableTypes.map((tt) => (
+                    <button
+                      key={tt}
+                      type="button"
+                      onClick={() => setTypeFilter(tt)}
+                      className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                        typeFilter === tt
+                          ? "bg-rose-500/20 font-semibold text-rose-200"
+                          : "text-slate-400 hover:text-slate-200"
+                      }`}
+                    >
+                      {tt}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <p className="font-mono text-[11px] text-slate-400">
@@ -236,6 +295,9 @@ export function FactoryRunLedger({ selectedSlug, onOpenSlug }: FactoryRunLedgerP
                                   <span className="font-mono text-slate-500">#{e.index}</span>
                                   <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">
                                     {e.dimension}
+                                  </span>
+                                  <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] text-cyan-200">
+                                    {e.taskType || "feature"} · {e.instructionStyle || "technical"}
                                   </span>
                                   <span className="font-semibold text-slate-100">
                                     {e.title ?? "(no contract)"}

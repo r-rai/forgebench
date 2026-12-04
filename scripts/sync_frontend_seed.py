@@ -194,6 +194,20 @@ def _orthogonality_view(data: dict | None) -> dict | None:
     }
 
 
+def _variation_view(data: dict | None) -> dict | None:
+    if data is None:
+        return None
+    return {
+        "totalTasks": data.get("totalTasks", 0),
+        "repos": data.get("repos") or [],
+        "byRepo": data.get("byRepo") or {},
+        "byTaskType": data.get("byTaskType") or {},
+        "byStyle": data.get("byStyle") or {},
+        "byDimension": data.get("byDimension") or {},
+        "cells": data.get("cells") or [],
+    }
+
+
 def _difficulty_view(data: dict | None) -> dict | None:
     if data is None:
         return None
@@ -202,6 +216,7 @@ def _difficulty_view(data: dict | None) -> dict | None:
     return {
         "caveat": data["caveat"],
         "rule": data["rule"],
+        "byTaskType": data.get("byTaskType") or {},
         "summary": {
             "total": len(tasks),
             "reject": sum(1 for t in tasks if t.get("label") == "reject"),
@@ -292,8 +307,11 @@ def _factory_run_view(data: dict | None) -> dict | None:
         entries.append({
             "index": e["index"],
             "dimension": e.get("dimension") or e.get("taskType") or "feature",
+            "taskType": e.get("taskType") or "feature",
+            "instructionStyle": e.get("instructionStyle") or "technical",
             "slug": e.get("slug"),
             "title": e.get("title"),
+            "ambiguity": e.get("ambiguity"),
             "proposedSymbols": e.get("proposedSymbols") or [],
             "targetModules": e.get("targetModules") or [],
             "stage": _rejection_stage(e),
@@ -596,6 +614,7 @@ def render_evidence() -> str:
     seed = json.loads(SEED.read_text(encoding="utf-8"))
     ortho = _orthogonality_view(_evidence("orthogonality.json"))
     diff = _difficulty_view(_evidence("difficulty.json"))
+    variation = _variation_view(_evidence("variation.json"))
     cont = _contamination_view(_evidence("contamination.json"))
     rep = _repeatability_view(_evidence("repeatability.json"))
     scorecard = _scorecard_view(_evidence("factory-scorecard.json"))
@@ -657,6 +676,8 @@ def render_evidence() -> str:
         "}\n\n"
         "export interface DifficultyRow {\n"
         "  slug: string;\n"
+        "  taskType?: string;\n"
+        "  instructionStyle?: string;\n"
         "  label: \"reject\" | \"hard\" | \"medium\" | \"easy\" | null;\n"
         "  reason: string | null;\n"
         "  currentTaskTomlDifficulty: string | null;\n"
@@ -682,11 +703,35 @@ def render_evidence() -> str:
         "  hardFormatLimited: number;\n"
         "  evalHarness: string | null;\n"
         "}\n\n"
+        "export interface DifficultyTaskTypeGroup {\n"
+        "  total: number;\n"
+        "  evaluated: number;\n"
+        "  counts: Record<string, number>;\n"
+        "  formatLimited: number;\n"
+        "}\n\n"
         "export interface DifficultyEvidence {\n"
         "  caveat: string;\n"
         "  rule: Record<string, string>;\n"
+        "  byTaskType?: Record<string, DifficultyTaskTypeGroup>;\n"
         "  summary?: DifficultySummary;\n"
         "  bySlug: Record<string, DifficultyRow>;\n"
+        "}\n\n"
+        "export interface VariationMatrixCell {\n"
+        "  repo: string;\n"
+        "  taskType: string;\n"
+        "  instructionStyle: string;\n"
+        "  dimension: string;\n"
+        "  count: number;\n"
+        "  slugs: string[];\n"
+        "}\n\n"
+        "export interface VariationMatrixEvidence {\n"
+        "  totalTasks: number;\n"
+        "  repos: string[];\n"
+        "  byRepo: Record<string, number>;\n"
+        "  byTaskType: Record<string, number>;\n"
+        "  byStyle: Record<string, number>;\n"
+        "  byDimension: Record<string, number>;\n"
+        "  cells: VariationMatrixCell[];\n"
         "}\n\n"
         "export interface ContaminationHit {\n"
         "  number: number;\n"
@@ -774,8 +819,11 @@ def render_evidence() -> str:
         "export interface FactoryRunEntry {\n"
         "  index: number;\n"
         "  dimension: string;\n"
+        "  taskType?: string;\n"
+        "  instructionStyle?: string;\n"
         "  slug: string | null;\n"
         "  title: string | null;\n"
+        "  ambiguity?: { k: number; valid: number; passed: number; minPass?: number; refined?: boolean; passedGate: boolean; failingTests?: string[]; errors?: string[]; [key: string]: unknown } | null;\n"
         "  proposedSymbols: string[];\n"
         "  targetModules: string[];\n"
         "  stage: FactoryStage;\n"
@@ -813,6 +861,7 @@ def render_evidence() -> str:
         "}\n\n"
         f"export const ORTHOGONALITY: OrthogonalityEvidence | null = {dump(ortho)};\n\n"
         f"export const DIFFICULTY: DifficultyEvidence | null = {dump(diff)};\n\n"
+        f"export const VARIATION_MATRIX: VariationMatrixEvidence | null = {dump(variation)};\n\n"
         f"export const CONTAMINATION: ContaminationEvidence | null = {dump(cont)};\n\n"
         f"export const REPEATABILITY: RepeatabilityEvidence | null = {dump(rep)};\n\n"
         "/** Recorded `generate --propose N --live --harbor` run (docs/FACTORY-RUN.md). */\n"

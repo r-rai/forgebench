@@ -30,6 +30,43 @@ function RepoBadge({ repoShort }: { repoShort: string }) {
   );
 }
 
+const TYPE_TONE: Record<string, string> = {
+  feature: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200",
+  bugfix: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+  refactor: "border-indigo-500/40 bg-indigo-500/15 text-indigo-200",
+};
+
+function TypeAndStyleBadges({
+  taskType,
+  instructionStyle,
+}: {
+  taskType?: string | null;
+  instructionStyle?: string | null;
+}) {
+  const tt = taskType || "feature";
+  const st = instructionStyle || "technical";
+  return (
+    <>
+      <span
+        className={`ml-1.5 inline-flex items-center rounded-full border px-1.5 py-0.5 align-middle font-mono text-[10px] font-semibold ${
+          TYPE_TONE[tt] ?? "border-slate-600/60 bg-slate-800/60 text-slate-300"
+        }`}
+      >
+        {tt}
+      </span>
+      <span
+        className={`ml-1.5 inline-flex items-center rounded-full border px-1.5 py-0.5 align-middle font-mono text-[10px] ${
+          st === "business"
+            ? "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-200"
+            : "border-slate-700 bg-slate-900/70 text-slate-300"
+        }`}
+      >
+        {st}
+      </span>
+    </>
+  );
+}
+
 interface VariationMatrixProps {
   tasks: TaskPackageSummary[];
   selectedTaskId: string;
@@ -46,6 +83,8 @@ export function VariationMatrix({
   onExportTaskById,
 }: VariationMatrixProps) {
   const [repoFilter, setRepoFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [styleFilter, setStyleFilter] = useState<string>("all");
 
   const repoCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -56,10 +95,33 @@ export function VariationMatrix({
     return Array.from(counts.entries());
   }, [tasks]);
 
+  const typeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tasks) {
+      const tt = t.taskType || "feature";
+      counts.set(tt, (counts.get(tt) ?? 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [tasks]);
+
+  const styleCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tasks) {
+      const st = t.instructionStyle || "technical";
+      counts.set(st, (counts.get(st) ?? 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [tasks]);
+
   const visibleTasks = useMemo(
     () =>
-      repoFilter === "all" ? tasks : tasks.filter((t) => taskRepoSlug(t) === repoFilter),
-    [tasks, repoFilter]
+      tasks.filter((t) => {
+        if (repoFilter !== "all" && taskRepoSlug(t) !== repoFilter) return false;
+        if (typeFilter !== "all" && (t.taskType || "feature") !== typeFilter) return false;
+        if (styleFilter !== "all" && (t.instructionStyle || "technical") !== styleFilter) return false;
+        return true;
+      }),
+    [tasks, repoFilter, typeFilter, styleFilter]
   );
 
   return (
@@ -110,6 +172,62 @@ export function VariationMatrix({
                 }`}
               >
                 {taskRepoShort({ slug: "", repo })} ({count})
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => setTypeFilter("all")}
+              className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                typeFilter === "all"
+                  ? "bg-emerald-500/20 font-semibold text-emerald-200"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              All types
+            </button>
+            {typeCounts.map(([tt, count]) => (
+              <button
+                key={tt}
+                type="button"
+                onClick={() => setTypeFilter(tt)}
+                className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                  typeFilter === tt
+                    ? "bg-rose-500/20 font-semibold text-rose-200"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {tt} ({count})
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => setStyleFilter("all")}
+              className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                styleFilter === "all"
+                  ? "bg-emerald-500/20 font-semibold text-emerald-200"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              All styles
+            </button>
+            {styleCounts.map(([st, count]) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStyleFilter(st)}
+                className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] transition ${
+                  styleFilter === st
+                    ? "bg-fuchsia-500/20 font-semibold text-fuchsia-200"
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {st} ({count})
               </button>
             ))}
           </div>
@@ -165,6 +283,10 @@ export function VariationMatrix({
                     <div className="font-semibold text-slate-100">
                       {task.title}
                       <RepoBadge repoShort={repoShort} />
+                      <TypeAndStyleBadges
+                        taskType={task.taskType}
+                        instructionStyle={task.instructionStyle}
+                      />
                       <OriginBadge taskId={task.taskId} />
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-1.5 font-mono text-[11px] text-slate-400">
@@ -278,6 +400,10 @@ export function VariationMatrix({
 
               <div className="mt-2 text-sm font-semibold text-slate-100">
                 {task.title}
+                <TypeAndStyleBadges
+                  taskType={task.taskType}
+                  instructionStyle={task.instructionStyle}
+                />
                 <OriginBadge taskId={task.taskId} />
               </div>
 

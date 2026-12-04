@@ -1,15 +1,31 @@
 import { CheckCircle2, Lock, ShieldCheck, XCircle } from "lucide-react";
-import type { ValidationEvidence } from "../lib/contracts.ts";
+import type { TaskPackageDetail, ValidationEvidence } from "../lib/contracts.ts";
+import { FACTORY_RUNS } from "../lib/evidenceSnapshot.ts";
 
 interface ValidationEvidencePanelProps {
   validation: ValidationEvidence;
   taskTitle: string;
+  task?: TaskPackageDetail;
 }
 
 export function ValidationEvidencePanel({
   validation,
   taskTitle,
+  task,
 }: ValidationEvidencePanelProps) {
+  const taskType = task?.taskType || "feature";
+  const instrStyle = task?.instructionStyle || "technical";
+  const isBugfix = taskType === "bugfix";
+  const isRefactor = taskType === "refactor";
+  const isBusiness = instrStyle === "business";
+  const minMutantsRequired = isBugfix ? 0 : 3;
+
+  const matchedAmb = task?.slug
+    ? FACTORY_RUNS.flatMap((r) => r.entries).find(
+        (e) => e.slug === task.slug && Boolean(e.ambiguity)
+      )?.ambiguity ?? null
+    : null;
+
   const gates = [
     {
       label: "harbor lint",
@@ -36,19 +52,24 @@ export function ValidationEvidencePanel({
       sub: `${validation.p2pPassed}/${validation.p2pTotal} pass`,
     },
     {
-      label: "AST Mutants Killed",
+      label: isRefactor
+        ? "Helper-P2P Mutants"
+        : isBugfix
+          ? "Defect Guard (no hack)"
+          : "AST Mutants Killed",
       value: `${validation.mutantsKilled}/${validation.mutantsTotal}`,
-      // Gate matches the CLI: >= 3 mutants of the oracle patch must be killed.
-      ok: validation.mutantsKilled >= 3,
-      sub: `Mutation score ${Math.round(
-        (validation.mutantsKilled / Math.max(validation.mutantsTotal, 1)) * 100
-      )}%`,
+      ok: validation.mutantsKilled >= minMutantsRequired,
+      sub: isBugfix
+        ? "Bugfix regression P2P+F2P"
+        : `Mutation score ${Math.round(
+            (validation.mutantsKilled / Math.max(validation.mutantsTotal, 1)) * 100
+          )}% (>= ${minMutantsRequired})`,
     },
     {
       label: "Novelty Gate",
       value: validation.noveltyScore.toFixed(2),
-      ok: validation.noveltyScore >= 0.55,
-      sub: "AST Jaccard (>= 0.55)",
+      ok: isBugfix || validation.noveltyScore >= 0.55,
+      sub: isBugfix ? "Procedural BugSmith" : "AST Jaccard (>= 0.55)",
     },
   ];
 
@@ -66,10 +87,15 @@ export function ValidationEvidencePanel({
           <p className="mt-0.5 truncate text-xs text-slate-400">{taskTitle}</p>
         </div>
 
-        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
-          <Lock className="h-3 w-3" />
-          Deterministic Proof
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+            {taskType} · {instrStyle}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-xs font-semibold text-emerald-300">
+            <Lock className="h-3 w-3" />
+            Deterministic Proof
+          </span>
+        </div>
       </div>
 
       {/* Deterministic Gate Pills */}
@@ -98,6 +124,34 @@ export function ValidationEvidencePanel({
           </div>
         ))}
       </div>
+
+      {(matchedAmb || (isRefactor && task?.refactorMetrics)) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-[#080d16] px-3 py-2 font-mono text-[11px] text-slate-300">
+          {matchedAmb && (
+            <span
+              className={`rounded border px-2 py-0.5 ${
+                matchedAmb.passedGate
+                  ? "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-200"
+                  : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+              }`}
+            >
+              {isBusiness ? "Business Ambiguity Gate" : "Blind-Solver Gate"}: k={matchedAmb.k} · valid=
+              {matchedAmb.valid}/{matchedAmb.k} · passed={matchedAmb.passed}/{matchedAmb.k} ·{" "}
+              {matchedAmb.refined ? "refined" : "no-refine"}
+            </span>
+          )}
+          {isRefactor && task?.refactorMetrics && (
+            <span className="rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-0.5 text-indigo-200">
+              Refactor Deltas: LOC {task.refactorMetrics.linesBefore}→{task.refactorMetrics.linesAfter} (
+              {task.refactorMetrics.linesDelta >= 0 ? "+" : ""}
+              {task.refactorMetrics.linesDelta}) · Branches {task.refactorMetrics.branchesBefore}→
+              {task.refactorMetrics.branchesAfter} (
+              {task.refactorMetrics.branchesDelta >= 0 ? "+" : ""}
+              {task.refactorMetrics.branchesDelta})
+            </span>
+          )}
+        </div>
+      )}
 
       {/* AST mutation evidence: every evaluated mutant, killed or survived */}
       <div className="mt-4 space-y-2">

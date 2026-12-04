@@ -65,10 +65,14 @@ def label_for(solved: int, levels: int, oracle_reward: float | None) -> tuple[st
 def build(seed: dict, dirs: list[pathlib.Path]) -> dict:
     seed_tasks = {t["slug"]: t for t in seed.get("tasks", [])}
     rows = []
+    by_task_type: dict[str, dict] = {}
     for d in dirs:
         slug = d.name
-        current = tomllib.loads((d / "task.toml").read_text(encoding="utf-8")).get("metadata", {}).get("difficulty")
+        meta = tomllib.loads((d / "task.toml").read_text(encoding="utf-8")).get("metadata", {})
+        current = meta.get("difficulty")
         t = seed_tasks.get(slug)
+        task_type = str(meta.get("task_type") or (t or {}).get("taskType") or "feature")
+        instr_style = str(meta.get("instruction_style") or (t or {}).get("instructionStyle") or "technical")
         matrix = (t or {}).get("evalMatrix") or []
         oracle = ((t or {}).get("validation") or {}).get("oracleReward")
         solved_at = [m["reasoningEffort"] for m in matrix if m.get("reward") == 1.0]
@@ -79,6 +83,8 @@ def build(seed: dict, dirs: list[pathlib.Path]) -> dict:
             reason = "no seed entry"
         rows.append({
             "slug": slug,
+            "taskType": task_type,
+            "instructionStyle": instr_style,
             "label": label,
             "reason": reason,
             "currentTaskTomlDifficulty": current,
@@ -93,11 +99,28 @@ def build(seed: dict, dirs: list[pathlib.Path]) -> dict:
             "evalHarness": (t or {}).get("evalHarness") or next((m.get("evalHarness") for m in matrix if m.get("evalHarness")), None),
             "evalRecordedAt": (t or {}).get("evalRecordedAt"),
         })
+        grp = by_task_type.setdefault(
+            task_type,
+            {
+                "total": 0,
+                "evaluated": 0,
+                "counts": {"reject": 0, "easy": 0, "medium": 0, "hard": 0, "unlabeled": 0},
+                "formatLimited": 0,
+            },
+        )
+        grp["total"] += 1
+        if matrix:
+            grp["evaluated"] += 1
+        lbl_key = label or "unlabeled"
+        grp["counts"][lbl_key] = grp["counts"].get(lbl_key, 0) + 1
+        if rows[-1]["formatLimited"]:
+            grp["formatLimited"] += 1
     return {
         "generatedBy": "scripts/difficulty_from_eval.py",
         "source": "seed/demo-data.json tasks[].evalMatrix",
         "caveat": "indicative, n=1 per level",
         "rule": RULE,
+        "byTaskType": dict(sorted(by_task_type.items())),
         "tasks": rows,
     }
 

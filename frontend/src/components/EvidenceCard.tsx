@@ -1,5 +1,10 @@
-import { ExternalLink, Gauge, Repeat, ScanSearch } from "lucide-react";
-import { CONTAMINATION, DIFFICULTY, REPEATABILITY } from "../lib/evidenceSnapshot.ts";
+import { ExternalLink, Gauge, Layers, Repeat, ScanSearch } from "lucide-react";
+import {
+  CONTAMINATION,
+  DIFFICULTY,
+  REPEATABILITY,
+  VARIATION_MATRIX,
+} from "../lib/evidenceSnapshot.ts";
 
 interface EvidenceCardProps {
   slug: string;
@@ -74,6 +79,29 @@ export function EvidenceCard({ slug, taskTitle }: EvidenceCardProps) {
             <span className="ml-auto text-slate-400">
               {diffSummary.hardFormatLimited}/{diffSummary.hard} hard format-limited
             </span>
+          </div>
+        )}
+
+        {DIFFICULTY?.byTaskType && Object.keys(DIFFICULTY.byTaskType).length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800/80 bg-[#080d16] px-2.5 py-1.5 font-mono text-[11px] text-slate-300">
+            <span className="text-slate-400">By type:</span>
+            {Object.entries(DIFFICULTY.byTaskType).map(([tt, grp]) => (
+              <span
+                key={tt}
+                className="rounded border border-slate-700 bg-slate-900/70 px-1.5 py-0.5 text-slate-200"
+              >
+                {tt} ({grp.evaluated}/{grp.total} eval:{" "}
+                {[
+                  grp.counts.reject ? `${grp.counts.reject}R` : "",
+                  grp.counts.easy ? `${grp.counts.easy}E` : "",
+                  grp.counts.medium ? `${grp.counts.medium}M` : "",
+                  grp.counts.hard ? `${grp.counts.hard}H` : "",
+                ]
+                  .filter(Boolean)
+                  .join("/") || "pending"}
+                )
+              </span>
+            ))}
           </div>
         )}
 
@@ -241,6 +269,39 @@ export function EvidenceCard({ slug, taskTitle }: EvidenceCardProps) {
           </div>
         )}
       </div>
+
+      {/* Multi-Dimensional Variation Matrix Summary */}
+      {VARIATION_MATRIX && (
+        <div className="mt-4 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wider text-slate-400">
+              <Layers className="h-3.5 w-3.5 text-violet-400" /> Variation Matrix Coverage
+            </span>
+            <span className="rounded-full border border-violet-500/40 bg-violet-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-violet-200">
+              {VARIATION_MATRIX.totalTasks} tasks · {VARIATION_MATRIX.cells.length} cells
+            </span>
+          </div>
+          <div className="rounded-xl border border-slate-800/90 bg-[#080d16] p-3 font-mono text-[11px] text-slate-300">
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(VARIATION_MATRIX.byTaskType).map(([k, v]) => (
+                <span key={`tt-${k}`} className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-200">
+                  type:{k}={v}
+                </span>
+              ))}
+              {Object.entries(VARIATION_MATRIX.byStyle).map(([k, v]) => (
+                <span key={`st-${k}`} className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-1.5 py-0.5 text-fuchsia-200">
+                  style:{k}={v}
+                </span>
+              ))}
+              {Object.entries(VARIATION_MATRIX.byRepo).map(([k, v]) => (
+                <span key={`rp-${k}`} className="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-cyan-200">
+                  {k.split("/").pop()}={v}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

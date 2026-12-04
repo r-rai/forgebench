@@ -17,6 +17,7 @@ import { DiffCodeView } from "./DiffCodeView.tsx";
 
 type ArtifactTabId =
   | "instruction"
+  | "basepatch"
   | "patch"
   | "tests"
   | "f2p"
@@ -31,8 +32,9 @@ interface BeforeAfterInspectorProps {
   onExportTask: (task: TaskPackageDetail) => void;
 }
 
-const ARTIFACT_TABS: { id: ArtifactTabId; label: string; shortLabel: string }[] = [
+const BASE_ARTIFACT_TABS: { id: ArtifactTabId; label: string; shortLabel: string }[] = [
   { id: "instruction", label: "instruction.md", shortLabel: "instruction.md" },
+  { id: "basepatch", label: "environment/base.patch", shortLabel: "base.patch" },
   { id: "patch", label: "solution/feature.patch", shortLabel: "feature.patch" },
   { id: "tests", label: "tests/test_feature.py", shortLabel: "test_feature.py" },
   { id: "f2p", label: "tests/fail_to_pass.json", shortLabel: "fail_to_pass.json" },
@@ -51,11 +53,22 @@ export function BeforeAfterInspector({
   const [copiedTab, setCopiedTab] = useState<ArtifactTabId | null>(null);
 
   const shortCommit = task.baseCommit.slice(0, 7);
+  const taskType = task.taskType || "feature";
+  const instrStyle = task.instructionStyle || "technical";
+  const isBugfix = taskType === "bugfix";
+  const isRefactor = taskType === "refactor";
+  const artifactTabs = BASE_ARTIFACT_TABS.filter(
+    (tab) => tab.id !== "basepatch" || Boolean(task.basePatch)
+  );
+  const effectiveTab =
+    activeTab === "basepatch" && !task.basePatch ? "patch" : activeTab;
 
   const getActiveContent = (): string => {
-    switch (activeTab) {
+    switch (effectiveTab) {
       case "instruction":
         return task.instructionMd;
+      case "basepatch":
+        return task.basePatch ?? "";
       case "patch":
         return task.featurePatch;
       case "tests":
@@ -84,14 +97,14 @@ export function BeforeAfterInspector({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(getActiveContent());
-      setCopiedTab(activeTab);
+      setCopiedTab(effectiveTab);
       setTimeout(() => setCopiedTab(null), 1600);
     } catch {
       // Clipboard API unavailable in headless or non-HTTPS contexts.
     }
   };
 
-  const activeMeta = ARTIFACT_TABS.find((t) => t.id === activeTab) ?? ARTIFACT_TABS[0];
+  const activeMeta = artifactTabs.find((t) => t.id === effectiveTab) ?? artifactTabs[0];
 
   return (
     <section
@@ -104,6 +117,38 @@ export function BeforeAfterInspector({
             <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-300">
               {task.dimension}
             </span>
+            <span
+              className={`rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${
+                isBugfix
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                  : isRefactor
+                    ? "border-indigo-500/40 bg-indigo-500/15 text-indigo-200"
+                    : "border-cyan-500/35 bg-cyan-500/10 text-cyan-200"
+              }`}
+            >
+              {taskType}
+            </span>
+            <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs text-slate-300">
+              {instrStyle}
+            </span>
+            {isBugfix && task.bugSource && (
+              <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-xs text-amber-200">
+                source: {task.bugSource}
+              </span>
+            )}
+            {isBugfix && task.bugClass && (
+              <span className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-xs text-slate-300">
+                {task.bugClass}
+              </span>
+            )}
+            {isRefactor && task.refactorMetrics && (
+              <span className="rounded-md border border-indigo-500/40 bg-indigo-500/10 px-2 py-0.5 font-mono text-xs text-indigo-200">
+                ΔLOC {task.refactorMetrics.linesDelta >= 0 ? "+" : ""}
+                {task.refactorMetrics.linesDelta} · Δbranches{" "}
+                {task.refactorMetrics.branchesDelta >= 0 ? "+" : ""}
+                {task.refactorMetrics.branchesDelta}
+              </span>
+            )}
             <span className="font-mono text-xs text-slate-400">{task.taskId}</span>
           </div>
           <h2 className="mt-1 truncate text-lg font-bold text-slate-50">
@@ -123,12 +168,14 @@ export function BeforeAfterInspector({
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* BEFORE: Unmodified pallets/click@8.5.1 base_commit */}
+        {/* BEFORE: Unmodified base_commit (or Buggy State with base.patch) */}
         <div className="min-w-0 rounded-xl border border-slate-800 bg-[#080d16] p-4 lg:col-span-4">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-slate-300">
               <GitBranch className="h-3.5 w-3.5 text-slate-400" />
-              Before · base_commit
+              {isBugfix && task.basePatch
+                ? "Before · Buggy State (base.patch)"
+                : "Before · base_commit"}
             </span>
             <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
               {shortCommit}
@@ -146,9 +193,31 @@ export function BeforeAfterInspector({
               </div>
               <div className="mt-2 inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
                 <Lock className="h-3 w-3" />
-                <span>Verified Absent on upstream main</span>
+                <span>
+                  {isBugfix
+                    ? "History-Scrubbed Buggy Base · Leak-Free Report"
+                    : "Verified Absent on upstream main"}
+                </span>
               </div>
             </div>
+
+            {isBugfix && task.basePatch && (
+              <div className="rounded-lg border border-rose-500/30 bg-rose-950/15 p-3">
+                <div className="mb-1.5 flex items-center justify-between font-mono text-[11px] text-rose-200">
+                  <span>Injected Defect (base.patch)</span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("basepatch")}
+                    className="cursor-pointer underline hover:text-rose-100"
+                  >
+                    full diff
+                  </button>
+                </div>
+                <pre className="fb-scroll max-h-36 overflow-auto whitespace-pre-wrap break-all rounded border border-slate-800 bg-[#06090f] p-2 font-mono text-[10px] leading-relaxed text-slate-300">
+                  {task.basePatch}
+                </pre>
+              </div>
+            )}
 
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 p-3">
               <div className="text-slate-400">Target Extension Modules</div>
@@ -223,8 +292,8 @@ export function BeforeAfterInspector({
 
           {/* Artifact Tabs */}
           <div className="fb-scroll mb-3 flex gap-1.5 overflow-x-auto pb-1">
-            {ARTIFACT_TABS.map((tab) => {
-              const selected = tab.id === activeTab;
+            {artifactTabs.map((tab) => {
+              const selected = tab.id === effectiveTab;
               return (
                 <button
                   key={tab.id}
@@ -242,20 +311,20 @@ export function BeforeAfterInspector({
             })}
           </div>
 
-          {activeTab === "instruction" ? (
+          {effectiveTab === "instruction" ? (
             <div className="fb-scroll max-h-[420px] overflow-auto rounded-lg border border-slate-800/90 bg-[#06090f] p-4">
               <div className="mb-2 flex items-center gap-2 border-b border-slate-800 pb-2 text-xs text-slate-400">
                 <FileText className="h-3.5 w-3.5 text-cyan-400" />
                 <span className="font-mono">instruction.md</span>
                 <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-300">
-                  Leak-Free Specification
+                  {isBugfix ? "Symptom-Only Bug Report" : "Leak-Free Specification"}
                 </span>
               </div>
               <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-slate-200">
                 {task.instructionMd}
               </pre>
             </div>
-          ) : activeTab === "f2p" ? (
+          ) : effectiveTab === "f2p" ? (
             <div className="fb-scroll max-h-[420px] space-y-2.5 overflow-auto rounded-lg border border-slate-800/90 bg-[#06090f] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 font-mono text-cyan-300">
@@ -286,7 +355,7 @@ export function BeforeAfterInspector({
           ) : (
             <DiffCodeView
               content={getActiveContent()}
-              mode={activeTab === "patch" ? "diff" : "code"}
+              mode={effectiveTab === "patch" || effectiveTab === "basepatch" ? "diff" : "code"}
             />
           )}
         </div>

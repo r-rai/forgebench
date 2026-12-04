@@ -361,6 +361,7 @@ export function App() {
           <ValidationEvidencePanel
             validation={selectedTask.validation}
             taskTitle={selectedTask.title}
+            task={selectedTask}
           />
           <EvalArena
             task={selectedTask}

@@ -9,9 +9,37 @@
     "medium": "0 < solve rate <= 0.5",
     "easy": "0.5 < solve rate < 1.0"
   },
+  "byTaskType": {
+    "bugfix": {
+      "total": 4,
+      "evaluated": 4,
+      "counts": {
+        "reject": 0,
+        "easy": 0,
+        "medium": 0,
+        "hard": 4,
+        "unlabeled": 0
+      },
+      "formatLimited": 4
+    },
+    "feature": {
+      "total": 15,
+      "evaluated": 15,
+      "counts": {
+        "reject": 6,
+        "easy": 5,
+        "medium": 1,
+        "hard": 3,
+        "unlabeled": 0
+      },
+      "formatLimited": 2
+    }
+  },
   "tasks": [
     {
       "slug": "click-at-least-one-option-requirements",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -38,22 +66,31 @@
     },
     {
       "slug": "click-badparameter-explicit-param-overwritten",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:37:23+00:00"
     },
     {
       "slug": "click-byte-size-param-type",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
@@ -76,6 +113,8 @@
     },
     {
       "slug": "click-command-exception-interceptor",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -102,6 +141,8 @@
     },
     {
       "slug": "click-command-lifecycle-hooks",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "medium",
       "reason": null,
       "currentTaskTomlDifficulty": "medium",
@@ -128,6 +169,8 @@
     },
     {
       "slug": "click-duration-paramtype",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -154,6 +197,8 @@
     },
     {
       "slug": "click-grouped-help-sections",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -180,6 +225,8 @@
     },
     {
       "slug": "click-mutex-option-groups",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -206,6 +253,8 @@
     },
     {
       "slug": "click-ranked-help-ordering",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
@@ -230,22 +279,34 @@
     },
     {
       "slug": "click-result-channel-aware-output-assertions",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "reject",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:46:10+00:00"
     },
     {
       "slug": "click-runner-transcript-json",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -272,22 +333,31 @@
     },
     {
       "slug": "click-string-fails-to-decode-bytes-with",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:40:19+00:00"
     },
     {
       "slug": "click-testing-env-mutation-capture",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -314,22 +384,34 @@
     },
     {
       "slug": "marshmallow-canonical-error-json",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "reject",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:53:03+00:00"
     },
     {
       "slug": "marshmallow-exact-type-validator",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -356,54 +438,78 @@
     },
     {
       "slug": "marshmallow-long-malformed-urls-are-rejected-more",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:49:06+00:00"
     },
     {
       "slug": "marshmallow-register-false-schema-registration",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:54:41+00:00"
     },
     {
       "slug": "marshmallow-semver-validator",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.4375,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "applied; partial": 1,
+        "applied; syntax/import error": 1
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:51:00+00:00"
     },
     {
       "slug": "marshmallow-validation-error-json-pointer",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",

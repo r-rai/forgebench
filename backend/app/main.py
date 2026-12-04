@@ -423,6 +423,8 @@ def list_tasks() -> TasksListResponse:
             mutantsTotal=t["validation"]["mutantsTotal"],
             noveltyScore=t["validation"]["noveltyScore"],
             minimaxReward=t.get("minimaxReward"),
+            taskType=t.get("taskType"),
+            instructionStyle=t.get("instructionStyle"),
         )
         for t in raw_tasks
     ]

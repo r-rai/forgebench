@@ -148,6 +148,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -351,6 +352,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -460,11 +462,56 @@
       "basePatch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..4a81242 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -135,7 +135,7 @@ def augment_usage_errors(\n     except BadParameter as e:\n         if e.ctx is None:\n             e.ctx = ctx\n-        if param is not None and e.param is None:\n+        if param is not None or e.param is None:\n             e.param = param\n         raise\n     except UsageError as e:\n",
       "bugSource": "procedural",
       "bugClass": "escaped",
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [],
       "repo": "pallets/click",
-      "minimaxReward": null
+      "minimaxReward": 0.0,
+      "candidatePatch": "FILE: src/click/core.py\n<<<<<<< SEARCH\n@contextmanager\ndef augment_usage_errors(\n    ctx: Context, param: Parameter | None = None\n) -> Iterator[None]:\n    \"\"\"Context manager that attaches extra information to exceptions.\"\"\"\n    try:\n        yield\n    except BadParameter as e:\n        if e.ctx is None:\n            e.ctx = ctx\n        if param is not None:\n            e.param = param\n        raise\n=======\n@contextmanager\ndef augment_usage_errors(\n    ctx: Context, param: Parameter | None = None\n) -> Iterator[None]:\n    \"\"\"Context manager that attaches extra information to exceptions.\"\"\"\n    try:\n        yield\n    except BadParameter as e:\n        if e.ctx is None:\n            e.ctx = ctx\n        if param is not None and e.param is None:\n            e.param = param\n        raise\n>>>>>>> REPLACE",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 0,
+      "evalLatencyMs": 15162,
+      "evalRecordedAt": "2026-12-04T09:37:23+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 21474,
+          "finishReason": "stop",
+          "promptTokens": 972,
+          "completionTokens": 1995,
+          "reasoningTokens": 1820,
+          "costUsd": 0.001343,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 132. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 15162,
+          "finishReason": "stop",
+          "promptTokens": 972,
+          "completionTokens": 1134,
+          "reasoningTokens": 949,
+          "costUsd": 0.000826,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/click/core.py): search text not found. First non-empty search line matches near line(s): 128, 572. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "click-duration-paramtype-02",
@@ -596,6 +643,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -796,6 +844,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -903,11 +952,56 @@
       "basePatch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..6e0d718 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -313,7 +313,7 @@ class StringParamType(ParamType[str]):\n                 return value.decode(enc)\n             except UnicodeError:\n                 fs_enc = sys.getfilesystemencoding()\n-                if fs_enc != enc:\n+                if fs_enc == enc:\n                     try:\n                         return value.decode(fs_enc)\n                     except UnicodeError:\n",
       "bugSource": "procedural",
       "bugClass": "escaped",
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [],
       "repo": "pallets/click",
-      "minimaxReward": null
+      "minimaxReward": 0.0,
+      "candidatePatch": "FILE: src/click/types.py\n<<<<<<< SEARCH\n                    except UnicodeError:\n                        pass\n                    else:\n                        return value\n                value = value.decode(\"utf-8\", \"replace\")\n\n            return value\n        return str(value)\n=======\n                    except UnicodeError:\n                        pass\n                    else:\n                        return value\n                value = value.decode(_get_filesystem_encoding(), \"replace\")\n\n            return value\n        return str(value)\n>>>>>>> REPLACE",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 0,
+      "evalLatencyMs": 57792,
+      "evalRecordedAt": "2026-12-04T09:40:19+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 31235,
+          "finishReason": "stop",
+          "promptTokens": 825,
+          "completionTokens": 2598,
+          "reasoningTokens": 2472,
+          "costUsd": 0.001683,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 179, 275, 295. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 57792,
+          "finishReason": "stop",
+          "promptTokens": 825,
+          "completionTokens": 5913,
+          "reasoningTokens": 5820,
+          "costUsd": 0.003672,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/click/types.py): search text not found. First non-empty search line matches near line(s): 286, 314, 319. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "click-grouped-help-sections-03",
@@ -1025,6 +1119,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -1227,6 +1322,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -1428,6 +1524,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -1629,6 +1726,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -1813,6 +1911,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "curated-blueprint",
       "fallbackUsed": true,
       "proposedSymbols": [
@@ -2009,6 +2108,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2016,7 +2116,51 @@
         "assert_output_contains"
       ],
       "repo": "pallets/click",
-      "minimaxReward": null
+      "minimaxReward": 1.0,
+      "candidatePatch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..172d4b5 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,99 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    def assert_output(\n+        self, expected_stdout: str | None = None, expected_stderr: str | None = None\n+    ) -> None:\n+        \"\"\"Assert that captured output exactly matches the given strings.\n+\n+        Each expectation is compared case-sensitively with the corresponding\n+        captured stream. Pass ``None`` to skip a stream. At least one stream\n+        must be selected.\n+\n+        :param expected_stdout: The exact expected standard output, or ``None``\n+            to skip checking standard output.\n+        :param expected_stderr: The exact expected standard error, or ``None``\n+            to skip checking standard error.\n+        :raises TypeError: If an expectation is not a string or ``None``.\n+        :raises ValueError: If both expectations are ``None``.\n+        :raises AssertionError: If a selected stream does not match exactly.\n+\n+        .. versionadded:: 8.5.1\n+        \"\"\"\n+        if expected_stdout is not None and not isinstance(expected_stdout, str):\n+            raise TypeError(\"expected_stdout must be a str or None\")\n+\n+        if expected_stderr is not None and not isinstance(expected_stderr, str):\n+            raise TypeError(\"expected_stderr must be a str or None\")\n+\n+        if expected_stdout is None and expected_stderr is None:\n+            raise ValueError(\"at least one expected output stream is required\")\n+\n+        if expected_stdout is not None:\n+            actual_stdout = self.stdout\n+\n+            if actual_stdout != expected_stdout:\n+                raise AssertionError(\n+                    f\"stdout output mismatch: expected {expected_stdout!r}, \"\n+                    f\"got {actual_stdout!r}\"\n+                )\n+\n+        if expected_stderr is not None:\n+            actual_stderr = self.stderr\n+\n+            if actual_stderr != expected_stderr:\n+                raise AssertionError(\n+                    f\"stderr output mismatch: expected {expected_stderr!r}, \"\n+                    f\"got {actual_stderr!r}\"\n+                )\n+\n+    def assert_output_contains(\n+        self, expected_stdout: str | None = None, expected_stderr: str | None = None\n+    ) -> None:\n+        \"\"\"Assert that captured output contains the given strings.\n+\n+        Each expectation is compared as a case-sensitive substring of the\n+        corresponding captured stream. Pass ``None`` to skip a stream. At least\n+        one stream must be selected.\n+\n+        :param expected_stdout: The substring expected in standard output, or\n+            ``None`` to skip checking standard output.\n+        :param expected_stderr: The substring expected in standard error, or\n+            ``None`` to skip checking standard error.\n+        :raises TypeError: If an expectation is not a string or ``None``.\n+        :raises ValueError: If both expectations are ``None``.\n+        :raises AssertionError: If a selected stream does not contain the\n+            expected substring.\n+\n+        .. versionadded:: 8.5.1\n+        \"\"\"\n+        if expected_stdout is not None and not isinstance(expected_stdout, str):\n+            raise TypeError(\"expected_stdout must be a str or None\")\n+\n+        if expected_stderr is not None and not isinstance(expected_stderr, str):\n+            raise TypeError(\"expected_stderr must be a str or None\")\n+\n+        if expected_stdout is None and expected_stderr is None:\n+            raise ValueError(\"at least one expected output stream is required\")\n+\n+        if expected_stdout is not None:\n+            actual_stdout = self.stdout\n+\n+            if expected_stdout not in actual_stdout:\n+                raise AssertionError(\n+                    f\"stdout output does not contain {expected_stdout!r}: \"\n+                    f\"got {actual_stdout!r}\"\n+                )\n+\n+        if expected_stderr is not None:\n+            actual_stderr = self.stderr\n+\n+            if expected_stderr not in actual_stderr:\n+                raise AssertionError(\n+                    f\"stderr output does not contain {expected_stderr!r}: \"\n+                    f\"got {actual_stderr!r}\"\n+                )\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 7,
+      "evalLatencyMs": 28264,
+      "evalRecordedAt": "2026-12-04T09:46:10+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pPassed": 2434,
+          "latencyMs": 20480,
+          "finishReason": "stop",
+          "promptTokens": 9491,
+          "completionTokens": 877,
+          "reasoningTokens": 121,
+          "costUsd": 0.00195,
+          "outcome": "solved",
+          "applyError": null,
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pPassed": 2434,
+          "latencyMs": 28264,
+          "finishReason": "stop",
+          "promptTokens": 9491,
+          "completionTokens": 1730,
+          "reasoningTokens": 666,
+          "costUsd": 0.002462,
+          "outcome": "solved",
+          "applyError": null,
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "click-testing-env-mutation-capture",
@@ -2147,6 +2291,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2347,6 +2492,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2454,11 +2600,56 @@
       "basePatch": "diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py\nindex 35c0e8bc..4f3636fe 100644\n--- a/src/marshmallow/validate.py\n+++ b/src/marshmallow/validate.py\n@@ -223,7 +223,7 @@ class URL(Validator):\n         # Check first if the scheme is valid\n         scheme = None\n         if \"://\" in value:\n-            scheme = value.split(\"://\", maxsplit=1)[0].lower()\n+            scheme = value.split(\"://\", maxsplit=2)[0].lower()\n             if scheme not in self.schemes:\n                 raise ValidationError(message)\n \n",
       "bugSource": "procedural",
       "bugClass": "escaped",
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [],
       "repo": "marshmallow-code/marshmallow",
-      "minimaxReward": null
+      "minimaxReward": 0.0,
+      "candidatePatch": "FILE: src/marshmallow/validate.py\n<<<<<<< SEARCH\n        if \"://\" in value:\n            scheme = value.split(\"://\")[0]\n            if scheme not in self.schemes:\n                raise ValidationError(self._format_error(value))\n=======\n        if \"://\" in value:\n            # Only split on the first delimiter to avoid scanning the whole value\n            scheme = value.partition(\"://\")[0]\n            if scheme not in self.schemes:\n                raise ValidationError(self._format_error(value))\n>>>>>>> REPLACE",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 0,
+      "evalLatencyMs": 47771,
+      "evalRecordedAt": "2026-12-04T09:49:06+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 52131,
+          "finishReason": "stop",
+          "promptTokens": 991,
+          "completionTokens": 4063,
+          "reasoningTokens": 3972,
+          "costUsd": 0.002586,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/marshmallow/validate.py): search text not found. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 47771,
+          "finishReason": "stop",
+          "promptTokens": 991,
+          "completionTokens": 4578,
+          "reasoningTokens": 4466,
+          "costUsd": 0.002895,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/marshmallow/validate.py): search text not found. First non-empty search line matches near line(s): 225. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "marshmallow-semver-validator",
@@ -2591,13 +2782,58 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
         "SemVer"
       ],
       "repo": "marshmallow-code/marshmallow",
-      "minimaxReward": null
+      "minimaxReward": 0.875,
+      "candidatePatch": "diff --git a/src/marshmallow/validate.py b/src/marshmallow/validate.py\nindex 35c0e8bc..9a9ffe7d 100644\n--- a/src/marshmallow/validate.py\n+++ b/src/marshmallow/validate.py\n@@ -3,6 +3,7 @@\n from __future__ import annotations\n \n import re\n+import string\n import typing\n from abc import ABC, abstractmethod\n from operator import attrgetter\n@@ -706,3 +707,87 @@ class ContainsNoneOf(NoneOf):\n             if val in self.iterable:\n                 raise ValidationError(self._format_error(value))\n         return value\n+\n+\n+class SemVer(Validator):\n+    \"\"\"Validate that a string is a well-formed semantic version.\n+\n+    Only the lexical grammar is checked; versions are never compared and no\n+    precedence is computed. Values are never coerced: any non-string value is\n+    invalid.\n+\n+    :param allow_prerelease: Whether prerelease identifiers (the part following\n+        a single hyphen) are accepted. Defaults to `False`.\n+    :param allow_build: Whether build metadata (the part following a single plus\n+        sign) is accepted. Defaults to `False`.\n+    :param error: Error message to raise in case of a validation error.\n+        Can be interpolated with ``{input}``. The only permitted replacement\n+        field is the exact token ``{input}``; literal braces must be doubled.\n+    \"\"\"\n+\n+    default_message = \"Not a valid semantic version: {input}\"\n+\n+    _CORE = r\"(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\"\n+    _PRERELEASE_IDENTIFIER = (\n+        r\"(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)\"\n+    )\n+    _PRERELEASE = (\n+        r\"-(?:\"\n+        + _PRERELEASE_IDENTIFIER\n+        + r\")(?:\\.(?:\"\n+        + _PRERELEASE_IDENTIFIER\n+        + r\"))*\"\n+    )\n+    _BUILD = r\"\\+(?:[0-9A-Za-z-]+)(?:\\.[0-9A-Za-z-]+)*\"\n+\n+    def __init__(\n+        self,\n+        *,\n+        allow_prerelease: bool = False,\n+        allow_build: bool = False,\n+        error: str | None = None,\n+    ) -> None:\n+        if not isinstance(allow_prerelease, bool):\n+            raise TypeError(\"allow_prerelease must be a bool\")\n+        if not isinstance(allow_build, bool):\n+            raise TypeError(\"allow_build must be a bool\")\n+        if error is not None and not isinstance(error, str):\n+            raise TypeError(\"error must be a string or None\")\n+\n+        self.allow_prerelease = allow_prerelease\n+        self.allow_build = allow_build\n+        self.error: str = self.default_message if error is None else error\n+        self._validate_template(self.error)\n+\n+        pattern = self._CORE\n+        if self.allow_prerelease:\n+            pattern += self._PRERELEASE\n+        if self.allow_build:\n+            pattern += self._BUILD\n+        self._regex = re.compile(pattern)\n+\n+    @staticmethod\n+    def _validate_template(template: str) -> None:\n+        message = \"error must be a valid template containing only {input}\"\n+        try:\n+            parsed = list(string.Formatter().parse(template))\n+        except ValueError as err:\n+            raise ValueError(message) from err\n+        for _literal_text, field_name, format_spec, conversion in parsed:\n+            if field_name is None:\n+                continue\n+            if field_name != \"input\" or format_spec or conversion is not None:\n+                raise ValueError(message)\n+\n+    def _repr_args(self) -> str:\n+        return (\n+            f\"allow_prerelease={self.allow_prerelease!r}, \"\n+            f\"allow_build={self.allow_build!r}\"\n+        )\n+\n+    def _format_error(self, value: typing.Any) -> str:\n+        return self.error.format(input=str(value))\n+\n+    def __call__(self, value: typing.Any) -> None:\n+        if not isinstance(value, str) or self._regex.fullmatch(value) is None:\n+            raise ValidationError(self._format_error(value))\n",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 7,
+      "evalLatencyMs": 57741,
+      "evalRecordedAt": "2026-12-04T09:51:00+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pPassed": 0,
+          "latencyMs": 44398,
+          "finishReason": "stop",
+          "promptTokens": 9038,
+          "completionTokens": 3211,
+          "reasoningTokens": 2451,
+          "costUsd": 0.003282,
+          "outcome": "applied; syntax/import error",
+          "applyError": "SyntaxError in src/marshmallow/validate.py:384: expected an indented block after class definition on line 383",
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pPassed": 1192,
+          "latencyMs": 57741,
+          "finishReason": "stop",
+          "promptTokens": 9038,
+          "completionTokens": 5333,
+          "reasoningTokens": 4229,
+          "costUsd": 0.004555,
+          "outcome": "applied; partial",
+          "applyError": null,
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "marshmallow-canonical-error-json",
@@ -2730,13 +2966,58 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
         "format_error_json"
       ],
       "repo": "marshmallow-code/marshmallow",
-      "minimaxReward": null
+      "minimaxReward": 1.0,
+      "candidatePatch": "diff --git a/src/marshmallow/__init__.py b/src/marshmallow/__init__.py\nindex 60825ab5..b492d43b 100644\n--- a/src/marshmallow/__init__.py\n+++ b/src/marshmallow/__init__.py\n@@ -7,7 +7,7 @@ from marshmallow.decorators import (\n     validates,\n     validates_schema,\n )\n-from marshmallow.exceptions import ValidationError\n+from marshmallow.exceptions import ValidationError, format_error_json\n from marshmallow.schema import Schema, SchemaOpts\n \n from . import fields\n@@ -20,6 +20,7 @@ __all__ = [\n     \"SchemaOpts\",\n     \"ValidationError\",\n     \"fields\",\n+    \"format_error_json\",\n     \"missing\",\n     \"post_dump\",\n     \"post_load\",\ndiff --git a/src/marshmallow/exceptions.py b/src/marshmallow/exceptions.py\nindex 67bdf731..8e401705 100644\n--- a/src/marshmallow/exceptions.py\n+++ b/src/marshmallow/exceptions.py\n@@ -2,8 +2,14 @@\n \n from __future__ import annotations\n \n+import collections.abc\n+import json\n+import math\n import typing\n \n+if typing.TYPE_CHECKING:\n+    from marshmallow.error_store import ErrorStore\n+\n # Key used for schema-level validation errors\n SCHEMA = \"_schema\"\n \n@@ -68,3 +74,96 @@ class StringNotCollectionError(MarshmallowError, TypeError):\n \n class _FieldInstanceResolutionError(MarshmallowError, TypeError):\n     \"\"\"Raised when an argument is passed to a field class that cannot be resolved to a Field instance.\"\"\"\n+\n+\n+def _normalize_error_messages(value: typing.Any) -> typing.Any:\n+    \"\"\"Return a JSON-compatible copy of ``value`` without mutating the input.\n+\n+    Mappings become JSON objects, lists and tuples become JSON arrays (order\n+    and duplicates are preserved), and JSON-compatible scalars are kept as-is.\n+    \"\"\"\n+    if isinstance(value, collections.abc.Mapping):\n+        normalized: dict[str, typing.Any] = {}\n+        for key, item in value.items():\n+            if isinstance(key, bool) or not isinstance(key, (str, int)):\n+                raise TypeError(\n+                    \"error message mapping keys must be strings or integers\"\n+                )\n+            normalized_key = key if isinstance(key, str) else str(int(key))\n+            if normalized_key in normalized:\n+                raise TypeError(\n+                    \"error message mapping keys collide after normalization\"\n+                )\n+            normalized[normalized_key] = _normalize_error_messages(item)\n+        return normalized\n+    if isinstance(value, (list, tuple)):\n+        return [_normalize_error_messages(item) for item in value]\n+    if value is None or isinstance(value, (str, bool, int)):\n+        return value\n+    if isinstance(value, float):\n+        if not math.isfinite(value):\n+            raise ValueError(\"error messages must not contain non-finite numbers\")\n+        return value\n+    raise TypeError(\"error messages must contain only JSON-compatible values\")\n+\n+\n+def format_error_json(\n+    source: ValidationError | ErrorStore,\n+    *,\n+    indent: int | None = 2,\n+    sort_keys: bool = False,\n+) -> str:\n+    \"\"\"Render a :class:`ValidationError` or :class:`ErrorStore` as canonical JSON.\n+\n+    The hierarchy of the source container is preserved exactly (including the\n+    conventional ``\"_schema\"`` key); no paths are generated and nothing is\n+    merged, flattened, deduplicated, truncated, or renamed. The source object\n+    is never mutated.\n+\n+    :param source: A :class:`ValidationError` or\n+        :class:`marshmallow.error_store.ErrorStore` instance (subclasses\n+        included).\n+    :param indent: ``None`` for compact JSON, or a non-negative integer for\n+        indented JSON.\n+    :param sort_keys: Whether to recursively sort JSON object keys.\n+    :return: A single JSON document without a trailing newline.\n+\n+    :raises TypeError: If ``source``, ``indent`` or ``sort_keys`` have invalid\n+        types, if the root is not a mapping, if a mapping key is not a string\n+        or integer, if normalized keys collide, or if a value is not\n+        JSON-compatible.\n+    :raises ValueError: If ``indent`` is negative or a float value is not\n+        finite.\n+    \"\"\"\n+    from marshmallow.error_store import ErrorStore\n+\n+    if not isinstance(source, (ValidationError, ErrorStore)):\n+        raise TypeError(\"source must be a ValidationError or ErrorStore\")\n+\n+    if indent is not None:\n+        if isinstance(indent, bool) or not isinstance(indent, int):\n+            raise TypeError(\"indent must be an int or None\")\n+        if indent < 0:\n+            raise ValueError(\"indent must be non-negative\")\n+\n+    if not isinstance(sort_keys, bool):\n+        raise TypeError(\"sort_keys must be a bool\")\n+\n+    if isinstance(source, ValidationError):\n+        messages = source.messages_dict\n+    else:\n+        messages = source.errors\n+\n+    if not isinstance(messages, collections.abc.Mapping):\n+        raise TypeError(\"error messages must be a mapping at the root\")\n+\n+    normalized = _normalize_error_messages(messages)\n+\n+    separators = (\",\", \":\") if indent is None else (\",\", \": \")\n+    return json.dumps(\n+        normalized,\n+        indent=indent,\n+        separators=separators,\n+        ensure_ascii=False,\n+        sort_keys=sort_keys,\n+    )\n",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 7,
+      "evalLatencyMs": 75965,
+      "evalRecordedAt": "2026-12-04T09:53:03+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pPassed": 1192,
+          "latencyMs": 45166,
+          "finishReason": "stop",
+          "promptTokens": 2274,
+          "completionTokens": 2937,
+          "reasoningTokens": 1926,
+          "costUsd": 0.002103,
+          "outcome": "solved",
+          "applyError": null,
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pPassed": 1192,
+          "latencyMs": 75965,
+          "finishReason": "stop",
+          "promptTokens": 2274,
+          "completionTokens": 7364,
+          "reasoningTokens": 6168,
+          "costUsd": 0.004759,
+          "outcome": "solved",
+          "applyError": null,
+          "error": null
+        }
+      ]
     },
     {
       "taskId": "marshmallow-validation-error-json-pointer",
@@ -2854,6 +3135,7 @@
       "basePatch": null,
       "bugSource": null,
       "bugClass": null,
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [
@@ -2961,11 +3243,56 @@
       "basePatch": "diff --git a/src/marshmallow/schema.py b/src/marshmallow/schema.py\nindex f68da9d2..7ac2474c 100644\n--- a/src/marshmallow/schema.py\n+++ b/src/marshmallow/schema.py\n@@ -151,7 +151,7 @@ class SchemaMeta(ABCMeta):\n \n     def __init__(cls, name, bases, attrs):\n         super().__init__(name, bases, attrs)\n-        if name and cls.opts.register:\n+        if name or cls.opts.register:\n             class_registry.register(name, cls)\n         cls._hooks = cls.resolve_hooks()\n \n",
       "bugSource": "procedural",
       "bugClass": "ci_red",
+      "refactorMetrics": null,
       "modelUsed": "MiniMax-M3",
       "fallbackUsed": false,
       "proposedSymbols": [],
       "repo": "marshmallow-code/marshmallow",
-      "minimaxReward": null
+      "minimaxReward": 0.0,
+      "candidatePatch": "FILE: src/marshmallow/schema.py\n<<<<<<< SEARCH\n    def __init__(cls, name, bases, attrs):\n        super().__init__(name, bases, attrs)\n        if name:\n            class_registry.register(name, cls)\n        cls._hooks = resolve_hooks(cls)\n=======\n    def __init__(cls, name, bases, attrs):\n        super().__init__(name, bases, attrs)\n        if name and cls.opts.register:\n            class_registry.register(name, cls)\n        cls._hooks = resolve_hooks(cls)\n>>>>>>> REPLACE",
+      "evalFallbackUsed": false,
+      "evalModel": "MiniMax-M4 (reasoning: medium)",
+      "evalF2pPassed": 0,
+      "evalLatencyMs": 56890,
+      "evalRecordedAt": "2026-12-04T09:54:41+00:00",
+      "evalReasoningEffort": "medium",
+      "evalHarness": "v3-edit-blocks",
+      "evalMatrix": [
+        {
+          "reasoningEffort": "low",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 47608,
+          "finishReason": "stop",
+          "promptTokens": 937,
+          "completionTokens": 4427,
+          "reasoningTokens": 4027,
+          "costUsd": 0.002797,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 152. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        },
+        {
+          "reasoningEffort": "medium",
+          "evalHarness": "v3-edit-blocks",
+          "reward": 0.0,
+          "f2pPassed": 0,
+          "f2pTotal": 2,
+          "p2pPassed": 0,
+          "latencyMs": 56890,
+          "finishReason": "stop",
+          "promptTokens": 937,
+          "completionTokens": 5845,
+          "reasoningTokens": 5729,
+          "costUsd": 0.003648,
+          "outcome": "patch did not apply",
+          "applyError": "Block #1 (src/marshmallow/schema.py): search text not found. First non-empty search line matches near line(s): 152. Copy exact unmodified lines (with indentation, without 'N: ' prefixes).",
+          "error": null
+        }
+      ]
     }
   ],
   "factoryRun": {

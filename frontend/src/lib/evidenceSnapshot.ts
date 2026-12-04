@@ -50,6 +50,8 @@ export interface OrthogonalityEvidence {
 
 export interface DifficultyRow {
   slug: string;
+  taskType?: string;
+  instructionStyle?: string;
   label: "reject" | "hard" | "medium" | "easy" | null;
   reason: string | null;
   currentTaskTomlDifficulty: string | null;
@@ -77,11 +79,38 @@ export interface DifficultySummary {
   evalHarness: string | null;
 }
 
+export interface DifficultyTaskTypeGroup {
+  total: number;
+  evaluated: number;
+  counts: Record<string, number>;
+  formatLimited: number;
+}
+
 export interface DifficultyEvidence {
   caveat: string;
   rule: Record<string, string>;
+  byTaskType?: Record<string, DifficultyTaskTypeGroup>;
   summary?: DifficultySummary;
   bySlug: Record<string, DifficultyRow>;
+}
+
+export interface VariationMatrixCell {
+  repo: string;
+  taskType: string;
+  instructionStyle: string;
+  dimension: string;
+  count: number;
+  slugs: string[];
+}
+
+export interface VariationMatrixEvidence {
+  totalTasks: number;
+  repos: string[];
+  byRepo: Record<string, number>;
+  byTaskType: Record<string, number>;
+  byStyle: Record<string, number>;
+  byDimension: Record<string, number>;
+  cells: VariationMatrixCell[];
 }
 
 export interface ContaminationHit {
@@ -178,8 +207,11 @@ export type FactoryStage = "contract" | "synthesis" | "agreement" | "seal" | "ac
 export interface FactoryRunEntry {
   index: number;
   dimension: string;
+  taskType?: string;
+  instructionStyle?: string;
   slug: string | null;
   title: string | null;
+  ambiguity?: { k: number; valid: number; passed: number; minPass?: number; refined?: boolean; passedGate: boolean; failingTests?: string[]; errors?: string[]; [key: string]: unknown } | null;
   proposedSymbols: string[];
   targetModules: string[];
   stage: FactoryStage;
@@ -1470,20 +1502,48 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     "medium": "0 < solve rate <= 0.5",
     "easy": "0.5 < solve rate < 1.0"
   },
+  "byTaskType": {
+    "bugfix": {
+      "total": 4,
+      "evaluated": 4,
+      "counts": {
+        "reject": 0,
+        "easy": 0,
+        "medium": 0,
+        "hard": 4,
+        "unlabeled": 0
+      },
+      "formatLimited": 4
+    },
+    "feature": {
+      "total": 15,
+      "evaluated": 15,
+      "counts": {
+        "reject": 6,
+        "easy": 5,
+        "medium": 1,
+        "hard": 3,
+        "unlabeled": 0
+      },
+      "formatLimited": 2
+    }
+  },
   "summary": {
     "total": 19,
-    "reject": 4,
+    "reject": 6,
     "easy": 5,
     "medium": 1,
-    "hard": 2,
-    "unlabelled": 7,
-    "formatLimited": 2,
-    "hardFormatLimited": 0,
+    "hard": 7,
+    "unlabelled": 0,
+    "formatLimited": 6,
+    "hardFormatLimited": 4,
     "evalHarness": "v3-edit-blocks"
   },
   "bySlug": {
     "click-at-least-one-option-requirements": {
       "slug": "click-at-least-one-option-requirements",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1510,22 +1570,31 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-badparameter-explicit-param-overwritten": {
       "slug": "click-badparameter-explicit-param-overwritten",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:37:23+00:00"
     },
     "click-byte-size-param-type": {
       "slug": "click-byte-size-param-type",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
@@ -1548,6 +1617,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-command-exception-interceptor": {
       "slug": "click-command-exception-interceptor",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1574,6 +1645,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-command-lifecycle-hooks": {
       "slug": "click-command-lifecycle-hooks",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "medium",
       "reason": null,
       "currentTaskTomlDifficulty": "medium",
@@ -1600,6 +1673,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-duration-paramtype": {
       "slug": "click-duration-paramtype",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1626,6 +1701,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-grouped-help-sections": {
       "slug": "click-grouped-help-sections",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1652,6 +1729,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-mutex-option-groups": {
       "slug": "click-mutex-option-groups",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1678,6 +1757,8 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-ranked-help-ordering": {
       "slug": "click-ranked-help-ordering",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "hard",
       "reason": null,
       "currentTaskTomlDifficulty": "hard",
@@ -1702,22 +1783,34 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-result-channel-aware-output-assertions": {
       "slug": "click-result-channel-aware-output-assertions",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "reject",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:46:10+00:00"
     },
     "click-runner-transcript-json": {
       "slug": "click-runner-transcript-json",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1744,22 +1837,31 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "click-string-fails-to-decode-bytes-with": {
       "slug": "click-string-fails-to-decode-bytes-with",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:40:19+00:00"
     },
     "click-testing-env-mutation-capture": {
       "slug": "click-testing-env-mutation-capture",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1786,22 +1888,34 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "marshmallow-canonical-error-json": {
       "slug": "marshmallow-canonical-error-json",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "reject",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
+      "solvedAt": [
+        "low",
+        "medium"
+      ],
+      "solveRate": 1.0,
+      "meanReward": 1.0,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "solved": 2
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:53:03+00:00"
     },
     "marshmallow-exact-type-validator": {
       "slug": "marshmallow-exact-type-validator",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "reject",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1828,54 +1942,78 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "marshmallow-long-malformed-urls-are-rejected-more": {
       "slug": "marshmallow-long-malformed-urls-are-rejected-more",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:49:06+00:00"
     },
     "marshmallow-register-false-schema-registration": {
       "slug": "marshmallow-register-false-schema-registration",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.0,
       "oracleReward": 1.0,
-      "outcomes": {},
-      "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "outcomes": {
+        "patch did not apply": 2
+      },
+      "formatLimited": true,
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:54:41+00:00"
     },
     "marshmallow-semver-validator": {
       "slug": "marshmallow-semver-validator",
-      "label": null,
-      "reason": "no evalMatrix recorded",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "label": "hard",
+      "reason": null,
       "currentTaskTomlDifficulty": "medium",
-      "levelsEvaluated": [],
+      "levelsEvaluated": [
+        "low",
+        "medium"
+      ],
       "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "solveRate": 0.0,
+      "meanReward": 0.4375,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "applied; partial": 1,
+        "applied; syntax/import error": 1
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-04T09:51:00+00:00"
     },
     "marshmallow-validation-error-json-pointer": {
       "slug": "marshmallow-validation-error-json-pointer",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "label": "easy",
       "reason": null,
       "currentTaskTomlDifficulty": "easy",
@@ -1901,6 +2039,180 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalRecordedAt": "2026-12-03T18:02:19+00:00"
     }
   }
+};
+
+export const VARIATION_MATRIX: VariationMatrixEvidence | null = {
+  "totalTasks": 19,
+  "repos": [
+    "marshmallow-code/marshmallow",
+    "pallets/click"
+  ],
+  "byRepo": {
+    "marshmallow-code/marshmallow": 6,
+    "pallets/click": 13
+  },
+  "byTaskType": {
+    "bugfix": 4,
+    "feature": 15
+  },
+  "byStyle": {
+    "business": 7,
+    "technical": 12
+  },
+  "byDimension": {
+    "constraints": 6,
+    "formatting": 4,
+    "lifecycle": 3,
+    "param_types": 3,
+    "testing": 3
+  },
+  "cells": [
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "dimension": "constraints",
+      "count": 1,
+      "slugs": [
+        "marshmallow-long-malformed-urls-are-rejected-more"
+      ]
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "dimension": "lifecycle",
+      "count": 1,
+      "slugs": [
+        "marshmallow-register-false-schema-registration"
+      ]
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "dimension": "constraints",
+      "count": 1,
+      "slugs": [
+        "marshmallow-semver-validator"
+      ]
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "dimension": "formatting",
+      "count": 1,
+      "slugs": [
+        "marshmallow-canonical-error-json"
+      ]
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "constraints",
+      "count": 1,
+      "slugs": [
+        "marshmallow-exact-type-validator"
+      ]
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "formatting",
+      "count": 1,
+      "slugs": [
+        "marshmallow-validation-error-json-pointer"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "dimension": "constraints",
+      "count": 1,
+      "slugs": [
+        "click-badparameter-explicit-param-overwritten"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "bugfix",
+      "instructionStyle": "business",
+      "dimension": "param_types",
+      "count": 1,
+      "slugs": [
+        "click-string-fails-to-decode-bytes-with"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "dimension": "testing",
+      "count": 1,
+      "slugs": [
+        "click-result-channel-aware-output-assertions"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "constraints",
+      "count": 2,
+      "slugs": [
+        "click-at-least-one-option-requirements",
+        "click-mutex-option-groups"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "formatting",
+      "count": 2,
+      "slugs": [
+        "click-grouped-help-sections",
+        "click-ranked-help-ordering"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "lifecycle",
+      "count": 2,
+      "slugs": [
+        "click-command-exception-interceptor",
+        "click-command-lifecycle-hooks"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "param_types",
+      "count": 2,
+      "slugs": [
+        "click-byte-size-param-type",
+        "click-duration-paramtype"
+      ]
+    },
+    {
+      "repo": "pallets/click",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "dimension": "testing",
+      "count": 2,
+      "slugs": [
+        "click-runner-transcript-json",
+        "click-testing-env-mutation-capture"
+      ]
+    }
+  ]
 };
 
 export const CONTAMINATION: ContaminationEvidence | null = {
@@ -3320,8 +3632,11 @@ export const FACTORY_RUN: FactoryRun | null = {
     {
       "index": 1,
       "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "slug": "click-active-source-parameter-requirements",
       "title": "Active-Source Parameter Requirements",
+      "ambiguity": null,
       "proposedSymbols": [
         "requires"
       ],
@@ -3342,8 +3657,11 @@ export const FACTORY_RUN: FactoryRun | null = {
     {
       "index": 2,
       "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "slug": "click-enum-param-type",
       "title": "Enum-Aware ParamType with Value Completion",
+      "ambiguity": null,
       "proposedSymbols": [
         "EnumParamType"
       ],
@@ -3365,8 +3683,11 @@ export const FACTORY_RUN: FactoryRun | null = {
     {
       "index": 3,
       "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "slug": "click-helpformatter-configurable-bullets",
       "title": "Configurable Bullet Lists in HelpFormatter",
+      "ambiguity": null,
       "proposedSymbols": [
         "write_bullets"
       ],
@@ -3387,8 +3708,11 @@ export const FACTORY_RUN: FactoryRun | null = {
     {
       "index": 4,
       "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "slug": "click-command-exception-interceptor",
       "title": "Per-Command Callback Exception Interceptors",
+      "ambiguity": null,
       "proposedSymbols": [
         "on_exception"
       ],
@@ -3420,8 +3744,11 @@ export const FACTORY_RUN: FactoryRun | null = {
     {
       "index": 5,
       "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "technical",
       "slug": "click-testing-env-mutation-capture",
       "title": "CliRunner Environment Mutation Capture",
+      "ambiguity": null,
       "proposedSymbols": [
         "EnvChange",
         "diff_environment",
@@ -3473,8 +3800,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-active-source-parameter-requirements",
         "title": "Active-Source Parameter Requirements",
+        "ambiguity": null,
         "proposedSymbols": [
           "requires"
         ],
@@ -3495,8 +3825,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-enum-param-type",
         "title": "Enum-Aware ParamType with Value Completion",
+        "ambiguity": null,
         "proposedSymbols": [
           "EnumParamType"
         ],
@@ -3518,8 +3851,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-helpformatter-configurable-bullets",
         "title": "Configurable Bullet Lists in HelpFormatter",
+        "ambiguity": null,
         "proposedSymbols": [
           "write_bullets"
         ],
@@ -3540,8 +3876,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-command-exception-interceptor",
         "title": "Per-Command Callback Exception Interceptors",
+        "ambiguity": null,
         "proposedSymbols": [
           "on_exception"
         ],
@@ -3573,8 +3912,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 5,
         "dimension": "testing",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-testing-env-mutation-capture",
         "title": "CliRunner Environment Mutation Capture",
+        "ambiguity": null,
         "proposedSymbols": [
           "EnvChange",
           "diff_environment",
@@ -3623,8 +3965,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-mapping-key-set-validator",
         "title": "Mapping key-set validator",
+        "ambiguity": null,
         "proposedSymbols": [
           "MappingKeySet"
         ],
@@ -3645,8 +3990,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-exact-rational-field",
         "title": "Exact Rational Field",
+        "ambiguity": null,
         "proposedSymbols": [
           "Rational"
         ],
@@ -3667,8 +4015,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-lifecycle-hook-trace",
         "title": "Lifecycle Hook Trace",
+        "ambiguity": null,
         "proposedSymbols": [
           "LifecycleTrace",
           "LifecycleTraceEntry",
@@ -3692,8 +4043,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-flatten-validation-error-records",
         "title": "Flatten Validation Errors into Records",
+        "ambiguity": null,
         "proposedSymbols": [
           "ValidationErrorRecord",
           "flatten_validation_errors"
@@ -3716,8 +4070,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 5,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-sorted-iterable-validator",
         "title": "Sorted Iterable Validator",
+        "ambiguity": null,
         "proposedSymbols": [
           "Sorted"
         ],
@@ -3738,8 +4095,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 6,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-byte-size-field",
         "title": "Byte Size Field",
+        "ambiguity": null,
         "proposedSymbols": [
           "ByteSize"
         ],
@@ -3760,8 +4120,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 7,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-lifecycle-context-injection",
         "title": "Lifecycle Hook Context Injection",
+        "ambiguity": null,
         "proposedSymbols": [
           "LifecycleContext",
           "with_lifecycle_context"
@@ -3785,8 +4148,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 8,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-validation-error-json-pointer",
         "title": "RFC 6901 Validation Error Path Formatting",
+        "ambiguity": null,
         "proposedSymbols": [
           "format_validation_error_path"
         ],
@@ -3834,8 +4200,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-unique-by-validator",
         "title": "UniqueBy collection uniqueness validator",
+        "ambiguity": null,
         "proposedSymbols": [
           "UniqueBy"
         ],
@@ -3856,8 +4225,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": null,
         "title": null,
+        "ambiguity": null,
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
@@ -3874,8 +4246,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-lifecycle-hook-priority",
         "title": "Lifecycle Hook Priority Ordering",
+        "ambiguity": null,
         "proposedSymbols": [
           "hook_priority"
         ],
@@ -3909,8 +4284,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-multiple-of-validator",
         "title": "MultipleOf Numeric Divisibility Validator",
+        "ambiguity": null,
         "proposedSymbols": [
           "MultipleOf"
         ],
@@ -3946,8 +4324,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-exact-type-validator",
         "title": "Exact Runtime Type Validator",
+        "ambiguity": null,
         "proposedSymbols": [
           "ExactType"
         ],
@@ -3979,8 +4360,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-byte-size-field",
         "title": "ByteSize Field with IEC Unit Parsing",
+        "ambiguity": null,
         "proposedSymbols": [
           "ByteSize"
         ],
@@ -4001,8 +4385,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-unified-lifecycle-observer",
         "title": "Unified Lifecycle Observer Decorator",
+        "ambiguity": null,
         "proposedSymbols": [
           "lifecycle",
           "LifecycleEvent",
@@ -4027,8 +4414,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "marshmallow-multiple-of-validator",
         "title": "MultipleOf Validator for Exact Numeric Divisibility",
+        "ambiguity": null,
         "proposedSymbols": [
           "MultipleOf"
         ],
@@ -4064,8 +4454,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-conditional-option-dependencies",
         "title": "Conditional Option Dependencies",
+        "ambiguity": null,
         "proposedSymbols": [
           "option_dependency"
         ],
@@ -4088,8 +4481,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-decimal-range-paramtype",
         "title": "Exact Decimal Range Parameter Type",
+        "ambiguity": null,
         "proposedSymbols": [
           "DecimalRange",
           "DecimalRangeInfoDict"
@@ -4112,8 +4508,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-ranked-help-ordering",
         "title": "Ranked Help Definition Lists",
+        "ambiguity": null,
         "proposedSymbols": [
           "write_ranked_dl",
           "help_order"
@@ -4147,8 +4546,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-require-together-option-bundles",
         "title": "All-or-None Option Co-Occurrence Bundles",
+        "ambiguity": null,
         "proposedSymbols": [
           "require_together"
         ],
@@ -4171,8 +4573,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 5,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-byte-size-param-type",
         "title": "Human-Readable Byte Size ParamType",
+        "ambiguity": null,
         "proposedSymbols": [
           "ByteSize"
         ],
@@ -4205,8 +4610,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 6,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-audience-aware-help-visibility",
         "title": "Audience-Aware Help Visibility Policies",
+        "ambiguity": null,
         "proposedSymbols": [
           "set_help_visibility",
           "is_help_visible"
@@ -4228,8 +4636,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 7,
         "dimension": "constraints",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-at-least-one-option-requirements",
         "title": "At-Least-One Option Requirement Groups",
+        "ambiguity": null,
         "proposedSymbols": [
           "at_least_one_of",
           "OptionConstraint",
@@ -4265,8 +4676,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 8,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "technical",
         "slug": "click-ratio-paramtype",
         "title": "Ratio Parameter Type",
+        "ambiguity": null,
         "proposedSymbols": [
           "Ratio"
         ],
@@ -4303,8 +4717,17 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "marshmallow-canonical-error-json",
         "title": "Canonical JSON Rendering for Validation Error Trees",
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        },
         "proposedSymbols": [
           "format_error_json"
         ],
@@ -4337,8 +4760,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "marshmallow-hex-bytes-field",
         "title": "Normalized hexadecimal bytes field",
+        "ambiguity": null,
         "proposedSymbols": [
           "HexBytes"
         ],
@@ -4359,8 +4785,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "lifecycle",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "marshmallow-lifecycle-audit-trace",
         "title": "Schema Lifecycle Audit Trace",
+        "ambiguity": null,
         "proposedSymbols": [
           "LifecycleEvent",
           "trace_lifecycle"
@@ -4384,8 +4813,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "marshmallow-validation-error-line-formatting",
         "title": "Human-readable validation error line formatting",
+        "ambiguity": null,
         "proposedSymbols": [
           "format_error_lines"
         ],
@@ -4422,8 +4854,17 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "feature",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "marshmallow-semver-validator",
         "title": "Semantic Version Constraint Validator",
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 2,
+          "refined": false,
+          "passedGate": true
+        },
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "accepted",
@@ -4466,8 +4907,17 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "testing",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "click-result-channel-aware-output-assertions",
         "title": "Channel-Aware Result Output Assertions",
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        },
         "proposedSymbols": [
           "assert_output",
           "assert_output_contains"
@@ -4500,8 +4950,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "click-enum-member-param-type",
         "title": "Enum Member Parameter Type",
+        "ambiguity": null,
         "proposedSymbols": [
           "EnumParamType"
         ],
@@ -4523,8 +4976,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "formatting",
+        "taskType": "feature",
+        "instructionStyle": "business",
         "slug": "click-inline-help-definition-lists",
         "title": "Inline Definition Lists for Option and Command Help",
+        "ambiguity": null,
         "proposedSymbols": [
           "write_inline_dl",
           "set_help_inline"
@@ -4562,8 +5018,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "marshmallow-long-malformed-urls-are-rejected-more",
         "title": "Long malformed URLs are rejected more slowly by URL validation",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/marshmallow/validate.py"
@@ -4593,8 +5078,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": null,
         "title": null,
+        "ambiguity": null,
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
@@ -4611,8 +5099,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "lifecycle",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "marshmallow-register-false-schema-registration",
         "title": "Schemas with register=False are still added to the class registry",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/marshmallow/schema.py"
@@ -4657,8 +5174,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-badparameter-explicit-param-overwritten",
         "title": "BadParameter replaces an explicitly supplied parameter",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/click/core.py"
@@ -4688,8 +5234,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-string-param-type-filesystem-encoding-fallback",
         "title": "StringParamType fails to decode bytes using the filesystem encoding",
+        "ambiguity": null,
         "proposedSymbols": [],
         "targetModules": [
           "src/click/types.py"
@@ -4708,8 +5257,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "formatting",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-wrap-text-loses-indentation-across-wrapped",
         "title": "wrap_text loses indentation across wrapped paragraph lines",
+        "ambiguity": {
+          "k": 2,
+          "valid": 0,
+          "passed": 0,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": false,
+          "earlyDifficultyRate": 0.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": false,
+              "f2pAllPassed": false,
+              "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x724c3a9d80e0>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.96s"
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": false,
+              "f2pAllPassed": false,
+              "error": "P2P regression \u2014 existing baseline tests failed:\n................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n___________________________ test_basic_functionality ___________________________\n\nrunner = <click.testing.CliRunner object at 0x7a11dd0a6210>\n\n    def test_basic_functionality(runner):\n        @click.command()\n        def cli():\n            \"\"\"First paragraph.\n    \n            This is a very long second\n            paragraph and not correctly\n            wrapped but it will be rewrapped.\n    \n            \\b\n            This is\n            a paragraph\n            without rewrapping.\n    \n            \\b\n            1\n             2\n              3\n    \n            And this is a paragraph\n            that will be rewrapped again.\n            \"\"\"\n    \n        result = runner.invoke(cli, [\"--help\"], terminal_width=60)\n        assert not result.exception\n>       assert result.output.splitlines() == [\n            \"Usage: cli [OPTIONS]\",\n            \"\",\n            \"  First paragraph.\",\n            \"\",\n            \"  This is a very long second paragraph and not correctly\",\n            \"  wrapped but it will be rewrapped.\",\n            \"\",\n            \"  This is\",\n            \"  a paragraph\",\n            \"  without rewrapping.\",\n            \"\",\n            \"  1\",\n            \"   2\",\n            \"    3\",\n            \"\",\n            \"  And this is a paragraph that will be rewrapped again.\",\n            \"\",\n            \"Options:\",\n            \"  --help  Show this message and exit.\",\n        ]\nE       AssertionError: assert ['Usage: cli ...rapped.', ...] == ['Usage: cli ...rapped.', ...]\nE         \nE         At index 12 diff: '  2' != '   2'\nE         Use -v to get more diff\n\ntests/test_formatting.py:32: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_formatting.py::test_basic_functionality - AssertionError: a...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.89s"
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/click/formatting.py"
@@ -4739,8 +5317,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 4,
         "dimension": "lifecycle",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-context-object-propagation",
         "title": "Nested commands do not inherit the parent context object",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/click/core.py"
@@ -4785,8 +5392,11 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 1,
         "dimension": "constraints",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": null,
         "title": null,
+        "ambiguity": null,
         "proposedSymbols": [],
         "targetModules": [],
         "stage": "contract",
@@ -4803,8 +5413,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 2,
         "dimension": "param_types",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-string-fails-to-decode-bytes-with",
         "title": "click.STRING fails to decode bytes with the filesystem encoding",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/click/types.py"
@@ -4834,8 +5473,37 @@ export const FACTORY_RUNS: FactoryRun[] = [
       {
         "index": 3,
         "dimension": "formatting",
+        "taskType": "bugfix",
+        "instructionStyle": "business",
         "slug": "click-paragraph-wrap-indentation",
         "title": "Paragraph wrapping drops first-line indentation",
+        "ambiguity": {
+          "k": 2,
+          "valid": 2,
+          "passed": 2,
+          "minPass": 1,
+          "refined": false,
+          "passedGate": true,
+          "earlyDifficultyRate": 1.0,
+          "samples": [
+            {
+              "slot": 1,
+              "temperature": 0.2,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            },
+            {
+              "slot": 2,
+              "temperature": 0.5,
+              "applied": true,
+              "p2pOk": true,
+              "f2pAllPassed": true,
+              "error": null
+            }
+          ]
+        },
         "proposedSymbols": [],
         "targetModules": [
           "src/click/formatting.py"
@@ -4867,7 +5535,7 @@ export const FACTORY_RUNS: FactoryRun[] = [
 ];
 
 export const FACTORY_SCORECARD: FactoryScorecard | null = {
-  "recordedAt": "2026-12-04T09:25:20.285515+00:00",
+  "recordedAt": "2026-12-04T09:55:03.670420+00:00",
   "proposedCount": 91,
   "acceptedCount": 14,
   "yield": 0.1538,

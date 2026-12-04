@@ -1,51 +1,47 @@
 # ForgeBench Solution Deck Outline (<= 6 Slides, PDF <= 5 MB)
 
-> **Status:** W7 Prep (CP1). Ready to paste onto the **official Innodata deck template** once downloaded by the owner. Final W8–W12 orchestration stats and any cut disclosures will be frozen on **6 Dec 08:00 IST**.
+> **Status:** Feature Freeze (W12). Final verified 19-task, multi-type orchestration numbers ready to paste onto the **official Innodata deck template**.
 
 ---
 
 ## Slide 1 — Problem & One-Line Solution
-- **Title:** ForgeBench — Multi-Repo Coding Task Factory for RLVR
+- **Title:** ForgeBench — Multi-Repo, Multi-Type Coding Task Factory for RLVR
 - **Track:** Innodata AI Hackathon 2026 — Challenge 01: Coding Task Factory
-- **Problem:** Frontier coding benchmarks saturate and leak via memorized GitHub PRs, underspecified prompts, and solution-coupled tests.
-- **Solution:** A profile-driven, contamination-checked task factory (`RepoCartographer` → Head 0 → Blind Head A ‖ Head B → Deterministic Gates + Docker Harbor `v0.25.0` Seal) that ships verified feature tasks across multiple Python repositories with full rejection ledgers.
+- **Problem:** Frontier coding benchmarks saturate and leak via memorized GitHub PRs, underspecified business prompts, and solution-coupled tests.
+- **Solution:** A governed, profile-driven task factory (`Router → Specialists [MiniMax Author] → Deterministic Gates [Veto P1] → Calibrated Judge [Gemini/Panel] → Harbor v0.25.0 Seal`) producing fresh **feature** and procedural **bugfix** tasks across multiple Python repositories with full rejection ledgers.
 
 ## Slide 2 — Factory Loop & Orchestration Architecture
-- **Diagram:** `AST Cartographer` → `Head 0 (FeatureContract)` → `Contract Gates (additive, main-branch guard, dedupe, no-leak)` → `Blind Head A (edit blocks, no tests) ‖ Blind Head B (pytest F2P, no patch)` → `nop 0.0 / oracle 1.0 agreement` → `Seal Gates` → `harbor_tasks/<slug>/`.
-- **Anti-Coupling Design:** Head A never sees tests; Head B never sees the patch. Code decides acceptance—not the author LLM.
-- **W8–W12 Orchestration Slot (frozen at 6 Dec 08:00):** Business-language `request` mode → Router → Feature / Bugfix / Refactor specialists → Deterministic Gates (veto) → Grounded & Calibrated Judge (`P1–P15` policy table) → Human Review Queue (`review.json` + `resume`).
+- **Diagram:** `Business Request / Mining Slot` → `Router (Gemini, thinking=low)` → `Feature / Bugfix / Refactor Specialist (MiniMax-M3 author: Head 0 → Blind Head A ‖ Head B)` → `Deterministic Gates (P1 Veto: nop/oracle, P2P, F2P, mutants, leak, blackbox, ambiguity, novelty)` → `Calibrated Judge (Gemini, P1–P15)` → `Human Review Queue (review.json + resume)` → `harbor_tasks/<slug>/`.
+- **Anti-Coupling & Governance:** Blind heads never cross-see patch vs. tests (`29` runs, `43` checks, `0` blindness violations); deterministic gates always veto (`cannot be overridden by Judge or human`); hash-chained ledgers replay offline via `request --simulate`.
 
 ## Slide 3 — Deterministic Validation & Tamper-Resistant Gates
-- **5-Gate Harbor Seal (`harbor==0.25.0`, `no-network`, `separate` verifier):**
+- **Multi-Gate Harbor Seal (`harbor==0.25.0`, `no-network`, `separate` verifier):**
   1. `harbor lint` schema check (`schema_version = "1.4"`).
-  2. `3×` baseline P2P stability lock + SHA-256 checksums (`2434` tests on `click@8.5.1`, `1192` tests on `marshmallow@4.4.0`).
-  3. Tamper-resistant `tests/grade.py`: rejects symlinks, shadowing `pytest.py`, new `conftest.py`, `pytest11` plugins, and tampered `.egg-info`; `3/3` Docker exploit probes score `0.0`.
-  4. AST mutation testing: up to 12 type-interleaved mutants per task, requiring `>= 3` killed.
-  5. **Repeatability Proof (`scripts/repeatability.py`):** `3×` Docker `nop` (`0.0`) & `3×` Docker `oracle` (`1.0`) across all 12 tasks (`72/72` runs, `0.000` reward variance) + identical SHA-256 directory trees across repeated non-live `generate` runs.
+  2. `3×` baseline P2P stability lock + SHA-256 checksums (`2,434` tests on `click@8.5.1`, `1,192` tests on `marshmallow@4.4.0`).
+  3. History-scrubbed `environment/base.patch` (`bugfix`) + tamper-resistant `tests/grade.py` (`3/3` Docker exploit probes score `0.0`; `4/4` `probe_bugfix_leaks.sh` PASS).
+  4. AST mutation testing (`>= 3` patch mutants killed for `feature`; `>= 3` helper mutants killed by P2P for `refactor`) + ambiguity gate (`k=2`/`k=3` blind solvers).
+  5. **Repeatability Proof (`scripts/repeatability.py`):** `3×` Docker `nop` (`0.0`) & `3×` Docker `oracle` (`1.0`) across all **19 tasks** (`114/114` Docker runs, `0.000` reward variance) + identical SHA-256 packaging trees (`d1a76e21cf09`).
 
-## Slide 4 — Meaningful Variation, Orthogonality & Real Difficulty
-- **Variation Coverage:** **12 Harbor tasks** (`7` factory-generated + `5` curated baseline):
-  - `pallets/click@8.5.1`: **10 tasks** covering **5/5** frozen dimensions (`constraints`, `param_types`, `formatting`, `lifecycle`, `testing`), with **5/5** dimensions covered by model-generated tasks.
-  - `marshmallow-code/marshmallow@4.4.0`: **2 factory-generated tasks** across 2 dimensions (`formatting`, `constraints`; `10/10` and `12/12` mutants killed).
-- **Behavioral Orthogonality (`scripts/orthogonality.py`):** `12/12` diagonal full pass, **`0/588` off-diagonal F2P passes** (`0.0%` across `92` same-repo pairs), `0/76` base-commit control.
-- **Upstream Contamination (`scripts/contamination_search.py`):** **`0` GitHub issue/PR hits** across all **7 generated tasks** (`5` click + `2` marshmallow).
-- **Real Difficulty Spread (`v3-edit-blocks` eval, `MiniMax-M3.1-Flash`):** `4 reject · 5 easy · 1 medium · 2 hard` (`0/2` hard format-limited; patch-apply rate jumped `40.0%` → `80.6%`, solve rate `24.0%` → `63.9%`).
+## Slide 4 — Variation Coverage, Orthogonality & Real Difficulty
+- **Variation Matrix (`seed/evidence/variation.json` — `19` tasks across `14` cells):**
+  - `pallets/click@8.5.1` (`13` tasks): `5` curated + `6` generated `feature` + `2` procedural `bugfix` (covering `5/5` dimensions).
+  - `marshmallow-code/marshmallow@4.4.0` (`6` tasks): `4` generated `feature` + `2` procedural `bugfix`.
+  - Styles & Types: `15 feature` · `4 bugfix` | `12 technical` · `7 business`.
+- **Behavioral Orthogonality (`scripts/orthogonality.py`):** `19/19` diagonal full pass, **`0/799` off-diagonal F2P passes** (`0.0%` across `126` same-repo pairs), `0/106` base control.
+- **Upstream Contamination (`scripts/contamination_search.py`):** **`0` GitHub issue/PR hits** across all **14 generated tasks**.
+- **Real Difficulty Spread (`19/19` evaluated, `v3-edit-blocks`):** `6 reject · 5 easy · 1 medium · 7 hard` — `feature` (`15/15`): `6R/5E/1M/3H` (`0/3` hard format-limited); `bugfix` (`4/4`): `0R/0E/0M/4H` (`4/4` format-limited in 1-shot mode against symptom-only bug reports + `base.patch`).
 
-## Slide 5 — Two-Repo Reusability & Honest Factory Ledger
-- **Profile-Driven Reusability (`backend/factory/profiles/`):** Zero hardcoded repo logic in the factory loop; `RepoProfile` parameterizes clone path, upstream branch, `srcRoot`, `extraTestDeps`, and dimension targets.
-- **Recorded Live Factory Runs (`MiniMax-M3`, `reasoning_effort=medium`):**
-  - `pallets/click@8.5.1` (2 runs): `13 proposed → 5 accepted` (`$2.80` total, `$0.56` / accepted task).
-  - `marshmallow-code/marshmallow@4.4.0` (3 runs): `16 proposed → 2 accepted` (`$2.25` total, `$1.12` / accepted task; 1 post-seal placeholder-email disqualification that added `_PLACEHOLDER_RE`).
-  - **Combined Factory Synthesis Total:** `29 proposed → 7 accepted` across 5 runs (`$5.04` total, `$0.72` per accepted task; tracked in `seed/demo-data.json` `factoryRuns[]`).
-- **W8–W12 Multi-Task-Type Ledger Slot:** (Populate at 6 Dec 08:00 freeze with business-language request mode, bug-fix, refactor, and Judge calibration metrics.)
+## Slide 5 — Two-Repo Factory Scorecard & Honest Tier 2 Disclosures
+- **Aggregate Scorecard (`seed/evidence/factory-scorecard.json`, `31` runs):** `91 proposed → 14 accepted` (`15.38%` yield; `$13.64` total = `$12.30` MiniMax + `$1.34` Gemini + `$0.00` Groq):
+  - `feature`: `64 → 10` (`15.62%`, including `3` W9 `business` tasks passing ambiguity + black-box gates)
+  - `bugfix`: `13 → 4` (`30.77%`, `3 escaped` + `1 ci_red`, `$0.43` MiniMax)
+  - `refactor`: `14 → 0` across `6` live runs (`$1.9617 / $2.00` sub-cap) — **disclosed Tier 2 cut**: `4` candidates passed deterministic + F2P + helper-P2P mutations (`8/10`, `8/8`) + Docker Harbor `0.0/1.0` + `2/2` ambiguity, vetoed at Policy `P10`/`P12` Judge review; stopped cleanly at sub-cap without touching the `$1.50` reserve buffer.
+- **Calibrations (`gemini-3.8-flash`):** Router `--route-only` `12/12` raw / `11/12` final; Judge `feature` `recall=0.9375, clean=0.50 -> advisory`; `bugfix` `recall=0.75, clean=0.50 -> advisory`.
 
-## Slide 6 — How to Run It & AI Tooling Disclosure
+## Slide 6 — How to Run It & AI Tooling Attribution
 - **3-Command Quickstart:**
-  1. `git clone https://github.com/r-rai/forgebench.git && cd forgebench`
+  1. `git clone https://github.com/r-rai/forgebench.git && cd forgebench && cp .env.example .env`
   2. `.venv/bin/python -m backend.cli validate --profile click --harbor` (and `--profile marshmallow`)
   3. `.venv/bin/uvicorn backend.app.main:app --port 8000` (zero-login Studio + one-click `Demo Mode` + Harbor `.zip` export)
-- **Live Links:** GitHub repo, Hugging Face Spaces Demo URL, and 120s Demo Video URL (verified at freeze).
-- **Honest AI Tool & Model Disclosure:**
-  - `MiniMax-M3` / `MiniMax-M3.1-Flash`: factory authoring (`Head 0/A/B`) & candidate evaluation.
-  - `Gemini` (`gemini-3.8-flash`) / `Groq`: W8–W12 checking roles (Router, ambiguity solvers, calibrated Judge) — populated per final freeze state.
-  - `Harbor v0.25.0`, `FastAPI`, `React 19 + Vite`, `Google Antigravity`, `Claude Code`.
+- **Live Links:** `https://github.com/r-rai/forgebench` (push at release) · Studio (`127.0.0.1:8000`) · 120s Demo Video (`6 Dec 12:00 IST`).
+- **Honest AI Tool & Model Disclosure:** `MiniMax-M3` (sole factory author) · `MiniMax-M3.1-Flash` & `MiniMax-M4` (candidate evals) · `Gemini gemini-3.8-flash` (Router, blind solvers, calibrated Judge) · `Groq` free tier (panel fallback, `$0.00`) · `Harbor v0.25.0`, `FastAPI`, `React 19 + Vite`, `Google Antigravity`, `Claude Code`.
