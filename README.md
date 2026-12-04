@@ -29,7 +29,7 @@ flowchart LR
 | :--- | :--- |
 | "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `31` recorded factory runs: `91` proposals → `14` accepted, with every rejection reason in a ledger. |
 | Task anatomy: requirement + reference code + tests | `instruction.md`, `solution/feature.patch`, and `tests/` (`test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`) in every Harbor package |
-| Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `114/114` repeat runs with `0.000` variance |
+| Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `114/114` repeat runs with `0.000` variance ([per-task evidence](docs/VALIDATION-EVIDENCE.md)) |
 | Meaningful variation, not cosmetic (a "Black Friday" vs. "Christmas" banner is weak) | `5` behaviour dimensions mapped to different modules, a novelty gate (AST Jaccard `< 0.45`), and a cross-task check: `0/799` off-diagonal F2P passes, so no task's tests are satisfied by another task's solution |
 | Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `43` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
 
@@ -67,7 +67,7 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 ```
 *(Optional CLI validation: `.venv/bin/python -m backend.cli validate --profile click --harbor`, or `--profile marshmallow`.)*
 
-**Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
+**Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Validation Evidence](docs/VALIDATION-EVIDENCE.md) · [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
 
 ## Verified Studio Screenshots
 
