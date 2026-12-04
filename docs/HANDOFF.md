@@ -22,6 +22,10 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Verified OK:** Docker nop `0.0`/oracle `1.0` re-run by Claude on 3 tasks (2 bugfix + `marshmallow-semver-validator`); click `8.5.1` / marshmallow `4.4.0` tags match the pinned SHAs; `base.patch` is applied, deleted and the git history reset in the image; `25/26` v2 ledgers replay exactly; Studio has `0` console errors; 1 request-mode task sealed end to end.
 - **Resolved R1–R8:** All 8 items fixed across separate commits (`R1`–`R8`): on-demand `.cache/` clone + `simplejson`, fresh-clone README Quickstart, fail-closed `P1` `gates_not_run`, bugfix `revise_skipped` -> `P10` escalate + `review.json` + `"Escalated / not completed"`, 31-run Scorecard Studio headline, 26-ledger replay suite (`25` exact + `1` disclosed `P13->P10`), complete README Disclosed Cuts, and `task.toml` difficulty/`saturated` tags + bugfix `"Fix the bug"` footers + Docker/SHA refresh.
 
+## Finale Backlog (owner, 4 Dec: only if selected for the finale; do NOT start before submission)
+- **B1 Judge score spread:** The Judge's 1–5 scale works almost as pass/fail. `66/84` scores across all `15` Judge calls are `5`; `5/7` accepted items got `5` on all six criteria (the other 2 had some `4`s), so the Studio shows "Judge 5.0" on nearly everything. Calibration has only `4` clean items, and the Judge accepted `2` (`cleanAcceptRate 0.50`, hence advisory). Plan: anchored rubric (5 = exceptional, with a written example per score), a larger calibration set with ≥10 clean items, a score histogram in `judge-calibration.json`, and moving P9 to `enforce` once `cleanAcceptRate ≥ 0.75`. Needs new Gemini spend: get an owner budget line first.
+- **B2 Demo stream:** `/api/factory/generate/stream` still replays the 5 legacy stages; for the finale, show Router → Specialist → Gates → Judge → Policy from a recorded v2 ledger (`request --simulate`).
+
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - None currently.
 
