@@ -47,5 +47,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | `opus` | H5 hybrid-memory spec + S12 Flash final-run plan | S |
 | Submit | `opus` | S12 review of `d1be2c5` (gates/audit/distill green) + P15 quote-match fix, `review.json` merge/restore, parity correction | M |
 | Submit | `opus` | Deck refresh to S12 numbers + relabelled/re-rendered `docs/deck` diagrams | S |
+| Submit | `opus` | Repo sanity (history secret scan, `VERIFY_SUBMIT` green), MIT `LICENSE`, first push to GitHub | S |
 
 DEVELOPMENT FROZEN — only deck, video and P0 fixes from here.
