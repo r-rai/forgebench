@@ -29,7 +29,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **B1 Judge score spread:** Anchored 1–5 rubric, >=10 clean calibration items, move `P9` to `enforce` at `cleanAcceptRate >= 0.75`.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- None currently (5 Dec P0 settled cleanly across commits `3e4eadc`, `6259252`, `14b622c`).
+- **S11 M4 click re-run (owner, 5 Dec):** Antigravity follows [`docs/S11-RERUN-REQUEST.md`](S11-RERUN-REQUEST.md): code fixes 1.1–1.8 (incl. advisory Gemini Decision 1 grounding pre-check), then the re-run. **Owner first:** top up MiniMax (S10 `req-02` hit a "Token Plan usage limit" 429).
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -43,3 +43,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Pivot | — | `opus` | `TASK-TYPES-PLAN`, `ORCHESTRATION-PLAN` v1.0 → v1.2 (Gemini `$10` cap) | M×4, S×2 |
 | Freeze | — | `opus` | E2E review of `d0c2320` (R1–R8) + judge audit of `dcf63bb` (read-only) | M×2 |
 | Submit | — | `opus` | Filled 13-slide deck template, drew diagrams, set 5 click submission features, wrote `SUBMISSION-RUN-REQUEST` | M |
+| Submit | — | `opus` | Review of S10 merge `501b5e6` (gates green, 4 P2s) + `S11-RERUN-REQUEST` | M |
