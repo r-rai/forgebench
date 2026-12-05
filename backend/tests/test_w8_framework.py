@@ -311,3 +311,90 @@ def test_synthesize_contract_blind_2x2_cross_pair(monkeypatch) -> None:
     assert res.feature_patch == "patch_a1"
     assert res.test_feature_py == "tests_b2"
     assert res.live_rounds[-1].get("crossPair") is True
+
+
+def test_s11_blind_solver_format_repair_retry_with_edit_blocks(monkeypatch) -> None:
+    from backend.factory.providers import ProviderCallResult
+    from backend.factory.synthesizer import BlindDualHeadSynthesizer
+
+    synth = BlindDualHeadSynthesizer()
+    bp = BLUEPRINTS["constraints"]
+    contract = bp.contract.model_copy(update={"instruction_style": "business"})
+
+    no_blocks_resp = ProviderCallResult(
+        ok=True,
+        provider="gemini",
+        model="gemini-3.8-flash",
+        content="Here is my explanation of the change without edit blocks.",
+        prompt_tokens=1000,
+        completion_tokens=100,
+        cached_tokens=20,
+        cost_usd=0.002,
+        latency_ms=80,
+    )
+    edit_blocks_resp = ProviderCallResult(
+        ok=True,
+        provider="gemini",
+        model="gemini-3.8-flash",
+        content=(
+            "FILE: src/click/core.py\n"
+            "<<<<<<< SEARCH\n"
+            "class Group(Command):\n"
+            "=======\n"
+            "class Group(Command):\n"
+            "    pass\n"
+            ">>>>>>> REPLACE\n"
+        ),
+        prompt_tokens=1200,
+        completion_tokens=150,
+        cached_tokens=30,
+        cost_usd=0.003,
+        latency_ms=90,
+    )
+    calls_by_slot: dict[int, list[dict]] = {0: [], 1: [], 2: []}
+
+    class _FakeReg:
+        def call_role(self, role: str, messages: list[dict[str, str]], **kwargs):
+            # Slot 0 needs format repair; slots 1 & 2 succeed immediately
+            if kwargs["temperature"] == 0.2:
+                calls_by_slot[0].append(kwargs)
+                return no_blocks_resp if len(calls_by_slot[0]) == 1 else edit_blocks_resp
+            slot = 1 if kwargs["temperature"] == 0.5 else 2
+            calls_by_slot[slot].append(kwargs)
+            return edit_blocks_resp
+
+    class _FakeOra:
+        reward = 1.0
+        f2p_passed = len(bp.fail_to_pass)
+        f2p_total = len(bp.fail_to_pass)
+        p2p_ok = True
+        f2p_results = {n: True for n in bp.fail_to_pass}
+
+    monkeypatch.setattr(synth, "_apply_edit_blocks_in_worktree", lambda *a, **kw: ("diff --git a/x b/x\n", None))
+    monkeypatch.setattr(synth.verifier, "evaluate_patch_in_worktree", lambda *a, **kw: _FakeOra())
+
+    reg = _FakeReg()
+    amb = run_ambiguity_gate(
+        lambda _idx, temp, c: synth.run_blind_solver_sample(
+            c,
+            temperature=temp,
+            provider_registry=reg,
+            p2p_files=[],
+            p2p_checksums={},
+            test_feature_py=bp.test_feature_py,
+            fail_to_pass=bp.fail_to_pass,
+        ),
+        contract,
+        max_concurrency=1,
+    )
+    # Slot 0 used 1 internal format-repair retry (json_mode=False) and was NOT double-retried by run_ambiguity_gate
+    assert len(calls_by_slot[0]) == 2
+    assert calls_by_slot[0][0]["json_mode"] is True
+    assert calls_by_slot[0][1]["json_mode"] is False
+    assert amb.valid == 3
+    assert amb.passed == 3
+    assert amb.passed_gate is True
+    assert amb.sample_results[0]["formatRepairUsed"] is True
+    assert amb.sample_results[0]["promptTokens"] == 2200
+    assert amb.sample_results[0]["completionTokens"] == 250
+    assert amb.sample_results[0]["cachedTokens"] == 50

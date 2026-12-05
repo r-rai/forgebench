@@ -242,6 +242,9 @@ def test_m4_pricing_all_three_paths_with_cached_tokens(monkeypatch) -> None:
     monkeypatch.delenv("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", raising=False)
     monkeypatch.delenv("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", raising=False)
     monkeypatch.delenv("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_M4_PRICE_INPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_M4_PRICE_OUTPUT_PER_MTOK", raising=False)
+    monkeypatch.delenv("MINIMAX_M4_PRICE_CACHED_INPUT_PER_MTOK", raising=False)
 
     # Path 1: providers.py (ProviderRegistry)
     reg = ProviderRegistry(
@@ -689,3 +692,163 @@ def test_demo_mode_starts_with_zero_keys(monkeypatch) -> None:
     )
     assert r_gen.status_code == 200
     assert r_gen.json()["fallbackUsed"] is True
+
+
+def test_s11_env_example_separates_m3_and_m4_prices(monkeypatch) -> None:
+    import pathlib
+
+    from backend import cli as cli_mod
+    from backend.factory.synthesizer import estimate_synth_cost_usd
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    env_vars: dict[str, str] = {}
+    for raw in (root / ".env.example").read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        env_vars[k.strip()] = v.strip().strip('"').strip("'")
+        monkeypatch.setenv(k.strip(), env_vars[k.strip()])
+
+    reg = ProviderRegistry(modes=load_modes(), env=env_vars)
+    assert reg.estimate_provider_cost("minimax", 1_000_000, 0, model="MiniMax-M3") == pytest.approx(0.30)
+    assert reg.estimate_provider_cost("minimax", 1_000_000, 0, model="MiniMax-M4") == pytest.approx(0.80)
+
+    assert estimate_synth_cost_usd(1_000_000, 0, model="MiniMax-M3") == pytest.approx(0.30)
+    assert estimate_synth_cost_usd(1_000_000, 0, model="MiniMax-M4") == pytest.approx(0.80)
+
+    m3_rep = cli_mod._render_eval_report(
+        [{"slug": "s-m3", "evalModel": "MiniMax-M3", "validation": {"p2pTotal": 1}, "evalMatrix": []}]
+    )
+    m4_rep = cli_mod._render_eval_report(
+        [{"slug": "s-m4", "evalModel": "MiniMax-M4", "validation": {"p2pTotal": 1}, "evalMatrix": []}]
+    )
+    assert "$0.30 / 1M input" in m3_rep
+    assert "$0.80 / 1M input" in m4_rep
+
+
+def test_s11_llm_provider_minimax_matches_unset() -> None:
+    modes = load_modes()
+    cal = {"providers": {"gemini": {"byType": {"feature": {"recall": 0.9, "cleanAcceptRate": 0.9}}}}}
+    base_env = {
+        "MINIMAX_API_KEY": "mm-test",
+        "GEMINI_API_KEY": "gm-test",
+        "GEMINI_MODEL_ID": "gemini-3.8-flash",
+    }
+    explicit_env = {**base_env, "LLM_PROVIDER": "minimax"}
+
+    assert resolve_env_provider("router", explicit_env) is None
+    assert resolve_env_provider("judge", explicit_env) is None
+
+    reg_unset = ProviderRegistry(modes=modes, env=base_env, calibration=cal)
+    reg_minimax = ProviderRegistry(modes=modes, env=explicit_env, calibration=cal)
+    assert reg_minimax.resolve_role_chain("router") == ["gemini", "minimax"]
+    assert reg_minimax.resolve_role_chain("judge") == reg_unset.resolve_role_chain("judge")
+
+    reg_unset_uncal = ProviderRegistry(modes=modes, env=base_env)
+    reg_minimax_uncal = ProviderRegistry(modes=modes, env=explicit_env)
+    assert reg_minimax_uncal.resolve_role_chain("judge") == reg_unset_uncal.resolve_role_chain("judge")
+
+
+def test_s11_minimax_529_retries_and_429_stops_batch(monkeypatch, tmp_path) -> None:
+    import json
+    from types import SimpleNamespace
+
+    import backend.cli as cli_mod
+    from backend.factory.blueprints import BLUEPRINTS
+    from backend.factory.profile import load_profile
+    from backend.factory.providers import MiniMaxRetryClient, call_with_minimax_retry
+
+    class _StatusError(Exception):
+        def __init__(self, msg: str, status_code: int) -> None:
+            super().__init__(msg)
+            self.status_code = status_code
+
+    # 1. 529 retries twice with ~15s and ~45s and then succeeds
+    sleeps: list[float] = []
+    attempts = {"n": 0}
+
+    def _flaky_529(**kwargs):
+        attempts["n"] += 1
+        if attempts["n"] <= 2:
+            raise _StatusError(
+                "Error code: 529 - The server cluster is currently under high load.", 529
+            )
+        return _fake_resp('{"ok": true}', p_tok=500, c_tok=100)
+
+    reg = ProviderRegistry(
+        modes=load_modes(),
+        env={"MINIMAX_API_KEY": "mm-test", "MINIMAX_SYNTH_MODEL": "MiniMax-M4"},
+        sleep_fn=sleeps.append,
+        client_factory=lambda *_: _FakeClient(_flaky_529),
+    )
+    res = reg.call_role("head0", [{"role": "user", "content": "propose"}])
+    assert res.ok is True
+    assert res.retries == 2
+    assert len(sleeps) == 2
+    assert 12.0 <= sleeps[0] <= 18.0
+    assert 38.0 <= sleeps[1] <= 52.0
+
+    # 2. 429 Token Plan / usage limit never retries and stops _cmd_generate_propose batch
+    sleeps_429: list[float] = []
+    prop_calls = {"n": 0}
+
+    def _always_429(**kwargs):
+        prop_calls["n"] += 1
+        raise _StatusError(
+            "Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits. (2056)",
+            429,
+        )
+
+    retry_client = MiniMaxRetryClient(_FakeClient(_always_429), sleep_fn=sleeps_429.append)
+    with pytest.raises(Exception, match="Token Plan"):
+        call_with_minimax_retry(lambda: _always_429(), sleep_fn=sleeps_429.append)
+    assert sleeps_429 == []
+    prop_calls["n"] = 0
+
+    monkeypatch.setenv("MINIMAX_API_KEY", "mm-test")
+    monkeypatch.setenv("MINIMAX_SYNTH_MODEL", "MiniMax-M4")
+    from backend.factory.synthesizer import BlindDualHeadSynthesizer
+    from backend.factory.cartographer import RepoCartographer
+
+    prof = load_profile("click")
+    cart = RepoCartographer(profile=prof)
+    synth = BlindDualHeadSynthesizer(cartographer=cart, profile=prof)
+    monkeypatch.setattr(synth, "_build_client", lambda role="head0": retry_client)
+
+    out_ledger = tmp_path / "m4-429.json"
+    args = cli_mod.build_parser().parse_args(
+        [
+            "generate",
+            "--profile",
+            "click",
+            "--propose",
+            "3",
+            "--live",
+            "--orchestrated",
+            "--model",
+            "MiniMax-M4",
+            "--ledger-out",
+            str(out_ledger),
+        ]
+    )
+    rc = cli_mod._cmd_generate_propose(
+        args,
+        output_dir=tmp_path / "tasks",
+        cartographer=cart,
+        verifier=SimpleNamespace(repo_path=cart.repo_path, base_commit=prof.base_commit),
+        synthesizer=synth,
+        packager=SimpleNamespace(),
+        p2p_files=["tests/test_basic.py"],
+        p2p_checksums={"tests/test_basic.py": "abc"},
+        integrity={"p2p_expected_passed": 1},
+    )
+    assert rc == 1
+    assert sleeps_429 == []
+    assert prop_calls["n"] == 1
+    written = json.loads(out_ledger.read_text(encoding="utf-8"))
+    assert len(written["entries"]) == 1
+    assert written["entries"][0]["retries"] == 0
+    head0_ev = [e for e in written["events"] if e.get("agent") == "head0"][0]
+    assert head0_ev["retries"] == 0
+    assert head0_ev["model"] == "MiniMax-M4"

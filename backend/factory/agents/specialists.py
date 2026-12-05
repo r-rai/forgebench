@@ -34,6 +34,44 @@ class Candidate:
     completion_tokens: int = 0
     cached_tokens: int = 0
     error: str | None = None
+    model_used: str = ""
+    retries: int = 0
+    quota_exhausted: bool = False
+
+
+def _format_feedback_for_heads(feedback: list[dict[str, Any]] | None) -> tuple[str, str]:
+    """Build blind-safe names-only Head A feedback and grounding/coverage Head B feedback."""
+    items = [fb for fb in (feedback or []) if isinstance(fb, dict)]
+    ha_parts: list[str] = []
+    hb_lines: list[str] = []
+    ungrounded_tests: list[str] = []
+    untested_reqs: list[str] = []
+    for fb in items:
+        target = str(fb.get("target") or "")
+        crit = str(fb.get("criterion") or "")
+        test_name = str(fb.get("test") or "").split("::")[-1].strip()
+        quote = str(fb.get("quote") or "").strip()
+        issue = str(fb.get("issue") or "").strip()
+        if target == "headA":
+            ha_parts.append(f"{crit} ({test_name})")
+        elif target == "headB" or crit == "traceability":
+            if test_name:
+                ungrounded_tests.append(test_name)
+            if quote and quote.upper().startswith(("AC", "REQ")):
+                untested_reqs.append(quote)
+            if issue:
+                hb_lines.append(f"- {issue}")
+    if ungrounded_tests:
+        uniq_tests = sorted(set(ungrounded_tests))
+        hb_lines.insert(
+            0,
+            "Ungrounded tests (drop any assertion not explicitly stated in the instruction): "
+            + ", ".join(uniq_tests),
+        )
+    if untested_reqs:
+        uniq_reqs = sorted(set(untested_reqs))
+        hb_lines.append("Uncovered requirements to cover explicitly: " + ", ".join(uniq_reqs))
+    return "; ".join(ha_parts), "\n".join(dict.fromkeys(hb_lines))
 
 
 class Specialist(ABC):
@@ -72,7 +110,13 @@ class FeatureSpecialist(Specialist):
         )
 
     def build(self, brief: dict[str, Any], feedback: list[dict[str, Any]] | None = None) -> Candidate:
+        if brief.get("model_override") is not None:
+            self._last_model_override = brief.get("model_override")
+        if brief.get("reasoning_effort") is not None:
+            self._last_reasoning_effort = brief.get("reasoning_effort")
         contract: FeatureContract | None = brief.get("contract")
+        prop_retries = 0
+        prop_quota = False
         if contract is None:
             dimension = brief.get("dimension")
             if not dimension:
@@ -105,23 +149,24 @@ class FeatureSpecialist(Specialist):
                     completion_tokens=prop.completion_tokens,
                     cached_tokens=prop.cached_tokens,
                     error=prop.rejection_reason or "Head 0 failed",
+                    model_used=prop.model_used,
+                    retries=prop.retries,
+                    quota_exhausted=prop.quota_exhausted,
                 )
             contract = prop.contract
             prop_cost = prop.cost_usd
             prop_in = prop.prompt_tokens
             prop_out = prop.completion_tokens
             prop_cached = prop.cached_tokens
+            prop_retries = prop.retries
+            prop_quota = prop.quota_exhausted
         else:
             prop_cost = 0.0
             prop_in = 0
             prop_out = 0
             prop_cached = 0
 
-        fb_names = "; ".join(
-            f"{fb.get('criterion', '')} ({fb.get('test', '')})"
-            for fb in (feedback or [])
-            if isinstance(fb, dict) and fb.get("target") == "headA"
-        )
+        fb_names, head_b_fb = _format_feedback_for_heads(feedback)
         if brief.get("p2p_files") is not None:
             self._last_p2p_files = brief.get("p2p_files")
             self._last_p2p_checksums = brief.get("p2p_checksums")
@@ -135,6 +180,7 @@ class FeatureSpecialist(Specialist):
             p2p_files=brief.get("p2p_files"),
             p2p_checksums=brief.get("p2p_checksums"),
             judge_feedback_names=fb_names,
+            head_b_feedback=head_b_fb,
         )
         ok = synth.accepted or (brief.get("demo_mode") and bool(synth.feature_patch))
         return Candidate(
@@ -150,6 +196,9 @@ class FeatureSpecialist(Specialist):
             completion_tokens=prop_out + synth.total_completion_tokens,
             cached_tokens=prop_cached + synth.total_cached_tokens,
             error=synth.rejection_reason,
+            model_used=synth.model_used,
+            retries=prop_retries + synth.retries,
+            quota_exhausted=prop_quota or synth.quota_exhausted,
         )
 
     def revise(self, candidate: Candidate, feedback_items: list[dict[str, Any]]) -> Candidate:
@@ -159,6 +208,10 @@ class FeatureSpecialist(Specialist):
         if getattr(self, "_last_p2p_files", None) is not None:
             brief["p2p_files"] = self._last_p2p_files
             brief["p2p_checksums"] = getattr(self, "_last_p2p_checksums", None)
+        if getattr(self, "_last_model_override", None) is not None:
+            brief["model_override"] = self._last_model_override
+        if getattr(self, "_last_reasoning_effort", None) is not None:
+            brief["reasoning_effort"] = self._last_reasoning_effort
         return self.build(brief, feedback=feedback_items)
 
     def precondition(self, candidate: Candidate) -> ProbeResult:
@@ -301,10 +354,16 @@ class RefactorSpecialist(Specialist):
     def build(self, brief: dict[str, Any], feedback: list[dict[str, Any]] | None = None) -> Candidate:
         from backend.factory.tasktypes.smells import detect_smells  # noqa: PLC0415
 
+        if brief.get("model_override") is not None:
+            self._last_model_override = brief.get("model_override")
+        if brief.get("reasoning_effort") is not None:
+            self._last_reasoning_effort = brief.get("reasoning_effort")
         contract: FeatureContract | None = brief.get("contract")
         prop_cost = 0.0
         prop_in = 0
         prop_out = 0
+        prop_retries = 0
+        prop_quota = False
 
         if contract is None:
             dimension = brief.get("dimension")
@@ -340,6 +399,8 @@ class RefactorSpecialist(Specialist):
             prop = self.synthesizer.propose_contract(
                 dimension,
                 existing_contracts=brief.get("existing_contracts") or [],
+                model_override=brief.get("model_override"),
+                reasoning_effort=brief.get("reasoning_effort"),
                 negative_feedback=feedback,
                 instruction_style=brief.get("instructionStyle") or "technical",
                 request_context=brief.get("router_brief") or brief.get("text") or None,
@@ -354,17 +415,18 @@ class RefactorSpecialist(Specialist):
                     prompt_tokens=prop.prompt_tokens,
                     completion_tokens=prop.completion_tokens,
                     error=prop.rejection_reason or "Head 0 refactor proposal failed",
+                    model_used=prop.model_used,
+                    retries=prop.retries,
+                    quota_exhausted=prop.quota_exhausted,
                 )
             contract = prop.contract
             prop_cost = prop.cost_usd
             prop_in = prop.prompt_tokens
             prop_out = prop.completion_tokens
+            prop_retries = prop.retries
+            prop_quota = prop.quota_exhausted
 
-        fb_names = "; ".join(
-            f"{fb.get('criterion', '')} ({fb.get('test', '')})"
-            for fb in (feedback or [])
-            if isinstance(fb, dict) and fb.get("target") == "headA"
-        )
+        fb_names, head_b_fb = _format_feedback_for_heads(feedback)
         if brief.get("p2p_files") is not None:
             self._last_p2p_files = brief.get("p2p_files")
             self._last_p2p_checksums = brief.get("p2p_checksums")
@@ -374,9 +436,12 @@ class RefactorSpecialist(Specialist):
             blueprint=brief.get("blueprint"),
             demo_mode=bool(brief.get("demo_mode", False)),
             peer_tasks=brief.get("peer_tasks"),
+            model_override=brief.get("model_override"),
+            reasoning_effort=brief.get("reasoning_effort"),
             p2p_files=brief.get("p2p_files"),
             p2p_checksums=brief.get("p2p_checksums"),
             judge_feedback_names=fb_names,
+            head_b_feedback=head_b_fb,
         )
         ok = synth.accepted or (brief.get("demo_mode") and bool(synth.feature_patch))
         return Candidate(
@@ -391,6 +456,9 @@ class RefactorSpecialist(Specialist):
             prompt_tokens=prop_in + synth.total_prompt_tokens,
             completion_tokens=prop_out + synth.total_completion_tokens,
             error=synth.rejection_reason,
+            model_used=synth.model_used,
+            retries=prop_retries + synth.retries,
+            quota_exhausted=prop_quota or synth.quota_exhausted,
         )
 
     def revise(self, candidate: Candidate, feedback_items: list[dict[str, Any]]) -> Candidate:
@@ -400,6 +468,10 @@ class RefactorSpecialist(Specialist):
         if getattr(self, "_last_p2p_files", None) is not None:
             brief["p2p_files"] = self._last_p2p_files
             brief["p2p_checksums"] = getattr(self, "_last_p2p_checksums", None)
+        if getattr(self, "_last_model_override", None) is not None:
+            brief["model_override"] = self._last_model_override
+        if getattr(self, "_last_reasoning_effort", None) is not None:
+            brief["reasoning_effort"] = self._last_reasoning_effort
         return self.build(brief, feedback=feedback_items)
 
     def precondition(self, candidate: Candidate) -> ProbeResult:

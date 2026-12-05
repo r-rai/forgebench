@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import os
 import pathlib
+import random
 import re
 import threading
 import time
@@ -42,6 +43,160 @@ class AnthropicRefusalError(RuntimeError):
     """Raised when Claude returns stop_reason == 'refusal'."""
 
 
+class MiniMaxQuotaExhaustedError(RuntimeError):
+    """Raised on MiniMax 429 Token Plan / usage limit errors to stop the batch immediately."""
+
+
+MINIMAX_RETRY_DELAYS: tuple[float, ...] = (15.0, 45.0, 90.0)
+
+
+def _extract_status_code(exc: BaseException) -> int | None:
+    code = getattr(exc, "status_code", None)
+    if isinstance(code, int):
+        return code
+    resp = getattr(exc, "response", None)
+    r_code = getattr(resp, "status_code", None) if resp is not None else None
+    if isinstance(r_code, int):
+        return r_code
+    return None
+
+
+def is_minimax_429(exc_or_msg: BaseException | str | None) -> bool:
+    """Return True if exception/message represents an HTTP 429 rate/quota error."""
+    if exc_or_msg is None:
+        return False
+    if isinstance(exc_or_msg, BaseException):
+        if _extract_status_code(exc_or_msg) == 429:
+            return True
+        if type(exc_or_msg).__name__ == "RateLimitError":
+            return True
+        msg = str(exc_or_msg).lower()
+    else:
+        msg = str(exc_or_msg).lower()
+    return "error code: 429" in msg or "ratelimiterror" in msg or "status_code=429" in msg or " 429 " in f" {msg} "
+
+
+def is_minimax_quota_exhausted(exc_or_msg: BaseException | str | None) -> bool:
+    """Return True if a 429 indicates Token Plan / usage limit exhaustion (batch must stop)."""
+    if exc_or_msg is None:
+        return False
+    if isinstance(exc_or_msg, MiniMaxQuotaExhaustedError):
+        return True
+    if not is_minimax_429(exc_or_msg):
+        return False
+    msg = str(exc_or_msg).lower()
+    return "token plan" in msg or "usage limit" in msg or "(2056)" in msg
+
+
+def is_minimax_retryable_5xx(exc: BaseException) -> bool:
+    """Return True only for MiniMax 529 / 5xx server overload errors (never 429)."""
+    if is_minimax_429(exc) or isinstance(exc, MiniMaxQuotaExhaustedError):
+        return False
+    code = _extract_status_code(exc)
+    if code is not None:
+        return 500 <= code <= 599
+    name = type(exc).__name__.lower()
+    msg = str(exc).lower()
+    if "529" in msg or "cluster is currently under high load" in msg:
+        return True
+    if name in ("internalservererror", "serviceunavailableerror", "badgatewayerror", "gatewaytimeouterror"):
+        return True
+    return bool(re.search(r"error code:\s*5\d{2}\b", msg))
+
+
+def call_with_minimax_retry(
+    fn: Callable[[], Any],
+    *,
+    sleep_fn: Callable[[float], None] = time.sleep,
+    jitter_fn: Callable[[], float] | None = None,
+    delays: tuple[float, ...] = MINIMAX_RETRY_DELAYS,
+) -> tuple[Any, int]:
+    """Call `fn`, retrying up to 3 times on MiniMax 529/5xx with jittered backoff; never retry 429."""
+    retries = 0
+    for attempt in range(len(delays) + 1):
+        try:
+            return fn(), retries
+        except Exception as exc:
+            if is_minimax_quota_exhausted(exc):
+                q_exc = exc if isinstance(exc, MiniMaxQuotaExhaustedError) else MiniMaxQuotaExhaustedError(str(exc))
+                try:
+                    setattr(q_exc, "_minimax_retries", retries)
+                except Exception:
+                    pass
+                raise q_exc from (None if q_exc is exc else exc)
+            if is_minimax_429(exc):
+                try:
+                    setattr(exc, "_minimax_retries", retries)
+                except Exception:
+                    pass
+                raise
+            if attempt < len(delays) and is_minimax_retryable_5xx(exc):
+                mult = jitter_fn() if jitter_fn is not None else random.uniform(0.85, 1.15)
+                sleep_fn(max(0.0, delays[attempt] * mult))
+                retries += 1
+                continue
+            try:
+                setattr(exc, "_minimax_retries", retries)
+            except Exception:
+                pass
+            raise
+
+
+class _MiniMaxCompletionsProxy:
+    def __init__(
+        self,
+        inner_completions: Any,
+        owner: "MiniMaxRetryClient",
+    ) -> None:
+        self._inner = inner_completions
+        self._owner = owner
+
+    def create(self, **kwargs: Any) -> Any:
+        self._owner._set_last_retries(0)
+        try:
+            resp, retries = call_with_minimax_retry(
+                lambda: self._inner.create(**kwargs),
+                sleep_fn=self._owner._sleep,
+                jitter_fn=self._owner._jitter_fn,
+            )
+            self._owner._set_last_retries(retries)
+            try:
+                setattr(resp, "_minimax_retries", retries)
+            except Exception:
+                pass
+            return resp
+        except Exception as exc:
+            self._owner._set_last_retries(int(getattr(exc, "_minimax_retries", 0) or 0))
+            raise
+
+
+class MiniMaxRetryClient:
+    """Thread-safe MiniMax client wrapper adding 529/5xx backoff retries and 429 pass-through."""
+
+    def __init__(
+        self,
+        inner: Any,
+        *,
+        sleep_fn: Callable[[float], None] = time.sleep,
+        jitter_fn: Callable[[], float] | None = None,
+    ) -> None:
+        self._inner = inner
+        self._sleep = sleep_fn
+        self._jitter_fn = jitter_fn
+        self._local = threading.local()
+        self.chat = SimpleNamespace(completions=_MiniMaxCompletionsProxy(inner.chat.completions, self))
+
+    def _set_last_retries(self, count: int) -> None:
+        self._local.last_retries = int(count)
+
+    @property
+    def last_call_retries(self) -> int:
+        return int(getattr(self._local, "last_retries", 0) or 0)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
 def resolve_env_provider(role: str, env: Mapping[str, str] | None = None) -> str | None:
     """Resolve optional provider override from LLM_AUTHOR/CHECKER/EVAL_PROVIDER or LLM_PROVIDER."""
     src = os.environ if env is None else env
@@ -55,7 +210,9 @@ def resolve_env_provider(role: str, env: Mapping[str, str] | None = None) -> str
     if specific:
         return specific
     general = str(src.get("LLM_PROVIDER", "")).strip().lower()
-    return general or None
+    if not general or general == "minimax":
+        return None
+    return general
 
 
 def _is_openai_reasoning_model(model: str) -> bool:
@@ -214,6 +371,7 @@ class ProviderCallResult:
     reasoning_effort: str | None = None
     hops: list[ProviderHop] = field(default_factory=list)
     error: str | None = None
+    retries: int = 0
 
 
 def extract_cached_tokens(usage: Any) -> int:
@@ -611,9 +769,9 @@ class ProviderRegistry:
             out_p = float(self.env.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", 0.60))
             cache_p = float(self.env.get("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", 0.0))
         elif "m4" in model_l:
-            in_p = float(self.env.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.80))
-            out_p = float(self.env.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 3.10))
-            cache_p = float(self.env.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.05))
+            in_p = float(self.env.get("MINIMAX_M4_PRICE_INPUT_PER_MTOK", 0.80))
+            out_p = float(self.env.get("MINIMAX_M4_PRICE_OUTPUT_PER_MTOK", 3.10))
+            cache_p = float(self.env.get("MINIMAX_M4_PRICE_CACHED_INPUT_PER_MTOK", 0.05))
         else:
             in_p = float(self.env.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.30))
             out_p = float(self.env.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 1.20))
@@ -747,6 +905,8 @@ class ProviderRegistry:
                 return AnthropicCompatClient(raw_client)
             if base_prov == "openai" and not isinstance(raw_client, OpenAIShapingClient):
                 return OpenAIShapingClient(raw_client)
+            if base_prov == "minimax" and not isinstance(raw_client, MiniMaxRetryClient):
+                return MiniMaxRetryClient(raw_client, sleep_fn=self._sleep)
             return raw_client
 
         if base_prov == "anthropic":
@@ -765,6 +925,8 @@ class ProviderRegistry:
         oa_client = OpenAI(**oa_kwargs)
         if base_prov == "openai":
             return OpenAIShapingClient(oa_client)
+        if base_prov == "minimax":
+            return MiniMaxRetryClient(oa_client, sleep_fn=self._sleep)
         return oa_client
 
     def _reasoning_effort_for(self, provider: str, role: str) -> str | None:
@@ -815,6 +977,7 @@ class ProviderRegistry:
             raise ValueError(f"Author role {role!r} cannot use non-minimax providers: {chain}")
 
         hops: list[ProviderHop] = []
+        total_retries = 0
         for prov in chain:
             configured, cfg_err, model_id = self._check_provider_config(prov)
             if not configured:
@@ -867,6 +1030,7 @@ class ProviderRegistry:
             max_attempts = 2 if base_prov == "groq" else 1
             last_exc: Exception | None = None
             resp = None
+            attempt_retries = 0
             for attempt in range(max_attempts):
                 try:
                     client = self._build_client(prov, eff_timeout)
@@ -881,16 +1045,21 @@ class ProviderRegistry:
                     if json_mode:
                         kwargs["response_format"] = {"type": "json_object"}
                     resp = client.chat.completions.create(**kwargs)
+                    attempt_retries += int(
+                        getattr(resp, "_minimax_retries", 0) or getattr(client, "last_call_retries", 0) or 0
+                    )
                     last_exc = None
                     break
                 except Exception as exc:
                     last_exc = exc
+                    attempt_retries += int(getattr(exc, "_minimax_retries", 0) or 0)
                     msg = str(exc).lower()
                     if base_prov == "groq" and attempt == 0 and ("429" in msg or "rate" in msg):
                         if allow_wait_rate_limit:
                             self._sleep(1.0)
                         continue
                     break
+            total_retries += attempt_retries
 
             if last_exc is not None or resp is None:
                 self.reconcile_call(
@@ -939,6 +1108,7 @@ class ProviderRegistry:
                 latency_ms=latency_ms,
                 reasoning_effort=effort,
                 hops=hops,
+                retries=total_retries,
             )
 
         return ProviderCallResult(
@@ -948,6 +1118,7 @@ class ProviderRegistry:
             content="",
             hops=hops,
             error="; ".join(f"{h.provider}:{h.status}({h.reason})" for h in hops) or "No provider available",
+            retries=total_retries,
         )
 
 

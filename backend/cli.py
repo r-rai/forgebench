@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
@@ -32,13 +33,20 @@ from backend.factory.orchestrator import (
     Candidate,
     Orchestrator,
     _apply_event_to_state,
+    build_revise_feedback,
+    format_head_b_grounding_feedback,
     format_journey_line,
     resume_from_review,
     simulate_ledger,
 )
 from backend.factory.packager import FB_STRUCTURE_PY, HarborPackager, build_integrity_manifest
 from backend.factory.profile import RepoProfile, available_profiles, load_profile, profile_for_repo_url
-from backend.factory.providers import ProviderRegistry, resolve_role_provider_and_model, same_model_all_roles
+from backend.factory.providers import (
+    ProviderRegistry,
+    is_minimax_quota_exhausted,
+    resolve_role_provider_and_model,
+    same_model_all_roles,
+)
 from backend.factory.retrieval import RetrievalIndex
 from backend.factory.synthesizer import (
     REASONING_EFFORTS,
@@ -160,9 +168,9 @@ def _render_eval_report(records: list[dict], profile: RepoProfile | None = None)
         per_out = os.environ.get("MINIMAX_PRICE_OUTPUT_PER_MTOK", "0.60")
         per_cache = os.environ.get("MINIMAX_PRICE_CACHED_INPUT_PER_MTOK", "0.0")
     elif "m4" in model_l:
-        per_in = os.environ.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", "0.80")
-        per_out = os.environ.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", "3.10")
-        per_cache = os.environ.get("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", "0.05")
+        per_in = os.environ.get("MINIMAX_M4_PRICE_INPUT_PER_MTOK", "0.80")
+        per_out = os.environ.get("MINIMAX_M4_PRICE_OUTPUT_PER_MTOK", "3.10")
+        per_cache = os.environ.get("MINIMAX_M4_PRICE_CACHED_INPUT_PER_MTOK", "0.05")
     else:
         per_in = os.environ.get("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", "0.30")
         per_out = os.environ.get("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", "1.20")
@@ -232,7 +240,7 @@ def _render_eval_report(records: list[dict], profile: RepoProfile | None = None)
         "",
         f"Cost is an estimate at MiniMax list price ${per_in} / 1M input{cache_note} and ${per_out} / 1M output "
         "tokens (reasoning tokens bill as output); set `MINIMAX_PRICE_INPUT_PER_MTOK` / "
-        "`MINIMAX_PRICE_OUTPUT_PER_MTOK` (or `MINIMAX_SYNTH_PRICE_*` for synth models) to re-price. "
+        "`MINIMAX_PRICE_OUTPUT_PER_MTOK` (or `MINIMAX_M4_PRICE_*` / `MINIMAX_SYNTH_PRICE_*` for synth models) to re-price. "
         "Failed calls still count toward cost. Mean reward counts a failed call as `0.0`.",
         "",
         "Each cell is a single sample at temperature 0.1, so repeated runs vary (a task solved at one "
@@ -496,17 +504,25 @@ def _run_ambiguity_for_contract(
     effort_override: str | None,
     sub_cap_bucket: str,
     smell_candidate=None,
+    telemetry_out: dict | None = None,
 ):
     """Run W9 blind-solver ambiguity gate (with one instruction refinement if needed)."""
     latest_contract = contract
     solver_cost = 0.0
     refine_cost = 0.0
     solver_provider = "gemini"
-    total_in = 0
-    total_out = 0
+    solver_model = ""
+    solver_in = 0
+    solver_out = 0
+    solver_cached = 0
+    solver_retries = 0
+    refine_in = 0
+    refine_out = 0
+    refine_cached = 0
+    lock = threading.Lock()
 
     def _sample(_slot_idx: int, temp: float, cur_contract) -> dict:
-        nonlocal solver_cost, solver_provider, total_in, total_out
+        nonlocal solver_cost, solver_provider, solver_model, solver_in, solver_out, solver_cached, solver_retries
         res = synthesizer.run_blind_solver_sample(
             cur_contract,
             temperature=temp,
@@ -517,15 +533,20 @@ def _run_ambiguity_for_contract(
             fail_to_pass=fail_to_pass,
             sub_cap_bucket=sub_cap_bucket,
         )
-        solver_cost += float(res.get("costUsd") or 0.0)
-        if res.get("provider"):
-            solver_provider = str(res["provider"])
-        total_in += int(res.get("promptTokens") or 0)
-        total_out += int(res.get("completionTokens") or 0)
+        with lock:
+            solver_cost += float(res.get("costUsd") or 0.0)
+            if res.get("provider"):
+                solver_provider = str(res["provider"])
+            if res.get("model"):
+                solver_model = str(res["model"])
+            solver_in += int(res.get("promptTokens") or 0)
+            solver_out += int(res.get("completionTokens") or 0)
+            solver_cached += int(res.get("cachedTokens") or 0)
+            solver_retries += int(res.get("retries") or 0)
         return res
 
     def _refine(cur_contract, failing_tests: list[str]):
-        nonlocal latest_contract, refine_cost, total_in, total_out
+        nonlocal latest_contract, refine_cost, refine_in, refine_out, refine_cached
         hint = (
             f"Clarify ambiguous requirements so independent blind solvers pass tests: {', '.join(failing_tests[:4])}"
             if failing_tests
@@ -543,9 +564,11 @@ def _run_ambiguity_for_contract(
             task_type=getattr(cur_contract, "task_type", "feature"),
             smell_candidate=smell_candidate,
         )
-        refine_cost += prop2.cost_usd
-        total_in += prop2.prompt_tokens
-        total_out += prop2.completion_tokens
+        with lock:
+            refine_cost += prop2.cost_usd
+            refine_in += prop2.prompt_tokens
+            refine_out += prop2.completion_tokens
+            refine_cached += int(getattr(prop2, "cached_tokens", 0) or 0)
         if prop2.passed and prop2.contract is not None:
             refined_c = cur_contract.model_copy(update={"instruction_md": prop2.contract.instruction_md})
             latest_contract = refined_c
@@ -553,6 +576,24 @@ def _run_ambiguity_for_contract(
         return None
 
     amb = run_ambiguity_gate(_sample, contract, max_concurrency=3, refine_fn=_refine)
+    total_in = solver_in + refine_in
+    total_out = solver_out + refine_out
+    if telemetry_out is not None:
+        telemetry_out.update(
+            {
+                "solverProvider": solver_provider,
+                "solverModel": solver_model,
+                "solverCostUsd": round(solver_cost, 6),
+                "solverInputTokens": solver_in,
+                "solverOutputTokens": solver_out,
+                "solverCachedTokens": solver_cached,
+                "solverRetries": solver_retries,
+                "refineCostUsd": round(refine_cost, 6),
+                "refineInputTokens": refine_in,
+                "refineOutputTokens": refine_out,
+                "refineCachedTokens": refine_cached,
+            }
+        )
     return amb, latest_contract, round(solver_cost, 6), round(refine_cost, 6), solver_provider, total_in, total_out
 
 
@@ -570,6 +611,7 @@ def _append_early_p1_reject(
     prompt_tokens: int,
     completion_tokens: int,
     cached_tokens: int = 0,
+    retries: int = 0,
     parsed_output: dict | None = None,
     artifacts_shown: list | None = None,
 ) -> None:
@@ -589,6 +631,7 @@ def _append_early_p1_reject(
         "costUsd": cost_usd,
         "tokens": {"input": prompt_tokens, "output": completion_tokens, "cached": cached_tokens},
         "cachedTokens": cached_tokens,
+        "retries": int(retries),
     }
     if artifacts_shown is not None:
         ev["artifactsShown"] = artifacts_shown
@@ -673,7 +716,7 @@ def _run_bugfix_proposal_slot(
             "instructionStyle": "business",
             "slug": None,
             "title": None,
-            "modelUsed": model_override or "MiniMax-M3",
+            "modelUsed": model_override or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3"),
             "contractGatePassed": False,
             "proposalAttempts": 1,
             "headAApplied": False,
@@ -825,8 +868,11 @@ def _run_bugfix_proposal_slot(
     ambiguity_summary: dict | None = None
     amb_solver_cost = 0.0
     amb_solver_provider = "gemini"
+    amb_solver_model = ""
     amb_in = 0
     amb_out = 0
+    amb_cached = 0
+    amb_retries = 0
     if use_orchestrated and registry is not None:
         valid_samples = 0
         passed_samples = 0
@@ -893,8 +939,12 @@ def _run_bugfix_proposal_slot(
             amb_solver_cost += float(s_res.get("costUsd") or 0.0)
             if s_res.get("provider"):
                 amb_solver_provider = str(s_res["provider"])
+            if s_res.get("model"):
+                amb_solver_model = str(s_res["model"])
             amb_in += int(s_res.get("promptTokens") or 0)
             amb_out += int(s_res.get("completionTokens") or 0)
+            amb_cached += int(s_res.get("cachedTokens") or 0)
+            amb_retries += int(s_res.get("retries") or 0)
             is_valid = bool(s_res.get("applied") and s_res.get("p2pOk"))
             if is_valid:
                 valid_samples += 1
@@ -952,6 +1002,11 @@ def _run_bugfix_proposal_slot(
         "ambiguity_summary": ambiguity_summary,
         "amb_solver_cost": round(amb_solver_cost, 6),
         "amb_solver_provider": amb_solver_provider,
+        "amb_solver_model": amb_solver_model,
+        "amb_in": amb_in,
+        "amb_out": amb_out,
+        "amb_cached": amb_cached,
+        "amb_retries": amb_retries,
     }, None
 
 
@@ -1077,6 +1132,7 @@ def _cmd_generate_propose(
     entries: list[dict] = []
     journey_lines: list[str] = []
     review_escalations: list[dict] = []
+    stop_batch = False
     for idx, (slot_type, slot_style, dim) in enumerate(proposal_slots, 1):
         if max_minimax_usd > 0.0 and total_minimax_spent >= max_minimax_usd:
             print(
@@ -1149,6 +1205,14 @@ def _cmd_generate_propose(
             ambiguity_summary = bf_res["ambiguity_summary"]
             amb_solver_cost = float(bf_res["amb_solver_cost"])
             amb_solver_provider = str(bf_res["amb_solver_provider"])
+            amb_solver_model = str(bf_res.get("amb_solver_model") or "")
+            amb_solver_in = int(bf_res.get("amb_in") or 0)
+            amb_solver_out = int(bf_res.get("amb_out") or 0)
+            amb_solver_cached = int(bf_res.get("amb_cached") or 0)
+            amb_solver_retries = int(bf_res.get("amb_retries") or 0)
+            synth_in = max(0, tot_in - amb_solver_in)
+            synth_out = max(0, tot_out - amb_solver_out)
+            synth_retries = 0
             active_contract = contract
             active_bp = synth.blueprint
         else:
@@ -1228,13 +1292,15 @@ def _cmd_generate_propose(
             )
             if not prop.passed or prop.contract is None:
                 prop_cached = int(getattr(prop, "cached_tokens", 0) or 0)
+                prop_retries = int(getattr(prop, "retries", 0) or 0)
                 bucket_minimax_spent[sub_cap_bucket] = round(
                     bucket_minimax_spent.get(sub_cap_bucket, 0.0) + prop.cost_usd, 6
                 )
                 total_minimax_spent = round(total_minimax_spent + prop.cost_usd, 6)
                 print(
                     f"    Head 0 REJECTED: {prop.rejection_reason} "
-                    f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cached={prop_cached:,}, cost=${prop.cost_usd:.4f})"
+                    f"(tok={prop.prompt_tokens:,}/{prop.completion_tokens:,}, cached={prop_cached:,}, "
+                    f"retries={prop_retries}, cost=${prop.cost_usd:.4f})"
                 )
                 if use_orchestrated:
                     _append_early_p1_reject(
@@ -1250,6 +1316,7 @@ def _cmd_generate_propose(
                         prompt_tokens=prop.prompt_tokens,
                         completion_tokens=prop.completion_tokens,
                         cached_tokens=prop_cached,
+                        retries=prop_retries,
                         artifacts_shown=[
                             {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
                         ],
@@ -1273,10 +1340,14 @@ def _cmd_generate_propose(
                         "completionTokens": prop.completion_tokens,
                         "reasoningTokens": prop.reasoning_tokens,
                         "cachedTokens": prop_cached,
+                        "retries": prop_retries,
                         "estimatedCostUsd": prop.cost_usd,
                         "latencyMs": prop.latency_ms,
                     }
                 )
+                if getattr(prop, "quota_exhausted", False) or is_minimax_quota_exhausted(prop.rejection_reason):
+                    print("==> Stopping batch: MiniMax 429 Token Plan / usage limit reached.")
+                    break
                 continue
 
             contract = prop.contract
@@ -1364,8 +1435,11 @@ def _cmd_generate_propose(
             prop_attempts = prop.attempts
             tot_in = prop.prompt_tokens + synth.total_prompt_tokens
             tot_out = prop.completion_tokens + synth.total_completion_tokens
+            synth_in = tot_in
+            synth_out = tot_out
             tot_reason = prop.reasoning_tokens + synth.total_reasoning_tokens
             tot_cached = int(getattr(prop, "cached_tokens", 0) or 0) + int(getattr(synth, "total_cached_tokens", 0) or 0)
+            synth_retries = int(getattr(prop, "retries", 0) or 0) + int(getattr(synth, "retries", 0) or 0)
             synth_cost = round(prop.cost_usd + synth.estimated_cost_usd, 6)
             bucket_minimax_spent[sub_cap_bucket] = round(
                 bucket_minimax_spent.get(sub_cap_bucket, 0.0) + synth_cost, 6
@@ -1391,9 +1465,10 @@ def _cmd_generate_propose(
                         model=synth.model_used,
                         reason=reason,
                         cost_usd=synth_cost,
-                        prompt_tokens=tot_in,
-                        completion_tokens=tot_out,
+                        prompt_tokens=synth_in,
+                        completion_tokens=synth_out,
                         cached_tokens=tot_cached,
+                        retries=synth_retries,
                         parsed_output={"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
                     )
                 entries.append(
@@ -1419,19 +1494,29 @@ def _cmd_generate_propose(
                         "completionTokens": tot_out,
                         "reasoningTokens": tot_reason,
                         "cachedTokens": tot_cached,
+                        "retries": synth_retries,
                         "estimatedCostUsd": tot_cost,
                         "latencyMs": tot_lat,
                     }
                 )
+                if getattr(synth, "quota_exhausted", False) or is_minimax_quota_exhausted(reason):
+                    print("==> Stopping batch: MiniMax 429 Token Plan / usage limit reached.")
+                    break
                 continue
 
             ambiguity_summary = None
             amb_solver_cost = 0.0
             amb_solver_provider = "gemini"
+            amb_solver_model = ""
+            amb_solver_in = 0
+            amb_solver_out = 0
+            amb_solver_cached = 0
+            amb_solver_retries = 0
             amb_refine_cost = 0.0
             active_contract = contract
             active_bp = synth.blueprint
             if use_orchestrated and registry is not None and (slot_style == "business" or slot_type == "refactor"):
+                amb_tel: dict = {}
                 amb, refined_contract, amb_solver_cost, amb_refine_cost, amb_solver_provider, amb_in, amb_out = _run_ambiguity_for_contract(
                     synthesizer,
                     active_contract,
@@ -1446,7 +1531,16 @@ def _cmd_generate_propose(
                     effort_override=effort_override,
                     sub_cap_bucket=sub_cap_bucket,
                     smell_candidate=selected_smell,
+                    telemetry_out=amb_tel,
                 )
+                amb_solver_model = str(amb_tel.get("solverModel") or "")
+                amb_solver_in = int(amb_tel.get("solverInputTokens") or 0)
+                amb_solver_out = int(amb_tel.get("solverOutputTokens") or 0)
+                amb_solver_cached = int(amb_tel.get("solverCachedTokens") or 0)
+                amb_solver_retries = int(amb_tel.get("solverRetries") or 0)
+                synth_in += int(amb_tel.get("refineInputTokens") or 0)
+                synth_out += int(amb_tel.get("refineOutputTokens") or 0)
+                tot_cached += int(amb_tel.get("refineCachedTokens") or 0)
                 ambiguity_summary = amb.to_summary()
                 bucket_minimax_spent[sub_cap_bucket] = round(
                     bucket_minimax_spent.get(sub_cap_bucket, 0.0) + amb_refine_cost, 6
@@ -1530,27 +1624,31 @@ def _cmd_generate_propose(
                         "model": synth.model_used,
                         "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
                         "costUsd": synth_cost,
-                        "tokens": {"input": tot_in, "output": tot_out, "cached": tot_cached if slot_type != "bugfix" else 0},
+                        "tokens": {"input": synth_in, "output": synth_out, "cached": tot_cached if slot_type != "bugfix" else 0},
                         "cachedTokens": tot_cached if slot_type != "bugfix" else 0,
+                        "retries": synth_retries,
                     },
                 )
                 item_events.append(ev_sp)
                 _apply_event_to_state(item_state, ev_sp)
 
                 if ambiguity_summary is not None:
-                    ev_amb = append_event(
-                        ledger,
-                        {
-                            "itemId": item_id,
-                            "agent": "ambiguity_solver",
-                            "round": 1,
-                            "name": "ambiguity_gate",
-                            "provider": amb_solver_provider,
-                            "verdict": "pass" if ambiguity_summary.get("passedGate") else "fail",
-                            "parsedOutput": ambiguity_summary,
-                            "costUsd": amb_solver_cost,
-                        },
-                    )
+                    ev_amb_payload = {
+                        "itemId": item_id,
+                        "agent": "ambiguity_solver",
+                        "round": 1,
+                        "name": "ambiguity_gate",
+                        "provider": amb_solver_provider,
+                        "model": amb_solver_model,
+                        "verdict": "pass" if ambiguity_summary.get("passedGate") else "fail",
+                        "parsedOutput": ambiguity_summary,
+                        "tokens": {"input": amb_solver_in, "output": amb_solver_out, "cached": amb_solver_cached},
+                        "cachedTokens": amb_solver_cached,
+                        "costUsd": amb_solver_cost,
+                    }
+                    if amb_solver_retries:
+                        ev_amb_payload["retries"] = amb_solver_retries
+                    ev_amb = append_event(ledger, ev_amb_payload)
                     item_events.append(ev_amb)
                     _apply_event_to_state(item_state, ev_amb)
 
@@ -1714,15 +1812,33 @@ def _cmd_generate_propose(
                         _apply_event_to_state(item_state, ev_dec)
 
                         if dec.action == "revise" and rev_round == 1 and slot_type != "bugfix":
-                            fb_safe = rewrite_feedback_blind_safe(
-                                j_res.output.feedback if j_res.output else dec.feedback
+                            fb_items, merged_ungrounded = build_revise_feedback(
+                                judge_feedback=j_res.output.feedback if j_res.output else None,
+                                policy_feedback=dec.feedback,
+                                judge_ungrounded_tests=(
+                                    list(j_res.grounding_check.ungrounded_tests)
+                                    if j_res.grounding_check
+                                    else None
+                                ),
+                                untested_requirements=(
+                                    list(j_res.grounding_check.untested_requirements)
+                                    if j_res.grounding_check
+                                    else None
+                                ),
                             )
-                            target_tests = sorted(
-                                {
-                                    str(f.get("requirement") or f.get("check") or "").strip()
-                                    for f in fb_safe
-                                    if isinstance(f, dict) and (f.get("requirement") or f.get("check"))
-                                }
+                            head_a_names = "; ".join(
+                                f"{fb.get('criterion', '')} ({fb.get('test', '')})"
+                                for fb in fb_items
+                                if isinstance(fb, dict) and fb.get("target") == "headA"
+                            )
+                            head_b_fb = format_head_b_grounding_feedback(
+                                fb_items,
+                                ungrounded_tests=merged_ungrounded,
+                                untested_requirements=(
+                                    list(j_res.grounding_check.untested_requirements)
+                                    if j_res.grounding_check
+                                    else None
+                                ),
                             )
                             rev_synth = synthesizer.synthesize_contract(
                                 active_contract,
@@ -1733,12 +1849,19 @@ def _cmd_generate_propose(
                                 reasoning_effort=effort_override,
                                 p2p_files=p2p_files,
                                 p2p_checksums=p2p_checksums,
-                                judge_feedback_names="; ".join(target_tests) if target_tests else "judge_revision_requested",
+                                judge_feedback_names=head_a_names,
+                                head_b_feedback=head_b_fb,
                             )
                             tot_in += rev_synth.total_prompt_tokens
                             tot_out += rev_synth.total_completion_tokens
                             tot_reason += rev_synth.total_reasoning_tokens
-                            tot_cached += int(getattr(rev_synth, "total_cached_tokens", 0) or 0)
+                            rev_cached = int(getattr(rev_synth, "total_cached_tokens", 0) or 0)
+                            rev_retries = int(getattr(rev_synth, "retries", 0) or 0)
+                            if getattr(rev_synth, "quota_exhausted", False) or is_minimax_quota_exhausted(
+                                rev_synth.rejection_reason
+                            ):
+                                stop_batch = True
+                            tot_cached += rev_cached
                             bucket_minimax_spent[sub_cap_bucket] = round(
                                 bucket_minimax_spent.get(sub_cap_bucket, 0.0) + rev_synth.estimated_cost_usd, 6
                             )
@@ -1778,7 +1901,17 @@ def _cmd_generate_propose(
                                         "name": "revise_and_synthesize",
                                         "provider": "minimax",
                                         "model": synth.model_used,
-                                        "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
+                                        "parsedOutput": {
+                                            "taskType": getattr(active_contract, "task_type", slot_type),
+                                            "ungroundedTestsFed": merged_ungrounded,
+                                        },
+                                        "tokens": {
+                                            "input": rev_synth.total_prompt_tokens,
+                                            "output": rev_synth.total_completion_tokens,
+                                            "cached": rev_cached,
+                                        },
+                                        "cachedTokens": rev_cached,
+                                        "retries": rev_retries,
                                         "costUsd": rev_synth.estimated_cost_usd,
                                     },
                                 )
@@ -2006,6 +2139,9 @@ def _cmd_generate_propose(
             if bug_class is not None:
                 entry_rec["bugClass"] = bug_class
             entries.append(entry_rec)
+            if stop_batch:
+                print("==> Stopping batch: MiniMax 429 Token Plan / usage limit reached.")
+                break
 
     accepted_cnt = sum(1 for e in entries if e["accepted"])
     total_cost = round(sum(e["estimatedCostUsd"] for e in entries), 6)
@@ -3259,6 +3395,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 amb_cost = 0.0
                 amb_refine_cost = 0.0
                 amb_prov = "gemini"
+                amb_tel: dict = {}
                 if getattr(contract, "instruction_style", "technical") == "business":
                     amb, refined_c, amb_cost, amb_refine_cost, amb_prov, _in, _out = _run_ambiguity_for_contract(
                         ctx["synthesizer"],
@@ -3273,6 +3410,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                         model_override=None,
                         effort_override=None,
                         sub_cap_bucket="request_demo",
+                        telemetry_out=amb_tel,
                     )
                     ambiguity_summary = amb.to_summary()
                     if amb.refined:
@@ -3322,6 +3460,14 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "ambiguityCostUsd": amb_cost,
                     "ambiguityRefineCostUsd": amb_refine_cost,
                     "ambiguityProvider": amb_prov,
+                    "ambiguityModel": str(amb_tel.get("solverModel") or ""),
+                    "ambiguityTokens": {
+                        "input": int(amb_tel.get("solverInputTokens") or 0),
+                        "output": int(amb_tel.get("solverOutputTokens") or 0),
+                        "cached": int(amb_tel.get("solverCachedTokens") or 0),
+                    },
+                    "ambiguityCachedTokens": int(amb_tel.get("solverCachedTokens") or 0),
+                    "ambiguityRetries": int(amb_tel.get("solverRetries") or 0),
                 }
 
             res_item = ctx["orch"].run_item(
@@ -3395,6 +3541,12 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "estimatedCostUsd": item_cost,
                 }
             )
+            if (cand and getattr(cand, "quota_exhausted", False)) or any(
+                ev.get("itemId") == iid and is_minimax_quota_exhausted(ev.get("error"))
+                for ev in (ledger.get("events") or [])
+            ):
+                print("==> Stopping request batch: MiniMax 429 Token Plan / usage limit reached.")
+                break
 
     accepted_cnt = sum(1 for e in entries if e["accepted"])
     ledger["recordedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")

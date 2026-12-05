@@ -22,8 +22,12 @@ from .cartographer import BASE_COMMIT, DIMENSION_MODULES, ClickCartographer, Ups
 from .governance.access import ContextBroker, check_write_scope
 from .profile import RepoProfile, load_profile
 from .providers import (
+    MiniMaxQuotaExhaustedError,
+    MiniMaxRetryClient,
     ProviderRegistry,
+    call_with_minimax_retry,
     extract_cached_tokens,
+    is_minimax_quota_exhausted,
     make_client,
     resolve_env_provider,
     resolve_role_provider_and_model,
@@ -189,6 +193,8 @@ class ProposalResult:
     cached_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: int = 0
+    retries: int = 0
+    quota_exhausted: bool = False
 
 
 REVIEW_SCHEMA_VERSION = "forgebench.review/v1"
@@ -279,6 +285,8 @@ class SynthesisResult:
     total_reasoning_tokens: int = 0
     total_cached_tokens: int = 0
     estimated_cost_usd: float = 0.0
+    retries: int = 0
+    quota_exhausted: bool = False
 
 
 def _timeout_seconds() -> float:
@@ -412,9 +420,9 @@ def _minimax_model_rates(model: str = "") -> tuple[float, float, float]:
         )
     if "m4" in model_l:
         return (
-            _read_price_env("MINIMAX_SYNTH_PRICE_INPUT_PER_MTOK", 0.80),
-            _read_price_env("MINIMAX_SYNTH_PRICE_OUTPUT_PER_MTOK", 3.10),
-            _read_price_env("MINIMAX_SYNTH_PRICE_CACHED_INPUT_PER_MTOK", 0.05),
+            _read_price_env("MINIMAX_M4_PRICE_INPUT_PER_MTOK", 0.80),
+            _read_price_env("MINIMAX_M4_PRICE_OUTPUT_PER_MTOK", 3.10),
+            _read_price_env("MINIMAX_M4_PRICE_CACHED_INPUT_PER_MTOK", 0.05),
         )
     if model_l:
         return (
@@ -823,6 +831,19 @@ class BlindDualHeadSynthesizer:
         timeout = self.timeout_seconds if self.timeout_seconds is not None else _timeout_seconds()
         return make_client(role, timeout_sec=timeout)
 
+    def _create_completion(self, client, model: str, **kwargs):
+        """Invoke completions.create, applying MiniMax 529/5xx backoff if client is unwrapped."""
+        if isinstance(client, MiniMaxRetryClient) or _infer_provider_for_model(model) != "minimax":
+            return client.chat.completions.create(model=model, **kwargs)
+        resp, retries = call_with_minimax_retry(
+            lambda: client.chat.completions.create(model=model, **kwargs)
+        )
+        try:
+            setattr(resp, "_minimax_retries", retries)
+        except Exception:
+            pass
+        return resp
+
     def _read_module_excerpts(
         self,
         modules: list[str],
@@ -1213,7 +1234,7 @@ class BlindDualHeadSynthesizer:
             self.verifier._cleanup_worktree(wt)
 
     @staticmethod
-    def _record_completion_telemetry(resp, model: str, tel: dict | None) -> None:
+    def _record_completion_telemetry(resp, model: str, tel: dict | None, client=None) -> None:
         if tel is None:
             return
         choice = resp.choices[0]
@@ -1225,7 +1246,13 @@ class BlindDualHeadSynthesizer:
         cached_toks = extract_cached_tokens(usage)
         details = getattr(usage, "completion_tokens_details", None)
         reasoning_toks = int(getattr(details, "reasoning_tokens", 0) or 0)
+        retries_used = int(
+            getattr(resp, "_minimax_retries", 0)
+            or (getattr(client, "last_call_retries", 0) if client is not None else 0)
+            or 0
+        )
         tel["attempts"] = tel.get("attempts", 0) + 1
+        tel["retries"] = tel.get("retries", 0) + retries_used
         tel["model"] = served_model
         tel["finishReason"] = finish
         tel["promptTokens"] = tel.get("promptTokens", 0) + prompt_toks
@@ -1390,15 +1417,19 @@ class BlindDualHeadSynthesizer:
         total_cost = 0.0
         total_in = 0
         total_out = 0
+        total_cached = 0
         total_lat = 0
+        total_retries = 0
         all_hops: list[dict[str, str]] = []
         last_provider = ""
         last_model = ""
         patch_text: str | None = None
         last_err: str | None = None
         is_p2p_fail = False
+        format_repair_used = False
 
         for attempt in range(2):
+            use_json_mode = attempt == 0
             res = provider_registry.call_role(
                 "solver",
                 solver_msgs,
@@ -1406,13 +1437,15 @@ class BlindDualHeadSynthesizer:
                 sub_cap_bucket=sub_cap_bucket,
                 temperature=temperature,
                 max_tokens=max(16384, _synth_max_tokens("medium")),
-                json_mode=True,
+                json_mode=use_json_mode,
                 timeout_sec=self.timeout_seconds or 180.0,
             )
             total_cost = round(total_cost + res.cost_usd, 6)
             total_in += res.prompt_tokens
             total_out += res.completion_tokens
+            total_cached += getattr(res, "cached_tokens", 0) or 0
             total_lat += res.latency_ms
+            total_retries += getattr(res, "retries", 0) or 0
             if res.provider:
                 last_provider = res.provider
             if res.model:
@@ -1429,11 +1462,17 @@ class BlindDualHeadSynthesizer:
             if parse_err:
                 last_err = parse_err
                 if attempt == 0:
+                    format_repair_used = True
                     solver_msgs = solver_msgs[:2] + [
                         {"role": "assistant", "content": res.content[:12000]},
                         {
                             "role": "user",
-                            "content": f"Edit parse failed: {parse_err}\nReturn valid JSON {{\"edits\": [...]}} only.",
+                            "content": (
+                                f"Edit parse failed: {parse_err}\n"
+                                "Emit ONLY `FILE: <relative/path.py>` followed by "
+                                "`<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+                                "(or valid JSON `{\"edits\": [{\"path\": ..., \"search\": ..., \"replace\": ...}]}`)."
+                            ),
                         },
                     ]
                     continue
@@ -1453,13 +1492,16 @@ class BlindDualHeadSynthesizer:
             is_p2p_fail = bool(apply_err and "P2P regression" in apply_err)
             if is_p2p_fail or attempt >= 1:
                 break
+            format_repair_used = True
             solver_msgs = solver_msgs[:2] + [
                 {"role": "assistant", "content": res.content[:12000]},
                 {
                     "role": "user",
                     "content": (
                         f"Your edits failed to apply cleanly:\n{apply_err}\n"
-                        'Return corrected valid JSON `{"edits": [...]}` only.'
+                        "Return ONLY corrected `FILE: <relative/path.py>` + "
+                        "`<<<<<<< SEARCH / ======= / >>>>>>> REPLACE` edit blocks "
+                        "(or valid JSON `{\"edits\": [...]}`)."
                     ),
                 },
             ]
@@ -1467,6 +1509,7 @@ class BlindDualHeadSynthesizer:
         if patch_text is None:
             return {
                 "formatError": not is_p2p_fail,
+                "formatRepairUsed": format_repair_used,
                 "applied": is_p2p_fail,
                 "p2pOk": False,
                 "f2pAllPassed": False,
@@ -1476,7 +1519,9 @@ class BlindDualHeadSynthesizer:
                 "costUsd": total_cost,
                 "promptTokens": total_in,
                 "completionTokens": total_out,
+                "cachedTokens": total_cached,
                 "latencyMs": total_lat,
+                "retries": total_retries,
                 "hops": all_hops,
                 "error": last_err,
             }
@@ -1499,6 +1544,7 @@ class BlindDualHeadSynthesizer:
         failing_tests = [node for node, ok in ora_r.f2p_results.items() if not ok]
         return {
             "formatError": False,
+            "formatRepairUsed": format_repair_used,
             "applied": True,
             "p2pOk": True,
             "f2pAllPassed": (
@@ -1514,7 +1560,9 @@ class BlindDualHeadSynthesizer:
             "costUsd": total_cost,
             "promptTokens": total_in,
             "completionTokens": total_out,
+            "cachedTokens": total_cached,
             "latencyMs": total_lat,
+            "retries": total_retries,
             "hops": all_hops,
             "error": None,
         }
@@ -1544,14 +1592,15 @@ class BlindDualHeadSynthesizer:
         )
         repairs = 0
         for attempt in range(3):
-            resp = client.chat.completions.create(
-                model=model,
+            resp = self._create_completion(
+                client,
+                model,
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_toks,
                 reasoning_effort=effort,
             )
-            self._record_completion_telemetry(resp, model, telemetry_out)
+            self._record_completion_telemetry(resp, model, telemetry_out, client=client)
             raw = resp.choices[0].message.content or ""
             edits, parse_err = parse_search_replace_blocks(raw)
             if parse_err:
@@ -1688,7 +1737,7 @@ class BlindDualHeadSynthesizer:
                 "content": (
                     f"{ctx_b['instruction']}\n\n"
                     f"Line-numbered target module sources{' (buggy state)' if is_bugfix else ' at base commit'}:\n{ctx_b['symbol_summary']}\n\n"
-                    + (f"Previous oracle check failure summary (names/outcomes only):\n{ctx_b['judge_feedback_full']}\n\n" if "judge_feedback_full" in ctx_b else "")
+                    + (f"Revision feedback for test grounding and coverage:\n{ctx_b['judge_feedback_full']}\n\n" if "judge_feedback_full" in ctx_b else "")
                     + "Write independent pytest tests covering every requirement and error contract. "
                     "Return only Python code in a ```python fenced block."
                 ),
@@ -1697,14 +1746,15 @@ class BlindDualHeadSynthesizer:
         repairs = 0
         has_git_repo = (self.verifier.repo_path / ".git").exists()
         for attempt in range(3):
-            resp = client.chat.completions.create(
-                model=model,
+            resp = self._create_completion(
+                client,
+                model,
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_toks,
                 reasoning_effort=effort,
             )
-            self._record_completion_telemetry(resp, model, telemetry_out)
+            self._record_completion_telemetry(resp, model, telemetry_out, client=client)
             raw = resp.choices[0].message.content or ""
             test_py = _strip_code_fence(raw, "python")
             err: str | None = None
@@ -2208,13 +2258,16 @@ class BlindDualHeadSynthesizer:
         total_reason = 0
         total_cached = 0
         total_cost = 0.0
+        total_retries = 0
+        quota_exhausted = False
         last_reason = "Proposal failed"
 
         for attempt_idx in range(1, 4):
             tel: dict = {}
             try:
-                resp = client.chat.completions.create(
-                    model=synth_model,
+                resp = self._create_completion(
+                    client,
+                    synth_model,
                     messages=messages,
                     temperature=temperature,
                     max_tokens=max_toks,
@@ -2222,12 +2275,19 @@ class BlindDualHeadSynthesizer:
                 )
             except Exception as exc:
                 last_reason = f"{type(exc).__name__}: {exc}"
+                err_retries = int(
+                    getattr(exc, "_minimax_retries", 0) or getattr(client, "last_call_retries", 0) or 0
+                )
+                total_retries += err_retries
+                if isinstance(exc, MiniMaxQuotaExhaustedError) or is_minimax_quota_exhausted(exc):
+                    quota_exhausted = True
                 attempts_log.append(
-                    {"attempt": attempt_idx, "passed": False, "errors": [last_reason]}
+                    {"attempt": attempt_idx, "passed": False, "errors": [last_reason], "retries": err_retries}
                 )
                 break
 
-            self._record_completion_telemetry(resp, synth_model, tel)
+            self._record_completion_telemetry(resp, synth_model, tel, client=client)
+            total_retries += int(tel.get("retries", 0) or 0)
             if tel.get("model"):
                 synth_model = str(tel["model"])
             total_in += tel.get("promptTokens", 0)
@@ -2285,6 +2345,8 @@ class BlindDualHeadSynthesizer:
                             cached_tokens=total_cached,
                             cost_usd=total_cost,
                             latency_ms=int((time.monotonic() - t0) * 1000),
+                            retries=total_retries,
+                            quota_exhausted=quota_exhausted,
                         )
                     errors = gate_errors
 
@@ -2325,6 +2387,8 @@ class BlindDualHeadSynthesizer:
             cached_tokens=total_cached,
             cost_usd=total_cost,
             latency_ms=int((time.monotonic() - t0) * 1000),
+            retries=total_retries,
+            quota_exhausted=quota_exhausted,
         )
 
     def synthesize_contract(
@@ -2339,6 +2403,7 @@ class BlindDualHeadSynthesizer:
         p2p_files: list[str] | None = None,
         p2p_checksums: dict[str, str] | None = None,
         judge_feedback_names: str = "",
+        head_b_feedback: str = "",
     ) -> SynthesisResult:
         """Run Blind Dual-Head synthesis + resample-once verification on any FeatureContract."""
         t0 = time.monotonic()
@@ -2373,6 +2438,8 @@ class BlindDualHeadSynthesizer:
         total_cached_tokens = 0
         estimated_cost_usd = 0.0
         repairs = 0
+        total_retries = 0
+        quota_exhausted = False
         note = (
             "Verified deterministic contract synthesis"
             if blueprint is not None
@@ -2394,8 +2461,8 @@ class BlindDualHeadSynthesizer:
                     prev_tests_b: str | None = None
                     prev_nodes_b: list[str] | None = None
                     for round_idx, temp in ((1, 0.1), (2, 0.2)):
-                        tel_a: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
-                        tel_b: dict = {"attempts": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
+                        tel_a: dict = {"attempts": 0, "retries": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
+                        tel_b: dict = {"attempts": 0, "retries": 0, "promptTokens": 0, "completionTokens": 0, "reasoningTokens": 0, "cachedTokens": 0, "costUsd": 0.0}
                         with ThreadPoolExecutor(max_workers=2) as pool:
                             fut_a = pool.submit(
                                 self._synthesize_head_a,
@@ -2416,11 +2483,25 @@ class BlindDualHeadSynthesizer:
                                 reasoning_effort=effort,
                                 temperature=temp,
                                 telemetry_out=tel_b,
+                                extra_feedback=head_b_feedback,
                             )
-                            patch_a, rep_a = fut_a.result()
-                            tests_b, nodes_b, rep_b = fut_b.result()
+                            err_exc: Exception | None = None
+                            try:
+                                patch_a, rep_a = fut_a.result()
+                            except Exception as exc_a:
+                                patch_a, rep_a = None, 0
+                                err_exc = exc_a
+                                tel_a["retries"] = tel_a.get("retries", 0) + int(getattr(exc_a, "_minimax_retries", 0) or 0)
+                            try:
+                                tests_b, nodes_b, rep_b = fut_b.result()
+                            except Exception as exc_b:
+                                tests_b, nodes_b, rep_b = None, [], 0
+                                if err_exc is None or is_minimax_quota_exhausted(exc_b):
+                                    err_exc = exc_b
+                                tel_b["retries"] = tel_b.get("retries", 0) + int(getattr(exc_b, "_minimax_retries", 0) or 0)
 
                         repairs += rep_a + rep_b
+                        total_retries += int(tel_a.get("retries", 0) or 0) + int(tel_b.get("retries", 0) or 0)
                         if tel_a.get("model"):
                             synth_model = str(tel_a["model"])
                         elif tel_b.get("model"):
@@ -2432,6 +2513,10 @@ class BlindDualHeadSynthesizer:
                         estimated_cost_usd = round(
                             estimated_cost_usd + tel_a["costUsd"] + tel_b["costUsd"], 6
                         )
+                        if err_exc is not None:
+                            if isinstance(err_exc, MiniMaxQuotaExhaustedError) or is_minimax_quota_exhausted(err_exc):
+                                quota_exhausted = True
+                            raise err_exc
 
                         spec = get_task_type_spec(getattr(contract, "task_type", "feature"))
                         a_ok = patch_a is not None
@@ -2560,6 +2645,8 @@ class BlindDualHeadSynthesizer:
                                     f"({rejection_reason})"
                                 )
                 except Exception as exc:
+                    if isinstance(exc, MiniMaxQuotaExhaustedError) or is_minimax_quota_exhausted(exc):
+                        quota_exhausted = True
                     rejection_reason = f"{type(exc).__name__}: {exc}"
                     note = f"Synthesis fallback ({type(exc).__name__}: {exc})"
             elif blueprint is None:
@@ -2610,6 +2697,8 @@ class BlindDualHeadSynthesizer:
             total_reasoning_tokens=total_reasoning_tokens,
             total_cached_tokens=total_cached_tokens,
             estimated_cost_usd=estimated_cost_usd,
+            retries=total_retries,
+            quota_exhausted=quota_exhausted,
         )
 
     def synthesize(

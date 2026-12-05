@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import time
@@ -540,9 +541,11 @@ class Orchestrator:
                     "name": f"invoke_agent {t_type}_specialist",
                     "provider": "minimax",
                     "model": (
-                        candidate.synthesis.model_used
-                        if candidate.synthesis
-                        else "MiniMax-M3"
+                        (candidate.synthesis.model_used if candidate.synthesis and candidate.synthesis.model_used else "")
+                        or getattr(candidate, "model_used", "")
+                        or str(brief.get("model_override") or "").strip()
+                        or os.environ.get("MINIMAX_SYNTH_MODEL", "MiniMax-M3").strip()
+                        or "MiniMax-M3"
                     ),
                     "parsedOutput": {
                         "taskType": t_type,
@@ -556,6 +559,7 @@ class Orchestrator:
                         "cached": getattr(candidate, "cached_tokens", 0),
                     },
                     "cachedTokens": getattr(candidate, "cached_tokens", 0),
+                    "retries": int(getattr(candidate, "retries", 0) or 0),
                     "error": candidate.error,
                 },
             )
@@ -621,20 +625,29 @@ class Orchestrator:
                 amb_cost = float(gate_report.get("ambiguityCostUsd") or 0.0)
                 amb_ref_cost = float(gate_report.get("ambiguityRefineCostUsd") or 0.0)
                 amb_prov = str(gate_report.get("ambiguityProvider") or "gemini")
+                amb_model = str(gate_report.get("ambiguityModel") or "")
+                amb_tok = gate_report.get("ambiguityTokens") or {}
+                amb_in = int(amb_tok.get("input", 0) or 0)
+                amb_out = int(amb_tok.get("output", 0) or 0)
+                amb_cached = int(gate_report.get("ambiguityCachedTokens", amb_tok.get("cached", 0)) or 0)
+                amb_retries = int(gate_report.get("ambiguityRetries", 0) or 0)
                 if amb_cost > 0 or gate_report["ambiguity"].get("k", 0) > 0:
-                    ev_amb = append_event(
-                        ledger,
-                        {
-                            "itemId": item_id,
-                            "agent": "ambiguity_solver",
-                            "round": round_no,
-                            "name": "ambiguity_gate",
-                            "provider": amb_prov,
-                            "verdict": "pass" if gate_report["ambiguity"].get("passedGate") else "fail",
-                            "parsedOutput": gate_report["ambiguity"],
-                            "costUsd": amb_cost,
-                        },
-                    )
+                    ev_amb_payload: dict[str, Any] = {
+                        "itemId": item_id,
+                        "agent": "ambiguity_solver",
+                        "round": round_no,
+                        "name": "ambiguity_gate",
+                        "provider": amb_prov,
+                        "model": amb_model,
+                        "verdict": "pass" if gate_report["ambiguity"].get("passedGate") else "fail",
+                        "parsedOutput": gate_report["ambiguity"],
+                        "tokens": {"input": amb_in, "output": amb_out, "cached": amb_cached},
+                        "cachedTokens": amb_cached,
+                        "costUsd": amb_cost,
+                    }
+                    if amb_retries:
+                        ev_amb_payload["retries"] = amb_retries
+                    ev_amb = append_event(ledger, ev_amb_payload)
                     item_events.append(ev_amb)
                     _apply_event_to_state(state, ev_amb)
                 if amb_ref_cost > 0:
@@ -788,10 +801,16 @@ class Orchestrator:
             if dec.action == "revise":
                 round_no += 1
                 state["revision_rounds"] = round_no
-                if j_res.output:
-                    feedback_items = rewrite_feedback_blind_safe(j_res.output.feedback)
-                else:
-                    feedback_items = dec.feedback
+                feedback_items, _ = build_revise_feedback(
+                    judge_feedback=j_res.output.feedback if j_res.output else None,
+                    policy_feedback=dec.feedback,
+                    judge_ungrounded_tests=(
+                        list(j_res.grounding_check.ungrounded_tests) if j_res.grounding_check else None
+                    ),
+                    untested_requirements=(
+                        list(j_res.grounding_check.untested_requirements) if j_res.grounding_check else None
+                    ),
+                )
                 continue
 
             # §9.8: Request-mode bugfix stops at 'judged' and requires human accept before publishing
@@ -831,6 +850,123 @@ class Orchestrator:
                 gate_report=gate_report,
                 journey_line=jline,
             )
+
+
+def build_revise_feedback(
+    *,
+    judge_feedback: list[Any] | None = None,
+    policy_feedback: list[dict[str, Any]] | None = None,
+    judge_ungrounded_tests: list[str] | None = None,
+    untested_requirements: list[str] | None = None,
+    extra_ungrounded_tests: list[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Combine blind-safe Judge feedback, P15 feedback, and ungrounded test names for Head B.
+
+    Head A items stay strictly blind (criterion + test name only, never test bodies).
+    Returns (combined_feedback_items, merged_ungrounded_test_names).
+    """
+    items: list[dict[str, Any]] = []
+    if judge_feedback:
+        items.extend(rewrite_feedback_blind_safe(list(judge_feedback)))
+    seen_head_b_tests: set[str] = {
+        str(fb.get("test") or "").split("::")[-1].strip()
+        for fb in items
+        if isinstance(fb, dict) and fb.get("target") == "headB" and fb.get("test")
+    }
+    for fb in policy_feedback or []:
+        if not isinstance(fb, dict):
+            continue
+        tname = str(fb.get("test") or "").split("::")[-1].strip()
+        if fb.get("target") == "headB" and tname:
+            if tname in seen_head_b_tests:
+                continue
+            seen_head_b_tests.add(tname)
+        items.append(dict(fb))
+
+    merged_ungrounded = sorted(
+        {
+            str(t).split("::")[-1].strip()
+            for t in [*(judge_ungrounded_tests or []), *(extra_ungrounded_tests or [])]
+            if str(t).strip()
+        }
+    )
+    for tname in merged_ungrounded:
+        if tname not in seen_head_b_tests:
+            seen_head_b_tests.add(tname)
+            items.append(
+                {
+                    "target": "headB",
+                    "criterion": "traceability",
+                    "test": tname,
+                    "issue": (
+                        f"Test '{tname}' is not explicitly grounded in the instruction; "
+                        "drop unrequested assertions or align strictly with the instruction."
+                    ),
+                }
+            )
+    for req in untested_requirements or []:
+        r_str = str(req).strip()
+        if r_str and not any(
+            isinstance(fb, dict) and fb.get("target") == "headB" and fb.get("quote") == r_str
+            for fb in items
+        ):
+            items.append(
+                {
+                    "target": "headB",
+                    "criterion": "traceability",
+                    "quote": r_str,
+                    "issue": f"Requirement '{r_str}' has no mapped test; cover it explicitly.",
+                }
+            )
+    return items, merged_ungrounded
+
+
+def format_head_b_grounding_feedback(
+    feedback_items: list[dict[str, Any]],
+    ungrounded_tests: list[str] | None = None,
+    untested_requirements: list[str] | None = None,
+) -> str:
+    """Format actionable Head B revision instructions from Judge/P15 grounding feedback."""
+    lines: list[str] = []
+    merged_tests = sorted(
+        {
+            *(str(t).split("::")[-1].strip() for t in (ungrounded_tests or []) if str(t).strip()),
+            *(
+                str(fb.get("test") or "").split("::")[-1].strip()
+                for fb in feedback_items
+                if isinstance(fb, dict)
+                and (fb.get("target") == "headB" or fb.get("criterion") == "traceability")
+                and fb.get("test")
+            ),
+        }
+    )
+    if merged_tests:
+        lines.append(
+            "Ungrounded tests (drop any assertion not explicitly stated in the instruction): "
+            + ", ".join(merged_tests)
+        )
+    merged_reqs = sorted(
+        {
+            *(str(r).strip() for r in (untested_requirements or []) if str(r).strip()),
+            *(
+                str(fb.get("quote") or "").strip()
+                for fb in feedback_items
+                if isinstance(fb, dict)
+                and fb.get("target") == "headB"
+                and str(fb.get("quote") or "").strip().upper().startswith(("AC", "REQ"))
+            ),
+        }
+    )
+    if merged_reqs:
+        lines.append("Uncovered requirements to test explicitly: " + ", ".join(merged_reqs))
+    for fb in feedback_items:
+        if not isinstance(fb, dict):
+            continue
+        if fb.get("target") == "headB" or fb.get("criterion") == "traceability":
+            issue = str(fb.get("issue") or "").strip()
+            if issue:
+                lines.append(f"- {issue}")
+    return "\n".join(dict.fromkeys(lines))
 
 
 def dec_reroute_pending(events: list[dict[str, Any]]) -> bool:

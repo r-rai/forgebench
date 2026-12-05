@@ -711,3 +711,286 @@ def test_orchestrated_runs_end_with_terminal_decision_including_bugfix_revise(
     assert len(review_data["escalations"]) == 1
     assert review_data["escalations"][0]["slug"] == "click-bugfix-revise-probe"
     assert review_data["escalations"][0]["reason"] == "bugfix_revise_unsupported"
+
+
+def test_s11_p15_revise_feeds_ungrounded_tests_blind_safe_and_clears_p7(tmp_path: pathlib.Path) -> None:
+    import importlib.util
+    from types import SimpleNamespace
+
+    from backend.factory.agents.judge import JudgeEvalResult, verify_grounding_map
+    from backend.factory.agents.schemas import JudgeGroundingItem
+    from backend.factory.agents.specialists import FeatureSpecialist
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    audit_spec = importlib.util.spec_from_file_location("audit_blindness", root / "scripts" / "audit_blindness.py")
+    assert audit_spec and audit_spec.loader
+    audit_mod = importlib.util.module_from_spec(audit_spec)
+    audit_spec.loader.exec_module(audit_mod)
+
+    synth_calls: list[dict] = []
+
+    class _FakeSynth:
+        def __init__(self) -> None:
+            self.round = 0
+
+        def propose_contract(self, *a, **kw):
+            return SimpleNamespace(
+                passed=True,
+                contract=FeatureContract(
+                    task_id="click-exit-assertions",
+                    slug="click-exit-assertions",
+                    title="Exit Assertions",
+                    dimension="testing",
+                    target_modules=["src/click/testing.py"],
+                    proposed_symbols=["assert_exit_code"],
+                    public_api_contract=["assert_exit_code(code)"],
+                    error_contracts=["AssertionError"],
+                    instruction_md="## Acceptance criteria\n1. Support assert_exit_code.\n",
+                ),
+                cost_usd=0.02,
+                prompt_tokens=100,
+                completion_tokens=50,
+                cached_tokens=0,
+                model_used="MiniMax-M4",
+                retries=0,
+                quota_exhausted=False,
+            )
+
+        def synthesize_contract(self, contract, **kwargs):
+            self.round += 1
+            synth_calls.append(
+                {
+                    "judge_feedback_names": kwargs.get("judge_feedback_names", ""),
+                    "head_b_feedback": kwargs.get("head_b_feedback", ""),
+                }
+            )
+            if self.round == 1:
+                test_py = (
+                    "def test_exit_code_basic():\n    assert True\n"
+                    "def test_extra_a():\n    assert 1 == 1\n"
+                    "def test_extra_b():\n    assert 2 == 2\n"
+                )
+            else:
+                # Head B dropped the ungrounded tests based on head_b_feedback
+                test_py = "def test_exit_code_basic():\n    assert True\n"
+            return SimpleNamespace(
+                contract=contract,
+                blueprint=None,
+                feature_patch="diff --git a/src/click/testing.py b/src/click/testing.py\n+pass\n",
+                test_feature_py=test_py,
+                fail_to_pass=["tests/test_feature.py::test_exit_code_basic"],
+                accepted=True,
+                fallback_used=False,
+                model_used="MiniMax-M4",
+                estimated_cost_usd=0.05,
+                total_prompt_tokens=200,
+                total_completion_tokens=80,
+                total_cached_tokens=10,
+                rejection_reason=None,
+                retries=0,
+                quota_exhausted=False,
+            )
+
+    class _FakeCart:
+        def check_upstream_non_existence(self, *a, **kw):
+            return SimpleNamespace(passed=True, collidingSymbols=[])
+
+    class _ReviseClearingJudge:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def evaluate(self, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                # Mirror S10 prop-05: verdict=accept, feedback=[], traceability=2 via grounding cap
+                out = JudgeOutput(
+                    verdict="accept",
+                    scores=JudgeScores(realism=5, clarity=5, traceability=5, scope=5, type_fit=5, leakage=5),
+                    feedback=[],
+                    grounding=[
+                        JudgeGroundingItem(
+                            requirement="AC1",
+                            quote="1. Support assert_exit_code.",
+                            tests=["test_exit_code_basic"],
+                        )
+                    ],
+                )
+                gc = verify_grounding_map(out.grounding, kwargs["instruction"], kwargs["tests"])
+                assert set(gc.ungrounded_tests) == {"test_extra_a", "test_extra_b"}
+                out = out.model_copy(update={"scores": out.scores.model_copy(update={"traceability": 2})})
+            else:
+                out = JudgeOutput(
+                    verdict="accept",
+                    scores=JudgeScores(realism=5, clarity=5, traceability=5, scope=5, type_fit=5, leakage=5),
+                    feedback=[],
+                    grounding=[
+                        JudgeGroundingItem(
+                            requirement="AC1",
+                            quote="1. Support assert_exit_code.",
+                            tests=["test_exit_code_basic"],
+                        )
+                    ],
+                )
+                gc = verify_grounding_map(out.grounding, kwargs["instruction"], kwargs["tests"])
+                assert gc.ungrounded_tests == []
+            return JudgeEvalResult(
+                ok=True,
+                output=out,
+                citations_valid=True,
+                grounding_check=gc,
+                provider="gemini",
+                model="gemini-3.8-flash",
+                calibrated=True,
+                cost_usd=0.004,
+            )
+
+    spec = FeatureSpecialist(synthesizer=_FakeSynth(), cartographer=_FakeCart())  # type: ignore[arg-type]
+    modes = load_modes()
+    orch = Orchestrator(
+        modes=modes,
+        router=_StubRouter(),  # type: ignore[arg-type]
+        judge=_ReviseClearingJudge(),  # type: ignore[arg-type]
+        specialists={"feature": spec},
+    )
+    ledger = orch.create_ledger(run_id="run-s11-p15-revise")
+    res = orch.run_item(
+        {"itemId": "prop-05", "text": "Add assert_exit_code helper.", "model_override": "MiniMax-M4"},
+        ledger=ledger,
+        symbol_summary="src/click/testing.py: Result",
+        gate_runner=lambda c: {"passed": True, "nopReward": 0.0, "oracleReward": 1.0, "p2pPassed": 10, "p2pTotal": 10},
+    )
+    assert res.status == "accepted"
+    assert res.decision.rule == "P7"
+    assert len(synth_calls) == 2
+    assert "test_extra_a" in synth_calls[1]["head_b_feedback"]
+    assert "test_extra_b" in synth_calls[1]["head_b_feedback"]
+    # Head A never receives test bodies or Head B feedback
+    assert synth_calls[1]["judge_feedback_names"] == ""
+
+    ok_chain, errs = verify_ledger(ledger)
+    assert ok_chain and not errs
+    replayed = simulate_ledger(ledger, modes=modes)
+    assert len(replayed) == 1
+    assert replayed[0]["allMatched"] is True
+    assert replayed[0]["policyRule"] == "P7"
+
+    audit = audit_mod.audit_ledger(ledger, "fixture-p15-revise")
+    assert audit["violationsCount"] == 0, audit["violations"]
+
+
+def test_s11_failed_specialist_records_requested_model(monkeypatch) -> None:
+    class _FailingSpecialist(Specialist):
+        task_type = "feature"
+
+        def build(self, brief, feedback=None):
+            return Candidate(task_type="feature", status="failed", error="RateLimitError: 429")
+
+        def revise(self, candidate, feedback_items):
+            return candidate
+
+        def precondition(self, candidate):
+            return ProbeResult(passed=True, reason="skipped_no_contract")
+
+    modes = load_modes()
+    orch = Orchestrator(
+        modes=modes,
+        router=_StubRouter(),  # type: ignore[arg-type]
+        judge=_StubJudge(),  # type: ignore[arg-type]
+        specialists={"feature": _FailingSpecialist()},
+    )
+    ledger = orch.create_ledger(run_id="run-fail-model")
+    orch.run_item(
+        {"itemId": "req-02", "text": "Add HostPort parameter type.", "model_override": "MiniMax-M4"},
+        ledger=ledger,
+        symbol_summary="src/click/types.py: ParamType",
+    )
+    sp_ev = [e for e in ledger["events"] if e.get("agent") == "specialist"][0]
+    assert sp_ev["model"] == "MiniMax-M4"
+
+    monkeypatch.setenv("MINIMAX_SYNTH_MODEL", "MiniMax-M4")
+    ledger2 = orch.create_ledger(run_id="run-fail-env-model")
+    orch.run_item(
+        {"itemId": "req-03", "text": "Add HostPort parameter type."},
+        ledger=ledger2,
+        symbol_summary="src/click/types.py: ParamType",
+    )
+    sp_ev2 = [e for e in ledger2["events"] if e.get("agent") == "specialist"][0]
+    assert sp_ev2["model"] == "MiniMax-M4"
+
+
+def test_s11_ambiguity_solver_event_records_model_tokens_and_cached() -> None:
+    from types import SimpleNamespace
+
+    import backend.cli as cli_mod
+    from backend.factory.blueprints import BLUEPRINTS
+
+    modes = load_modes()
+    orch = Orchestrator(
+        modes=modes,
+        router=_StubRouter(),  # type: ignore[arg-type]
+        judge=_StubJudge(),  # type: ignore[arg-type]
+        specialists={"feature": _StubSpecialist()},
+    )
+    ledger = orch.create_ledger(run_id="run-amb-tel")
+    orch.run_item(
+        {"itemId": "req-amb", "text": "Add demo_option to Click commands."},
+        ledger=ledger,
+        symbol_summary="src/click/core.py: Command",
+        gate_runner=lambda c: {
+            "passed": True,
+            "nopReward": 0.0,
+            "oracleReward": 1.0,
+            "ambiguity": {"k": 3, "valid": 3, "passed": 3, "refined": False, "passedGate": True},
+            "ambiguityCostUsd": 0.123,
+            "ambiguityProvider": "gemini",
+            "ambiguityModel": "gemini-3.8-flash",
+            "ambiguityTokens": {"input": 12000, "output": 1500, "cached": 300},
+            "ambiguityCachedTokens": 300,
+        },
+    )
+    amb_ev = [e for e in ledger["events"] if e.get("agent") == "ambiguity_solver"][0]
+    assert amb_ev["model"] == "gemini-3.8-flash"
+    assert amb_ev["tokens"] == {"input": 12000, "output": 1500, "cached": 300}
+    assert amb_ev["cachedTokens"] == 300
+
+    # Also verify cli._run_ambiguity_for_contract sums across all 3 parallel solvers
+    bp = BLUEPRINTS["constraints"]
+    fake_synth = SimpleNamespace(
+        run_blind_solver_sample=lambda *a, **kw: {
+            "formatError": False,
+            "applied": True,
+            "p2pOk": True,
+            "f2pAllPassed": True,
+            "failingTests": [],
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "costUsd": 0.01,
+            "promptTokens": 1000,
+            "completionTokens": 200,
+            "cachedTokens": 50,
+            "retries": 0,
+        }
+    )
+    tel: dict = {}
+    amb_res, _, s_cost, _, s_prov, _, _ = cli_mod._run_ambiguity_for_contract(
+        fake_synth,  # type: ignore[arg-type]
+        bp.contract.model_copy(update={"instruction_style": "business"}),
+        test_feature_py=bp.test_feature_py,
+        fail_to_pass=bp.fail_to_pass,
+        p2p_files=[],
+        p2p_checksums={},
+        registry=SimpleNamespace(),  # type: ignore[arg-type]
+        existing_contracts=[],
+        negative_feedback=[],
+        model_override=None,
+        effort_override=None,
+        sub_cap_bucket="w9_business",
+        telemetry_out=tel,
+    )
+    assert amb_res.passed_gate is True
+    assert s_prov == "gemini"
+    assert s_cost == pytest.approx(0.03)
+    assert tel["solverModel"] == "gemini-3.8-flash"
+    assert tel["solverInputTokens"] == 3000
+    assert tel["solverOutputTokens"] == 600
+    assert tel["solverCachedTokens"] == 150

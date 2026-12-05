@@ -72,7 +72,7 @@ def run_ambiguity_gate(
     def _run_pass(cur_contract: FeatureContract) -> tuple[int, int, list[dict[str, Any]], list[str]]:
         def _exec_slot(slot_idx: int, temp: float) -> dict[str, Any]:
             res = sample_fn(slot_idx, temp, cur_contract)
-            if res.get("formatError"):
+            if res.get("formatError") and not res.get("formatRepairUsed"):
                 res = sample_fn(slot_idx, temp, cur_contract)
             return res
 
