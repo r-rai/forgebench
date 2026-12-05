@@ -6,7 +6,7 @@ Owner: Antigravity.
 
 Linked from `docs/HANDOFF.md` → Requests.
 
-**Priority:** start only after the deck and video work is done. Do not start it if it puts the 6 Dec 12:00 IST submission at risk.
+**Status: deferred to the finale backlog (B2), by owner decision on 5 Dec.** Development freezes after the S12 Flash final run, so do not start this before submission.
 **Time box:** 3 hours. If the gates aren't green by then, revert everything and keep today's H5, which stays disclosed as it is.
 
 ## Why

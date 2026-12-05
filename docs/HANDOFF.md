@@ -2,41 +2,84 @@
 
 Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns quota reading stale history.
 
-## S11 M4 Click Re-Run Complete — Hand-Back to Claude (5 Dec 14:00 IST)
-- **Code & Pre-Flights (`7f68b52`, `a41e50c`):** Shipped Steps 1.1–1.8 (`M3/M4` pricing split, `LLM_PROVIDER=minimax` default chain, MiniMax 529 backoff / 429 stop, P15 `ungroundedTests` -> Head B, failed specialist model fix, solver token/model accounting, 1× solver format-repair retry, advisory `gemini-decision-1` 13th card). Step 0 pre-flights passed (`MiniMax-M4` `$0.000018`; `gemini-decision-1` `test_echo=0.0933`, `142` in tok, `$0.000014`). Note: an initial Docker-down M4 attempt was aborted mid-Slot 4 (`~$0.65`, no ledger written) before restarting Docker `29.10.1`.
-- **Proposals, Errors & Forensic M4 Token Audit (`factory-run-click-m4-2.json`, `factory-run-click-m4-3.json`):**
-  - `m4-2`: `1` attempted (`1` finished) -> `0` accepted (`$0.3045` MiniMax, `48,352` cached, `0` Gemini). `0` 529s; stopped at Slot 1 R2 on `429 (2056)` Token Plan limit (`0` retries).
-  - `m4-3` (after user reset Token Plan, `key_prefix=sk-cp-`): `5` attempted (`5` finished) -> **`1` accepted** (`$1.055803` MiniMax + `$0.010499` Gemini Judge = `$1.066302`). `0` 529s; stopped cleanly at `08:15:32 GMT` on Slot 5 R2 `#30/#31` with `429 (2056)` (`0` retries, headers `trace-id=0762fb24617287c811d3cab445a32299` / `0762fb2459bc1aa2da7c46f90c5da96f`).
-  - **Forensic trace (`m4-token-trace.jsonl`):** `29` OK calls + `2` 429s = exact match (`0` phantom calls). `662,086` prompt (`388,500` cached, `273,586` uncached) + `263,712` completion (`221,427` reasoning = `84.0%`) = **`925,798` total tokens**. `6` Head B calls (`#3, #6, #11, #20, #21, #22`) hit `finish_reason="length"` at `16,000` `max_tokens`, triggering repair calls.
-- **Per-Item Outcomes (Gate/Rule, Judge, Ungrounded Before/After Revise):**
-  - `m4-2` `prop-01` `click-conditional-option-prerequisites`: R1 `2/7 F2P`, R2 `429 (2056)` -> `P1` reject (Judge skip; ungrounded n/a).
-  - `m4-3` `prop-01` `click-conditional-option-requirements` (`constraints`): R2 `7/8 F2P` dual-head -> `P1` reject (Judge skip).
-  - `m4-3` `prop-02` `click-port-paramtype` (`param_types`): R2 `5/8 F2P` dual-head -> `P1` reject (Judge skip).
-  - `m4-3` `prop-03` `click-stacked-help-definition-lists` (`formatting`): R2 `7/8 F2P` dual-head -> `P1` reject (Judge skip).
-  - **`m4-3` `prop-04` `click-invocation-scopes` (`lifecycle`): PASS local (`nop=0.0`, `oracle=1.0`, `8/8 F2P`, `2434/2434 P2P`, `12/12 mutants`, `novelty=0.63`) + Docker (`0.0/1.0`, `120/120` 3+3 repeats `0.000` var) + orthogonality (`0` cross-pass) + contamination (`0` hits); Judge `accept` (`5/5` all 6 dims, `ungroundedTests=[]`, `0` revise rounds) -> `P7` ACCEPT (`$0.184608`).**
-  - `m4-3` `prop-05` `click-result-exception-chain-assertions` (`testing`): R1 `7/8 F2P`, R2 `429 (2056)` -> `P1` reject (`0` retries).
-- **Decision 1 Grounding Pre-Check (`gemini-decision-1`):** Pre-flight OK (`$0.000014`); `0` P15 revise calls triggered in `m4-2`/`m4-3` (`$0.00` batch spend; `0` Decision 1 vs Judge flags; P15 n/a). `esc-prop-05` in `review.json` untouched.
-- **Blindness & Spend:** `seed/evidence/blindness-audit.json` = **`33` runs / `53` checks / `0` violations** (`passed: true`). S11 ledgers: `$1.360340` MiniMax + `$0.010499` Gemini (`$1.370839`; plus `$0.000018` M4 pre-flight, `$0.000014` Decision 1 pre-flight, `~$0.65` aborted attempt). `35`-run scorecard: **`$16.6751`** (`$14.8768` MiniMax + `$1.7982` Gemini ledgers + `$0.3124` calib + `$0.000014` Decision 1 = `$2.1106 / $10.00` Gemini). `req-02` skipped due to `429`.
-- **11-Slug Parity Diff:** `11` click slugs × `6` tables (`demo-data.json`, `difficulty.json`, `repeatability.json`, `variation.json`, `VALIDATION-EVIDENCE.md`, `132` `orthogonality.json` cells) vs pre-Step-2 `HEAD` -> **`0` diffs** (byte-identical).
-- **Final 5 Click Submission Features (Deck Slides 2, 9, 12):**
-  1. `click-at-least-one-option-requirements` (`constraints`) · `MiniMax-M3` · `orchestrated: false`
-  2. `click-byte-size-param-type` (`param_types`) · `MiniMax-M3` · `orchestrated: false`
-  3. `click-ranked-help-ordering` (`formatting`) · `MiniMax-M3` · `orchestrated: false`
-  4. **`click-invocation-scopes` (`lifecycle`) · `MiniMax-M4` · `orchestrated: true`** *(replaces `click-command-exception-interceptor`)*
-  5. `click-testing-env-mutation-capture` (`testing`) · `MiniMax-M3` · `orchestrated: false`
-- **Deck Note for Claude:** **Keep `"MiniMax-M4 for the submission run"` on Slides 2 & 9** (`click-invocation-scopes` took the `lifecycle` showcase slot via orchestrated `MiniMax-M4`). Note: `MiniMax-M3.1-Flash` eval on `click-invocation-scopes` hit `429 (2056)` immediately after `m4-3`, so `difficulty.json` is `19/20` evaluated (`1` pending Flash eval).
-- **Verification Gates:** `VERIFY_SUBMIT=1 ./scripts/verify.sh`, `bash scripts/judge_run.sh --quick`, `pytest tests/test_orchestrator_replay.py -q` (`38 passed`, `29/30` exact + 1 disclosed divergence).
+## S12 Final Run on MiniMax-M3.1-Flash → Development Freeze (owner decision, 5 Dec)
+Owner: Antigravity, with Worker 1 running the CLI and Worker 3 handling evidence and docs. Claude has reviewed the state on `main` at `ba0e125`, and all gates are green there.
+- **Why we're switching:** the `MiniMax-M4` Token Plan allows only about **0.8M tokens per 5-hour window**.
+  - S11 used `925,798` tokens on 6 proposals; 84% of the completion tokens were reasoning.
+  - That window can't fit a real batch, so **MiniMax-M3.1-Flash** becomes the author (Head 0, Head A, Head B) for the final run.
+  - `.env.example` stays as it is. Pass `--model MiniMax-M3.1-Flash` on the CLI.
+- **Quota resets at 15:30 IST on 5 Dec.** Start nothing live before then. Stop at a cap or at **21:00 IST on 5 Dec**, whichever comes first.
+- **Hard rules (same as S11):**
+  1. `pallets/click` only. No marshmallow work of any kind.
+  2. The 12 click tasks and their evidence rows stay byte-identical.
+  3. Never edit a committed ledger (G11). New runs write new files.
+  4. Gates, thresholds and P1–P15 are unchanged.
+  5. Every step ends green on `VERIFY_SUBMIT=1 ./scripts/verify.sh`, `bash scripts/judge_run.sh --quick` and `pytest tests/test_orchestrator_replay.py -q`.
+- **Steps, in order:**
+  1. **Pre-flight.**
+     - Make one minimal `MiniMax-M3.1-Flash` call. If it returns a 429, stop and log it here.
+     - Check that Docker is up, since S11 lost about `$0.65` to a run with Docker down.
+  2. **Grade the pending task first.** Run the Flash candidate eval on `click-invocation-scopes` (authored by M4, so Flash may grade it).
+     - Use `validate --eval --eval-missing-only --efforts low,medium,high` with the same export flags as before.
+     - Re-run `difficulty_from_eval.py`.
+     - Write the derived label into `task.toml`, add a `MANUAL-FIXES` annotation, and run `sync_frontend_seed.py`.
+     - Change `19/20` to `20/20` in the README and DISCLOSURES.
+  3. **Mining run:**
+     ```
+     python -m backend.cli generate --profile click --propose 10 --live --harbor --orchestrated --model MiniMax-M3.1-Flash --fetch-upstream --task-types feature --styles technical,business --judge-provider gemini --max-minimax-usd 1.50 --ledger-out seed/evidence/factory-run-click-flash-1.json --report-out docs/FACTORY-RUN-click-flash-1.md
+     ```
+     - The `--model` flag sets the author. The Judge, Router and ambiguity solvers stay on `gemini-3.8-flash`.
+  4. **Grade accepted tasks with a different model.** Flash must not grade its own tasks.
+     - Use `MINIMAX_MODEL=MiniMax-M3`.
+     - If M3 isn't available, use `MiniMax-M4` at a single level, if the M4 window allows.
+     - Otherwise set `difficulty = "unknown"` and disclose it.
+  5. **Slot replacement works as in S11:** a Flash task replaces a showcase slot only if it passes every gate and the Judge. Record which slot it replaced.
+  6. **Regenerate the evidence**, using the same 8 generators as in S11 step 3.
+     - Append orthogonality and difficulty rows for any new task.
+     - In DISCLOSURES and the README, add the author model row (`MiniMax-M3.1-Flash`) and update the spend and counts.
+  7. **Report here (keep the file under 80 lines):**
+     - For each item: the gate or rule that ended it, and the Judge verdict.
+     - Any 429/529 errors, and the spend.
+     - The blindness audit and the 12-slug parity diff.
+     - The final 5 showcase tasks, with author model and whether each went through the orchestrated path.
+     - Then write **"DEVELOPMENT FROZEN"**. After that, only deck, video and P0 fixes are allowed.
+- **Deck (Claude, after the step 7 report):**
+  - On slides 2 and 9, describe the authors as "MiniMax-M3 (W1–W4), MiniMax-M4 (S11 orchestrated), MiniMax-M3.1-Flash (S12 final run)". Keep only the models that actually authored an accepted task.
+  - Refresh the slide 3, 4, 10 and 12 numbers from the new scorecard.
 
-## Claude S11 Review (5 Dec, `opus`)
-- Re-ran all 3 gates on `6a6e629` (green), Docker `nop=0.0`/`oracle=1.0` on `click-invocation-scopes`, and a scripted per-slug parity diff of 6 evidence files vs `885cec4` (`0` diffs outside the new task's rows/cells).
-- Fixes (`f30be56` + follow-up): `click-invocation-scopes` `task.toml` `difficulty` `medium` -> `unknown` (no eval yet; `MANUAL-FIXES` row added); click task-count checks pinned to `== 12` (`judge_run.sh` + 3 tests); this file's Requests / Escalations / Usage Log restored; `DECK-CONTENT.md` showcase row, speaker note and spend updated.
+## S11 Summary (verified by Claude review, 5 Dec)
+- **Runs:** `m4-2` and `m4-3` attempted 6 proposals and accepted 1: **`click-invocation-scopes`** (`lifecycle`).
+  - Docker `0.0`/`1.0`, `8/8` F2P, `12/12` mutants, Judge `5/5`, `P7` accept.
+  - It replaced `click-command-exception-interceptor` in the showcase.
+  - Both runs stopped on the Token Plan `429 (2056)` limit.
+  - S11 spend was `$1.37`; the scorecard total is `$16.68` over 35 runs.
+- **Step 1 code:**
+  - M3 and M4 prices are separate.
+  - `LLM_PROVIDER=minimax` now behaves like leaving it unset.
+  - MiniMax 529 errors retry with backoff; a 429 stops the batch.
+  - The Judge's ungrounded test names reach Head B.
+  - Solver telemetry is recorded, with one format-repair retry.
+  - `gemini-decision-1` is an advisory 13th agent card.
+- **Claude review fixes (`f30be56`, `08a7941`):**
+  - `click-invocation-scopes` `task.toml` now says `difficulty = "unknown"`.
+  - The click task-count checks require `== 12`.
+  - The README and deck contamination claim now reads `14/15`, because `marshmallow-semver-validator` has 5 hits on the generic name `SemVer`.
+  - `DECK-CONTENT.md` has the S11 numbers.
+- **Current showcase:**
+  - `click-at-least-one-option-requirements` (M3)
+  - `click-byte-size-param-type` (M3)
+  - `click-ranked-help-ordering` (M3)
+  - **`click-invocation-scopes` (M4, orchestrated)**
+  - `click-testing-env-mutation-capture` (M3)
 
-## Finale Backlog (owner, 4 Dec: only if selected for finale; do NOT start before submission)
-- **B1 Judge score spread:** Anchored 1–5 rubric, >=10 clean calibration items, move `P9` to `enforce` at `cleanAcceptRate >= 0.75`.
+## Finale Backlog (only if selected for finale; do NOT start before submission)
+- **B1 Judge score spread:** use an anchored 1–5 rubric with at least 10 clean calibration items. Move `P9` to `enforce` once `cleanAcceptRate >= 0.75`.
+- **B2 H5 hybrid memory:** deferred by the owner on 5 Dec because development freezes after S12. Spec: [`docs/H5-HYBRID-MEMORY-REQUEST.md`](H5-HYBRID-MEMORY-REQUEST.md).
+  - Baseline `repeatFailureRate = 0.6154`.
+  - Measure with a memory-on vs memory-off batch.
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
-- **Flash eval of `click-invocation-scopes` (owner/Antigravity, after Token Plan reset):** run the `MiniMax-M3.1-Flash` candidate eval, re-run `difficulty_from_eval.py`, write the derived label into `task.toml` (+ `MANUAL-FIXES` annotation, `sync_frontend_seed.py`), and update README/DISCLOSURES `19/20` -> `20/20`.
-- **H5 hybrid memory (Antigravity, after deck/video; 3h time box, no live calls):** follow [`docs/H5-HYBRID-MEMORY-REQUEST.md`](H5-HYBRID-MEMORY-REQUEST.md). It distills ledgers into episodic lessons, promotes procedural rules, adds deterministic hybrid retrieval, and feeds Head 0 in mining mode. Baseline `repeatFailureRate = 0.6154`.
+- None outside S12 above.
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -53,4 +96,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | — | `opus` | Review of S10 merge `501b5e6` (gates green, 4 P2s) + `S11-RERUN-REQUEST` | M |
 | Submit | — | `opus` | MiniMax quota-drain audit: tests/gates make 0 live calls (`885cec4`+`a41e50c`); drain = Antigravity S11 M4 runs (89% reasoning tokens) | S |
 | Submit | — | `opus` | S11 review of `6a6e629` (gates + Docker + parity green) + 3 fixes + deck refresh | M |
-| Submit | — | `opus` | H5 memory scoping + `H5-HYBRID-MEMORY-REQUEST` | S |
+| Submit | — | `opus` | H5 memory scoping (deferred to B2) + S12 Flash final-run plan | S |
