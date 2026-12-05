@@ -1056,6 +1056,53 @@ def _prepare_head0_memory(
     return mem_feedback, lesson_ids, lesson_scores, artifacts_shown
 
 
+def merge_review_payload(
+    existing: dict | None,
+    new_escalations: list[dict],
+    *,
+    run_id: str,
+    base_commit: str,
+    exported_at: str,
+) -> dict:
+    """Merge a run's escalations into an existing forgebench.review/v1 payload without dropping history.
+
+    Earlier escalations and human decisions are kept. A new escalation whose `escalationId` is
+    already used for a different slug (item ids like `prop-10` repeat across runs) gets a
+    run-scoped id; re-exporting the same slug replaces only its undecided entry.
+    """
+    prior = existing if isinstance(existing, dict) and existing.get("schema") == "forgebench.review/v1" else {}
+    decisions = list(prior.get("decisions") or [])
+    merged: list[dict] = [dict(e) for e in (prior.get("escalations") or []) if isinstance(e, dict)]
+    run_suffix = (run_id or "").replace("run-", "")[:6]
+    for esc in new_escalations:
+        entry = dict(esc)
+        if run_id:
+            entry.setdefault("runId", run_id)
+        same = next(
+            (
+                i
+                for i, e in enumerate(merged)
+                if e.get("escalationId") == entry.get("escalationId") and e.get("slug") == entry.get("slug")
+            ),
+            None,
+        )
+        if same is not None:
+            if merged[same].get("decision") is None:
+                merged[same] = entry
+            continue
+        taken = {e.get("escalationId") for e in merged}
+        if entry.get("escalationId") in taken:
+            entry["escalationId"] = f"{entry.get('escalationId')}-{run_suffix or len(merged)}"
+        merged.append(entry)
+    return {
+        "schema": "forgebench.review/v1",
+        "exportedAt": exported_at,
+        "baseCommit": prior.get("baseCommit") or base_commit,
+        "decisions": decisions,
+        "escalations": merged,
+    }
+
+
 def _cmd_generate_propose(
     args: argparse.Namespace,
     output_dir: pathlib.Path,
@@ -2357,15 +2404,24 @@ def _cmd_generate_propose(
     if review_escalations:
         review_dir = pathlib.Path(ledger_out).resolve().parent if ledger_out else output_dir
         review_path = review_dir / "review.json"
-        review_payload = {
-            "schema": "forgebench.review/v1",
-            "exportedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "baseCommit": profile.base_commit,
-            "decisions": [],
-            "escalations": review_escalations,
-        }
+        existing_review: dict | None = None
+        if review_path.is_file():
+            try:
+                existing_review = json.loads(review_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                existing_review = None
+        review_payload = merge_review_payload(
+            existing_review,
+            review_escalations,
+            run_id=str((ledger or {}).get("runId") or ""),
+            base_commit=profile.base_commit,
+            exported_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        )
         review_path.write_text(json.dumps(review_payload, indent=2) + "\n", encoding="utf-8")
-        print(f"==> Wrote {len(review_escalations)} escalation(s) to {review_path}")
+        print(
+            f"==> Merged {len(review_escalations)} new escalation(s) into {review_path} "
+            f"({len(review_payload['escalations'])} total)"
+        )
 
     report_out = getattr(args, "report_out", "").strip()
     if report_out:

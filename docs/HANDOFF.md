@@ -16,13 +16,10 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
   - `prop-09` `click-finally-invocation-cleanup-hooks` (`P1` dual-head `6/7`, Judge `n/a`): `les-fe885ab710, les-c240c2cbe7, les-2fa62d1878, les-d696c3aa3b, rule-29b01229be`
   - `prop-10` `click-result-exit-code-assertions` (`P10` `revise_unavailable_revise` post-Docker `0.0/1.0`, amb `3/3`, `P15`, Judge `accept` `minScore=2`): `les-f3754f6a7a, les-5fe0198835, les-fe885ab710, les-7c3f5764bd, les-2fa62d1878`
 - **H5 & Audits:** `47` lessons (`33` `gate_failure_pattern`, `3` `rejected_proposal`, `5` `judge_critique`, `6` `procedural_rule`); top 3 rules: `rule-172db49571` (`types.py`/`dual_head_f2p`, `4` runs/`4` items), `rule-0df6cf25bf` (`core.py`/`dual_head_f2p`, `3` runs/`8` items), `rule-29b01229be` (`core.py`/`headA_apply`, `3` runs/`3` items). Batch `repeatFailureRate = 0.7778` (`7/9`) vs `0.6154` baseline (`click 0.6047`; cumulative `0.6300` / `0.6346`). Blindness: `34` runs / `66` checks / `0` violations.
-- **12-Slug Parity vs `ebf8bea`:** 11/12 byte-identical; `repeatability`/`contamination`/`orthogonality` 12-slug rows byte-identical (`difficulty.json`: only `click-invocation-scopes` evaluated). Exact `git diff ebf8bea -- harbor_tasks/<12 click>`:
-  ```diff
-  --- a/harbor_tasks/click-invocation-scopes/task.toml
-  +++ b/harbor_tasks/click-invocation-scopes/task.toml
-  -difficulty = "unknown"
-  +difficulty = "medium"
-  ```
+- **12-Slug Parity vs `ebf8bea` (corrected by Claude review):** `harbor_tasks/`: only `click-invocation-scopes/task.toml` changed (`difficulty` `unknown` -> `medium`). `difficulty`/`repeatability`/`variation`/`contamination`/`orthogonality` rows for the other 11 are byte-identical. `seed/demo-data.json` changed 4 other rows (`validate --export-seed` re-export): 2 bugfix `taskToml` copies now read `category = "bug-fix"` (stale since `40c6375`); `noveltyScore` recomputed against the 12-task suite: `click-command-exception-interceptor` `0.74 -> 0.63`, `click-command-lifecycle-hooks` `0.74 -> 0.73` (both still `>= 0.55`).
+- **Claude S12 review fixes (P0 under freeze):**
+  - **P15 grounding verifier:** `verify_grounding_map` now matches Judge quotes after markdown normalization (backticks, `*`, curly quotes, whitespace, case). Before, every P15 cap in our ledgers was a Judge map that cited the tests but dropped backticks: S10 `prop-05`, S12 `prop-10`, and 2 historical bugfix drops. Not re-run. `backend/tests/test_grounding_quote_match.py`.
+  - **`review.json`:** restored `esc-prop-05` (overwritten by the S12 export) alongside `esc-prop-10`. `generate` now merges escalations (run-scoped IDs on collision, decisions kept). `backend/tests/test_review_merge.py`.
 - **Final 5 Showcase Tasks:** `click-at-least-one-option-requirements` (`MiniMax-M3`, orchestrated: `no`), `click-byte-size-param-type` (`MiniMax-M3`, orchestrated: `no`), `click-ranked-help-ordering` (`MiniMax-M3`, orchestrated: `no`), `click-invocation-scopes` (`MiniMax-M4`, orchestrated: `yes`), `click-testing-env-mutation-capture` (`MiniMax-M3`, orchestrated: `no`).
 - **Claude, next (slides only):** on slides 2 and 9, list only authors with accepted tasks (`MiniMax-M3` W1–W4, `MiniMax-M4` S11); add H5 + Flash `10→0` note to slides 3–4; refresh slide 3, 4, 10, 12 numbers.
 
@@ -48,5 +45,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | `opus` | S10 review `501b5e6` + `S11-RERUN-REQUEST`; MiniMax quota-drain audit | M, S |
 | Submit | `opus` | S11 review of `6a6e629` (gates/Docker/parity green) + 3 fixes + deck refresh | M |
 | Submit | `opus` | H5 hybrid-memory spec + S12 Flash final-run plan | S |
+| Submit | `opus` | S12 review of `d1be2c5` (gates/audit/distill green) + P15 quote-match fix, `review.json` merge/restore, parity correction | M |
 
 DEVELOPMENT FROZEN — only deck, video and P0 fixes from here.

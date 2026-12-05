@@ -5,6 +5,17 @@
   "decisions": [],
   "escalations": [
     {
+      "escalationId": "esc-prop-05",
+      "itemId": "prop-05",
+      "slug": "click-result-exit-exception-assertions",
+      "taskType": "feature",
+      "policyRule": "P10",
+      "reason": "revise_unavailable_revise",
+      "decision": null,
+      "note": "Action 'escalate' triggered under P10 (revise_unavailable_revise) after Judge uncertainty or panel evaluation ({'taskType': 'feature', 'revisionRounds': 2, 'reason': 'revise_unavailable_revise'}).",
+      "decidedAt": null
+    },
+    {
       "escalationId": "esc-prop-10",
       "itemId": "prop-10",
       "slug": "click-result-exit-code-assertions",

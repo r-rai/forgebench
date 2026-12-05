@@ -161,14 +161,30 @@ class GroundingCheckResult:
     traceability_capped: bool = False
 
 
+_QUOTE_CHAR_MAP = str.maketrans(
+    {"`": None, "*": None, "‘": "'", "’": "'", "“": '"', "”": '"'}
+)
+
+
+def _normalize_quote_text(text: str) -> str:
+    """Normalize markdown formatting for quote matching: drop backticks/emphasis, fold quotes, whitespace, case."""
+    return " ".join(text.translate(_QUOTE_CHAR_MAP).split()).casefold()
+
+
 def verify_grounding_map(
     grounding: list[JudgeGroundingItem],
     instruction: str,
     tests: str,
 ) -> GroundingCheckResult:
-    """9.6 deterministic grounding map verifier: caps traceability <= 2 on ungrounded tests or untested reqs."""
+    """9.6 deterministic grounding map verifier: caps traceability <= 2 on ungrounded tests or untested reqs.
+
+    Quotes must appear in the instruction after markdown normalization (backticks, `*` emphasis,
+    curly quotes, whitespace and case), so a Judge that drops inline-code backticks is not
+    treated as citing text that is absent.
+    """
     test_names = extract_test_function_names(tests)
     requirements = extract_requirements(instruction)
+    norm_instruction = _normalize_quote_text(instruction)
 
     valid_entries: list[JudgeGroundingItem] = []
     invalid_entries: list[JudgeGroundingItem] = []
@@ -176,7 +192,7 @@ def verify_grounding_map(
     covered_reqs: set[str] = set()
 
     for g in grounding:
-        quote_ok = (not g.quote.strip()) or (g.quote in instruction)
+        quote_ok = (not g.quote.strip()) or (_normalize_quote_text(g.quote) in norm_instruction)
         norm_tests = [t.split("::")[-1] for t in g.tests if t.strip()]
         tests_exist = bool(norm_tests) and all(t in test_names for t in norm_tests)
         if quote_ok and tests_exist:
