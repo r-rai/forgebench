@@ -1905,7 +1905,7 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "instructionStyle": "technical",
       "label": null,
       "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "medium",
+      "currentTaskTomlDifficulty": "unknown",
       "levelsEvaluated": [],
       "solvedAt": [],
       "solveRate": null,
