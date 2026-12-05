@@ -1,6 +1,39 @@
 # ForgeBench
 
-Manual RLVR coding benchmarks leak via memorized PRs and coupled tests. ForgeBench is a **reusable coding-task factory, not a hand-made task set**. It reads a repository, proposes new features, and writes each task package: requirement (`instruction.md`), reference code (`solution/feature.patch`) and tests (`tests/`). Blind author agents write the parts, and deterministic Harbor `v0.25.0` gates (which always veto) prove every task gradable before it ships. **The submission suite is built on `pallets/click@8.5.1`.** The same pipeline, plugged into `marshmallow-code/marshmallow@4.4.0` with nothing changed but a profile file, shows that it can switch repositories.
+**A reusable, governed coding-task factory for RLVR — not a hand-made task set.**
+
+Innodata AI Hackathon 2026 (Track 1: Coding Task Factory) · **`pallets/click@8.5.1`** (`12` verified feature tasks) · **Harbor `v0.25.0`** · **`120/120`** Docker repeats (`0.000` variance) · **`0/958`** off-diagonal orthogonality · **MIT**
+
+[Our Approach](#our-approach-why-forgebench-stands-out) · [Submission Suite](#submission-suite--reusability-proof) · [Judge Verification](#quickstart--one-command-judge-verification) · [Docker & Deployment](#deployment-docker-cloud-run-hf-spaces-render) · [Metrics](#verified-metrics-summary) · [Submission Deck](https://docs.google.com/presentation/d/1CD_Tt4cPaFrK1YIvkRuk_lEGxjnq3zOk4lfOE3_iFTk/edit)
+
+---
+
+Manual RLVR coding benchmarks saturate and leak via memorized GitHub PRs, underspecified prompts, and solution-coupled tests. **ForgeBench** reads a repository at a pinned release commit, synthesizes *forward* feature contracts absent upstream, isolates blind author heads so patch and test writers never cross-see each other's work, and enforces deterministic **Harbor `v0.25.0`** + **AST mutation** gates that always veto before an advisory Judge ever sees a candidate.
+
+**The submission suite targets `pallets/click@8.5.1` (`12` verified feature tasks across all `5` behaviour dimensions).** Plugging in `marshmallow-code/marshmallow@4.4.0` with nothing changed except a single JSON profile file (`backend/factory/profiles/marshmallow.json`) proves the factory switches repositories with zero code edits.
+
+![ForgeBench Factory Loop](docs/deck/flow.png)
+
+---
+
+## Our Approach: Why ForgeBench Stands Out
+
+1. **Factory-First, Profile-Driven Reusability (`0` Code Changes to Switch Repos):**
+   Every repo-specific setting — clone URL, pinned `baseCommit`, source/test layout, Docker setup, test command, and the `5` behaviour dimensions — lives in a single profile file (`backend/factory/profiles/*.json`). The exact same factory code produced all `12` `pallets/click@8.5.1` submission tasks and `4` `marshmallow-code/marshmallow@4.4.0` reusability-proof tasks (`1,192/1,192` P2P, `44/46` mutants killed).
+
+2. **Forward Synthesis + Blind Dual-Head Wall (Zero Leakage, Zero Coupling):**
+   Instead of mining merged PRs that frontier models already memorized, **Head 0** synthesizes new features *forward* and contract gates verify every proposed symbol is absent from both `base_commit` and upstream `main` (`0` GitHub issue/PR hits across all `9` generated click tasks). A default-deny context broker isolates **Head A** (reference `feature.patch`, never sees tests) from **Head B** (`4–8` F2P tests, never sees the patch) — audited at **`0` blindness violations across `66` checks in `34` runs**.
+
+3. **Code Decides, Models Advise (Deterministic Veto + AST Mutation Proof):**
+   Every reward is computed by deterministic `pytest` inside a `no-network`, `separate`-verifier Harbor `v0.25.0` container (`0.0` if any P2P test fails, else `passed_F2P / total_F2P`). Every task must pass `harbor lint`, Docker `nop = 0.0` / `oracle = 1.0`, `3×` SHA-256-locked regression P2P (`2,434/2,434` click), AST Jaccard novelty (`< 0.45`), blind ambiguity checks, and **`>= 3` AST patch mutants killed** (`131/139` / `94.2%` across the click suite; `3/3` reward-hack probes score `0.0`). Deterministic Policy Table **`P1–P15`** (`backend/factory/policy.py`) guarantees neither the LLM Judge nor a human reviewer can override a failed gate.
+
+4. **Cross-Family Governance, Glass-Box Ledger & Honest H5 Repo Memory:**
+   Authors (`MiniMax-M3` / `MiniMax-M4`) and checkers (`gemini-3.8-flash` Router, blind solvers, and calibrated advisory Judge; advisory `gemini-decision-1` grounding pre-check; `Groq` free-tier fallback) come from separate model families. Every proposal — accepted or rejected (`119 → 15` across `36` runs, `$17.38` total / `$1.16` per accepted task) — is written to a hash-chained ledger (`30/31` exact offline replay). We also built **H5 hybrid repo memory** (`47` distilled lessons, `6` promoted procedural rules fed to Head 0 & Router only), ran it live on `MiniMax-M3.1-Flash` (`10 → 0`, `repeatFailureRate 0.78` vs `0.62` baseline), caught and fixed a P15 markdown-backtick quote-matching bug, and published every rejection, fix, and cut openly.
+
+5. **Proven Behavioural Orthogonality (No Cosmetic Variants):**
+   Across all `20` committed packages, running every task's F2P suite against every other same-repo solution scores **`20/20` diagonal passes and `0/958` off-diagonal F2P passes** (`0/114` base control) — proving no task's tests are satisfied by another task's implementation.
+
+![ForgeBench 4-Lane Governed Architecture](docs/deck/architecture.png)
 
 ```mermaid
 flowchart LR
@@ -14,11 +47,13 @@ flowchart LR
   REQ["Business Request / Mining Slot"] --> RTR["Router (Gemini, thinking=low)"] --> H0
 ```
 
+---
+
 ## Submission Suite & Reusability Proof
 
 | Set | Tasks | Role |
 | :--- | :--- | :--- |
-| **Submission suite: `pallets/click@8.5.1` feature tasks** | **`12`** (`7` factory-generated + `5` curated baseline) | The Track 1 deliverable: new behaviour on the unmodified release commit, absent upstream, across all `5` click dimensions (`constraints 2`, `param_types 2`, `lifecycle 3`, `formatting 2`, `testing 3`). All `12` score Docker `nop = 0.0` / `oracle = 1.0` with `P2P = 2434/2434`. |
+| **Submission suite: `pallets/click@8.5.1` feature tasks** | **`12`** (`7` factory-generated + `5` curated baseline) | The Track 1 deliverable: new behaviour on the unmodified release commit, absent upstream, across all `5` click dimensions (`constraints 2`, `param_types 2`, `formatting 2`, `lifecycle 3`, `testing 3`). All `12` score Docker `nop = 0.0` / `oracle = 1.0` with `P2P = 2434/2434`. |
 | Reusability proof: `marshmallow-code/marshmallow@4.4.0` | `4` feature tasks | The same factory code with a second profile (`backend/factory/profiles/marshmallow.json`): `P2P = 1192/1192`, `nop 0.0` / `oracle 1.0`. |
 | Extension (outside Track 1 scope) | `4` bug-fix tasks (`2` click + `2` marshmallow) | The Participant Guide puts bug fixes out of scope, so these aren't part of the submission suite. They show the pipeline's procedural defect injection through a history-scrubbed `environment/base.patch`. |
 | Refactor pipeline | `0` sealed | Built and run, and `4` candidates passed every deterministic gate, but none was sealed (see [Disclosures](docs/DISCLOSURES.md)). |
@@ -42,6 +77,8 @@ flowchart LR
 | [`click-testing-env-mutation-capture`](harbor_tasks/click-testing-env-mutation-capture/) | CLI Runner Environment Mutation Capture (`EnvChange`, `diff_environment`, `env_changes`) | `src/click/testing.py` | `testing` | `new interaction` | `easy` | `generated` |
 <!-- END:CLICK_BEHAVIOUR_TABLE -->
 
+---
+
 ## Quickstart & One-Command Judge Verification
 
 **1. One-command judge verification (no API keys required):**
@@ -50,14 +87,7 @@ bash scripts/judge_run.sh          # curated parity (5/5) + recorded ledger repl
 bash scripts/judge_run.sh --quick  # offline curated parity + ledger replay only, skips Docker (5m 38s local)
 ```
 
-**2. Docker (single command, Studio + Demo Mode at `:8000`):**
-```bash
-git clone https://github.com/r-rai/forgebench.git && cd forgebench
-docker build -t forgebench . && docker run --rm -p 8000:7860 forgebench
-```
-*(The container listens on port `7860` per `Dockerfile`; `-p 8000:7860` exposes the Studio at `http://127.0.0.1:8000`.)*
-
-**3. Local source on a fresh clone:**
+**2. Local source on a fresh clone:**
 ```bash
 git clone https://github.com/r-rai/forgebench.git && cd forgebench && cp .env.example .env
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # includes harbor==0.25.0
@@ -65,6 +95,26 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 .venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8000            # Studio + Demo Mode at http://127.0.0.1:8000
 ```
 *(Optional CLI validation: `.venv/bin/python -m backend.cli validate --profile click --harbor`, or `--profile marshmallow`.)*
+
+---
+
+## Deployment (Docker, Cloud Run, HF Spaces, Render)
+
+ForgeBench ships as a self-contained multi-stage `Dockerfile` (Node 22 frontend build + Python 3.12 runtime with `harbor==0.25.0`, pinned `click`/`marshmallow` clones, `.dockerignore` build-context isolation, and a built-in `/api/health` `HEALTHCHECK`). It starts immediately with **zero API keys** in pre-verified **Demo Mode** and automatically respects `${PORT:-7860}`.
+
+**Local Docker (single command — Studio + Demo Mode at `:8000`):**
+```bash
+docker build -t forgebench .
+docker run --rm -p 8000:7860 forgebench
+```
+*(To enable live LLM generation & candidate evaluation inside the container, pass `-e MINIMAX_API_KEY=... -e GEMINI_API_KEY=...`; any external call without keys or exceeding `10000ms` cleanly falls back to `seed/demo-data.json`.)*
+
+**Cloud / PaaS Deployment Options:**
+- **Hugging Face Spaces (Docker SDK):** Create a Docker Space, point it at this repository (default `PORT=7860` matches `EXPOSE 7860` directly), and optionally add `MINIMAX_API_KEY` / `GEMINI_API_KEY` as Space Secrets.
+- **Google Cloud Run:** `gcloud run deploy forgebench --source . --port 7860 --allow-unauthenticated`
+- **Render / Railway / Fly.io:** Connect the repo using the root `Dockerfile`; health check path is `/api/health`.
+
+---
 
 ## Verified Metrics Summary
 
@@ -126,17 +176,17 @@ export LLM_AUTHOR_PROVIDER=anthropic ANTHROPIC_API_KEY=...
 ```
 *(Setting only `LLM_PROVIDER` assigns every role to the same model and flags `sameModelAllRoles: true` in the ledger; leaving `LLM_PROVIDER` unset or setting `LLM_PROVIDER=minimax` uses the default MiniMax author + Gemini checkers.)*
 
-**Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Validation Evidence](docs/VALIDATION-EVIDENCE.md) · [Failure Gallery](docs/FAILURE-GALLERY.md) · [Manual Fixes](docs/MANUAL-FIXES.md) · [Disclosures & Cuts](docs/DISCLOSURES.md) · [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
+**Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Validation Evidence](docs/VALIDATION-EVIDENCE.md) · [Failure Gallery](docs/FAILURE-GALLERY.md) · [Manual Fixes](docs/MANUAL-FIXES.md) · [Disclosures & Cuts](docs/DISCLOSURES.md) · [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Content](docs/DECK-CONTENT.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
 
-## Verified Studio Screenshots
+## Verified Studio Screenshots (S12)
 
-### 1. Multi-Repo Landing Hero, KPI Strip & Aggregate Factory Run Ledger (`1440x900`)
+### 1. Landing Hero, KPI Strip (`20` Tasks) & `36`-Run Aggregate Factory Ledger
 ![ForgeBench Hero Studio](docs/assets/01-hero.png)
 
-### 2. Bugfix `Before (base.patch)` vs. `After (feature.patch)` Inspector & 5-Gate Evidence
-![ForgeBench Bugfix Before After Diff and Validation](docs/assets/02-workflow.png)
+### 2. Feature Package Inspector (`click-invocation-scopes`) & 5-Gate Evidence
+![ForgeBench Feature Inspector and 5-Gate Validation](docs/assets/02-workflow.png)
 
-### 3. Evidence Card (`By type:`, Repeatability, Variation Matrix) & Behavioral Orthogonality
+### 3. Evidence Card (`120/120` Docker, `0` Contamination) & `14×14` Orthogonality Grid (`0/958`)
 ![ForgeBench Evidence Card and Orthogonality Grid](docs/assets/03-result.png)
 
 ## Task Types, Instruction Styles & Orchestration (`§8.2` & `P1–P15`)
