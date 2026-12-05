@@ -6,7 +6,7 @@ Owner: Antigravity.
 
 Linked from `docs/HANDOFF.md` → Requests.
 
-**Status: deferred to the finale backlog (B2), by owner decision on 5 Dec.** Development freezes after the S12 Flash final run, so do not start this before submission.
+**Status:** in scope for submission as **S12 step 3** (owner, 5 Dec). Build steps 1–5 and 6.3–6.5 before the Flash mining run. Step 6.2 (the Studio card) and the A/B measurement move to finale backlog B2. Cut line: 19:00 IST on 5 Dec. If it isn't green by then, revert it and run without memory.
 **Time box:** 3 hours. If the gates aren't green by then, revert everything and keep today's H5, which stays disclosed as it is.
 
 ## Why
