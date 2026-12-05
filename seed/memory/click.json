@@ -3,24 +3,301 @@
   "profile": "click",
   "lessons": [
     {
-      "lessonId": "les-c1e3531c52",
+      "lessonId": "les-0c3e55638b",
       "kind": "gate_failure_pattern",
-      "module": "src/click/types.py",
-      "reason": "Proposed click-port-param-type failed novelty gate (noveltyScore=0.54 < 0.55) against existing click ParamType tasks.",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-conditional-option-requirements: dual-head disagreement (nop=0.0, oracle=0.75, F2P=6/8)",
       "evidence": {
-        "runId": "run-49ab4231ee22",
-        "eventHash": "750235a1df2fcfb1369049d1b0ae08e6e73378166804194b8008d357e205e25b"
+        "runId": "run-93891d9463f7",
+        "eventHash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3"
       },
-      "createdAt": "2026-12-04T21:30:25+00:00"
+      "createdAt": "2026-12-03T22:57:27.917+00:00"
     },
     {
-      "lessonId": "les-7c3f5764bd",
-      "kind": "rejected_proposal",
+      "lessonId": "les-c339232897",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-bounded-decimal-range: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
+      "evidence": {
+        "runId": "run-93891d9463f7",
+        "eventHash": "cc7ea1eb744f11ab1efdf78e6d545abd1049330a1a26c4fc65df6b0247dd0c58"
+      },
+      "createdAt": "2026-12-03T23:07:10.049+00:00"
+    },
+    {
+      "lessonId": "les-d696c3aa3b",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "headA_apply",
+      "reason": "click-command-context-lifecycle-identity: Head A edit-block apply failed",
+      "evidence": {
+        "runId": "run-93891d9463f7",
+        "eventHash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593"
+      },
+      "createdAt": "2026-12-03T23:20:32.971+00:00"
+    },
+    {
+      "lessonId": "les-4741c5cd87",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "misroute",
+      "reason": "req-cli-1: routed item escalated under P5",
+      "evidence": {
+        "runId": "run-118d5c2e3684",
+        "eventHash": "825742412f2accfdc8b9ce518ce18a0de707360d3841c624389c64f1ed36d9e8"
+      },
+      "createdAt": "2026-12-04T01:47:06.284+00:00"
+    },
+    {
+      "lessonId": "les-47920fd3b4",
+      "kind": "gate_failure_pattern",
       "module": "src/click/formatting.py",
-      "reason": "Formatting Head 0 proposal rejected for malformed JSON output; keep instruction_md compact and properly escaped.",
+      "gate": "dual_head_f2p",
+      "reason": "click-inline-help-definition-lists: dual-head disagreement (nop=0.0, oracle=0.75, F2P=6/8)",
+      "evidence": {
+        "runId": "run-46086559eb4a",
+        "eventHash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb"
+      },
+      "createdAt": "2026-12-04T01:47:14.356+00:00"
+    },
+    {
+      "lessonId": "les-3d658f6c59",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "headA_apply",
+      "reason": "click-group-command-aliases: Head A edit-block apply failed",
+      "evidence": {
+        "runId": "run-14bcf998e7f0",
+        "eventHash": "4a3f436ad3f1352ea0de3e3190bd65d0c4e99546c11ff90ef8dd3f9e418fee1d"
+      },
+      "createdAt": "2026-12-04T02:17:54.685+00:00"
+    },
+    {
+      "lessonId": "les-f2d7966e39",
+      "kind": "rejected_proposal",
+      "module": "src/click/types.py",
+      "gate": "head0_length",
+      "reason": "prop-01: Head 0 instruction_md length 9932 outside [350, 9000]",
+      "evidence": {
+        "runId": "run-bd09fd616b6e",
+        "eventHash": "ab4c8ad4f94863aca8b5d751d46b42f934a587a31c235bba01ca92f3aab016be"
+      },
+      "createdAt": "2026-12-04T02:33:34.358+00:00"
+    },
+    {
+      "lessonId": "les-1ceeb2285b",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/formatting.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-grid-command-directory: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
+      "evidence": {
+        "runId": "run-bd09fd616b6e",
+        "eventHash": "ebe8fb5720f73a64005204bbb30f0e3abdf759a537a936d47592136134c6b203"
+      },
+      "createdAt": "2026-12-04T02:47:09.462+00:00"
+    },
+    {
+      "lessonId": "les-c240c2cbe7",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "headA_apply",
+      "reason": "click-callback-outcome-journal: Head A edit-block apply failed",
+      "evidence": {
+        "runId": "run-bd09fd616b6e",
+        "eventHash": "06969173eba12d91fd69960e0ba9ce2b3c185439d4078904f50596c0f5680645"
+      },
+      "createdAt": "2026-12-04T03:04:01.226+00:00"
+    },
+    {
+      "lessonId": "les-97a940cb42",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "bugfix_oracle",
+      "reason": "click-string-param-type-filesystem-encoding-fallback: oracle on fixed codebase failed (F2P=0/5)",
+      "evidence": {
+        "runId": "run-42944cb42295",
+        "eventHash": "604b5728d59a743e2465be954feba50b11838d0dc3dfdf9677e6d642e568458b"
+      },
+      "createdAt": "2026-12-04T05:00:22.691+00:00"
+    },
+    {
+      "lessonId": "les-a394a2d4b7",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/formatting.py",
+      "gate": "ambiguity",
+      "reason": "click-wrap-text-loses-indentation-across-wrapped: ambiguity gate failed (ambiguity=0/0 passed)",
+      "evidence": {
+        "runId": "run-42944cb42295",
+        "eventHash": "5a9054581239b635eb1419504b0f21e9b11fed70ac1ae7a59aec540167e3767f"
+      },
+      "createdAt": "2026-12-04T05:08:29.098+00:00"
+    },
+    {
+      "lessonId": "les-fe885ab710",
+      "kind": "judge_critique",
+      "module": "src/click/core.py",
+      "gate": "grounding_p15",
+      "reason": "click-context-object-propagation: P15 ungroundedTests=[test_nested_command_inherits_object_through_intermediate_group]",
+      "evidence": {
+        "runId": "run-42944cb42295",
+        "eventHash": "d8be3524da8be8858ec75c216791fda8e0055a2440e0155db39d08f2fd15ca0d"
+      },
+      "createdAt": "2026-12-04T05:15:42.575+00:00"
+    },
+    {
+      "lessonId": "les-4b468e4d55",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "headR_leak",
+      "reason": "prop-01: Head R leak/template gate rejected bug report",
+      "evidence": {
+        "runId": "run-0b3b11826069",
+        "eventHash": "14dc55d8a3f9012c1ec47b3492246d1bad8593b4460affabb1a4a5f4f6fa53cd"
+      },
+      "createdAt": "2026-12-04T05:24:40.214+00:00"
+    },
+    {
+      "lessonId": "les-ef98f73fc8",
+      "kind": "judge_critique",
+      "module": "src/click/formatting.py",
+      "gate": "grounding_p15",
+      "reason": "click-paragraph-wrap-indentation: Judge/Policy P15 requested revision",
+      "evidence": {
+        "runId": "run-0b3b11826069",
+        "eventHash": "1d905051fe8ce49573617e14110b0d0b898350c48f3555923c1993768e5d848b"
+      },
+      "createdAt": "2026-12-04T05:39:48.415+00:00"
+    },
+    {
+      "lessonId": "les-7c3b6f27ba",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/decorators.py",
+      "gate": "ambiguity",
+      "reason": "click-refactor-resolve-version-metadata: ambiguity gate failed (ambiguity=0/2 passed)",
+      "evidence": {
+        "runId": "run-0cb294c8d216",
+        "eventHash": "8e83d57ec4c7c2e872b84c810764daae0088110d3f5c02dab22352562b46960f"
+      },
+      "createdAt": "2026-12-04T06:50:03.064+00:00"
+    },
+    {
+      "lessonId": "les-b2e7cc3f95",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-refactor-extract-path-constraint-validation: dual-head disagreement (nop=0.0, oracle=0.8, F2P=4/5)",
+      "evidence": {
+        "runId": "run-0cb294c8d216",
+        "eventHash": "cf4fcb0ad88ac8077aac5572e664af0dc09f890d1e6966b3da46cab6ddfddd7f"
+      },
+      "createdAt": "2026-12-04T07:02:31.499+00:00"
+    },
+    {
+      "lessonId": "les-459e8b03e6",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-refactor-resolve-option-default-help: dual-head disagreement (nop=0.0, oracle=0.8571, F2P=6/7)",
+      "evidence": {
+        "runId": "run-0cb294c8d216",
+        "eventHash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c"
+      },
+      "createdAt": "2026-12-04T07:14:00.275+00:00"
+    },
+    {
+      "lessonId": "les-70198511c1",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-refactor-extract-command-lifecycle-dispatch: dual-head disagreement (nop=0.0, oracle=0.1667, F2P=1/6)",
+      "evidence": {
+        "runId": "run-0cb294c8d216",
+        "eventHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3"
+      },
+      "createdAt": "2026-12-04T07:26:38.380+00:00"
+    },
+    {
+      "lessonId": "les-ac81b4361f",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/decorators.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-directional-option-dependencies: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
       "evidence": {
         "runId": "run-49ab4231ee22",
-        "eventHash": "0609a9716d50774f5662188f5807c0b736c91492c09f7fabc2ab6ec58cafbfc9"
+        "eventHash": "8774def0fdba27264c255c923cc837a04babcf7f32ab885c141180e53a80d36d"
+      },
+      "createdAt": "2026-12-04T20:09:20.036+00:00"
+    },
+    {
+      "lessonId": "les-7c371b40df",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "novelty",
+      "reason": "click-port-param-type: novelty gate failed (noveltyScore=0.54 < 0.55)",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "6718e152d9dac5d827c78e940f31eb44edb43b1caa61b02bd8029b9178ee4819"
+      },
+      "createdAt": "2026-12-04T20:15:55.609+00:00"
+    },
+    {
+      "lessonId": "les-d6a9736b9d",
+      "kind": "rejected_proposal",
+      "module": "src/click/formatting.py",
+      "gate": "head0_json",
+      "reason": "prop-03: Head 0 contract gate rejected malformed JSON",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "89b018904565a938ff7e8bedc846ef14db46ff809bd8e927cb0816f344291a0c"
+      },
+      "createdAt": "2026-12-04T20:18:27.616+00:00"
+    },
+    {
+      "lessonId": "les-2811959e8a",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/decorators.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-scoped-context-meta-rollback: dual-head disagreement (nop=0.0, oracle=0.5, F2P=4/8)",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "cc356800478f884d00d55cbe0befe13eee031d4103f04d29942671a1fae619b4"
+      },
+      "createdAt": "2026-12-04T20:40:53.518+00:00"
+    },
+    {
+      "lessonId": "les-f3754f6a7a",
+      "kind": "judge_critique",
+      "module": "src/click/testing.py",
+      "gate": "grounding_p15",
+      "reason": "click-result-exit-exception-assertions: P10 ungroundedTests=[test_assert_exception_validates_arguments_in_order, test_assert_exit_code_signature_and_comparisons, test_assert_exit_code_validates_before_reading_the_result, test_assert_exception_reports_missing_type_and_message_mismatches, test_assert_exception_returns_stored_exception_for_matching_types]",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "0c672989c3cbf8b02ee80766931798e4fcc759c9af9ef31ab33514dafeb7ffbc"
+      },
+      "createdAt": "2026-12-04T20:52:08.993+00:00"
+    },
+    {
+      "lessonId": "les-766748e5e9",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "ambiguity",
+      "reason": "click-group-command-aliases: ambiguity gate failed (ambiguity=1/1 passed)",
+      "evidence": {
+        "runId": "run-fa1132ed2e67",
+        "eventHash": "86e40a392e08f51e699359121d8dd294cffb3c3537019071108071920f6230ab"
+      },
+      "createdAt": "2026-12-04T21:19:16.709+00:00"
+    },
+    {
+      "lessonId": "les-2fa62d1878",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "reason": "click-group-command-aliases passed Docker 0.0/1.0 and 11/12 mutants, but failed W9 business ambiguity gate (1/1 passed < min 2/3 solvers).",
+      "evidence": {
+        "runId": "run-fa1132ed2e67",
+        "eventHash": "c7be829e6b4f3ec37b10f46a0f891fc195ddd9e8aa7301dd7d2222bea3662493"
       },
       "createdAt": "2026-12-04T21:30:25+00:00"
     },
@@ -36,15 +313,177 @@
       "createdAt": "2026-12-04T21:30:25+00:00"
     },
     {
-      "lessonId": "les-2fa62d1878",
-      "kind": "gate_failure_pattern",
-      "module": "src/click/core.py",
-      "reason": "click-group-command-aliases passed Docker 0.0/1.0 and 11/12 mutants, but failed W9 business ambiguity gate (1/1 passed < min 2/3 solvers).",
+      "lessonId": "les-7c3f5764bd",
+      "kind": "rejected_proposal",
+      "module": "src/click/formatting.py",
+      "reason": "Formatting Head 0 proposal rejected for malformed JSON output; keep instruction_md compact and properly escaped.",
       "evidence": {
-        "runId": "run-fa1132ed2e67",
-        "eventHash": "c7be829e6b4f3ec37b10f46a0f891fc195ddd9e8aa7301dd7d2222bea3662493"
+        "runId": "run-49ab4231ee22",
+        "eventHash": "0609a9716d50774f5662188f5807c0b736c91492c09f7fabc2ab6ec58cafbfc9"
       },
       "createdAt": "2026-12-04T21:30:25+00:00"
+    },
+    {
+      "lessonId": "les-c1e3531c52",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "reason": "Proposed click-port-param-type failed novelty gate (noveltyScore=0.54 < 0.55) against existing click ParamType tasks.",
+      "evidence": {
+        "runId": "run-49ab4231ee22",
+        "eventHash": "750235a1df2fcfb1369049d1b0ae08e6e73378166804194b8008d357e205e25b"
+      },
+      "createdAt": "2026-12-04T21:30:25+00:00"
+    },
+    {
+      "lessonId": "les-063047a5c2",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/decorators.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-conditional-option-requirements: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
+      "evidence": {
+        "runId": "run-b57b37733064",
+        "eventHash": "b46a84d629ba514420d75fdf675665c22a107966662e44a6f6f7af3fcdc6f389"
+      },
+      "createdAt": "2026-12-05T07:42:06.127+00:00"
+    },
+    {
+      "lessonId": "les-677ea5f9e2",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-port-paramtype: dual-head disagreement (nop=0.0, oracle=0.625, F2P=5/8)",
+      "evidence": {
+        "runId": "run-b57b37733064",
+        "eventHash": "db5f8d88a9a076cb150f67eff2cfe7e16a9b3b694859d9b51f99547afc406e0b"
+      },
+      "createdAt": "2026-12-05T07:51:21.935+00:00"
+    },
+    {
+      "lessonId": "les-a8c912c68d",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/formatting.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-stacked-help-definition-lists: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
+      "evidence": {
+        "runId": "run-b57b37733064",
+        "eventHash": "5eecae8b3a0ee3d196cb6d3a17a4ba952f6a7d1c564bfae12dbb70bfbac51cbc"
+      },
+      "createdAt": "2026-12-05T08:04:43.060+00:00"
+    },
+    {
+      "lessonId": "rule-172db49571",
+      "kind": "procedural_rule",
+      "module": "src/click/types.py",
+      "gate": "dual_head_f2p",
+      "support": 3,
+      "reason": "src/click/types.py: dual_head_f2p gate failed in 3 runs (3 items)",
+      "evidence": [
+        {
+          "runId": "run-0cb294c8d216",
+          "eventHash": "cf4fcb0ad88ac8077aac5572e664af0dc09f890d1e6966b3da46cab6ddfddd7f"
+        },
+        {
+          "runId": "run-93891d9463f7",
+          "eventHash": "cc7ea1eb744f11ab1efdf78e6d545abd1049330a1a26c4fc65df6b0247dd0c58"
+        },
+        {
+          "runId": "run-b57b37733064",
+          "eventHash": "db5f8d88a9a076cb150f67eff2cfe7e16a9b3b694859d9b51f99547afc406e0b"
+        }
+      ],
+      "createdAt": "2026-12-05T07:51:21.935+00:00"
+    },
+    {
+      "lessonId": "rule-29b01229be",
+      "kind": "procedural_rule",
+      "module": "src/click/core.py",
+      "gate": "headA_apply",
+      "support": 3,
+      "reason": "src/click/core.py: headA_apply gate failed in 3 runs (3 items)",
+      "evidence": [
+        {
+          "runId": "run-14bcf998e7f0",
+          "eventHash": "4a3f436ad3f1352ea0de3e3190bd65d0c4e99546c11ff90ef8dd3f9e418fee1d"
+        },
+        {
+          "runId": "run-93891d9463f7",
+          "eventHash": "7279881dc1a481180222cef76a4d79c0894127ab259564716ddbaec443c8a593"
+        },
+        {
+          "runId": "run-bd09fd616b6e",
+          "eventHash": "06969173eba12d91fd69960e0ba9ce2b3c185439d4078904f50596c0f5680645"
+        }
+      ],
+      "createdAt": "2026-12-04T03:04:01.226+00:00"
+    },
+    {
+      "lessonId": "rule-656239eae3",
+      "kind": "procedural_rule",
+      "module": "src/click/formatting.py",
+      "gate": "dual_head_f2p",
+      "support": 3,
+      "reason": "src/click/formatting.py: dual_head_f2p gate failed in 3 runs (3 items)",
+      "evidence": [
+        {
+          "runId": "run-46086559eb4a",
+          "eventHash": "9bd4f3246304b467748ce0e859847b497715f12cbfe25d6f5f05e931222897eb"
+        },
+        {
+          "runId": "run-b57b37733064",
+          "eventHash": "5eecae8b3a0ee3d196cb6d3a17a4ba952f6a7d1c564bfae12dbb70bfbac51cbc"
+        },
+        {
+          "runId": "run-bd09fd616b6e",
+          "eventHash": "ebe8fb5720f73a64005204bbb30f0e3abdf759a537a936d47592136134c6b203"
+        }
+      ],
+      "createdAt": "2026-12-05T08:04:43.060+00:00"
+    },
+    {
+      "lessonId": "rule-0df6cf25bf",
+      "kind": "procedural_rule",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "support": 2,
+      "reason": "src/click/core.py: dual_head_f2p gate failed in 2 runs (3 items)",
+      "evidence": [
+        {
+          "runId": "run-0cb294c8d216",
+          "eventHash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c"
+        },
+        {
+          "runId": "run-0cb294c8d216",
+          "eventHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3"
+        },
+        {
+          "runId": "run-93891d9463f7",
+          "eventHash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3"
+        }
+      ],
+      "createdAt": "2026-12-04T07:26:38.380+00:00"
+    },
+    {
+      "lessonId": "rule-b3461c2833",
+      "kind": "procedural_rule",
+      "module": "src/click/decorators.py",
+      "gate": "dual_head_f2p",
+      "support": 2,
+      "reason": "src/click/decorators.py: dual_head_f2p gate failed in 2 runs (3 items)",
+      "evidence": [
+        {
+          "runId": "run-49ab4231ee22",
+          "eventHash": "8774def0fdba27264c255c923cc837a04babcf7f32ab885c141180e53a80d36d"
+        },
+        {
+          "runId": "run-49ab4231ee22",
+          "eventHash": "cc356800478f884d00d55cbe0befe13eee031d4103f04d29942671a1fae619b4"
+        },
+        {
+          "runId": "run-b57b37733064",
+          "eventHash": "b46a84d629ba514420d75fdf675665c22a107966662e44a6f6f7af3fcdc6f389"
+        }
+      ],
+      "createdAt": "2026-12-05T07:42:06.127+00:00"
     }
   ]
 }

@@ -26,6 +26,7 @@ from backend.factory.agents.grounding_check import run_grounding_precheck
 from backend.factory.agents.judge import JudgeAgent, rewrite_feedback_blind_safe, rubric_sha256
 from backend.factory.blueprints import BLUEPRINTS, TaskBlueprint
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, RepoCartographer
+from backend.factory.governance.access import ContextBroker
 from backend.factory.governance.guards import check_input
 from backend.factory.governance.ledger import append_event, create_ledger_header, verify_ledger
 from backend.factory.governance.modes import load_modes, modes_sha256
@@ -1011,6 +1012,50 @@ def _run_bugfix_proposal_slot(
     }, None
 
 
+def _prepare_head0_memory(
+    mem_store: RepoMemoryStore | None,
+    profile: RepoProfile,
+    dim: str,
+    slot_style: str,
+) -> tuple[list[dict], list[str], dict[str, float], list[dict[str, str]]]:
+    """Query H5 hybrid memory for one Head 0 slot and G1/G2-check via ContextBroker."""
+    dim_artifact = {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
+    artifacts_shown: list[dict[str, str]] = [dim_artifact]
+    if mem_store is None:
+        return [], [], {}, artifacts_shown
+    dim_prof = profile.dimensions.get(dim)
+    slot_modules = list(dim_prof.modules) if dim_prof else []
+    dim_behaviour = dim_prof.behaviour if dim_prof else dim
+    lessons = mem_store.query_lessons(
+        modules=slot_modules,
+        query_text=f"{dim_behaviour} {slot_style}",
+        limit=5,
+    )
+    if not lessons:
+        return [], [], {}, artifacts_shown
+    mem_feedback = [
+        {
+            "slug": f"{ls.get('kind')}:{ls.get('module')}",
+            "reason": str(ls.get("reason") or ""),
+            "source": "memory",
+            "lessonId": str(ls.get("lessonId") or ""),
+        }
+        for ls in lessons
+    ]
+    lesson_ids = [str(ls.get("lessonId") or "") for ls in lessons]
+    lesson_scores = {
+        str(ls.get("lessonId") or ""): float(ls.get("score") or 0.0)
+        for ls in lessons
+    }
+    lesson_text = "\n".join(
+        f"- [{ls.get('kind')}] {ls.get('module')}: {ls.get('reason')}"
+        for ls in lessons
+    )
+    broker_ctx = ContextBroker.build("head0", {"memory_lessons": lesson_text})
+    artifacts_shown.extend(broker_ctx.artifacts_shown)
+    return mem_feedback, lesson_ids, lesson_scores, artifacts_shown
+
+
 def _cmd_generate_propose(
     args: argparse.Namespace,
     output_dir: pathlib.Path,
@@ -1120,6 +1165,12 @@ def _cmd_generate_propose(
                 continue
 
     negative_feedback: list[dict] = []
+    use_memory = (
+        bool(args.live)
+        and not bool(getattr(args, "simulate", False))
+        and (True if getattr(args, "memory", None) is None else bool(args.memory))
+    )
+    mem_store = RepoMemoryStore(profile.name) if use_memory else None
     feedback_arg = getattr(args, "feedback", "").strip()
     if feedback_arg:
         fb_path = pathlib.Path(feedback_arg)
@@ -1164,6 +1215,12 @@ def _cmd_generate_propose(
         extra_metadata: dict | None = None
         bug_source: str | None = None
         bug_class: str | None = None
+        mem_feedback: list[dict] = []
+        mem_lesson_ids: list[str] = []
+        mem_scores: dict[str, float] = {}
+        head0_artifacts_shown: list[dict[str, str]] = [
+            {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
+        ]
 
         if slot_type == "bugfix":
             print(f"==> [{idx}/{propose_count}] BugSmith generating procedural bugfix '{dim}'...")
@@ -1277,16 +1334,22 @@ def _cmd_generate_propose(
                     f"==> [{idx}/{propose_count}] Smell detected [{dim}]: {selected_smell.summary}"
                 )
 
+            mem_feedback, mem_lesson_ids, mem_scores, head0_artifacts_shown = _prepare_head0_memory(
+                mem_store, profile, dim, slot_style
+            )
+            slot_feedback = [*mem_feedback, *negative_feedback]
             print(
                 f"==> [{idx}/{propose_count}] Head 0 proposing novel '{dim}' contract "
-                f"(type={slot_type}, style={slot_style})..."
+                f"(type={slot_type}, style={slot_style}"
+                + (f", mem={len(mem_lesson_ids)}" if mem_lesson_ids else "")
+                + ")..."
             )
             prop = synthesizer.propose_contract(
                 dim,
                 existing_contracts=existing_contracts,
                 model_override=model_override,
                 reasoning_effort=effort_override,
-                negative_feedback=negative_feedback,
+                negative_feedback=slot_feedback,
                 instruction_style=slot_style,
                 task_type=slot_type,
                 smell_candidate=selected_smell,
@@ -1304,6 +1367,10 @@ def _cmd_generate_propose(
                     f"retries={prop_retries}, cost=${prop.cost_usd:.4f})"
                 )
                 if use_orchestrated:
+                    rej_po: dict = {"passed": False, "reason": prop.rejection_reason or "Head 0 rejected"}
+                    if mem_lesson_ids:
+                        rej_po["memoryLessonIds"] = mem_lesson_ids
+                        rej_po["memoryScores"] = mem_scores
                     _append_early_p1_reject(
                         ledger,
                         item_id=item_id,
@@ -1318,9 +1385,8 @@ def _cmd_generate_propose(
                         completion_tokens=prop.completion_tokens,
                         cached_tokens=prop_cached,
                         retries=prop_retries,
-                        artifacts_shown=[
-                            {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
-                        ],
+                        parsed_output=rej_po,
+                        artifacts_shown=head0_artifacts_shown,
                     )
                 entries.append(
                     {
@@ -1369,6 +1435,10 @@ def _cmd_generate_propose(
                 reason = f"Proposed slug {contract.slug!r} collides with curated blueprint."
                 print(f"    REJECTED: {reason}")
                 if use_orchestrated:
+                    col_po: dict = {"passed": False, "slug": contract.slug, "reason": reason}
+                    if mem_lesson_ids:
+                        col_po["memoryLessonIds"] = mem_lesson_ids
+                        col_po["memoryScores"] = mem_scores
                     _append_early_p1_reject(
                         ledger,
                         item_id=item_id,
@@ -1382,10 +1452,8 @@ def _cmd_generate_propose(
                         prompt_tokens=prop.prompt_tokens,
                         completion_tokens=prop.completion_tokens,
                         cached_tokens=prop_cached,
-                        parsed_output={"passed": False, "slug": contract.slug, "reason": reason},
-                        artifacts_shown=[
-                            {"kind": "dimension", "sha256": hashlib.sha256(dim.encode("utf-8")).hexdigest()}
-                        ],
+                        parsed_output=col_po,
+                        artifacts_shown=head0_artifacts_shown,
                     )
                 entries.append(
                     {
@@ -1456,6 +1524,31 @@ def _cmd_generate_propose(
                 )
                 print(f"    REJECTED (dual-head): {reason}")
                 if use_orchestrated:
+                    if ledger is not None:
+                        h0_po: dict = {"passed": True, "slug": contract.slug}
+                        if mem_lesson_ids:
+                            h0_po["memoryLessonIds"] = mem_lesson_ids
+                            h0_po["memoryScores"] = mem_scores
+                        append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "head0",
+                                "round": 0,
+                                "name": "head0_propose",
+                                "provider": "minimax",
+                                "model": prop.model_used,
+                                "verdict": "pass",
+                                "blindnessCheck": "pass",
+                                "artifactsShown": head0_artifacts_shown,
+                                "parsedOutput": h0_po,
+                                "costUsd": 0.0,
+                            },
+                        )
+                    dh_po: dict = {"taskType": getattr(contract, "task_type", slot_type), "reason": reason}
+                    if mem_lesson_ids:
+                        dh_po["memoryLessonIds"] = mem_lesson_ids
+                        dh_po["memoryScores"] = mem_scores
                     _append_early_p1_reject(
                         ledger,
                         item_id=item_id,
@@ -1470,7 +1563,7 @@ def _cmd_generate_propose(
                         completion_tokens=synth_out,
                         cached_tokens=tot_cached,
                         retries=synth_retries,
-                        parsed_output={"taskType": getattr(contract, "task_type", slot_type), "reason": reason},
+                        parsed_output=dh_po,
                     )
                 entries.append(
                     {
@@ -1527,7 +1620,7 @@ def _cmd_generate_propose(
                     p2p_checksums=p2p_checksums,
                     registry=registry,
                     existing_contracts=existing_contracts,
-                    negative_feedback=negative_feedback,
+                    negative_feedback=slot_feedback,
                     model_override=model_override,
                     effort_override=effort_override,
                     sub_cap_bucket=sub_cap_bucket,
@@ -1614,6 +1707,33 @@ def _cmd_generate_propose(
                     "router_resamples": 0,
                     "judge_resamples": 0,
                 }
+                if slot_type != "bugfix":
+                    h0_po_ok: dict = {"passed": True, "slug": active_contract.slug}
+                    if mem_lesson_ids:
+                        h0_po_ok["memoryLessonIds"] = mem_lesson_ids
+                        h0_po_ok["memoryScores"] = mem_scores
+                    ev_h0 = append_event(
+                        ledger,
+                        {
+                            "itemId": item_id,
+                            "agent": "head0",
+                            "round": 0,
+                            "name": "head0_propose",
+                            "provider": "minimax",
+                            "model": synth.model_used,
+                            "verdict": "pass",
+                            "blindnessCheck": "pass",
+                            "artifactsShown": head0_artifacts_shown,
+                            "parsedOutput": h0_po_ok,
+                            "costUsd": 0.0,
+                        },
+                    )
+                    item_events.append(ev_h0)
+                    _apply_event_to_state(item_state, ev_h0)
+                sp_po: dict = {"taskType": getattr(active_contract, "task_type", slot_type)}
+                if mem_lesson_ids:
+                    sp_po["memoryLessonIds"] = mem_lesson_ids
+                    sp_po["memoryScores"] = mem_scores
                 ev_sp = append_event(
                     ledger,
                     {
@@ -1623,7 +1743,7 @@ def _cmd_generate_propose(
                         "name": "propose_and_synthesize",
                         "provider": "minimax",
                         "model": synth.model_used,
-                        "parsedOutput": {"taskType": getattr(active_contract, "task_type", slot_type)},
+                        "parsedOutput": sp_po,
                         "costUsd": synth_cost,
                         "tokens": {"input": synth_in, "output": synth_out, "cached": tot_cached if slot_type != "bugfix" else 0},
                         "cachedTokens": tot_cached if slot_type != "bugfix" else 0,
@@ -2977,6 +3097,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="",
         help="Optional primary Judge provider override (e.g. gemini)",
     )
+    gen.add_argument(
+        "--memory",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Enable/disable H5 repo memory feed to Head 0 (default: on for --live, always off under --simulate)",
+    )
 
     val = sub.add_parser("validate", help="Validate Harbor 0.25.0 task packages")
     val.add_argument("--profile", default="click", choices=profiles, help="Target repo profile (default: click)")
@@ -3111,7 +3237,7 @@ def _request_profile_ctx(
                 "p2p_checksums": p2p_checksums,
                 "integrity": integrity,
                 "synthesizer": synthesizer,
-                "lessons": mem_store.query_lessons(limit=10),
+                "mem_store": mem_store,
             }
         )
     return ctx
@@ -3513,6 +3639,15 @@ def _cmd_request(args: argparse.Namespace) -> int:
                     "ambiguityRetries": int(amb_tel.get("solverRetries") or 0),
                 }
 
+            req_lessons = (
+                ctx["mem_store"].query_lessons(
+                    modules=[h["module"] for h in hits if isinstance(h, dict) and h.get("module")],
+                    query_text=txt,
+                    limit=10,
+                )
+                if args.live and "mem_store" in ctx
+                else []
+            )
             res_item = ctx["orch"].run_item(
                 {
                     "itemId": iid,
@@ -3526,7 +3661,7 @@ def _cmd_request(args: argparse.Namespace) -> int:
                 symbol_summary=ctx["sym_summary"],
                 retrieval_results=hits,
                 retrieval_no_match=no_match,
-                memory_lessons=ctx["lessons"],
+                memory_lessons=req_lessons,
                 gate_runner=_gate_runner,
                 sub_cap_bucket="request_demo",
                 judge_override_chain=req_judge_chain,

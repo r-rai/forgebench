@@ -38,7 +38,7 @@ This document records the full provenance of all `20` committed Harbor packages,
 ## Delivered Later in S10/S11 (Moved Out of Cuts)
 
 - **Studio Agents & Policy panel:** Built in `frontend/src/components/AgentsPolicyPanel.tsx` and `frontend/src/lib/agentsPolicy.ts`, rendering all `13` agent cards (`backend/factory/agents/cards/*.json`, including `grounding_check`) and per-run Router/Specialist/Gate/Judge/Policy/G11 hash-chain provenance from `seed/evidence/*.json`.
-- **H5 repo-scoped memory (`seed/memory/click.json`):** Populated from the M4 click orchestrated ledgers via `RepoMemoryStore("click")` with verified `eventHash` references (`seed/memory/` stays disabled during `--simulate` offline replay).
+- **H5 repo-scoped memory (`seed/memory/click.json`, delivered as hybrid memory):** Distilled deterministically from committed `click` schema-v2 ledgers via `scripts/distill_memory.py` (`36` lessons: `24` `gate_failure_pattern`, `3` `rejected_proposal`, `4` `judge_critique`, `5` `procedural_rule` promoted at `>=2` distinct `runId`s; provider `429`/`529`/timeout/Docker-down failures skipped), ranked via deterministic hybrid retrieval (`0.45` moduleMatch + `0.35` BM25 + `0.10` batch-rank recency + `0.10` kindWeight), and fed only to Head 0 (`--memory` default on `--live`, off `--simulate`) and Router (`0` blindness violations; Head A/B/Judge/Candidate stay forbidden). Built and mock-tested; no live before/after measurement yet; baseline `repeatFailureRate = 0.6154` (click `0.6047`).
 
 ## Remaining Disclosed Cuts (Tier 1 & Tier 2)
 
