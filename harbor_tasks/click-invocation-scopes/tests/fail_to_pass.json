@@ -1,0 +1,10 @@
+[
+  "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports",
+  "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks",
+  "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions",
+  "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility",
+  "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success",
+  "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results",
+  "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope",
+  "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped"
+]

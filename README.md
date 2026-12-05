@@ -18,12 +18,12 @@ flowchart LR
 
 | Set | Tasks | Role |
 | :--- | :--- | :--- |
-| **Submission suite: `pallets/click@8.5.1` feature tasks** | **`11`** (`6` factory-generated + `5` curated baseline) | The Track 1 deliverable: new behaviour on the unmodified release commit, absent upstream, across all `5` click dimensions (`constraints 2`, `param_types 2`, `lifecycle 2`, `formatting 2`, `testing 3`). All `11` score Docker `nop = 0.0` / `oracle = 1.0` with `P2P = 2434/2434`. |
+| **Submission suite: `pallets/click@8.5.1` feature tasks** | **`12`** (`7` factory-generated + `5` curated baseline) | The Track 1 deliverable: new behaviour on the unmodified release commit, absent upstream, across all `5` click dimensions (`constraints 2`, `param_types 2`, `lifecycle 3`, `formatting 2`, `testing 3`). All `12` score Docker `nop = 0.0` / `oracle = 1.0` with `P2P = 2434/2434`. |
 | Reusability proof: `marshmallow-code/marshmallow@4.4.0` | `4` feature tasks | The same factory code with a second profile (`backend/factory/profiles/marshmallow.json`): `P2P = 1192/1192`, `nop 0.0` / `oracle 1.0`. |
 | Extension (outside Track 1 scope) | `4` bug-fix tasks (`2` click + `2` marshmallow) | The Participant Guide puts bug fixes out of scope, so these aren't part of the submission suite. They show the pipeline's procedural defect injection through a history-scrubbed `environment/base.patch`. |
 | Refactor pipeline | `0` sealed | Built and run, and `4` candidates passed every deterministic gate, but none was sealed (see [Disclosures](docs/DISCLOSURES.md)). |
 
-### Submission Suite Behaviour Variation (`11` `pallets/click` Feature Tasks)
+### Submission Suite Behaviour Variation (`12` `pallets/click` Feature Tasks)
 
 <!-- BEGIN:CLICK_BEHAVIOUR_TABLE -->
 | Slug | New Behaviour | Target Module(s) | Dimension | Variation Type | Difficulty | Source |
@@ -34,6 +34,7 @@ flowchart LR
 | [`click-ranked-help-ordering`](harbor_tasks/click-ranked-help-ordering/) | Ranked Help Definition Lists (`write_ranked_dl`, `help_order`) | `src/click/core.py`, `src/click/formatting.py` | `formatting` | `new rule` | `hard` | `generated` |
 | [`click-command-exception-interceptor`](harbor_tasks/click-command-exception-interceptor/) | Per-command callback exception interception (`on_exception`) | `src/click/core.py` | `lifecycle` | `new interaction` | `easy` | `generated` |
 | [`click-command-lifecycle-hooks`](harbor_tasks/click-command-lifecycle-hooks/) | Command Pre/Post Invocation Lifecycle Hooks (`before_invoke`, `after_invoke`, `before_invoke_hooks`, `after_invoke_hooks`) | `src/click/core.py`, `src/click/decorators.py`, `src/click/__init__.py` | `lifecycle` | `new interaction` | `medium` | `curated` |
+| [`click-invocation-scopes`](harbor_tasks/click-invocation-scopes/) | Implement callback-local invocation scopes in `src/click/core.py` and export both new public symbols from `src/click/__init__.py` (`InvocationScope`, `get_invocation_scope`) | `src/click/__init__.py`, `src/click/core.py` | `lifecycle` | `new interaction` | `medium` | `generated` |
 | [`click-byte-size-param-type`](harbor_tasks/click-byte-size-param-type/) | ByteSize parameter type (`ByteSize`) | `src/click/__init__.py`, `src/click/types.py` | `param_types` | `new surface` | `hard` | `generated` |
 | [`click-duration-paramtype`](harbor_tasks/click-duration-paramtype/) | Human-Readable Duration ParamType (`Duration`, `DurationInfoDict`) | `src/click/types.py`, `src/click/__init__.py` | `param_types` | `new surface` | `easy` | `curated` |
 | [`click-result-channel-aware-output-assertions`](harbor_tasks/click-result-channel-aware-output-assertions/) | Post-invocation, channel-specific output assertions (`assert_output`, `assert_output_contains`) | `src/click/testing.py` | `testing` | `new interaction` | `easy (saturated)` | `generated` |
@@ -45,7 +46,7 @@ flowchart LR
 
 **1. One-command judge verification (no API keys required):**
 ```bash
-bash scripts/judge_run.sh          # curated parity (5/5) + recorded ledger replay + 11 click Docker nop/oracle (24m 57s local)
+bash scripts/judge_run.sh          # curated parity (5/5) + recorded ledger replay + 12 click Docker nop/oracle (24m 57s local on 11 tasks)
 bash scripts/judge_run.sh --quick  # offline curated parity + ledger replay only, skips Docker (5m 38s local)
 ```
 
@@ -69,25 +70,25 @@ python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # i
 
 | Metric | Value | Source |
 | :--- | :--- | :--- |
-| **Submission suite (`pallets/click@8.5.1` features)** | `11` tasks (`6` generated + `5` curated; `5` dimensions; `71` F2P; `119/127` AST mutants killed) | [`docs/VALIDATION-EVIDENCE.md`](docs/VALIDATION-EVIDENCE.md) |
+| **Submission suite (`pallets/click@8.5.1` features)** | `12` tasks (`7` generated + `5` curated; `5` dimensions; `79` F2P; `131/139` AST mutants killed) | [`docs/VALIDATION-EVIDENCE.md`](docs/VALIDATION-EVIDENCE.md) |
 | **Reusability proof (`marshmallow@4.4.0` features)** | `4` tasks (`27` F2P; `44/46` AST mutants killed; `1192/1192` P2P) | [`docs/VALIDATION-EVIDENCE.md`](docs/VALIDATION-EVIDENCE.md) |
-| **Total committed Harbor inventory** | `19` packages (`13` click + `6` marshmallow; `15` feature + `4` bugfix; `12` technical + `7` business; `19` SWE-bench JSONL rows) | [`seed/evidence/variation.json`](seed/evidence/variation.json) |
-| **Docker repeatability & packaging parity** | `114/114` Docker runs (`0.000` variance across `3` nop + `3` oracle trials/task); `5/5` curated SHA-256 identical (`bdd630ca9cb6`) | [`seed/evidence/repeatability.json`](seed/evidence/repeatability.json) |
-| **Factory run scorecard (`33` runs)** | `103` proposed → `14` accepted (`13.59%` yield; `$15.30` ledger spend: `$13.64` across `31` M3 runs + `$1.67` across `2` M4 orchestrated click runs, `$1.09`/accepted task; `feature 76→10`, `bugfix 13→4`, `refactor 14→0`) | [`seed/evidence/factory-scorecard.json`](seed/evidence/factory-scorecard.json) |
-| **Behavioral orthogonality** | `19/19` diagonal pass, `0/799` off-diagonal F2P passes (`0/106` base control) | [`seed/evidence/orthogonality.json`](seed/evidence/orthogonality.json) |
-| **Contamination & blindness audits** | `0` contamination hits (`14` generated tasks); `31` runs / `52` checks / `0` blindness violations | [`seed/evidence/contamination.json`](seed/evidence/contamination.json), [`seed/evidence/blindness-audit.json`](seed/evidence/blindness-audit.json) |
+| **Total committed Harbor inventory** | `20` packages (`14` click + `6` marshmallow; `16` feature + `4` bugfix; `13` technical + `7` business; `20` SWE-bench JSONL rows) | [`seed/evidence/variation.json`](seed/evidence/variation.json) |
+| **Docker repeatability & packaging parity** | `120/120` Docker runs (`0.000` variance across `3` nop + `3` oracle trials/task); `5/5` curated SHA-256 identical (`bdd630ca9cb6`) | [`seed/evidence/repeatability.json`](seed/evidence/repeatability.json) |
+| **Factory run scorecard (`35` runs)** | `109` proposed → `15` accepted (`13.76%` yield; `$16.68` ledger spend: `$13.64` across `31` M3 runs + `$1.67` S10 M4 click + `$1.37` S11 M4 click, `$1.11`/accepted task; `feature 82→11`, `bugfix 13→4`, `refactor 14→0`) | [`seed/evidence/factory-scorecard.json`](seed/evidence/factory-scorecard.json) |
+| **Behavioral orthogonality** | `20/20` diagonal pass, `0/958` off-diagonal F2P passes (`0/114` base control) | [`seed/evidence/orthogonality.json`](seed/evidence/orthogonality.json) |
+| **Contamination & blindness audits** | `0` contamination hits (`15` generated tasks); `33` runs / `53` checks / `0` blindness violations | [`seed/evidence/contamination.json`](seed/evidence/contamination.json), [`seed/evidence/blindness-audit.json`](seed/evidence/blindness-audit.json) |
 | **Reward-hack & bugfix leak probes** | `3/3` reward-hack probes `0.0`; `4/4` bugfix leak probes PASS | `scripts/probe_reward_hacks.sh`, `scripts/probe_bugfix_leaks.sh` |
-| **Empirical difficulty spread (`19/19`)** | `6 reject (saturated) / 5 easy / 1 medium / 7 hard` (`feature`: `6R/5E/1M/3H`; `bugfix`: `0R/0E/0M/4H` format-limited) | [`seed/evidence/difficulty.json`](seed/evidence/difficulty.json) |
+| **Empirical difficulty spread (`19/20` evaluated)** | `6 reject (saturated) / 5 easy / 1 medium / 7 hard` + `1 pending Flash eval` (`click-invocation-scopes`, Token Plan `429 (2056)`; `feature`: `6R/5E/1M/3H/1U`; `bugfix`: `0R/0E/0M/4H` format-limited) | [`seed/evidence/difficulty.json`](seed/evidence/difficulty.json) |
 
 ## How ForgeBench Answers the Track 1 Brief
 
 | What the explainer asks for | Where ForgeBench shows it |
 | :--- | :--- |
-| "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `33` recorded factory runs: `103` proposals → `14` accepted, with every rejection reason in a ledger ([5-gate failure gallery](docs/FAILURE-GALLERY.md)). |
+| "It's about the factory, not the task": a pipeline you can reuse and switch to a different repository | Repo-specific settings live in one profile (`backend/factory/profiles/*.json`). The same code produced the click and marshmallow tasks (see Bring Your Own Repo). `35` recorded factory runs: `109` proposals → `15` accepted, with every rejection reason in a ledger ([5-gate failure gallery](docs/FAILURE-GALLERY.md)). |
 | Task anatomy: requirement + reference code + tests | `instruction.md`, `solution/feature.patch`, and `tests/` (`test_feature.py`, `fail_to_pass.json`, `pass_to_pass.json`) in every Harbor package |
-| Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `114/114` repeat runs with `0.000` variance ([per-task evidence](docs/VALIDATION-EVIDENCE.md)) |
-| Meaningful variation, not cosmetic (a "Black Friday" vs. "Christmas" banner is weak) | `5` behaviour dimensions mapped to different modules, a novelty gate (AST Jaccard `< 0.45`), and a cross-task check: `0/799` off-diagonal F2P passes, so no task's tests are satisfied by another task's solution |
-| Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `52` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
+| Validation matrix: the base passes, the feature passes, and removing the feature fails the new tests | Docker `nop = 0.0` and `oracle = 1.0` on all tasks, the full P2P suite run `3×` to drop flaky tests, `>= 3` AST mutants of the patch killed per feature task, and `120/120` repeat runs with `0.000` variance ([per-task evidence](docs/VALIDATION-EVIDENCE.md)) |
+| Meaningful variation, not cosmetic (a "Black Friday" vs. "Christmas" banner is weak) | `5` behaviour dimensions mapped to different modules, a novelty gate (AST Jaccard `< 0.45`), and a cross-task check: `0/958` off-diagonal F2P passes, so no task's tests are satisfied by another task's solution |
+| Originality: guards and checkpoints inside the pipeline | Blind heads (`0` blindness violations in `53` checks), leak and ambiguity gates, a policy table where deterministic gates veto the LLM Judge, and tamper-resistant grading (`3/3` reward-hack probes score `0.0`) |
 
 **How rewards are decided:** every reward comes from deterministic `pytest` in the separate Harbor verifier (`tests/grade.py`): `0.0` if any P2P test fails, otherwise `passed_F2P / total_F2P`. The LLM Judge only curates. It decides whether a gate-passing candidate ships (accept, revise or escalate to a human), never sets a reward, and cannot override a failed gate.
 
@@ -115,6 +116,15 @@ export LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... ANTHROPIC_MODEL=claude-sonne
 .venv/bin/python -m backend.cli generate --profile click --propose 2 --live --harbor --orchestrated
 ```
 
+```bash
+# Recommended per-role split so the author does not grade itself (default Gemini checkers, or OpenAI checkers):
+export LLM_AUTHOR_PROVIDER=anthropic ANTHROPIC_API_KEY=...
+# Optional: override checkers separately instead of using default Gemini checkers:
+# export LLM_CHECKER_PROVIDER=openai OPENAI_API_KEY=... OPENAI_MODEL=gpt-5
+.venv/bin/python -m backend.cli generate --profile click --propose 2 --live --harbor --orchestrated
+```
+*(Setting only `LLM_PROVIDER` assigns every role to the same model and flags `sameModelAllRoles: true` in the ledger; leaving `LLM_PROVIDER` unset or setting `LLM_PROVIDER=minimax` uses the default MiniMax author + Gemini checkers.)*
+
 **Built for:** Innodata AI Hackathon 2026 (Challenge 01: Coding Task Factory) · **Deep Docs:** [Validation Evidence](docs/VALIDATION-EVIDENCE.md) · [Failure Gallery](docs/FAILURE-GALLERY.md) · [Manual Fixes](docs/MANUAL-FIXES.md) · [Disclosures & Cuts](docs/DISCLOSURES.md) · [Architecture & CLI](docs/ARCHITECTURE-DETAILS.md) · [Governance & Policy P1–P15](docs/GOVERNANCE.md) · [Agent Cards](docs/AGENT-CARDS.md) · [Deck Outline](docs/DECK-OUTLINE.md) · [120s Storyboard](docs/STORYBOARD.md) · [Eval Matrix](docs/EVAL-MATRIX.md) · [Orchestration Plan](docs/ORCHESTRATION-PLAN.md)
 
 ## Verified Studio Screenshots
@@ -132,7 +142,7 @@ export LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=... ANTHROPIC_MODEL=claude-sonne
 
 ForgeBench's submission suite is `feature` tasks. The pipeline can also build `bugfix` tasks (a disclosed extension; bug fixes are outside Track 1 scope) and has a `refactor` pipeline (`0` sealed). It supports two instruction styles (`technical`, `business`), governed by `backend/factory/tasktypes/` and deterministic orchestrator policy rules (`docs/GOVERNANCE.md`):
 
-| Gate | `feature` (`15` in suite) | `bugfix` (`4` in suite) | `refactor` (`Tier 2` — pipeline verified, `0` sealed) |
+| Gate | `feature` (`16` in suite) | `bugfix` (`4` in suite) | `refactor` (`Tier 2` — pipeline verified, `0` sealed) |
 | :--- | :--- | :--- | :--- |
 | **Base state seen by agent** | `base_commit` | `base_commit` + history-scrubbed `environment/base.patch` | `base_commit` |
 | **nop / oracle Harbor reward** | `0.0 / 1.0` | `0.0 / 1.0` | `0.0 / 1.0` |
@@ -143,19 +153,20 @@ ForgeBench's submission suite is `feature` tasks. The pipeline can also build `b
 | **Leak & black-box AST gate** | No code/diff markers (`blackbox_gate` on `business`) | Symptom-only report; no paths, lines, `_private`, or patch diffs | No code; `fb_structure.py` helper assertions only |
 | **Novelty / dedupe** | Symbols + AST Jaccard `< 0.45` (absent on `base` & `main`) | Unique `(file, qualname)` bug site | Unique `(file, qualnames)` + new helper absent upstream |
 
-**Variation Matrix (`seed/evidence/variation.json`):** `19` total tasks across `14` populated cells — `byRepo`: `pallets/click` (`13`), `marshmallow-code/marshmallow` (`6`) · `byTaskType`: `feature` (`15`), `bugfix` (`4`) · `byStyle`: `technical` (`12`), `business` (`7`).
+**Variation Matrix (`seed/evidence/variation.json`):** `20` total tasks across `14` populated cells — `byRepo`: `pallets/click` (`14`), `marshmallow-code/marshmallow` (`6`) · `byTaskType`: `feature` (`16`), `bugfix` (`4`) · `byStyle`: `technical` (`13`), `business` (`7`).
 
 ## Provenance & Honest Disclosures
 
-All `14` factory-generated tasks (`MiniMax-M3` + `gemini-3.8-flash` Judge/Router) and `5` deterministic curated baseline tasks ship with full ledgers, calibration metrics, and post-emission manual fix records. An orchestrated `MiniMax-M4` click batch (`10` mining + `2` request proposals, `$1.67` total) ran `2` proposals through Docker `nop=0.0`/`oracle=1.0` before hitting `P1`/`P10` gates and MiniMax `529`/`429` cluster/plan limits (`0` M4 tasks accepted; all `11` click submission tasks stay M3-authored/curated). Format-limited difficulty labels, `6` saturated feature tasks, `2` historical `P15` drops, `1` replay policy divergence, and Tier 1/Tier 2 cuts (including the `0`-sealed `refactor` pipeline) are documented in full in [`docs/DISCLOSURES.md`](docs/DISCLOSURES.md) and [`docs/MANUAL-FIXES.md`](docs/MANUAL-FIXES.md).
+All `15` factory-generated tasks (`14` `MiniMax-M3` + `1` `MiniMax-M4` [`click-invocation-scopes`] with `gemini-3.8-flash` Judge/Router) and `5` deterministic curated baseline tasks ship with full ledgers, calibration metrics, and post-emission manual fix records. Across S10 (`10` mining + `2` request proposals, `$1.67`, `0` accepted) and S11 (`6` mining proposals across `m4-2`/`m4-3`, `$1.37`, `1` accepted), orchestrated `MiniMax-M4` click runs accepted [`click-invocation-scopes`](harbor_tasks/click-invocation-scopes/) (`lifecycle`, Docker `0.0/1.0`, `12/12` mutants, Judge `5/5`, `P7` accept; replaces `click-command-exception-interceptor` in the 5-feature showcase) before stopping on MiniMax Token Plan `429 (2056)` limits (`MiniMax-M3.1-Flash` candidate eval on `click-invocation-scopes` is pending Token Plan reset or Pay-As-You-Go credits -> `19/20` evaluated in `difficulty.json`). Format-limited difficulty labels, `6` saturated feature tasks, `2` historical `P15` drops, `1` replay policy divergence, `gemini-decision-1` advisory grounding pre-check, and Tier 1/Tier 2 cuts (including the `0`-sealed `refactor` pipeline) are documented in full in [`docs/DISCLOSURES.md`](docs/DISCLOSURES.md) and [`docs/MANUAL-FIXES.md`](docs/MANUAL-FIXES.md).
 
 ## Sponsor Technologies, AI Tools & Libraries
 
 | Name | Category | Role |
 | :--- | :--- | :--- |
-| `MiniMax-M3` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Factory author (`MiniMax-M3` authored all `14` shipped generated tasks; `MiniMax-M4` priced at `$0.80`/`$3.10`/`$0.05` per 1M and exercised in orchestrated click mining + request runs, `0` accepted) |
-| `MiniMax-M3.1-Flash` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Candidate evaluation arena (`v3-edit-blocks` harness in `docs/EVAL-MATRIX.md`: `12` technical tasks on Flash, `7` W9/W10 tasks on M4) |
+| `MiniMax-M3` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Factory author (`MiniMax-M3` authored `14` generated tasks; `MiniMax-M4` priced at `$0.80`/`$3.10`/`$0.05` per 1M authored `click-invocation-scopes` [`lifecycle`] in S11 orchestrated click runs) |
+| `MiniMax-M3.1-Flash` & `MiniMax-M4` | Runtime AI models (`https://api.minimax.io/v1`) | Candidate evaluation arena (`v3-edit-blocks` harness in `docs/EVAL-MATRIX.md`: `12` technical tasks on Flash, `7` W9/W10 tasks on M4; `click-invocation-scopes` pending Flash eval) |
 | `Google Gemini (gemini-3.8-flash)` | Runtime AI model (`GEMINI_API_KEY`) | Router (`thinking=low`), ambiguity blind solvers (`thinking=medium`), and calibrated Judge (`thinking=medium`) |
+| `Gemini Decision 1 (gemini-decision-1)` | Runtime AI model (`GEMINI_DECISION_MODEL_ID`, `v1beta` Decisions API) | Advisory per-test grounding pre-check in revise rounds; never a gate |
 | `Groq` | Free-tier AI model (`GROQ_API_KEY`) | Free-tier fallback & multi-family Judge panel slot (`$0.00` spend) |
 | `harbor==0.25.0` | Benchmark & container harness | `schema_version = "1.4"` packages (`separate` verifier, `no-network`), `harbor lint`, Docker `-a nop`/`-a oracle` |
 | `pallets/click@8.5.1` & `marshmallow-code/marshmallow@4.4.0` | Foundation repositories | Multi-repo targets (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, `a38b7f6842042e65fd1a485ed152ca99f87880c0`) |

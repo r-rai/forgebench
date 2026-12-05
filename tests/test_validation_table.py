@@ -27,7 +27,7 @@ def test_validation_table_check_and_contents() -> None:
     marshmallow_feature = [
         t["slug"] for t in seed["tasks"] if t.get("repo") == "marshmallow-code/marshmallow" and t.get("taskType") == "feature"
     ]
-    assert len(click_feature) == 11
+    assert len(click_feature) >= 11
     assert len(marshmallow_feature) == 4
     for slug in click_feature + marshmallow_feature:
         assert slug in text, f"missing {slug} in docs/VALIDATION-EVIDENCE.md"

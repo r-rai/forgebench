@@ -1,0 +1,181 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1db6dba 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -11,7 +11,9 @@ from .core import Argument as Argument
+ from .core import Command as Command
+ from .core import CommandCollection as CommandCollection
+ from .core import Context as Context
++from .core import get_invocation_scope as get_invocation_scope
+ from .core import Group as Group
++from .core import InvocationScope as InvocationScope
+ from .core import Option as Option
+ from .core import Parameter as Parameter
+ from .core import ParameterSource as ParameterSource
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..59a4c3d 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -59,6 +59,152 @@ V = t.TypeVar("V")
+ # expected to claim it.
+ _HELP_OPTION_STORAGE_NAME = "_click_default_help"
+ 
++# The context variable holding the innermost active invocation scope. It is
++# created lazily so that importing ``click`` stays light.
++_invocation_scope_var: t.Any = None
++
++
++def _invocation_scope_store() -> t.Any:
++    """Return the context variable that holds the active invocation scope."""
++    global _invocation_scope_var
++
++    if _invocation_scope_var is None:
++        # Imported lazily to keep the import cost of ``click`` low.
++        import contextvars
++
++        _invocation_scope_var = contextvars.ContextVar(
++            "click_invocation_scope", default=None
++        )
++
++    return _invocation_scope_var
++
++
++def get_invocation_scope() -> InvocationScope | None:
++    """Return the innermost currently active :class:`InvocationScope`.
++
++    Returns ``None`` when no scope is active. A scope stays visible while its
++    own finalizers run, and is no longer visible once its ``__exit__``
++    completed.
++    """
++    return _invocation_scope_store().get()
++
++
++class InvocationScope:
++    """A callback-local invocation scope.
++
++    A scope can be used directly as a context manager. While it is active it
++    is the value returned by :func:`get_invocation_scope`, and the scope it was
++    entered from is available as :attr:`parent`.
++
++    Callbacks registered with :meth:`call_on_close` are invoked by
++    :meth:`close` in reverse registration order. Every callback is attempted,
++    even when one of them raises. Exceptions raised by finalizers are collected
++    in :attr:`errors`; they never contain an exception raised by the callback
++    or by the context manager body.
++    """
++
++    def __init__(self) -> None:
++        self._parent = None
++        self._closed = False
++        self._active = False
++        self._callbacks: list[t.Callable[[], t.Any]] = []
++        self._errors: list[BaseException] = []
++
++    @property
++    def parent(self) -> InvocationScope | None:
++        """The scope that was active when this scope was entered, if any."""
++        return self._parent
++
++    @property
++    def closed(self) -> bool:
++        """Whether :meth:`close` has already been called."""
++        return self._closed
++
++    @property
++    def errors(self) -> tuple[BaseException, ...]:
++        """The exceptions raised by finalizers, in execution order."""
++        return tuple(self._errors)
++
++    def call_on_close(
++        self, callback: t.Callable[[], t.Any]
++    ) -> t.Callable[[], t.Any]:
++        """Register a callback to be invoked when the scope is closed.
++
++        The callback is invoked without arguments and its return value is
++        ignored. The exact object that was passed in is returned.
++        """
++        if self._closed:
++            raise RuntimeError(
++                "Cannot register a close callback on a closed invocation scope."
++            )
++
++        if not callable(callback):
++            raise TypeError("Invocation close callback must be callable.")
++
++        self._callbacks.append(callback)
++        return callback
++
++    def close(self) -> None:
++        """Mark the scope closed and run all registered finalizers.
++
++        Finalizers run in reverse registration order and all of them are
++        attempted, even when one raises. The first exception in execution
++        order is raised once every finalizer has been attempted.
++        """
++        if self._closed:
++            return
++
++        # Mark the scope closed first, so that a finalizer calling close()
++        # again is a no-op and cannot register further callbacks.
++        self._closed = True
++        first_error: BaseException | None = None
++
++        for callback in reversed(self._callbacks):
++            try:
++                callback()
++            except BaseException as e:
++                self._errors.append(e)
++
++                if first_error is None:
++                    first_error = e
++
++        if first_error is not None:
++            raise first_error
++
++    def __enter__(self) -> InvocationScope:
++        if self._active or self._closed:
++            raise RuntimeError("Invocation scopes cannot be re-entered.")
++
++        self._parent = get_invocation_scope()
++        self._active = True
++        _invocation_scope_store().set(self)
++        return self
++
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_value: BaseException | None,
++        tb: TracebackType | None,
++    ) -> bool:
++        try:
++            if exc_type is None:
++                self.close()
++            else:
++                # The body already failed. Finalizers still run and their
++                # exceptions are recorded, but they must not mask the original
++                # exception, which propagates unchanged.
++                try:
++                    self.close()
++                except BaseException:
++                    pass
++        finally:
++            # Keep the scope active while its finalizers run, then restore the
++            # previous scope even when a finalizer raised.
++            self._active = False
++            _invocation_scope_store().set(self._parent)
++
++        return False
++
+ 
+ def _complete_visible_commands(
+     ctx: Context, incomplete: str
+@@ -1411,7 +1557,8 @@ class Command:
+             echo(style(message, fg="red"), err=True)
+ 
+         if self.callback is not None:
+-            return ctx.invoke(self.callback, **ctx.params)
++            with InvocationScope():
++                return ctx.invoke(self.callback, **ctx.params)
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
+         """Return a list of completions for the incomplete value. Looks

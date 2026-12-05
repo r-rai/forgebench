@@ -1,26 +1,26 @@
 {
   "generatedBy": "scripts/variation_matrix.py",
-  "totalTasks": 19,
+  "totalTasks": 20,
   "repos": [
     "marshmallow-code/marshmallow",
     "pallets/click"
   ],
   "byRepo": {
     "marshmallow-code/marshmallow": 6,
-    "pallets/click": 13
+    "pallets/click": 14
   },
   "byTaskType": {
     "bugfix": 4,
-    "feature": 15
+    "feature": 16
   },
   "byStyle": {
     "business": 7,
-    "technical": 12
+    "technical": 13
   },
   "byDimension": {
     "constraints": 6,
     "formatting": 4,
-    "lifecycle": 3,
+    "lifecycle": 4,
     "param_types": 3,
     "testing": 3
   },
@@ -31,6 +31,7 @@
     "click-command-lifecycle-hooks": "new interaction",
     "click-duration-paramtype": "new surface",
     "click-grouped-help-sections": "new surface",
+    "click-invocation-scopes": "new interaction",
     "click-mutex-option-groups": "new rule",
     "click-ranked-help-ordering": "new rule",
     "click-result-channel-aware-output-assertions": "new interaction",
@@ -38,7 +39,7 @@
     "click-testing-env-mutation-capture": "new interaction"
   },
   "clickVariationTypeCounts": {
-    "new interaction": 4,
+    "new interaction": 5,
     "new rule": 3,
     "new surface": 4
   },
@@ -142,6 +143,22 @@
       "variationType": "new interaction",
       "difficulty": "medium",
       "source": "curated"
+    },
+    {
+      "slug": "click-invocation-scopes",
+      "newBehaviour": "Implement callback-local invocation scopes in `src/click/core.py` and export both new public symbols from `src/click/__init__.py` (`InvocationScope`, `get_invocation_scope`)",
+      "proposedSymbols": [
+        "InvocationScope",
+        "get_invocation_scope"
+      ],
+      "targetModules": [
+        "src/click/__init__.py",
+        "src/click/core.py"
+      ],
+      "dimension": "lifecycle",
+      "variationType": "new interaction",
+      "difficulty": "medium",
+      "source": "generated"
     },
     {
       "slug": "click-byte-size-param-type",
@@ -342,10 +359,11 @@
       "taskType": "feature",
       "instructionStyle": "technical",
       "dimension": "lifecycle",
-      "count": 2,
+      "count": 3,
       "slugs": [
         "click-command-exception-interceptor",
-        "click-command-lifecycle-hooks"
+        "click-command-lifecycle-hooks",
+        "click-invocation-scopes"
       ]
     },
     {

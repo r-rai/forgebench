@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/orthogonality.py",
-  "recordedAt": "2026-12-04T05:53:42+00:00",
+  "recordedAt": "2026-12-05T08:20:40+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
-  "durationSec": 704.2,
+  "durationSec": 88.0,
   "tasks": [
     "click-at-least-one-option-requirements",
     "click-badparameter-explicit-param-overwritten",
@@ -12,6 +12,7 @@
     "click-command-lifecycle-hooks",
     "click-duration-paramtype",
     "click-grouped-help-sections",
+    "click-invocation-scopes",
     "click-mutex-option-groups",
     "click-ranked-help-ordering",
     "click-result-channel-aware-output-assertions",
@@ -35,6 +36,7 @@
         "click-command-lifecycle-hooks",
         "click-duration-paramtype",
         "click-grouped-help-sections",
+        "click-invocation-scopes",
         "click-mutex-option-groups",
         "click-ranked-help-ordering",
         "click-result-channel-aware-output-assertions",
@@ -44,16 +46,16 @@
         "click-string-fails-to-decode-bytes-with"
       ],
       "summary": {
-        "taskCount": 13,
-        "diagonalFullPass": 13,
-        "diagonalCells": 13,
-        "offDiagonalCells": 112,
+        "taskCount": 14,
+        "diagonalFullPass": 14,
+        "diagonalCells": 14,
+        "offDiagonalCells": 134,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 714,
+        "offDiagonalTestsTotal": 873,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 75
+        "controlTestsTotal": 83
       }
     },
     "marshmallow-code/marshmallow": {
@@ -81,16 +83,16 @@
     }
   },
   "summary": {
-    "taskCount": 19,
-    "diagonalFullPass": 19,
-    "diagonalCells": 19,
-    "offDiagonalCells": 126,
+    "taskCount": 20,
+    "diagonalFullPass": 20,
+    "diagonalCells": 20,
+    "offDiagonalCells": 148,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 799,
+    "offDiagonalTestsTotal": 958,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 106
+    "controlTestsTotal": 114
   },
   "cells": [
     {
@@ -186,6 +188,24 @@
     {
       "testsOf": "click-at-least-one-option-requirements",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_at_least_one_of_rejects_empty_option_name_list": false,
+        "tests/test_feature.py::test_at_least_one_of_registers_constraint_on_commands": false,
+        "tests/test_feature.py::test_constraint_failure_reports_usage_error": false,
+        "tests/test_feature.py::test_constraint_referencing_unknown_option_fails": false,
+        "tests/test_feature.py::test_provided_option_sources_are_detected": false,
+        "tests/test_feature.py::test_constraint_error_prints_usage_and_help_hint": false,
+        "tests/test_feature.py::test_constraint_validation_order_and_resilient_parsing": false,
+        "tests/test_feature.py::test_group_subcommand_and_stacked_constraints": false
+      }
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -407,6 +427,22 @@
     },
     {
       "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_byte_size_public_api_constructor_metadata_and_signatures": false,
+        "tests/test_feature.py::test_byte_size_converts_valid_values_and_all_supported_units": false,
+        "tests/test_feature.py::test_byte_size_rejects_invalid_values_with_the_exact_syntax_error": false,
+        "tests/test_feature.py::test_byte_size_validates_constructor_bounds_and_checks_inclusive_limits": false,
+        "tests/test_feature.py::test_byte_size_shell_completion_matches_suffixes_in_the_required_order": false,
+        "tests/test_feature.py::test_byte_size_option_usage_help_environment_and_required_value_behavior": false
+      }
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
       "patchOf": "click-mutex-option-groups",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -584,6 +620,22 @@
     {
       "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_on_exception_public_registration_contract": false,
+        "tests/test_feature.py::test_interceptors_run_in_order_and_none_re_raises_original": false,
+        "tests/test_feature.py::test_replacement_invalid_return_and_handler_failure": false,
+        "tests/test_feature.py::test_only_exception_subclasses_are_intercepted": false,
+        "tests/test_feature.py::test_group_and_child_interceptor_scopes_are_independent": false,
+        "tests/test_feature.py::test_non_callback_boundaries_and_standalone_replacement": false
+      }
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -791,6 +843,22 @@
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_before_invoke_runs_before_callback_and_enriches_context": false,
+        "tests/test_feature.py::test_before_invoke_usage_error_blocks_callback_and_after_hooks": false,
+        "tests/test_feature.py::test_after_invoke_receives_result_on_success": false,
+        "tests/test_feature.py::test_after_invoke_receives_exception_on_callback_failure": false,
+        "tests/test_feature.py::test_multiple_hooks_preserve_fifo_order_above_and_below_command": false,
+        "tests/test_feature.py::test_command_method_decorators_register_hooks": false
+      }
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-mutex-option-groups",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -968,6 +1036,22 @@
     {
       "testsOf": "click-duration-paramtype",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_duration_parses_composite_and_single_units": false,
+        "tests/test_feature.py::test_duration_accepts_timedelta_passthrough": false,
+        "tests/test_feature.py::test_duration_rejects_empty_negative_and_invalid_syntax": false,
+        "tests/test_feature.py::test_duration_enforces_min_and_max_bounds": false,
+        "tests/test_feature.py::test_duration_shell_complete_filters_prefix_and_bounds": false,
+        "tests/test_feature.py::test_duration_metavar_and_info_dict": false
+      }
+    },
+    {
+      "testsOf": "click-duration-paramtype",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1175,6 +1259,22 @@
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_grouped_help_renders_named_sections_in_order": false,
+        "tests/test_feature.py::test_grouped_help_keeps_ungrouped_in_options_section": false,
+        "tests/test_feature.py::test_grouped_help_omits_hidden_group_sections": false,
+        "tests/test_feature.py::test_grouped_help_coexists_with_default_options": false,
+        "tests/test_feature.py::test_option_to_info_dict_exposes_help_group_only_when_set": false,
+        "tests/test_feature.py::test_help_formatter_write_grouped_dl_skips_empty_groups": false
+      }
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-mutex-option-groups",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -1270,6 +1370,240 @@
       }
     },
     {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-at-least-one-option-requirements",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-byte-size-param-type",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-command-exception-interceptor",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-command-lifecycle-hooks",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-duration-paramtype",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": true,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": true,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": true,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": true,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": true,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": true,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": true,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": true
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-mutex-option-groups",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-ranked-help-ordering",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-runner-transcript-json",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-testing-env-mutation-capture",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": null,
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_invocation_scope_defaults_read_only_properties_and_public_exports": false,
+        "tests/test_feature.py::test_call_on_close_registration_contract_and_duplicate_callbacks": false,
+        "tests/test_feature.py::test_close_runs_every_finalizer_in_reverse_and_records_exceptions": false,
+        "tests/test_feature.py::test_manual_nested_scopes_capture_parents_and_restore_visibility": false,
+        "tests/test_feature.py::test_exit_preserves_body_errors_and_applies_close_errors_after_success": false,
+        "tests/test_feature.py::test_command_invoke_uses_fresh_callback_scopes_and_preserves_results": false,
+        "tests/test_feature.py::test_nested_command_scope_and_click_invoked_subcommand_root_scope": false,
+        "tests/test_feature.py::test_context_close_callbacks_remain_context_scoped": false
+      }
+    },
+    {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-at-least-one-option-requirements",
       "repo": "pallets/click",
@@ -1352,6 +1686,22 @@
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_mutually_exclusive_rejects_two_commandline_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_required_rejects_zero_options": false,
+        "tests/test_feature.py::test_mutually_exclusive_ignores_default_values": false,
+        "tests/test_feature.py::test_mutually_exclusive_works_above_command_decorator": false,
+        "tests/test_feature.py::test_mutually_exclusive_requires_at_least_two_names": false,
+        "tests/test_feature.py::test_mutually_exclusive_allows_single_option_and_help_with_required": false
+      }
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1554,6 +1904,24 @@
     {
       "testsOf": "click-ranked-help-ordering",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8,
+      "f2pResults": {
+        "tests/test_feature.py::test_write_ranked_dl_sorts_rows_stably_and_matches_write_dl": false,
+        "tests/test_feature.py::test_write_ranked_dl_rejects_invalid_priorities_before_writing": false,
+        "tests/test_feature.py::test_write_ranked_dl_column_options_are_keyword_only": false,
+        "tests/test_feature.py::test_option_and_command_help_order_validation_and_property": false,
+        "tests/test_feature.py::test_help_order_ranks_options_in_help_output": false,
+        "tests/test_feature.py::test_help_order_ranks_subcommands_in_help_output": false,
+        "tests/test_feature.py::test_group_help_order_does_not_change_child_ordering": false,
+        "tests/test_feature.py::test_default_help_order_preserves_help_output_and_parsing": false
+      }
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1781,6 +2149,23 @@
     },
     {
       "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7,
+      "f2pResults": {
+        "tests/test_feature.py::test_assert_output_matches_each_selected_channel_without_mutating_result": false,
+        "tests/test_feature.py::test_assert_output_contains_matches_substrings_and_accepts_empty_expectations": false,
+        "tests/test_feature.py::test_assert_output_empty_string_matches_only_an_empty_channel": false,
+        "tests/test_feature.py::test_assert_output_helpers_require_at_least_one_expected_stream": false,
+        "tests/test_feature.py::test_assert_output_helpers_validate_types_in_the_specified_order": false,
+        "tests/test_feature.py::test_assert_output_failure_messages_and_stdout_comparison_precedence": false,
+        "tests/test_feature.py::test_assert_output_contains_failure_messages_and_stdout_comparison_precedence": false
+      }
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
       "patchOf": "click-mutex-option-groups",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -1979,6 +2364,22 @@
     },
     {
       "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_result_json_parses_valid_stdout": false,
+        "tests/test_feature.py::test_result_json_raises_value_error_on_empty_or_invalid": false,
+        "tests/test_feature.py::test_result_stdout_and_stderr_lines": false,
+        "tests/test_feature.py::test_result_assert_ok_passes_and_fails_with_context": false,
+        "tests/test_feature.py::test_clirunner_invoke_json_returns_payload_or_raises": false,
+        "tests/test_feature.py::test_clirunner_history_records_and_clears": false
+      }
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
       "patchOf": "click-mutex-option-groups",
       "repo": "pallets/click",
       "patchApplied": true,
@@ -2156,6 +2557,22 @@
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-grouped-help-sections",
+      "repo": "pallets/click",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6,
+      "f2pResults": {
+        "tests/test_feature.py::test_env_change_dataclass_contract": false,
+        "tests/test_feature.py::test_env_change_kind_property": false,
+        "tests/test_feature.py::test_diff_environment_reports_changes": false,
+        "tests/test_feature.py::test_diff_environment_type_errors": false,
+        "tests/test_feature.py::test_invoke_captures_environment_mutations": false,
+        "tests/test_feature.py::test_env_changes_are_independent_and_survive_exceptions": false
+      }
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-invocation-scopes",
       "repo": "pallets/click",
       "patchApplied": true,
       "f2pPassed": 0,

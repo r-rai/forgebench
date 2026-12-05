@@ -252,7 +252,7 @@ export interface FactoryRun {
 }
 
 export const ORTHOGONALITY: OrthogonalityEvidence | null = {
-  "recordedAt": "2026-12-04T05:53:42+00:00",
+  "recordedAt": "2026-12-05T08:20:40+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
   "tasks": [
@@ -263,6 +263,7 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     "click-command-lifecycle-hooks",
     "click-duration-paramtype",
     "click-grouped-help-sections",
+    "click-invocation-scopes",
     "click-mutex-option-groups",
     "click-ranked-help-ordering",
     "click-result-channel-aware-output-assertions",
@@ -286,6 +287,7 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
         "click-command-lifecycle-hooks",
         "click-duration-paramtype",
         "click-grouped-help-sections",
+        "click-invocation-scopes",
         "click-mutex-option-groups",
         "click-ranked-help-ordering",
         "click-result-channel-aware-output-assertions",
@@ -295,16 +297,16 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
         "click-string-fails-to-decode-bytes-with"
       ],
       "summary": {
-        "taskCount": 13,
-        "diagonalFullPass": 13,
-        "diagonalCells": 13,
-        "offDiagonalCells": 112,
+        "taskCount": 14,
+        "diagonalFullPass": 14,
+        "diagonalCells": 14,
+        "offDiagonalCells": 134,
         "offDiagonalCellsWithAnyPass": 0,
         "offDiagonalTestsPassed": 0,
-        "offDiagonalTestsTotal": 714,
+        "offDiagonalTestsTotal": 873,
         "offDiagonalF2pPassRate": 0.0,
         "controlTestsPassed": 0,
-        "controlTestsTotal": 75
+        "controlTestsTotal": 83
       }
     },
     "marshmallow-code/marshmallow": {
@@ -332,16 +334,16 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     }
   },
   "summary": {
-    "taskCount": 19,
-    "diagonalFullPass": 19,
-    "diagonalCells": 19,
-    "offDiagonalCells": 126,
+    "taskCount": 20,
+    "diagonalFullPass": 20,
+    "diagonalCells": 20,
+    "offDiagonalCells": 148,
     "offDiagonalCellsWithAnyPass": 0,
     "offDiagonalTestsPassed": 0,
-    "offDiagonalTestsTotal": 799,
+    "offDiagonalTestsTotal": 958,
     "offDiagonalF2pPassRate": 0.0,
     "controlTestsPassed": 0,
-    "controlTestsTotal": 106
+    "controlTestsTotal": 114
   },
   "cells": [
     {
@@ -388,6 +390,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-at-least-one-option-requirements",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-at-least-one-option-requirements",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -472,6 +481,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-byte-size-param-type",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-byte-size-param-type",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -556,6 +572,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-exception-interceptor",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-exception-interceptor",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -640,6 +663,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-command-lifecycle-hooks",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-command-lifecycle-hooks",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -724,6 +754,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-duration-paramtype",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-duration-paramtype",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -808,6 +845,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-grouped-help-sections",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-grouped-help-sections",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -849,6 +893,97 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
       "f2pTotal": 6
     },
     {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-at-least-one-option-requirements",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-byte-size-param-type",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-command-exception-interceptor",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-command-lifecycle-hooks",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-duration-paramtype",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 8,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-mutex-option-groups",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-ranked-help-ordering",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-result-channel-aware-output-assertions",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-runner-transcript-json",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": "click-testing-env-mutation-capture",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-invocation-scopes",
+      "patchOf": null,
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-at-least-one-option-requirements",
       "patchApplied": true,
@@ -886,6 +1021,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-mutex-option-groups",
       "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-mutex-option-groups",
+      "patchOf": "click-invocation-scopes",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -970,6 +1112,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-ranked-help-ordering",
       "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 8
+    },
+    {
+      "testsOf": "click-ranked-help-ordering",
+      "patchOf": "click-invocation-scopes",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 8
@@ -1054,6 +1203,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-result-channel-aware-output-assertions",
       "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 7
+    },
+    {
+      "testsOf": "click-result-channel-aware-output-assertions",
+      "patchOf": "click-invocation-scopes",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 7
@@ -1144,6 +1300,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     },
     {
       "testsOf": "click-runner-transcript-json",
+      "patchOf": "click-invocation-scopes",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-runner-transcript-json",
       "patchOf": "click-mutex-option-groups",
       "patchApplied": true,
       "f2pPassed": 0,
@@ -1222,6 +1385,13 @@ export const ORTHOGONALITY: OrthogonalityEvidence | null = {
     {
       "testsOf": "click-testing-env-mutation-capture",
       "patchOf": "click-grouped-help-sections",
+      "patchApplied": true,
+      "f2pPassed": 0,
+      "f2pTotal": 6
+    },
+    {
+      "testsOf": "click-testing-env-mutation-capture",
+      "patchOf": "click-invocation-scopes",
       "patchApplied": true,
       "f2pPassed": 0,
       "f2pTotal": 6
@@ -1518,25 +1688,25 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "formatLimited": 4
     },
     "feature": {
-      "total": 15,
+      "total": 16,
       "evaluated": 15,
       "counts": {
         "reject": 6,
         "easy": 5,
         "medium": 1,
         "hard": 3,
-        "unlabeled": 0
+        "unlabeled": 1
       },
       "formatLimited": 2
     }
   },
   "summary": {
-    "total": 19,
+    "total": 20,
     "reject": 6,
     "easy": 5,
     "medium": 1,
     "hard": 7,
-    "unlabelled": 0,
+    "unlabelled": 1,
     "formatLimited": 6,
     "hardFormatLimited": 4,
     "evalHarness": "v3-edit-blocks"
@@ -1728,6 +1898,24 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "evalModel": "MiniMax-M3.1-Flash",
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T17:49:41+00:00"
+    },
+    "click-invocation-scopes": {
+      "slug": "click-invocation-scopes",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
     },
     "click-mutex-option-groups": {
       "slug": "click-mutex-option-groups",
@@ -2044,27 +2232,27 @@ export const DIFFICULTY: DifficultyEvidence | null = {
 };
 
 export const VARIATION_MATRIX: VariationMatrixEvidence | null = {
-  "totalTasks": 19,
+  "totalTasks": 20,
   "repos": [
     "marshmallow-code/marshmallow",
     "pallets/click"
   ],
   "byRepo": {
     "marshmallow-code/marshmallow": 6,
-    "pallets/click": 13
+    "pallets/click": 14
   },
   "byTaskType": {
     "bugfix": 4,
-    "feature": 15
+    "feature": 16
   },
   "byStyle": {
     "business": 7,
-    "technical": 12
+    "technical": 13
   },
   "byDimension": {
     "constraints": 6,
     "formatting": 4,
-    "lifecycle": 3,
+    "lifecycle": 4,
     "param_types": 3,
     "testing": 3
   },
@@ -2186,10 +2374,11 @@ export const VARIATION_MATRIX: VariationMatrixEvidence | null = {
       "taskType": "feature",
       "instructionStyle": "technical",
       "dimension": "lifecycle",
-      "count": 2,
+      "count": 3,
       "slugs": [
         "click-command-exception-interceptor",
-        "click-command-lifecycle-hooks"
+        "click-command-lifecycle-hooks",
+        "click-invocation-scopes"
       ]
     },
     {
@@ -2218,7 +2407,7 @@ export const VARIATION_MATRIX: VariationMatrixEvidence | null = {
 };
 
 export const CONTAMINATION: ContaminationEvidence | null = {
-  "searchedAt": "2026-12-04T05:42:23+00:00",
+  "searchedAt": "2026-12-05T08:19:10+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -2697,6 +2886,56 @@ export const CONTAMINATION: ContaminationEvidence | null = {
           "symbol": "write_grouped_dl",
           "kind": "pr",
           "query": "\"write_grouped_dl\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ]
+    },
+    "click-invocation-scopes": {
+      "repo": "pallets/click",
+      "symbols": [
+        "get_invocation_scope",
+        "InvocationScope"
+      ],
+      "excludedAsExistingAtBase": [
+        "parent",
+        "closed",
+        "errors",
+        "call_on_close",
+        "close"
+      ],
+      "excludedAsGeneric": [],
+      "totalHits": 0,
+      "queries": [
+        {
+          "symbol": "get_invocation_scope",
+          "kind": "issue",
+          "query": "\"get_invocation_scope\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "get_invocation_scope",
+          "kind": "pr",
+          "query": "\"get_invocation_scope\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "InvocationScope",
+          "kind": "issue",
+          "query": "\"InvocationScope\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "InvocationScope",
+          "kind": "pr",
+          "query": "\"InvocationScope\" repo:pallets/click is:pr",
           "totalCount": 0,
           "incompleteResults": false,
           "hits": []
@@ -3218,10 +3457,10 @@ export const CONTAMINATION: ContaminationEvidence | null = {
 };
 
 export const REPEATABILITY: RepeatabilityEvidence | null = {
-  "recordedAt": "2026-12-04T18:59:57+00:00",
-  "durationSec": 4734.0,
+  "recordedAt": "2026-12-05T08:25:54+00:00",
+  "durationSec": 224.1,
   "summary": {
-    "taskCount": 19,
+    "taskCount": 20,
     "trialsPerAgent": 3,
     "graderZeroVariance": true,
     "packagingIdentical": true,
@@ -3229,12 +3468,12 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
   },
   "grader": {
     "summary": {
-      "taskCount": 19,
+      "taskCount": 20,
       "trialsPerAgent": 3,
-      "totalRuns": 114,
+      "totalRuns": 120,
       "allNopZero": true,
       "allOracleOne": true,
-      "zeroVarianceTasks": 19,
+      "zeroVarianceTasks": 20,
       "maxVariance": 0.0
     },
     "bySlug": {
@@ -3342,6 +3581,23 @@ export const REPEATABILITY: RepeatabilityEvidence | null = {
       },
       "click-grouped-help-sections": {
         "slug": "click-grouped-help-sections",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      "click-invocation-scopes": {
+        "slug": "click-invocation-scopes",
         "repo": "pallets/click",
         "nopRewards": [
           0.0,
@@ -5589,43 +5845,43 @@ export const FACTORY_RUNS: FactoryRun[] = [
 ];
 
 export const FACTORY_SCORECARD: FactoryScorecard | null = {
-  "recordedAt": "2026-12-04T21:20:13.691005+00:00",
-  "runCount": 33,
-  "proposedCount": 103,
-  "acceptedCount": 14,
-  "yield": 0.1359,
-  "costPerAccepted": 1.093159,
-  "minutesPerAccepted": 54.8166,
+  "recordedAt": "2026-12-05T08:19:10.752465+00:00",
+  "runCount": 35,
+  "proposedCount": 109,
+  "acceptedCount": 15,
+  "yield": 0.1376,
+  "costPerAccepted": 1.111671,
+  "minutesPerAccepted": 55.2975,
   "firstPassRate": 1.0,
   "gateRejectRate": {
-    "overall": 0.835,
+    "overall": 0.8349,
     "byGate": {
-      "ambiguity_gate": 0.0485,
-      "contract_gate": 0.1359,
-      "f2p_agreement": 0.2816,
-      "headA_apply": 0.0971,
-      "leak_gate": 0.0291,
-      "other": 0.1456,
-      "placeholder_gate": 0.0097,
-      "timeout": 0.0874
+      "ambiguity_gate": 0.0459,
+      "contract_gate": 0.1284,
+      "f2p_agreement": 0.2936,
+      "headA_apply": 0.0917,
+      "leak_gate": 0.0275,
+      "other": 0.156,
+      "placeholder_gate": 0.0092,
+      "timeout": 0.0826
     }
   },
   "escalationRate": {
-    "overall": 0.0291,
+    "overall": 0.0275,
     "byReason": {
-      "unspecified": 0.0291
+      "unspecified": 0.0275
     }
   },
   "humanOverrideRate": null,
   "revisionSuccessRate": 0.0,
   "judgeHumanAgreement": null,
   "routerAccuracy": 0.9167,
-  "repeatFailureRate": 0.6047,
+  "repeatFailureRate": 0.6154,
   "spendByProvider": {
-    "minimaxUsd": 13.516507,
-    "geminiUsd": 1.787718,
+    "minimaxUsd": 14.876847,
+    "geminiUsd": 1.798217,
     "groqUsd": 0.0,
-    "totalUsd": 15.304225,
+    "totalUsd": 16.675064,
     "minimaxCapUsd": 12.0,
     "geminiCapUsd": 10.0
   },
@@ -5940,6 +6196,24 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
       "yield": 0.0,
       "costUsd": 0.595964,
       "costPerAccepted": null
+    },
+    {
+      "key": "run-f6d38bccc3bf",
+      "label": "run-f6d38bccc3bf",
+      "proposed": 1,
+      "accepted": 0,
+      "yield": 0.0,
+      "costUsd": 0.304537,
+      "costPerAccepted": null
+    },
+    {
+      "key": "run-b57b37733064",
+      "label": "run-b57b37733064",
+      "proposed": 5,
+      "accepted": 1,
+      "yield": 0.2,
+      "costUsd": 1.066302,
+      "costPerAccepted": 1.066302
     }
   ],
   "byTaskType": [
@@ -5955,11 +6229,11 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
     {
       "key": "feature",
       "label": "feature",
-      "proposed": 76,
-      "accepted": 10,
-      "yield": 0.1316,
-      "costUsd": 12.26104,
-      "costPerAccepted": 1.226104
+      "proposed": 82,
+      "accepted": 11,
+      "yield": 0.1341,
+      "costUsd": 13.631879,
+      "costPerAccepted": 1.239262
     },
     {
       "key": "refactor",
@@ -5984,11 +6258,11 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
     {
       "key": "pallets/click",
       "label": "pallets/click",
-      "proposed": 48,
-      "accepted": 8,
+      "proposed": 54,
+      "accepted": 9,
       "yield": 0.1667,
-      "costUsd": 8.464685,
-      "costPerAccepted": 1.058086
+      "costUsd": 9.835524,
+      "costPerAccepted": 1.092836
     }
   ],
   "byStyle": [
@@ -6004,11 +6278,11 @@ export const FACTORY_SCORECARD: FactoryScorecard | null = {
     {
       "key": "technical",
       "label": "technical",
-      "proposed": 48,
-      "accepted": 7,
-      "yield": 0.1458,
-      "costUsd": 8.334979,
-      "costPerAccepted": 1.190711
+      "proposed": 54,
+      "accepted": 8,
+      "yield": 0.1481,
+      "costUsd": 9.705818,
+      "costPerAccepted": 1.213227
     }
   ]
 };
@@ -10988,6 +11262,653 @@ export const ORCHESTRATED_LEDGERS: OrchestratedLedger[] = [
             "decision": null,
             "explanation": "round 2: Head A failed: No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
             "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-f6d38bccc3bf",
+    "recordedAt": "2026-12-05T07:04:59+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "23818a53b66b481e9eb1b8142dee4faaf8105738fbc6d838d8c8cf44282222af",
+    "hashVerified": true,
+    "modesSha256": "11155bff8658b01b60e8ade7b69b975c6c7c43dbb6d89534db9106b3bb9d96aa",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 0.304537,
+      "geminiUsd": 0.0,
+      "groqUsd": 0.0,
+      "totalUsd": 0.304537
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.304537,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "b02b88f00bf04cbf9543e72df934f8a3",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T07:04:59.361+00:00",
+            "endTime": "2026-12-05T07:04:59.361+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.304537,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "b02b88f00bf04cbf9543e72df934f8a3",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T07:04:59.361+00:00",
+            "endTime": "2026-12-05T07:04:59.361+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 2,
+    "runId": "run-b57b37733064",
+    "recordedAt": "2026-12-05T08:15:32+00:00",
+    "profile": "click",
+    "repo": "pallets/click",
+    "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "headHash": "48fa9d06a7a8c6f3270e6f51239a97680f62159aba80f2cf35dc67636b928342",
+    "hashVerified": true,
+    "modesSha256": "11155bff8658b01b60e8ade7b69b975c6c7c43dbb6d89534db9106b3bb9d96aa",
+    "modes": {
+      "P1": "enforce",
+      "P2": "enforce",
+      "P3": "enforce",
+      "P4": "enforce",
+      "P5": "enforce",
+      "P6": "enforce",
+      "P7": "enforce",
+      "P8": "enforce",
+      "P9": "advisory",
+      "P10": "enforce",
+      "P11": "enforce",
+      "P12": "enforce",
+      "P13": "enforce",
+      "P14": "enforce",
+      "P15": "enforce"
+    },
+    "spendByProvider": {
+      "minimaxUsd": 1.055803,
+      "geminiUsd": 0.010499,
+      "groqUsd": 0.0,
+      "totalUsd": 1.066302
+    },
+    "items": [
+      {
+        "itemId": "prop-01",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.257013,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 1,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000001",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T07:42:06.126+00:00",
+            "endTime": "2026-12-05T07:42:06.126+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.257013,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 2,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000002",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T07:42:06.127+00:00",
+            "endTime": "2026-12-05T07:42:06.127+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-02",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.200563,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 3,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000003",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T07:51:21.935+00:00",
+            "endTime": "2026-12-05T07:51:21.935+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.200563,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)",
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 4,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000004",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T07:51:21.935+00:00",
+            "endTime": "2026-12-05T07:51:21.935+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-03",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.354373,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 5,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000005",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T08:04:43.059+00:00",
+            "endTime": "2026-12-05T08:04:43.059+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.354373,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 6,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000006",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T08:04:43.060+00:00",
+            "endTime": "2026-12-05T08:04:43.060+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-04",
+        "slug": "click-invocation-scopes",
+        "title": "Callback Invocation Scopes",
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "accepted",
+        "policyRule": "P7",
+        "policyMode": "enforce",
+        "decision": "accept",
+        "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+        "inputsUsed": {
+          "gates": "all_pass",
+          "verdict": "accept",
+          "minScore": 5,
+          "meanScore": 5.0
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.18460800000000002,
+        "totalLatencyMs": 289561,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 7,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000007",
+            "parentSpanId": null,
+            "name": "propose_and_synthesize",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T08:12:27.996+00:00",
+            "endTime": "2026-12-05T08:12:27.996+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.174109,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": null,
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 8,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000008",
+            "parentSpanId": null,
+            "name": "deterministic_gates",
+            "agent": "gates",
+            "round": 1,
+            "startTime": "2026-12-05T08:12:27.996+00:00",
+            "endTime": "2026-12-05T08:12:27.996+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": null,
+            "mode": null,
+            "verdict": "pass",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 9,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "0000000000000009",
+            "parentSpanId": null,
+            "name": "invoke_agent judge",
+            "agent": "judge",
+            "round": 1,
+            "startTime": "2026-12-05T08:12:37.933+00:00",
+            "endTime": "2026-12-05T08:12:37.933+00:00",
+            "latencyMs": 9904,
+            "costUsd": 0.010499,
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "accept",
+            "decision": null,
+            "explanation": null,
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [
+              {
+                "kind": "instruction",
+                "sha256": "ade1fa702cd1471b944aee44b1b4c2bca97d870402eaa3e2207690c0e29c854d"
+              },
+              {
+                "kind": "tests",
+                "sha256": "e3a86f551727079893ecfb7fa6e47d3ffcd6eb93593081d1ae07a1410a55b028"
+              },
+              {
+                "kind": "reference_patch",
+                "sha256": "598bdec805a2779d71e327588f2ad89bb19b802a4d6657d968f213f9c24bb1de"
+              },
+              {
+                "kind": "gate_report",
+                "sha256": "a181c1e0aaa9405e245009732f54d9081c27bc00a0c0dd6569a14d760bec1050"
+              },
+              {
+                "kind": "trusted_facts",
+                "sha256": "34cc750eb418327d6b2c418722c77827956c78345cdb26a84f90651b218baf0f"
+              },
+              {
+                "kind": "router_brief",
+                "sha256": "34cc60253c13ce4b6ee038aca39719fe133d44764895e52c3c0608f6136a319a"
+              }
+            ],
+            "error": null
+          },
+          {
+            "seq": 10,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "000000000000000a",
+            "parentSpanId": null,
+            "name": "decide P7",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T08:12:37.934+00:00",
+            "endTime": "2026-12-05T08:12:37.934+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P7",
+            "mode": "enforce",
+            "verdict": "accept",
+            "decision": "accept",
+            "explanation": "Accepted under P7 because all deterministic gates passed and Judge scored accept (min=5, mean=5.0).",
+            "inputsUsed": {
+              "gates": "all_pass",
+              "verdict": "accept",
+              "minScore": 5,
+              "meanScore": 5.0
+            },
+            "wouldHave": null,
+            "blindnessCheck": null,
+            "artifactsShown": [],
+            "error": null
+          }
+        ]
+      },
+      {
+        "itemId": "prop-05",
+        "slug": null,
+        "title": null,
+        "repo": "pallets/click",
+        "routedType": "feature",
+        "routeConfidence": null,
+        "status": "rejected",
+        "policyRule": "P1",
+        "policyMode": null,
+        "decision": "reject",
+        "explanation": "Rejected under P1 (early contract/synthesis failure): MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+        "inputsUsed": {
+          "gatesEvaluated": true,
+          "gatesPassed": false,
+          "failedGate": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)"
+        },
+        "wouldHave": null,
+        "rounds": 0,
+        "totalCostUsd": 0.069745,
+        "totalLatencyMs": 0,
+        "gatesPassed": true,
+        "gateReport": {
+          "overallPass": true,
+          "checks": []
+        },
+        "spans": [
+          {
+            "seq": 11,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "000000000000000b",
+            "parentSpanId": null,
+            "name": "dual_head_reject",
+            "agent": "specialist",
+            "round": 1,
+            "startTime": "2026-12-05T08:15:32.573+00:00",
+            "endTime": "2026-12-05T08:15:32.573+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.069745,
+            "provider": "minimax",
+            "model": "MiniMax-M4",
+            "policyRule": null,
+            "mode": null,
+            "verdict": "reject",
+            "decision": null,
+            "explanation": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+            "inputsUsed": null,
+            "wouldHave": null,
+            "blindnessCheck": "pass",
+            "artifactsShown": [],
+            "error": null
+          },
+          {
+            "seq": 12,
+            "traceId": "68b881ef790b49c69072949a240f7a89",
+            "spanId": "000000000000000c",
+            "parentSpanId": null,
+            "name": "decide P1",
+            "agent": "orchestrator",
+            "round": 1,
+            "startTime": "2026-12-05T08:15:32.573+00:00",
+            "endTime": "2026-12-05T08:15:32.573+00:00",
+            "latencyMs": 0,
+            "costUsd": 0.0,
+            "provider": null,
+            "model": null,
+            "policyRule": "P1",
+            "mode": null,
+            "verdict": "reject",
+            "decision": "reject",
+            "explanation": "Rejected under P1 (early contract/synthesis failure): MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)",
+            "inputsUsed": {
+              "gatesEvaluated": true,
+              "gatesPassed": false,
+              "failedGate": "MiniMaxQuotaExhaustedError: Error code: 429 - Token Plan usage limit reached: Upgrade your Token Plan or purchase Credits for more usage. (2056)"
+            },
             "wouldHave": null,
             "blindnessCheck": null,
             "artifactsShown": [],

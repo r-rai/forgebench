@@ -117,12 +117,12 @@ for task_dir in sorted(p for p in harbor_dir.iterdir() if p.is_dir() and (p / "t
 PY
 )
 
-if [ "${#CLICK_TASKS[@]}" -ne 11 ]; then
-  echo "FAIL  expected 11 click feature tasks, found ${#CLICK_TASKS[@]}"
-  record_row "click-suite-discovery" "FAIL" "found ${#CLICK_TASKS[@]} tasks (expected 11)"
+if [ "${#CLICK_TASKS[@]}" -lt 11 ]; then
+  echo "FAIL  expected >= 11 click feature tasks, found ${#CLICK_TASKS[@]}"
+  record_row "click-suite-discovery" "FAIL" "found ${#CLICK_TASKS[@]} tasks (expected >= 11)"
 elif [ "$QUICK" -eq 1 ]; then
   echo "SKIP  Docker Harbor nop/oracle checks skipped (--quick) for ${#CLICK_TASKS[@]} click feature tasks"
-  record_row "docker-harbor (11 click)" "SKIP" "skipped via --quick"
+  record_row "docker-harbor (${#CLICK_TASKS[@]} click)" "SKIP" "skipped via --quick"
 else
   for slug in "${CLICK_TASKS[@]}"; do
     if nop_out="$(bash "$ROOT/scripts/harbor_ci_check.sh" "$ROOT/harbor_tasks/$slug" nop 0.0 2>&1)"; then

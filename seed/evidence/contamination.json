@@ -1,6 +1,6 @@
 {
   "generatedBy": "scripts/contamination_search.py",
-  "searchedAt": "2026-12-04T05:42:23+00:00",
+  "searchedAt": "2026-12-05T08:19:10+00:00",
   "repo": "pallets/click",
   "repos": [
     "pallets/click",
@@ -540,6 +540,66 @@
         }
       ],
       "totalHits": 2
+    },
+    {
+      "slug": "click-invocation-scopes",
+      "repo": "pallets/click",
+      "candidates": [
+        "get_invocation_scope",
+        "InvocationScope",
+        "parent",
+        "closed",
+        "errors",
+        "call_on_close",
+        "close"
+      ],
+      "excludedAsExistingAtBase": [
+        "parent",
+        "closed",
+        "errors",
+        "call_on_close",
+        "close"
+      ],
+      "excludedAsGeneric": [],
+      "symbols": [
+        "get_invocation_scope",
+        "InvocationScope"
+      ],
+      "queries": [
+        {
+          "symbol": "get_invocation_scope",
+          "kind": "issue",
+          "query": "\"get_invocation_scope\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "get_invocation_scope",
+          "kind": "pr",
+          "query": "\"get_invocation_scope\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "InvocationScope",
+          "kind": "issue",
+          "query": "\"InvocationScope\" repo:pallets/click is:issue",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        },
+        {
+          "symbol": "InvocationScope",
+          "kind": "pr",
+          "query": "\"InvocationScope\" repo:pallets/click is:pr",
+          "totalCount": 0,
+          "incompleteResults": false,
+          "hits": []
+        }
+      ],
+      "totalHits": 0
     },
     {
       "slug": "click-mutex-option-groups",

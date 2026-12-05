@@ -44,6 +44,7 @@ CLICK_VARIATION_TYPES: dict[str, str] = {
     "click-command-lifecycle-hooks": "new interaction",
     "click-duration-paramtype": "new surface",
     "click-grouped-help-sections": "new surface",
+    "click-invocation-scopes": "new interaction",
     "click-mutex-option-groups": "new rule",
     "click-ranked-help-ordering": "new rule",
     "click-result-channel-aware-output-assertions": "new interaction",

@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/repeatability.py",
-  "recordedAt": "2026-12-04T18:59:57+00:00",
-  "durationSec": 4734.0,
+  "recordedAt": "2026-12-05T08:25:54+00:00",
+  "durationSec": 224.1,
   "summary": {
-    "taskCount": 19,
+    "taskCount": 20,
     "trialsPerAgent": 3,
     "graderZeroVariance": true,
     "packagingIdentical": true,
@@ -11,12 +11,12 @@
   },
   "grader": {
     "summary": {
-      "taskCount": 19,
+      "taskCount": 20,
       "trialsPerAgent": 3,
-      "totalRuns": 114,
+      "totalRuns": 120,
       "allNopZero": true,
       "allOracleOne": true,
-      "zeroVarianceTasks": 19,
+      "zeroVarianceTasks": 20,
       "maxVariance": 0.0
     },
     "tasks": [
@@ -124,6 +124,23 @@
       },
       {
         "slug": "click-grouped-help-sections",
+        "repo": "pallets/click",
+        "nopRewards": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oracleRewards": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "nopVariance": 0.0,
+        "oracleVariance": 0.0,
+        "zeroVariance": true
+      },
+      {
+        "slug": "click-invocation-scopes",
         "repo": "pallets/click",
         "nopRewards": [
           0.0,

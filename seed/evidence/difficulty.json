@@ -23,14 +23,14 @@
       "formatLimited": 4
     },
     "feature": {
-      "total": 15,
+      "total": 16,
       "evaluated": 15,
       "counts": {
         "reject": 6,
         "easy": 5,
         "medium": 1,
         "hard": 3,
-        "unlabeled": 0
+        "unlabeled": 1
       },
       "formatLimited": 2
     }
@@ -222,6 +222,24 @@
       "evalModel": "MiniMax-M3.1-Flash",
       "evalHarness": "v3-edit-blocks",
       "evalRecordedAt": "2026-12-03T17:49:41+00:00"
+    },
+    {
+      "slug": "click-invocation-scopes",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "label": null,
+      "reason": "no evalMatrix recorded",
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [],
+      "solvedAt": [],
+      "solveRate": null,
+      "meanReward": null,
+      "oracleReward": 1.0,
+      "outcomes": {},
+      "formatLimited": false,
+      "evalModel": null,
+      "evalHarness": null,
+      "evalRecordedAt": null
     },
     {
       "slug": "click-mutex-option-groups",

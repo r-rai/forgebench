@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-05T05:38:03.384586+00:00",
-  "runsAudited": 31,
-  "totalChecks": 52,
+  "auditedAt": "2026-12-05T08:19:10.867224+00:00",
+  "runsAudited": 33,
+  "totalChecks": 53,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
@@ -170,6 +170,30 @@
       "recordedAt": "2026-12-03T23:51:28+00:00",
       "profile": "marshmallow",
       "checks": 2,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-f6d38bccc3bf",
+      "source": "seed/evidence/factory-run-click-m4-2.json",
+      "recordedAt": "2026-12-05T07:04:59+00:00",
+      "profile": "click",
+      "checks": 0,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [],
+      "passed": true
+    },
+    {
+      "runId": "run-b57b37733064",
+      "source": "seed/evidence/factory-run-click-m4-3.json",
+      "recordedAt": "2026-12-05T08:15:32+00:00",
+      "profile": "click",
+      "checks": 1,
       "violationsCount": 0,
       "violations": [],
       "agentsCovered": [

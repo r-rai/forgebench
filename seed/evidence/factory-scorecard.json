@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T21:20:13.691005+00:00",
-  "runCount": 33,
+  "generatedAt": "2026-12-05T08:19:10.752465+00:00",
+  "runCount": 35,
   "overall": {
     "counts": {
-      "proposed": 103,
-      "accepted": 14,
-      "rejected": 86,
+      "proposed": 109,
+      "accepted": 15,
+      "rejected": 91,
       "escalated": 3,
       "deferred": 0,
-      "firstPassAccepted": 14,
+      "firstPassAccepted": 15,
       "sentForRevision": 2,
       "revisionAccepted": 0,
       "humanDecisions": 0,
@@ -17,47 +17,47 @@
       "judgeHumanCompared": 0,
       "judgeHumanAgreed": 0
     },
-    "yield": 0.1359,
-    "costPerAccepted": 1.093159,
-    "minutesPerAccepted": 54.8166,
+    "yield": 0.1376,
+    "costPerAccepted": 1.111671,
+    "minutesPerAccepted": 55.2975,
     "firstPassRate": 1.0,
     "gateRejectCounts": {
       "ambiguity_gate": 5,
       "contract_gate": 14,
-      "f2p_agreement": 29,
+      "f2p_agreement": 32,
       "headA_apply": 10,
       "leak_gate": 3,
-      "other": 15,
+      "other": 17,
       "placeholder_gate": 1,
       "timeout": 9
     },
     "gateRejectRate": {
-      "ambiguity_gate": 0.0485,
-      "contract_gate": 0.1359,
-      "f2p_agreement": 0.2816,
-      "headA_apply": 0.0971,
-      "leak_gate": 0.0291,
-      "other": 0.1456,
-      "placeholder_gate": 0.0097,
-      "timeout": 0.0874
+      "ambiguity_gate": 0.0459,
+      "contract_gate": 0.1284,
+      "f2p_agreement": 0.2936,
+      "headA_apply": 0.0917,
+      "leak_gate": 0.0275,
+      "other": 0.156,
+      "placeholder_gate": 0.0092,
+      "timeout": 0.0826
     },
     "escalationCounts": {
       "unspecified": 3
     },
     "escalationRate": {
-      "unspecified": 0.0291
+      "unspecified": 0.0275
     },
     "humanOverrideRate": null,
     "revisionSuccessRate": 0.0,
     "judgeHumanAgreement": null,
-    "repeatFailureRate": 0.6047,
+    "repeatFailureRate": 0.6154,
     "spend": {
-      "totalCostUsd": 15.304225,
-      "minimaxCostUsd": 13.516507,
-      "geminiCostUsd": 1.787718,
+      "totalCostUsd": 16.675064,
+      "minimaxCostUsd": 14.876847,
+      "geminiCostUsd": 1.798217,
       "groqCostUsd": 0.0
     },
-    "totalMinutes": 767.4322,
+    "totalMinutes": 829.4625,
     "judgeCalibration": {
       "recordedAt": "2026-12-04T06:12:03.594250+00:00",
       "providers": {
@@ -3205,11 +3205,11 @@
     }
   },
   "spendBreakdown": {
-    "minimaxTotalUsd": 13.516507,
+    "minimaxTotalUsd": 14.876847,
     "minimaxV1ScorePlanUsd": 5.043107,
-    "minimaxV2OrchestrationUsd": 8.4734,
+    "minimaxV2OrchestrationUsd": 9.83374,
     "minimaxV2CapUsd": 12.0,
-    "geminiTotalUsd": 1.787718,
+    "geminiTotalUsd": 1.798217,
     "geminiCapUsd": 10.0,
     "groqTotalUsd": 0.0,
     "groqCapUsd": 0.0
@@ -7943,6 +7943,100 @@
         "groqCostUsd": 0
       },
       "totalMinutes": 0.1236
+    },
+    {
+      "runId": "run-f6d38bccc3bf",
+      "source": "factory-run-click-m4-2.json",
+      "recordedAt": "2026-12-05T07:04:59+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "click",
+      "repo": "pallets/click",
+      "counts": {
+        "proposed": 1,
+        "accepted": 0,
+        "rejected": 1,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "other": 1
+      },
+      "gateRejectRate": {
+        "other": 1.0
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.304537,
+        "minimaxCostUsd": 0.304537,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 16.8365
+    },
+    {
+      "runId": "run-b57b37733064",
+      "source": "factory-run-click-m4-3.json",
+      "recordedAt": "2026-12-05T08:15:32+00:00",
+      "schemaVersion": 2,
+      "mode": "orchestrated",
+      "profile": "click",
+      "repo": "pallets/click",
+      "counts": {
+        "proposed": 5,
+        "accepted": 1,
+        "rejected": 4,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 1,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.2,
+      "costPerAccepted": 1.066302,
+      "minutesPerAccepted": 45.1938,
+      "firstPassRate": 1.0,
+      "gateRejectCounts": {
+        "f2p_agreement": 3,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "f2p_agreement": 0.6,
+        "other": 0.2
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 1.066302,
+        "minimaxCostUsd": 1.055803,
+        "geminiCostUsd": 0.010499,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 45.1938
     }
   ],
   "byTaskType": {
@@ -7995,12 +8089,12 @@
     },
     "feature": {
       "counts": {
-        "proposed": 76,
-        "accepted": 10,
-        "rejected": 63,
+        "proposed": 82,
+        "accepted": 11,
+        "rejected": 68,
         "escalated": 3,
         "deferred": 0,
-        "firstPassAccepted": 10,
+        "firstPassAccepted": 11,
         "sentForRevision": 1,
         "revisionAccepted": 0,
         "humanDecisions": 0,
@@ -8008,45 +8102,45 @@
         "judgeHumanCompared": 0,
         "judgeHumanAgreed": 0
       },
-      "yield": 0.1316,
-      "costPerAccepted": 1.226104,
-      "minutesPerAccepted": 58.2029,
+      "yield": 0.1341,
+      "costPerAccepted": 1.239262,
+      "minutesPerAccepted": 58.5509,
       "firstPassRate": 1.0,
       "gateRejectCounts": {
         "ambiguity_gate": 2,
         "contract_gate": 10,
-        "f2p_agreement": 23,
+        "f2p_agreement": 26,
         "headA_apply": 10,
-        "other": 10,
+        "other": 12,
         "placeholder_gate": 1,
         "timeout": 7
       },
       "gateRejectRate": {
-        "ambiguity_gate": 0.0263,
-        "contract_gate": 0.1316,
-        "f2p_agreement": 0.3026,
-        "headA_apply": 0.1316,
-        "other": 0.1316,
-        "placeholder_gate": 0.0132,
-        "timeout": 0.0921
+        "ambiguity_gate": 0.0244,
+        "contract_gate": 0.122,
+        "f2p_agreement": 0.3171,
+        "headA_apply": 0.122,
+        "other": 0.1463,
+        "placeholder_gate": 0.0122,
+        "timeout": 0.0854
       },
       "escalationCounts": {
         "unspecified": 3
       },
       "escalationRate": {
-        "unspecified": 0.0395
+        "unspecified": 0.0366
       },
       "humanOverrideRate": null,
       "revisionSuccessRate": 0.0,
       "judgeHumanAgreement": null,
       "repeatFailureRate": null,
       "spend": {
-        "totalCostUsd": 12.26104,
-        "minimaxCostUsd": 11.122501,
-        "geminiCostUsd": 1.138539,
+        "totalCostUsd": 13.631879,
+        "minimaxCostUsd": 12.482841,
+        "geminiCostUsd": 1.149038,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 582.0291
+      "totalMinutes": 644.0594
     },
     "refactor": {
       "counts": {
@@ -8156,12 +8250,12 @@
     },
     "pallets/click": {
       "counts": {
-        "proposed": 48,
-        "accepted": 8,
-        "rejected": 38,
+        "proposed": 54,
+        "accepted": 9,
+        "rejected": 43,
         "escalated": 2,
         "deferred": 0,
-        "firstPassAccepted": 8,
+        "firstPassAccepted": 9,
         "sentForRevision": 0,
         "revisionAccepted": 0,
         "humanDecisions": 0,
@@ -8170,42 +8264,42 @@
         "judgeHumanAgreed": 0
       },
       "yield": 0.1667,
-      "costPerAccepted": 1.058086,
-      "minutesPerAccepted": 46.7735,
+      "costPerAccepted": 1.092836,
+      "minutesPerAccepted": 48.4687,
       "firstPassRate": 1.0,
       "gateRejectCounts": {
         "ambiguity_gate": 3,
         "contract_gate": 8,
-        "f2p_agreement": 14,
+        "f2p_agreement": 17,
         "headA_apply": 6,
-        "other": 6,
+        "other": 8,
         "timeout": 1
       },
       "gateRejectRate": {
-        "ambiguity_gate": 0.0625,
-        "contract_gate": 0.1667,
-        "f2p_agreement": 0.2917,
-        "headA_apply": 0.125,
-        "other": 0.125,
-        "timeout": 0.0208
+        "ambiguity_gate": 0.0556,
+        "contract_gate": 0.1481,
+        "f2p_agreement": 0.3148,
+        "headA_apply": 0.1111,
+        "other": 0.1481,
+        "timeout": 0.0185
       },
       "escalationCounts": {
         "unspecified": 2
       },
       "escalationRate": {
-        "unspecified": 0.0417
+        "unspecified": 0.037
       },
       "humanOverrideRate": null,
       "revisionSuccessRate": null,
       "judgeHumanAgreement": null,
-      "repeatFailureRate": 0.5789,
+      "repeatFailureRate": 0.6047,
       "spend": {
-        "totalCostUsd": 8.464685,
-        "minimaxCostUsd": 7.703539,
-        "geminiCostUsd": 0.761146,
+        "totalCostUsd": 9.835524,
+        "minimaxCostUsd": 9.063879,
+        "geminiCostUsd": 0.771645,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 374.1879
+      "totalMinutes": 436.2181
     }
   },
   "byInstructionStyle": {
@@ -8266,12 +8360,12 @@
     },
     "technical": {
       "counts": {
-        "proposed": 48,
-        "accepted": 7,
-        "rejected": 40,
+        "proposed": 54,
+        "accepted": 8,
+        "rejected": 45,
         "escalated": 1,
         "deferred": 0,
-        "firstPassAccepted": 7,
+        "firstPassAccepted": 8,
         "sentForRevision": 1,
         "revisionAccepted": 0,
         "humanDecisions": 0,
@@ -8279,45 +8373,45 @@
         "judgeHumanCompared": 0,
         "judgeHumanAgreed": 0
       },
-      "yield": 0.1458,
-      "costPerAccepted": 1.190711,
-      "minutesPerAccepted": 68.0357,
+      "yield": 0.1481,
+      "costPerAccepted": 1.213227,
+      "minutesPerAccepted": 67.285,
       "firstPassRate": 1.0,
       "gateRejectCounts": {
         "ambiguity_gate": 2,
         "contract_gate": 4,
-        "f2p_agreement": 18,
+        "f2p_agreement": 21,
         "headA_apply": 6,
-        "other": 4,
+        "other": 6,
         "placeholder_gate": 1,
         "timeout": 5
       },
       "gateRejectRate": {
-        "ambiguity_gate": 0.0417,
-        "contract_gate": 0.0833,
-        "f2p_agreement": 0.375,
-        "headA_apply": 0.125,
-        "other": 0.0833,
-        "placeholder_gate": 0.0208,
-        "timeout": 0.1042
+        "ambiguity_gate": 0.037,
+        "contract_gate": 0.0741,
+        "f2p_agreement": 0.3889,
+        "headA_apply": 0.1111,
+        "other": 0.1111,
+        "placeholder_gate": 0.0185,
+        "timeout": 0.0926
       },
       "escalationCounts": {
         "unspecified": 1
       },
       "escalationRate": {
-        "unspecified": 0.0208
+        "unspecified": 0.0185
       },
       "humanOverrideRate": null,
       "revisionSuccessRate": 0.0,
       "judgeHumanAgreement": null,
       "repeatFailureRate": null,
       "spend": {
-        "totalCostUsd": 8.334979,
-        "minimaxCostUsd": 8.02714,
-        "geminiCostUsd": 0.307839,
+        "totalCostUsd": 9.705818,
+        "minimaxCostUsd": 9.38748,
+        "geminiCostUsd": 0.318338,
         "groqCostUsd": 0.0
       },
-      "totalMinutes": 476.25
+      "totalMinutes": 538.2802
     }
   },
   "byRunTypeRepoStyle": {
@@ -9430,6 +9524,47 @@
       },
       "totalMinutes": 0.0506
     },
+    "run-b57b37733064|feature|pallets/click|technical": {
+      "counts": {
+        "proposed": 5,
+        "accepted": 1,
+        "rejected": 4,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 1,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.2,
+      "costPerAccepted": 1.066302,
+      "minutesPerAccepted": 45.1938,
+      "firstPassRate": 1.0,
+      "gateRejectCounts": {
+        "f2p_agreement": 3,
+        "other": 1
+      },
+      "gateRejectRate": {
+        "f2p_agreement": 0.6,
+        "other": 0.2
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 1.066302,
+        "minimaxCostUsd": 1.055803,
+        "geminiCostUsd": 0.010499,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 45.1938
+    },
     "run-bd09fd616b6e|feature|pallets/click|business": {
       "counts": {
         "proposed": 3,
@@ -9673,6 +9808,45 @@
         "groqCostUsd": 0
       },
       "totalMinutes": 0.0633
+    },
+    "run-f6d38bccc3bf|feature|pallets/click|technical": {
+      "counts": {
+        "proposed": 1,
+        "accepted": 0,
+        "rejected": 1,
+        "escalated": 0,
+        "deferred": 0,
+        "firstPassAccepted": 0,
+        "sentForRevision": 0,
+        "revisionAccepted": 0,
+        "humanDecisions": 0,
+        "humanOverrides": 0,
+        "judgeHumanCompared": 0,
+        "judgeHumanAgreed": 0
+      },
+      "yield": 0.0,
+      "costPerAccepted": null,
+      "minutesPerAccepted": null,
+      "firstPassRate": null,
+      "gateRejectCounts": {
+        "other": 1
+      },
+      "gateRejectRate": {
+        "other": 1.0
+      },
+      "escalationCounts": {},
+      "escalationRate": {},
+      "humanOverrideRate": null,
+      "revisionSuccessRate": null,
+      "judgeHumanAgreement": null,
+      "repeatFailureRate": null,
+      "spend": {
+        "totalCostUsd": 0.304537,
+        "minimaxCostUsd": 0.304537,
+        "geminiCostUsd": 0.0,
+        "groqCostUsd": 0.0
+      },
+      "totalMinutes": 16.8365
     },
     "run-fa1132ed2e67|feature|pallets/click|business": {
       "counts": {
