@@ -27,6 +27,28 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 - **Deck Note for Claude:** **Keep `"MiniMax-M4 for the submission run"` on Slides 2 & 9** (`click-invocation-scopes` took the `lifecycle` showcase slot via orchestrated `MiniMax-M4`). Note: `MiniMax-M3.1-Flash` eval on `click-invocation-scopes` hit `429 (2056)` immediately after `m4-3`, so `difficulty.json` is `19/20` evaluated (`1` pending Flash eval).
 - **Verification Gates:** `VERIFY_SUBMIT=1 ./scripts/verify.sh`, `bash scripts/judge_run.sh --quick`, `pytest tests/test_orchestrator_replay.py -q` (`38 passed`, `29/30` exact + 1 disclosed divergence).
 
-## Finale Backlog & Requests
-- **B1 Judge score spread:** Only if selected for finale.
-- **Claude Usage Log (unchanged):** H0–S10 + S11 review (`opus` M / `sonnet` S×2 + `opus` L×2,M×4,S + L,M×2,S + M×4,S×2 + M×2 + M + M).
+## Claude S11 Review (5 Dec, `opus`)
+- Re-ran all 3 gates on `6a6e629` (green), Docker `nop=0.0`/`oracle=1.0` on `click-invocation-scopes`, and a scripted per-slug parity diff of 6 evidence files vs `885cec4` (`0` diffs outside the new task's rows/cells).
+- Fixes (`f30be56` + follow-up): `click-invocation-scopes` `task.toml` `difficulty` `medium` -> `unknown` (no eval yet; `MANUAL-FIXES` row added); click task-count checks pinned to `== 12` (`judge_run.sh` + 3 tests); this file's Requests / Escalations / Usage Log restored; `DECK-CONTENT.md` showcase row, speaker note and spend updated.
+
+## Finale Backlog (owner, 4 Dec: only if selected for finale; do NOT start before submission)
+- **B1 Judge score spread:** Anchored 1–5 rubric, >=10 clean calibration items, move `P9` to `enforce` at `cleanAcceptRate >= 0.75`.
+
+## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
+- **Flash eval of `click-invocation-scopes` (owner/Antigravity, after Token Plan reset):** run the `MiniMax-M3.1-Flash` candidate eval, re-run `difficulty_from_eval.py`, write the derived label into `task.toml` (+ `MANUAL-FIXES` annotation, `sync_frontend_seed.py`), and update README/DISCLOSURES `19/20` -> `20/20`.
+
+## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
+- None currently.
+
+## Claude Usage Log (Claude Pro 5h + Weekly Cap — Opus: Architecture/Judging | Sonnet: Everything Else)
+| Hour | Window | Model | Task | Size (S/M/L) |
+| :--- | :--- | :--- | :--- | :--- |
+| H0–H18 | W1 | `sonnet` | Kickoff check, H18 contract-diff + leak/underspec review | S×2 |
+| Slice+ | — | `opus` | Gate fix, P0/P1 fixes, ZIP parity, branch integration, eval matrix, `FACTORY-PIVOT` | L×2, M×4, S |
+| Pivot | — | `opus` | Add-ons A1–A8, merged `main` review/P0–P2 fixes, rubric audit (`7.6/10`) + `SCORE-PLAN` | L, M×2, S |
+| Pivot | — | `opus` | `TASK-TYPES-PLAN`, `ORCHESTRATION-PLAN` v1.0 → v1.2 (Gemini `$10` cap) | M×4, S×2 |
+| Freeze | — | `opus` | E2E review of `d0c2320` (R1–R8) + judge audit of `dcf63bb` (read-only) | M×2 |
+| Submit | — | `opus` | Filled 13-slide deck template, drew diagrams, set 5 click submission features, wrote `SUBMISSION-RUN-REQUEST` | M |
+| Submit | — | `opus` | Review of S10 merge `501b5e6` (gates green, 4 P2s) + `S11-RERUN-REQUEST` | M |
+| Submit | — | `opus` | MiniMax quota-drain audit: tests/gates make 0 live calls (`885cec4`+`a41e50c`); drain = Antigravity S11 M4 runs (89% reasoning tokens) | S |
+| Submit | — | `opus` | S11 review of `6a6e629` (gates + Docker + parity green) + 3 fixes + deck refresh | M |

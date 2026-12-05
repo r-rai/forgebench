@@ -29,7 +29,7 @@ def test_variation_matrix_check_and_consistency() -> None:
     assert sum(c["count"] for c in var["cells"]) == total
 
     suite = var["clickSubmissionSuite"]
-    assert len(suite) >= 11
+    assert len(suite) == 12
     allowed_types = {"new rule", "new interaction", "new surface"}
     readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
     for row in suite:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-command offline + Docker verification for ForgeBench judges (no API keys required).
 # Usage:
-#   bash scripts/judge_run.sh          # full run (curated parity + ledger replay + 11 Docker click tasks)
+#   bash scripts/judge_run.sh          # full run (curated parity + ledger replay + 12 Docker click tasks)
 #   bash scripts/judge_run.sh --quick  # offline checks only (skips Docker nop/oracle)
 set -euo pipefail
 
@@ -100,7 +100,7 @@ else
   record_row "ledger-replay (request-6)" "FAIL" "simulate command exited non-zero"
 fi
 
-echo "==> [3/3] Checking Docker Harbor nop=0.0 & oracle=1.0 on the 11 click feature tasks..."
+echo "==> [3/3] Checking Docker Harbor nop=0.0 & oracle=1.0 on the 12 click feature tasks..."
 CLICK_TASKS=()
 while IFS= read -r slug; do
   [ -n "$slug" ] && CLICK_TASKS+=("$slug")
@@ -117,9 +117,9 @@ for task_dir in sorted(p for p in harbor_dir.iterdir() if p.is_dir() and (p / "t
 PY
 )
 
-if [ "${#CLICK_TASKS[@]}" -lt 11 ]; then
-  echo "FAIL  expected >= 11 click feature tasks, found ${#CLICK_TASKS[@]}"
-  record_row "click-suite-discovery" "FAIL" "found ${#CLICK_TASKS[@]} tasks (expected >= 11)"
+if [ "${#CLICK_TASKS[@]}" -ne 12 ]; then
+  echo "FAIL  expected 12 click feature tasks, found ${#CLICK_TASKS[@]}"
+  record_row "click-suite-discovery" "FAIL" "found ${#CLICK_TASKS[@]} tasks (expected 12)"
 elif [ "$QUICK" -eq 1 ]; then
   echo "SKIP  Docker Harbor nop/oracle checks skipped (--quick) for ${#CLICK_TASKS[@]} click feature tasks"
   record_row "docker-harbor (${#CLICK_TASKS[@]} click)" "SKIP" "skipped via --quick"

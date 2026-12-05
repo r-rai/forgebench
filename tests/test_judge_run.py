@@ -37,7 +37,7 @@ def test_judge_run_script_contract() -> None:
         and "pallets/click" in str(tomllib.loads((p / "task.toml").read_text(encoding="utf-8")).get("metadata", {}).get("repo", ""))
         and str(tomllib.loads((p / "task.toml").read_text(encoding="utf-8")).get("metadata", {}).get("task_type") or "feature") == "feature"
     )
-    assert len(click_feature_slugs) >= 11
+    assert len(click_feature_slugs) == 12
 
     var = json.loads((ROOT / "seed" / "evidence" / "variation.json").read_text(encoding="utf-8"))
-    assert var["byRepo"]["pallets/click"] >= 11
+    assert var["byRepo"]["pallets/click"] == 14  # 12 feature + 2 bugfix
