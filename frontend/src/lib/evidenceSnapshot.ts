@@ -1689,13 +1689,13 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     },
     "feature": {
       "total": 16,
-      "evaluated": 15,
+      "evaluated": 16,
       "counts": {
         "reject": 6,
         "easy": 5,
-        "medium": 1,
+        "medium": 2,
         "hard": 3,
-        "unlabeled": 1
+        "unlabeled": 0
       },
       "formatLimited": 2
     }
@@ -1704,9 +1704,9 @@ export const DIFFICULTY: DifficultyEvidence | null = {
     "total": 20,
     "reject": 6,
     "easy": 5,
-    "medium": 1,
+    "medium": 2,
     "hard": 7,
-    "unlabelled": 1,
+    "unlabelled": 0,
     "formatLimited": 6,
     "hardFormatLimited": 4,
     "evalHarness": "v3-edit-blocks"
@@ -1903,19 +1903,29 @@ export const DIFFICULTY: DifficultyEvidence | null = {
       "slug": "click-invocation-scopes",
       "taskType": "feature",
       "instructionStyle": "technical",
-      "label": null,
-      "reason": "no evalMatrix recorded",
-      "currentTaskTomlDifficulty": "unknown",
-      "levelsEvaluated": [],
-      "solvedAt": [],
-      "solveRate": null,
-      "meanReward": null,
+      "label": "medium",
+      "reason": null,
+      "currentTaskTomlDifficulty": "medium",
+      "levelsEvaluated": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "solvedAt": [
+        "high"
+      ],
+      "solveRate": 0.3333,
+      "meanReward": 0.3333,
       "oracleReward": 1.0,
-      "outcomes": {},
+      "outcomes": {
+        "applied; existing tests broke": 1,
+        "no score": 1,
+        "solved": 1
+      },
       "formatLimited": false,
-      "evalModel": null,
-      "evalHarness": null,
-      "evalRecordedAt": null
+      "evalModel": "MiniMax-M4",
+      "evalHarness": "v3-edit-blocks",
+      "evalRecordedAt": "2026-12-05T10:14:39+00:00"
     },
     "click-mutex-option-groups": {
       "slug": "click-mutex-option-groups",
