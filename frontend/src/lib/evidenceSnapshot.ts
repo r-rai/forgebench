@@ -16646,6 +16646,46 @@ export const AGENT_CARDS: AgentCardSummary[] = [
     }
   },
   {
+    "name": "grounding_check",
+    "version": "1.0.0",
+    "purpose": "Advisory Gemini Decision 1 pre-check scoring whether each F2P test assertion is explicitly stated in the instruction during P15 revise rounds.",
+    "outOfScope": "Vetoing tasks, modifying P1-P15 thresholds, editing files, or feeding test details to Head A.",
+    "model": "GEMINI_DECISION_MODEL_ID (gemini-decision-1)",
+    "temperature": null,
+    "reasoningEffort": "none",
+    "inputs": [
+      "instruction",
+      "tests"
+    ],
+    "forbiddenInputs": [
+      "author_prompts",
+      "memory_lessons",
+      "reference_patch",
+      "headA_output",
+      "bug_diff",
+      "bug_notes"
+    ],
+    "writeScope": [],
+    "guards": [
+      "G1",
+      "G2"
+    ],
+    "limits": {
+      "maxCalls": 2,
+      "timeoutSeconds": 60
+    },
+    "knownLimits": [
+      "Advisory only: never vetoes and never alters P1-P15. Off when GEMINI_DECISION_MODEL_ID is unset; safety-blocked 400 or any error skips cleanly. Counted toward the $10 Gemini cap at $0.10/1M input tokens ($0 output)."
+    ],
+    "evaluation": {
+      "evidenceFile": "seed/evidence/blindness-audit.json",
+      "metric": "advisory_only",
+      "value": null,
+      "threshold": 0.5,
+      "mode": "advisory"
+    }
+  },
+  {
     "name": "head0",
     "version": "1.0.0",
     "purpose": "Propose novel, additive, unambiguous task contracts (technical or business style) from AST summaries and router briefs.",

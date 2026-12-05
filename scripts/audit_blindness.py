@@ -38,6 +38,10 @@ FORBIDDEN_KINDS: dict[str, frozenset[str]] = {
     "headR": frozenset({"tests", "reference_patch"}),
     "bugsmith": frozenset({"tests"}),
     "judge": frozenset({"author_prompts", "memory_lessons"}),
+    "grounding_check": frozenset({
+        "author_prompts", "memory_lessons", "reference_patch",
+        "headA_output", "bug_diff", "bug_notes",
+    }),
     "candidate": frozenset({
         "tests", "reference_patch", "bug_diff", "bug_notes",
         "author_prompts", "memory_lessons",

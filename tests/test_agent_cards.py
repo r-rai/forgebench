@@ -9,6 +9,7 @@ import sys
 
 from backend.factory.agents.schemas import (
     BugSmithOutput,
+    GroundingCheckOutput,
     Head0Contract,
     JudgeOutput,
     ReporterOutput,
@@ -45,12 +46,13 @@ ROLE_TO_SCHEMA = {
     "head0": Head0Contract,
     "headR": ReporterOutput,
     "bugsmith": BugSmithOutput,
+    "grounding_check": GroundingCheckOutput,
 }
 
 
 def test_all_agent_cards_match_schema_forbids_and_markdown() -> None:
     card_files = sorted(CARDS_DIR.glob("*.json"))
-    assert len(card_files) >= 12
+    assert len(card_files) >= 13
     card_names = {p.stem for p in card_files}
     for required in ("router", "head0", "headA", "headB", "headR", "bugsmith", "judge", "candidate"):
         assert required in card_names, f"missing agent card {required}.json"

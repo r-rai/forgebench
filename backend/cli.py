@@ -22,6 +22,7 @@ from typing import Sequence
 
 from backend.app.schemas import TaskPackageDetail
 from backend.factory import policy
+from backend.factory.agents.grounding_check import run_grounding_precheck
 from backend.factory.agents.judge import JudgeAgent, rewrite_feedback_blind_safe, rubric_sha256
 from backend.factory.blueprints import BLUEPRINTS, TaskBlueprint
 from backend.factory.cartographer import BASE_COMMIT, DIMENSIONS, RepoCartographer
@@ -1812,6 +1813,47 @@ def _cmd_generate_propose(
                         _apply_event_to_state(item_state, ev_dec)
 
                         if dec.action == "revise" and rev_round == 1 and slot_type != "bugfix":
+                            extra_ungrounded: list[str] = []
+                            if dec.rule == "P15":
+                                gc_pre = run_grounding_precheck(
+                                    active_contract.instruction_md,
+                                    synth.test_feature_py,
+                                    fail_to_pass=synth.fail_to_pass,
+                                    registry=registry,
+                                    env=registry.env if registry is not None else None,
+                                    sub_cap_bucket=sub_cap_bucket,
+                                )
+                                if gc_pre.ran:
+                                    extra_ungrounded = list(gc_pre.flagged)
+                                    tot_in += gc_pre.input_tokens
+                                    tot_cost = round(tot_cost + gc_pre.cost_usd, 6)
+                                    tot_lat += gc_pre.latency_ms
+                                    ev_gc = append_event(
+                                        ledger,
+                                        {
+                                            "itemId": item_id,
+                                            "agent": "grounding_check",
+                                            "round": rev_round,
+                                            "name": "invoke_agent grounding_check",
+                                            "provider": gc_pre.provider,
+                                            "model": gc_pre.model,
+                                            "parsedOutput": {
+                                                "perTest": gc_pre.per_test,
+                                                "flagged": gc_pre.flagged,
+                                            },
+                                            "artifactsShown": gc_pre.artifacts_shown,
+                                            "blindnessCheck": gc_pre.blindness_check,
+                                            "tokens": {"input": gc_pre.input_tokens, "output": 0},
+                                            "costUsd": gc_pre.cost_usd,
+                                            "latencyMs": gc_pre.latency_ms,
+                                        },
+                                    )
+                                    item_events.append(ev_gc)
+                                    _apply_event_to_state(item_state, ev_gc)
+                                    print(
+                                        f"    Grounding pre-check [{gc_pre.model}]: "
+                                        f"flagged={gc_pre.flagged} (in={gc_pre.input_tokens}, cost=${gc_pre.cost_usd:.6f})"
+                                    )
                             fb_items, merged_ungrounded = build_revise_feedback(
                                 judge_feedback=j_res.output.feedback if j_res.output else None,
                                 policy_feedback=dec.feedback,
@@ -1825,6 +1867,7 @@ def _cmd_generate_propose(
                                     if j_res.grounding_check
                                     else None
                                 ),
+                                extra_ungrounded_tests=extra_ungrounded,
                             )
                             head_a_names = "; ".join(
                                 f"{fb.get('criterion', '')} ({fb.get('test', '')})"

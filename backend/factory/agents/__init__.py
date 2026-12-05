@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from .grounding_check import (
+    GroundingPrecheckResult,
+    merge_ungrounded_tests,
+    run_grounding_precheck,
+)
 from .judge import (
     JudgeAgent,
     JudgeEvalResult,
@@ -13,7 +18,14 @@ from .judge import (
     verify_grounding_map,
 )
 from .router import RouterAgent, RouterResult
-from .schemas import BugSmithOutput, Head0Contract, JudgeOutput, ReporterOutput, RouterOutput
+from .schemas import (
+    BugSmithOutput,
+    GroundingCheckOutput,
+    Head0Contract,
+    JudgeOutput,
+    ReporterOutput,
+    RouterOutput,
+)
 from .specialists import (
     BugfixSpecialist,
     Candidate,
@@ -29,6 +41,8 @@ __all__ = [
     "BugfixSpecialist",
     "Candidate",
     "FeatureSpecialist",
+    "GroundingCheckOutput",
+    "GroundingPrecheckResult",
     "Head0Contract",
     "JudgeAgent",
     "JudgeEvalResult",
@@ -42,9 +56,11 @@ __all__ = [
     "Specialist",
     "check_trusted_facts_contradictions",
     "load_rubric",
+    "merge_ungrounded_tests",
     "render_trusted_facts",
     "rewrite_feedback_blind_safe",
     "rubric_sha256",
+    "run_grounding_precheck",
     "verify_citations",
     "verify_grounding_map",
 ]

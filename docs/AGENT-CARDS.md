@@ -9,6 +9,7 @@ Single source of truth for agent permissions (`G1`), write scopes (`G3`), schema
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `bugsmith` | `1.0.0` | `MiniMax-M3` | `medium` | ForgeBench maintainers | 2026-12-04 |
 | `candidate` | `1.0.0` | `MiniMax-M3.1-Flash` | `low` | ForgeBench maintainers | 2026-12-04 |
+| `grounding_check` | `1.0.0` | `GEMINI_DECISION_MODEL_ID (gemini-decision-1)` | `none` | ForgeBench maintainers | 2026-12-05 |
 | `head0` | `1.0.0` | `MiniMax-M3` | `medium` | ForgeBench maintainers | 2026-12-04 |
 | `headA` | `1.0.0` | `MiniMax-M3` | `medium` | ForgeBench maintainers | 2026-12-04 |
 | `headB` | `1.0.0` | `MiniMax-M3` | `medium` | ForgeBench maintainers | 2026-12-04 |
@@ -49,6 +50,21 @@ Single source of truth for agent permissions (`G1`), write scopes (`G3`), schema
 - **Known limits:** ['Zero repair turns in candidate eval; patch applied in isolated worktree.']
 - **Owner:** ForgeBench maintainers · **Last reviewed:** 2026-12-04
 - **Output schema (`H3`):** `None` (`edits`)
+
+## grounding_check
+
+- **Purpose:** Advisory Gemini Decision 1 pre-check scoring whether each F2P test assertion is explicitly stated in the instruction during P15 revise rounds.
+- **Out of scope:** Vetoing tasks, modifying P1-P15 thresholds, editing files, or feeding test details to Head A.
+- **Model / Temperature / Reasoning:** `GEMINI_DECISION_MODEL_ID (gemini-decision-1)` / `None` / `none`
+- **Permitted inputs (`G1`):** `instruction`, `tests`
+- **Forbidden inputs (`G1`, forbid wins):** `author_prompts`, `memory_lessons`, `reference_patch`, `headA_output`, `bug_diff`, `bug_notes`
+- **Write scope (`G3`):** `[]`
+- **Limits (`G5`):** `{"maxCalls": 2, "timeoutSeconds": 60}`
+- **Guards (`G4`):** `G1`, `G2`
+- **Evaluation (`G7`):** `{"evidenceFile": "seed/evidence/blindness-audit.json", "metric": "advisory_only", "mode": "advisory", "threshold": 0.5, "value": null}`
+- **Known limits:** ['Advisory only: never vetoes and never alters P1-P15. Off when GEMINI_DECISION_MODEL_ID is unset; safety-blocked 400 or any error skips cleanly. Counted toward the $10 Gemini cap at $0.10/1M input tokens ($0 output).']
+- **Owner:** ForgeBench maintainers · **Last reviewed:** 2026-12-05
+- **Output schema (`H3`):** `GroundingCheckOutput` (`perTest`, `flagged`)
 
 ## head0
 

@@ -10,6 +10,7 @@ import pytest
 
 from backend.factory.agents import (
     BugSmithOutput,
+    GroundingCheckOutput,
     Head0Contract,
     JudgeOutput,
     ReporterOutput,
@@ -261,6 +262,7 @@ def test_h3_and_g7_agent_cards_schema_parity() -> None:
         "judge": JudgeOutput,
         "judge-gemini": JudgeOutput,
         "judge-groq": JudgeOutput,
+        "grounding_check": GroundingCheckOutput,
     }
     required_keys = {
         "name", "version", "purpose", "outOfScope", "model", "temperature",
@@ -269,7 +271,7 @@ def test_h3_and_g7_agent_cards_schema_parity() -> None:
         "owner", "lastReviewed",
     }
     cards = list(CARDS_DIR.glob("*.json"))
-    assert len(cards) == 12
+    assert len(cards) == 13
     for cp in cards:
         card = json.loads(cp.read_text(encoding="utf-8"))
         assert required_keys <= set(card.keys()), f"{cp.name} missing keys"

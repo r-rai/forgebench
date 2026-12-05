@@ -109,3 +109,10 @@ class BugSmithOutput(BaseModel):
     edits: list[BugSmithEdit] = Field(min_length=1)
     bugNotes: str = Field(min_length=1)
     bugCategory: str = Field(min_length=1)
+
+
+class GroundingCheckOutput(BaseModel):
+    """H3 Pydantic schema for advisory Gemini Decision 1 per-test grounding pre-check."""
+
+    perTest: dict[str, float] = Field(default_factory=dict)
+    flagged: list[str] = Field(default_factory=list)

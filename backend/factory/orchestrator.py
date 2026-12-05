@@ -22,8 +22,10 @@ from backend.factory.agents import (
     RefactorSpecialist,
     RouterAgent,
     Specialist,
+    merge_ungrounded_tests,
     rewrite_feedback_blind_safe,
     rubric_sha256,
+    run_grounding_precheck,
 )
 from backend.factory.governance.guards import check_input, check_output
 from backend.factory.governance.ledger import (
@@ -801,6 +803,40 @@ class Orchestrator:
             if dec.action == "revise":
                 round_no += 1
                 state["revision_rounds"] = round_no
+                extra_ungrounded: list[str] = []
+                if dec.rule == "P15" and candidate.contract is not None and candidate.test_feature_py:
+                    gc_pre = run_grounding_precheck(
+                        candidate.contract.instruction_md,
+                        candidate.test_feature_py,
+                        fail_to_pass=candidate.fail_to_pass,
+                        registry=self.registry,
+                        env=self.registry.env,
+                        sub_cap_bucket=sub_cap_bucket,
+                    )
+                    if gc_pre.ran:
+                        extra_ungrounded = list(gc_pre.flagged)
+                        ev_gc = append_event(
+                            ledger,
+                            {
+                                "itemId": item_id,
+                                "agent": "grounding_check",
+                                "round": round_no - 1,
+                                "name": "invoke_agent grounding_check",
+                                "provider": gc_pre.provider,
+                                "model": gc_pre.model,
+                                "parsedOutput": {
+                                    "perTest": gc_pre.per_test,
+                                    "flagged": gc_pre.flagged,
+                                },
+                                "artifactsShown": gc_pre.artifacts_shown,
+                                "blindnessCheck": gc_pre.blindness_check,
+                                "tokens": {"input": gc_pre.input_tokens, "output": 0},
+                                "costUsd": gc_pre.cost_usd,
+                                "latencyMs": gc_pre.latency_ms,
+                            },
+                        )
+                        item_events.append(ev_gc)
+                        _apply_event_to_state(state, ev_gc)
                 feedback_items, _ = build_revise_feedback(
                     judge_feedback=j_res.output.feedback if j_res.output else None,
                     policy_feedback=dec.feedback,
@@ -810,6 +846,7 @@ class Orchestrator:
                     untested_requirements=(
                         list(j_res.grounding_check.untested_requirements) if j_res.grounding_check else None
                     ),
+                    extra_ungrounded_tests=extra_ungrounded,
                 )
                 continue
 

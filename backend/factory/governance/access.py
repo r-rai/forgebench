@@ -114,6 +114,16 @@ FIXED_FORBIDS: dict[str, frozenset[str]] = {
             "memory_lessons",
         }
     ),
+    "grounding_check": frozenset(
+        {
+            "author_prompts",
+            "memory_lessons",
+            "reference_patch",
+            "headA_output",
+            "bug_diff",
+            "bug_notes",
+        }
+    ),
     "candidate": ARTIFACT_KINDS - frozenset({"instruction", "source_excerpt", "buggy_source"}),
 }
 
@@ -130,6 +140,7 @@ _CANONICAL_ROLE_MAP: dict[str, str] = {
     "judge": "judge",
     "judge-gemini": "judge",
     "judge-groq": "judge",
+    "grounding_check": "grounding_check",
     "candidate": "candidate",
 }
 
@@ -378,7 +389,7 @@ def check_write_scope(
     write_scope = card.get("writeScope") or []
     violations: list[str] = []
 
-    if canon in {"router", "head0", "headR", "judge", "candidate"} or not write_scope:
+    if canon in {"router", "head0", "headR", "judge", "grounding_check", "candidate"} or not write_scope:
         if path_list:
             violations.append(f"Agent {agent!r} is read-only and may not modify files: {path_list}")
         return ScopeCheckResult(

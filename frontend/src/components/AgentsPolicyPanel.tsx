@@ -93,7 +93,7 @@ function cardMatchesRole(card: AgentCardSummary, role: CardRoleFilter): boolean 
   if (role === "all") return true;
   const n = card.name.toLowerCase();
   if (role === "router") return n.startsWith("router");
-  if (role === "judge") return n.startsWith("judge");
+  if (role === "judge") return n.startsWith("judge") || n === "grounding_check";
   if (role === "specialist") {
     return n.startsWith("head") || n === "bugsmith";
   }
