@@ -34,7 +34,8 @@ jobs:
               (cd "$d" && uv sync --frozen)
             elif [ -f "$d/requirements.txt" ]; then
               python -m pip install -r "$d/requirements.txt"
-            elif [ -f "$d/pyproject.toml" ]; then
+            elif [ -f "$d/pyproject.toml" ] && grep -qE '^\[(project|build-system)\]' "$d/pyproject.toml"; then
+              # A tool-config-only pyproject.toml (e.g. pytest settings) is not installable.
               python -m pip install -e "$d"
             fi
           done
