@@ -1,0 +1,4097 @@
+{
+  "schemaVersion": 2,
+  "runId": "run-19ba5327c08b",
+  "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+  "recordedAt": "2026-12-05T15:15:43+00:00",
+  "mode": "orchestrated",
+  "profile": "click",
+  "repo": "pallets/click",
+  "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "modes": {
+    "P1": "enforce",
+    "P2": "enforce",
+    "P3": "enforce",
+    "P4": "enforce",
+    "P5": "enforce",
+    "P6": "enforce",
+    "P7": "enforce",
+    "P8": "enforce",
+    "P9": "advisory",
+    "P10": "enforce",
+    "P11": "enforce",
+    "P12": "enforce",
+    "P13": "enforce",
+    "P14": "enforce",
+    "P15": "enforce"
+  },
+  "guards": {
+    "G2": "enforce",
+    "G4_secrets": "enforce",
+    "G4_pii": "enforce",
+    "G4_prompt_injection": "log_only"
+  },
+  "judgeModes": {
+    "feature": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "bugfix": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    },
+    "refactor": {
+      "minimax": "advisory",
+      "gemini": "advisory",
+      "groq": "advisory"
+    }
+  },
+  "modesSha256": "11155bff8658b01b60e8ade7b69b975c6c7c43dbb6d89534db9106b3bb9d96aa",
+  "limits": {
+    "maxCalls": 30,
+    "maxRevisionRounds": 2,
+    "maxReroutes": 1,
+    "maxCostUsd": 0.6,
+    "maxWallClockMinutes": 60,
+    "maxConcurrency": 3
+  },
+  "roleProviders": {
+    "head0": "minimax",
+    "headA_ref": "minimax",
+    "headB": "minimax",
+    "headR": "minimax",
+    "bugsmith": "minimax",
+    "router": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "solver": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ]
+    },
+    "judge": {
+      "primary": "gemini",
+      "fallback": [
+        "minimax"
+      ],
+      "requireCalibratedPrimary": true
+    },
+    "panel": {
+      "primaryGemini": [
+        "groq",
+        "minimax"
+      ],
+      "primaryMinimax": [
+        "groq",
+        "gemini"
+      ],
+      "fallback": [
+        "minimax-flash",
+        "minimax"
+      ]
+    },
+    "eval": "minimax-flash"
+  },
+  "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+  "minimaxCostUsd": 0.277525,
+  "geminiCostUsd": 0.429204,
+  "groqCostUsd": 0.0,
+  "totalCostUsd": 0.706729,
+  "headHash": "048a7d25d5bc4eb03038308088dc4acaadc20d2d6f453d2ef4971d0f5e33cd3c",
+  "entries": [
+    {
+      "index": 1,
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-requires-option-dependencies",
+      "title": "Cross-Option Dependency Requirements",
+      "proposedSymbols": [
+        "requires_options"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-requires-option-dependencies",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2268,
+          "completionTokens": 4255,
+          "reasoningTokens": 2970,
+          "cachedTokens": 128,
+          "costUsd": 0.002874
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52511,
+            "completionTokens": 4502,
+            "reasoningTokens": 2950,
+            "cachedTokens": 128,
+            "costUsd": 0.010559,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52530,
+            "completionTokens": 9607,
+            "reasoningTokens": 6769,
+            "cachedTokens": 0,
+            "costUsd": 0.013644,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.125,
+          "f2pPassed": 1,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.125, F2P=1/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_public_api_and_factory_validation": true,
+            "tests/test_feature.py::test_requires_options_enforces_required_options_in_declared_order": false,
+            "tests/test_feature.py::test_requires_options_distinguishes_explicit_values_from_defaults": false,
+            "tests/test_feature.py::test_requires_options_validates_unknown_references_even_without_trigger": false,
+            "tests/test_feature.py::test_stacked_requires_options_are_independent_and_keep_registration_order": false,
+            "tests/test_feature.py::test_requires_options_supports_group_and_subcommand_requirements": false,
+            "tests/test_feature.py::test_requires_options_rejects_arguments_other_commands_and_dashed_names": false,
+            "tests/test_feature.py::test_requires_options_does_not_change_unrelated_command_behavior": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52511,
+            "completionTokens": 4933,
+            "reasoningTokens": 3622,
+            "cachedTokens": 52480,
+            "costUsd": 0.002964,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52530,
+            "completionTokens": 7533,
+            "reasoningTokens": 5297,
+            "cachedTokens": 52480,
+            "costUsd": 0.004527,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.25,
+          "f2pPassed": 2,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_requires_options_signature_and_factory_validation": true,
+            "tests/test_feature.py::test_trigger_requires_option_and_preserves_usage_error_behavior": false,
+            "tests/test_feature.py::test_environment_and_prompt_values_count_as_supplied": false,
+            "tests/test_feature.py::test_defaults_and_default_maps_do_not_activate_or_satisfy_requirements": false,
+            "tests/test_feature.py::test_unknown_references_are_checked_even_without_a_trigger_in_order": false,
+            "tests/test_feature.py::test_arguments_and_options_from_other_commands_are_invalid_references": true,
+            "tests/test_feature.py::test_stacked_requirements_are_independent_and_use_registration_order": false,
+            "tests/test_feature.py::test_group_and_subcommand_have_independent_requirements": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)",
+      "promptTokens": 212350,
+      "completionTokens": 30830,
+      "reasoningTokens": 21608,
+      "cachedTokens": 105216,
+      "retries": 0,
+      "estimatedCostUsd": 0.034568,
+      "latencyMs": 308539
+    },
+    {
+      "index": 2,
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-hexadecimal-paramtype",
+      "title": "Bounded Hexadecimal ParamType",
+      "proposedSymbols": [
+        "Hexadecimal",
+        "HexadecimalInfoDict"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-hexadecimal-paramtype",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2194,
+          "completionTokens": 7327,
+          "reasoningTokens": 5503,
+          "cachedTokens": 128,
+          "costUsd": 0.004706
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 17969,
+            "completionTokens": 3782,
+            "reasoningTokens": 2163,
+            "cachedTokens": 128,
+            "costUsd": 0.004945,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 17994,
+            "completionTokens": 5826,
+            "reasoningTokens": 3807,
+            "cachedTokens": 128,
+            "costUsd": 0.006176,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.625,
+          "f2pPassed": 5,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.625, F2P=5/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_hexadecimal_public_contract_and_metadata": true,
+            "tests/test_feature.py::test_hexadecimal_constructor_validation": true,
+            "tests/test_feature.py::test_hexadecimal_explicit_completions_are_validated_and_copied": false,
+            "tests/test_feature.py::test_hexadecimal_converts_valid_text_and_rejects_invalid_syntax": true,
+            "tests/test_feature.py::test_hexadecimal_enforces_the_configured_prefix": true,
+            "tests/test_feature.py::test_hexadecimal_bounds_are_inclusive_and_fail_as_bad_parameters": false,
+            "tests/test_feature.py::test_hexadecimal_shell_completion_is_ordered_and_case_sensitive": true,
+            "tests/test_feature.py::test_hexadecimal_integrates_with_options_arguments_prompts_and_environment": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 17969,
+            "completionTokens": 3426,
+            "reasoningTokens": 2179,
+            "cachedTokens": 17920,
+            "costUsd": 0.002063,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 17994,
+            "completionTokens": 6302,
+            "reasoningTokens": 3860,
+            "cachedTokens": 17993,
+            "costUsd": 0.003781,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.375,
+          "f2pPassed": 3,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_hexadecimal_constructor_attributes_signature_and_info_dict": false,
+            "tests/test_feature.py::test_hexadecimal_converts_valid_text_to_non_negative_integers": true,
+            "tests/test_feature.py::test_hexadecimal_rejects_invalid_syntax_with_required_messages": true,
+            "tests/test_feature.py::test_hexadecimal_enforces_inclusive_decoded_integer_bounds": true,
+            "tests/test_feature.py::test_hexadecimal_constructor_validation_is_immediate_and_specific": false,
+            "tests/test_feature.py::test_hexadecimal_completion_candidates_are_validated_and_matched": false,
+            "tests/test_feature.py::test_hexadecimal_works_in_options_arguments_callbacks_prompts_and_environment": false,
+            "tests/test_feature.py::test_hexadecimal_metavar_is_hex_and_explicit_metavar_wins": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+      "promptTokens": 74120,
+      "completionTokens": 26663,
+      "reasoningTokens": 17512,
+      "cachedTokens": 36297,
+      "retries": 0,
+      "estimatedCostUsd": 0.021671,
+      "latencyMs": 195182
+    },
+    {
+      "index": 3,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-group-help-section-order",
+      "title": "Configurable Group Help Section Order",
+      "proposedSymbols": [
+        "help_section_order"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-group-help-section-order",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2515,
+          "completionTokens": 7322,
+          "reasoningTokens": 6259,
+          "cachedTokens": 128,
+          "costUsd": 0.004751
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44443,
+            "completionTokens": 3459,
+            "reasoningTokens": 2685,
+            "cachedTokens": 0,
+            "costUsd": 0.008742,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 90842,
+            "completionTokens": 8245,
+            "reasoningTokens": 4564,
+            "cachedTokens": 44651,
+            "costUsd": 0.011875,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.1429,
+          "f2pPassed": 1,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.1429, F2P=1/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_group_help_section_order_validation_and_property": true,
+            "tests/test_feature.py::test_explicit_standard_order_is_byte_for_byte_compatible_with_default": false,
+            "tests/test_feature.py::test_commands_section_can_precede_options_without_reordering_rows": false,
+            "tests/test_feature.py::test_reordering_does_not_create_empty_or_hidden_sections": false,
+            "tests/test_feature.py::test_group_decorator_forwards_help_section_order": false,
+            "tests/test_feature.py::test_nested_groups_use_their_own_help_section_order": false,
+            "tests/test_feature.py::test_subclass_custom_section_renderers_remain_in_control": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44443,
+            "completionTokens": 2915,
+            "reasoningTokens": 1607,
+            "cachedTokens": 44288,
+            "costUsd": 0.001772,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 91016,
+            "completionTokens": 7220,
+            "reasoningTokens": 3176,
+            "cachedTokens": 88956,
+            "costUsd": 0.004641,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_group_help_section_order_validation_and_error_messages": false,
+            "tests/test_feature.py::test_group_help_section_order_property_and_constructor_signature": true,
+            "tests/test_feature.py::test_group_help_section_order_renders_whole_sections_and_keeps_epilog_last": true,
+            "tests/test_feature.py::test_group_help_section_order_does_not_create_empty_sections": true,
+            "tests/test_feature.py::test_group_help_section_order_preserves_option_and_command_row_order": true,
+            "tests/test_feature.py::test_group_decorator_forwards_order_to_context_and_automatic_help": true,
+            "tests/test_feature.py::test_nested_groups_use_their_own_help_section_order": true,
+            "tests/test_feature.py::test_group_subclasses_retain_custom_rendering_and_legacy_default": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+      "promptTokens": 273259,
+      "completionTokens": 29161,
+      "reasoningTokens": 18291,
+      "cachedTokens": 178023,
+      "retries": 0,
+      "estimatedCostUsd": 0.031781,
+      "latencyMs": 186932
+    },
+    {
+      "index": 4,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-command-callback-state-lifecycle",
+      "title": "Command Callback Lifecycle State",
+      "proposedSymbols": [
+        "CallbackState",
+        "callback_state"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-command-callback-state-lifecycle",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2554,
+          "completionTokens": 5271,
+          "reasoningTokens": 3993,
+          "cachedTokens": 0,
+          "costUsd": 0.003546
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 46108,
+            "completionTokens": 4120,
+            "reasoningTokens": 3325,
+            "cachedTokens": 188,
+            "costUsd": 0.00936,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 94192,
+            "completionTokens": 20071,
+            "reasoningTokens": 16330,
+            "cachedTokens": 46208,
+            "costUsd": 0.01924,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_callback_state_enum_members_values_and_export": false,
+            "tests/test_feature.py::test_context_callback_state_starts_pending_and_has_no_setter": true,
+            "tests/test_feature.py::test_callback_lifecycle_running_succeeded_failed_transitions": true,
+            "tests/test_feature.py::test_group_and_child_contexts_keep_separate_lifecycles": true,
+            "tests/test_feature.py::test_non_callback_processing_keeps_state_pending": false,
+            "tests/test_feature.py::test_early_exits_leave_state_pending": true,
+            "tests/test_feature.py::test_exceptions_are_propagated_unchanged": true,
+            "tests/test_feature.py::test_decorators_reentry_and_help_output_unchanged": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 93286,
+            "completionTokens": 5867,
+            "reasoningTokens": 3917,
+            "cachedTokens": 92214,
+            "costUsd": 0.003681,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": false,
+            "nodeCount": 0,
+            "repairs": 2,
+            "attempts": 3,
+            "retries": 0,
+            "promptTokens": 140244,
+            "completionTokens": 29627,
+            "reasoningTokens": 26212,
+            "cachedTokens": 138240,
+            "costUsd": 0.018077,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": "Parsed 10 top-level test_* functions; must be 4 to 8 test_* functions."
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_callback_state_enum_members_values_and_export": false,
+            "tests/test_feature.py::test_context_callback_state_starts_pending_and_has_no_setter": true,
+            "tests/test_feature.py::test_callback_lifecycle_running_succeeded_failed_transitions": true,
+            "tests/test_feature.py::test_group_and_child_contexts_keep_separate_lifecycles": true,
+            "tests/test_feature.py::test_non_callback_processing_keeps_state_pending": false,
+            "tests/test_feature.py::test_early_exits_leave_state_pending": true,
+            "tests/test_feature.py::test_exceptions_are_propagated_unchanged": true,
+            "tests/test_feature.py::test_decorators_reentry_and_help_output_unchanged": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+      "promptTokens": 376384,
+      "completionTokens": 64956,
+      "reasoningTokens": 53777,
+      "cachedTokens": 276850,
+      "retries": 0,
+      "estimatedCostUsd": 0.053904,
+      "latencyMs": 507568
+    },
+    {
+      "index": 5,
+      "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "technical",
+      "profile": "click",
+      "slug": "click-result-regex-assertions",
+      "title": "Regex Assertions for Runner Output",
+      "proposedSymbols": [
+        "assert_stdout_matches",
+        "assert_stderr_matches"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-result-regex-assertions",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2368,
+          "completionTokens": 3156,
+          "reasoningTokens": 2196,
+          "cachedTokens": 128,
+          "costUsd": 0.00223
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9357,
+            "completionTokens": 769,
+            "reasoningTokens": 148,
+            "cachedTokens": 128,
+            "costUsd": 0.001846,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9377,
+            "completionTokens": 3358,
+            "reasoningTokens": 2375,
+            "cachedTokens": 128,
+            "costUsd": 0.003402,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8571,
+          "f2pPassed": 6,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_match_methods_use_python_regex_search_semantics": false,
+            "tests/test_feature.py::test_empty_pattern_matches_empty_and_nonempty_streams": true,
+            "tests/test_feature.py::test_dot_does_not_match_newline_unless_explicitly_enabled": true,
+            "tests/test_feature.py::test_match_methods_reject_non_string_patterns": true,
+            "tests/test_feature.py::test_invalid_regular_expression_raises_value_error": true,
+            "tests/test_feature.py::test_failed_matches_have_exact_stream_specific_messages": true,
+            "tests/test_feature.py::test_assertions_do_not_rerun_or_modify_failed_result": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9357,
+            "completionTokens": 858,
+            "reasoningTokens": 213,
+            "cachedTokens": 9344,
+            "costUsd": 0.000517,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9377,
+            "completionTokens": 3964,
+            "reasoningTokens": 2633,
+            "cachedTokens": 9344,
+            "costUsd": 0.002383,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.5,
+          "f2pPassed": 4,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_regex_matching_uses_standard_python_semantics": false,
+            "tests/test_feature.py::test_failed_matches_use_exact_stream_specific_messages": false,
+            "tests/test_feature.py::test_non_string_patterns_raise_type_error": true,
+            "tests/test_feature.py::test_invalid_regular_expressions_raise_value_error": true,
+            "tests/test_feature.py::test_empty_pattern_matches_empty_and_nonempty_streams": true,
+            "tests/test_feature.py::test_assertions_are_available_and_independent_of_command_failure": true,
+            "tests/test_feature.py::test_assertions_do_not_reinvoke_or_mutate_the_result": false,
+            "tests/test_feature.py::test_assertions_do_not_change_help_output_or_behavior": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+      "promptTokens": 39836,
+      "completionTokens": 12105,
+      "reasoningTokens": 7565,
+      "cachedTokens": 19072,
+      "retries": 0,
+      "estimatedCostUsd": 0.010378,
+      "latencyMs": 184462
+    },
+    {
+      "index": 6,
+      "itemId": "prop-06",
+      "dimension": "constraints",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-all-or-none-options",
+      "title": "All-or-None Option Groups",
+      "proposedSymbols": [
+        "all_or_none_options"
+      ],
+      "targetModules": [
+        "src/click/core.py",
+        "src/click/decorators.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-all-or-none-options",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2956,
+          "completionTokens": 4389,
+          "reasoningTokens": 2851,
+          "cachedTokens": 128,
+          "costUsd": 0.003058
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52611,
+            "completionTokens": 4763,
+            "reasoningTokens": 3577,
+            "cachedTokens": 128,
+            "costUsd": 0.01073,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52717,
+            "completionTokens": 5881,
+            "reasoningTokens": 4544,
+            "cachedTokens": 128,
+            "costUsd": 0.011417,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.375,
+          "f2pPassed": 3,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_all_or_none_accepts_neither_or_both_options": false,
+            "tests/test_feature.py::test_partial_presence_raises_before_callback_with_two_option_message": true,
+            "tests/test_feature.py::test_partial_presence_uses_declared_order_in_three_option_message": true,
+            "tests/test_feature.py::test_default_and_environment_values_do_not_count_as_presence": false,
+            "tests/test_feature.py::test_option_aliases_count_as_command_line_presence": false,
+            "tests/test_feature.py::test_invalid_rule_arity_and_unknown_option_have_exact_errors": true,
+            "tests/test_feature.py::test_custom_message_is_complete_and_uses_normal_usage_error_handling": false,
+            "tests/test_feature.py::test_rules_use_registration_order_and_decorator_does_not_change_help": false
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 52611,
+            "completionTokens": 3755,
+            "reasoningTokens": 2455,
+            "cachedTokens": 52608,
+            "costUsd": 0.002253,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 106899,
+            "completionTokens": 6047,
+            "reasoningTokens": 3242,
+            "cachedTokens": 105216,
+            "costUsd": 0.003881,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_rule_allows_neither_option_and_does_not_change_help": true,
+            "tests/test_feature.py::test_rule_allows_both_options_and_preserves_parsed_values": true,
+            "tests/test_feature.py::test_partial_presence_raises_usage_error_before_callback": true,
+            "tests/test_feature.py::test_default_message_lists_all_names_in_registration_order": true,
+            "tests/test_feature.py::test_defaults_and_environment_values_do_not_count_as_presence": true,
+            "tests/test_feature.py::test_option_alias_counts_as_presence_for_its_member": true,
+            "tests/test_feature.py::test_invalid_option_names_raise_the_specified_errors": true,
+            "tests/test_feature.py::test_custom_message_and_first_failing_rule_are_reported": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 12,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _check_all_or_none_rules (src/click/core.py:1442)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'in' to 'not in' in _check_all_or_none_rules (src/click/core.py:1434)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in _check_all_or_none_rules (src/click/core.py:1434)",
+            "reward": 0.12,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 2 in _check_all_or_none_rules (src/click/core.py:1461)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _check_all_or_none_rules (src/click/core.py:1424)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in decorator (src/click/decorators.py:375)",
+            "reward": 0.0,
+            "killed": true
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in _check_all_or_none_rules (src/click/core.py:1471)",
+            "reward": 0.38,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "comparison_flip",
+            "description": "Invert 'in' to 'not in' in _check_all_or_none_rules (src/click/core.py:1435)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in _check_all_or_none_rules (src/click/core.py:1432)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 1 in _check_all_or_none_rules (src/click/core.py:1465)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "loop_skip",
+            "description": "Skip patched loop execution in _check_all_or_none_rules (src/click/core.py:1427)",
+            "reward": 0.25,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in all_or_none_options (src/click/decorators.py:377)",
+            "reward": 0.0,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.47
+      },
+      "docker": null,
+      "ambiguity": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false,
+        "errors": [
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        ]
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "status": "rejected",
+      "accepted": false,
+      "rejectionReason": "noveltyScore=0.47 < 0.55; ambiguity=0/0 passed",
+      "promptTokens": 677258,
+      "completionTokens": 26844,
+      "reasoningTokens": 16669,
+      "cachedTokens": 158208,
+      "estimatedCostUsd": 0.296377,
+      "latencyMs": 202943
+    },
+    {
+      "index": 7,
+      "itemId": "prop-07",
+      "dimension": "param_types",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-version-param-type",
+      "title": "Bounded Semantic Version ParamType",
+      "proposedSymbols": [
+        "Version",
+        "VersionInfo"
+      ],
+      "targetModules": [
+        "src/click/types.py",
+        "src/click/__init__.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-version-param-type",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2840,
+          "completionTokens": 3264,
+          "reasoningTokens": 1523,
+          "cachedTokens": 128,
+          "costUsd": 0.002365
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": false,
+            "repairs": 2,
+            "attempts": 3,
+            "retries": 0,
+            "promptTokens": 55083,
+            "completionTokens": 5093,
+            "reasoningTokens": 2212,
+            "cachedTokens": 17920,
+            "costUsd": 0.008629,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": "P2P regression \u2014 existing baseline tests failed:\n........................................... [ 49%]\n........................................................................ [ 52%]\n........................................................................ [ 55%]\n........................................................................ [ 58%]\n........................................................................ [ 61%]\n....................................sssssssssssssssssssss............... [ 64%]\n...ss................................................................... [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n.......s................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n______________________________ test_light_imports ______________________________\n\n    def test_light_imports():\n        c = subprocess.Popen(\n            [sys.executable, \"-\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE\n        )\n        rv = c.communicate(IMPORT_TEST)[0]\n        rv = rv.decode(\"utf-8\")\n        imported = json.loads(rv)\n    \n        for module in imported:\n            if module == \"click\" or module.startswith(\"click.\"):\n                continue\n>           assert module in ALLOWED_IMPORTS\nE           AssertionError: assert 'dataclasses' in {'__future__', 'abc', 'codecs', 'collections', 'collections.abc', 'configparser', ...}\n\ntests/test_imports.py:80: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_imports.py::test_light_imports - AssertionError: assert 'da...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.58s"
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 36799,
+            "completionTokens": 5202,
+            "reasoningTokens": 2841,
+            "cachedTokens": 17792,
+            "costUsd": 0.005973,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": null,
+          "oracleReward": null,
+          "f2pPassed": 0,
+          "f2pTotal": 8,
+          "p2pOk": null,
+          "accepted": false,
+          "rejectionReason": "round 1: Head A failed: P2P regression \u2014 existing baseline tests failed:\n........................................... [ 49%]\n........................................................................ [ 52%]\n........................................................................ [ 55%]\n........................................................................ [ 58%]\n........................................................................ [ 61%]\n....................................sssssssssssssssssssss............... [ 64%]\n...ss................................................................... [ 67%]\n........................................................................ [ 70%]\n........................................................................ [ 73%]\n.......s................................................................ [ 76%]\n........................................................................ [ 79%]\n........................................................................ [ 81%]\n........................................................................ [ 84%]\n........................................................................ [ 87%]\n........................................................................ [ 90%]\n........................................................................ [ 93%]\n........................................................................ [ 96%]\n........................................................................ [ 99%]\n...........                                                              [100%]\n=================================== FAILURES ===================================\n______________________________ test_light_imports ______________________________\n\n    def test_light_imports():\n        c = subprocess.Popen(\n            [sys.executable, \"-\"], stdin=subprocess.PIPE, stdout=subprocess.PIPE\n        )\n        rv = c.communicate(IMPORT_TEST)[0]\n        rv = rv.decode(\"utf-8\")\n        imported = json.loads(rv)\n    \n        for module in imported:\n            if module == \"click\" or module.startswith(\"click.\"):\n                continue\n>           assert module in ALLOWED_IMPORTS\nE           AssertionError: assert 'dataclasses' in {'__future__', 'abc', 'codecs', 'collections', 'collections.abc', 'configparser', ...}\n\ntests/test_imports.py:80: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_imports.py::test_light_imports - AssertionError: assert 'da...\n1 failed, 2433 passed, 24 skipped, 31000 deselected, 1 xfailed in 5.58s"
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 36531,
+            "completionTokens": 3853,
+            "reasoningTokens": 1797,
+            "cachedTokens": 35072,
+            "costUsd": 0.002531,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 36771,
+            "completionTokens": 3334,
+            "reasoningTokens": 1232,
+            "cachedTokens": 35328,
+            "costUsd": 0.002217,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 8,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_convert_valid_version_returns_version_info": true,
+            "tests/test_feature.py::test_invalid_version_string_raises_bad_parameter": true,
+            "tests/test_feature.py::test_version_below_minimum_is_rejected": true,
+            "tests/test_feature.py::test_version_above_maximum_is_rejected": true,
+            "tests/test_feature.py::test_version_bounds_are_inclusive": true,
+            "tests/test_feature.py::test_minimum_greater_than_maximum_raises_value_error": true,
+            "tests/test_feature.py::test_version_info_is_immutable_ordered_and_hashable": true,
+            "tests/test_feature.py::test_version_metadata_and_completion": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 8,
+        "f2pTotal": 8,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 9,
+        "mutantsTotal": 12,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __setattr__ (src/click/types.py:533)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in __eq__ (src/click/types.py:551)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in __str__ (src/click/types.py:539)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in __eq__ (src/click/types.py:548)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "boundary_shift",
+            "description": "Mutate numeric boundary constant 3 in convert (src/click/types.py:637)",
+            "reward": 0.5,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __delattr__ (src/click/types.py:536)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M7",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in __eq__ (src/click/types.py:552)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M8",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in __repr__ (src/click/types.py:542)",
+            "reward": 1.0,
+            "killed": false
+          },
+          {
+            "mutantId": "M9",
+            "mutationType": "bool_negate",
+            "description": "Relax 'and' to 'or' in __eq__ (src/click/types.py:551)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M10",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in __init__ (src/click/types.py:612)",
+            "reward": 0.88,
+            "killed": true
+          },
+          {
+            "mutantId": "M11",
+            "mutationType": "comparison_flip",
+            "description": "Invert '==' to '!=' in __eq__ (src/click/types.py:553)",
+            "reward": 0.62,
+            "killed": true
+          },
+          {
+            "mutantId": "M12",
+            "mutationType": "return_empty",
+            "description": "Return empty/None value early in __eq__ (src/click/types.py:549)",
+            "reward": 1.0,
+            "killed": false
+          }
+        ],
+        "noveltyScore": 0.58
+      },
+      "docker": null,
+      "ambiguity": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false,
+        "errors": [
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        ]
+      },
+      "judge": null,
+      "policyRule": "P1",
+      "status": "rejected",
+      "accepted": false,
+      "rejectionReason": "ambiguity=0/0 passed",
+      "promptTokens": 304233,
+      "completionTokens": 24021,
+      "reasoningTokens": 9605,
+      "cachedTokens": 106240,
+      "estimatedCostUsd": 0.136153,
+      "latencyMs": 211137
+    },
+    {
+      "index": 8,
+      "dimension": "formatting",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-context-aware-help-visibility",
+      "title": "Context-Aware Help Parameter Visibility",
+      "proposedSymbols": [
+        "get_visible_params"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-context-aware-help-visibility",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 3157,
+          "completionTokens": 6223,
+          "reasoningTokens": 5202,
+          "cachedTokens": 0,
+          "costUsd": 0.004207
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 1,
+            "attempts": 2,
+            "retries": 0,
+            "promptTokens": 89155,
+            "completionTokens": 3791,
+            "reasoningTokens": 2418,
+            "cachedTokens": 44322,
+            "costUsd": 0.009,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44315,
+            "completionTokens": 4838,
+            "reasoningTokens": 3741,
+            "cachedTokens": 128,
+            "costUsd": 0.009531,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.875,
+          "f2pPassed": 7,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_default_get_visible_params_returns_all_available_parameters": true,
+            "tests/test_feature.py::test_visible_parameter_subset_is_rendered_in_declaration_order": false,
+            "tests/test_feature.py::test_empty_visible_parameter_list_suppresses_only_the_options_section": true,
+            "tests/test_feature.py::test_built_in_help_option_can_be_hidden_but_still_requests_help": true,
+            "tests/test_feature.py::test_non_list_visible_parameter_result_raises_type_error": true,
+            "tests/test_feature.py::test_visible_parameter_list_with_non_parameter_item_raises_type_error": true,
+            "tests/test_feature.py::test_visible_parameter_not_available_from_get_params_raises_value_error": true,
+            "tests/test_feature.py::test_get_visible_params_requires_a_context_argument": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44194,
+            "completionTokens": 7725,
+            "reasoningTokens": 6356,
+            "cachedTokens": 44193,
+            "costUsd": 0.004635,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 6,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44315,
+            "completionTokens": 5446,
+            "reasoningTokens": 4247,
+            "cachedTokens": 44314,
+            "costUsd": 0.003268,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8333,
+          "f2pPassed": 5,
+          "f2pTotal": 6,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_default_get_visible_params_returns_all_registered_parameters": true,
+            "tests/test_feature.py::test_visible_parameter_subset_hides_options_but_preserves_order_and_parsing": false,
+            "tests/test_feature.py::test_empty_visible_parameter_list_suppresses_only_the_options_section": true,
+            "tests/test_feature.py::test_builtin_help_option_can_be_hidden_from_options_but_still_functional": true,
+            "tests/test_feature.py::test_invalid_visible_parameter_return_value_raises_type_error": true,
+            "tests/test_feature.py::test_visible_parameter_not_available_from_command_raises_value_error": true
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+      "promptTokens": 225136,
+      "completionTokens": 28023,
+      "reasoningTokens": 21964,
+      "cachedTokens": 132957,
+      "retries": 0,
+      "estimatedCostUsd": 0.030641,
+      "latencyMs": 152355
+    },
+    {
+      "index": 9,
+      "dimension": "lifecycle",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-finally-invocation-cleanup-hooks",
+      "title": "Command Completion Cleanup Hooks",
+      "proposedSymbols": [
+        "finally_invoke",
+        "finally_invoke_hooks"
+      ],
+      "targetModules": [
+        "src/click/core.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-finally-invocation-cleanup-hooks",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 3179,
+          "completionTokens": 6195,
+          "reasoningTokens": 4853,
+          "cachedTokens": 128,
+          "costUsd": 0.004175
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44376,
+            "completionTokens": 5965,
+            "reasoningTokens": 4433,
+            "cachedTokens": 128,
+            "costUsd": 0.010216,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 8,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44497,
+            "completionTokens": 5007,
+            "reasoningTokens": 3602,
+            "cachedTokens": 128,
+            "costUsd": 0.00966,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.75,
+          "f2pPassed": 6,
+          "f2pTotal": 8,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 1 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_finally_invoke_registers_hooks_in_order_and_returns_identity": true,
+            "tests/test_feature.py::test_finally_invoke_rejects_non_callable_with_exact_message": true,
+            "tests/test_feature.py::test_successful_callback_runs_cleanup_hooks_in_reverse_with_active_context": false,
+            "tests/test_feature.py::test_cleanup_hooks_use_an_invocation_snapshot": true,
+            "tests/test_feature.py::test_callback_failure_is_propagated_unchanged_after_successful_cleanup": true,
+            "tests/test_feature.py::test_cleanup_failure_takes_precedence_and_later_hooks_are_attempted": false,
+            "tests/test_feature.py::test_nested_commands_clean_child_before_parent_with_their_own_contexts": true,
+            "tests/test_feature.py::test_cleanup_hooks_do_not_run_for_help_or_parse_failures_or_change_help": true
+          }
+        },
+        {
+          "round": 2,
+          "temperature": 0.2,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44376,
+            "completionTokens": 7561,
+            "reasoningTokens": 6153,
+            "cachedTokens": 44288,
+            "costUsd": 0.00455,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 44497,
+            "completionTokens": 5252,
+            "reasoningTokens": 3741,
+            "cachedTokens": 44416,
+            "costUsd": 0.003163,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 0.8571,
+          "f2pPassed": 6,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": false,
+          "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+          "f2pResults": {
+            "tests/test_feature.py::test_finally_invoke_registration_contract": true,
+            "tests/test_feature.py::test_successful_callback_runs_cleanup_in_reverse_with_active_context": true,
+            "tests/test_feature.py::test_callback_exception_is_propagated_after_normal_cleanup": true,
+            "tests/test_feature.py::test_cleanup_failure_takes_precedence_and_remaining_hooks_run": true,
+            "tests/test_feature.py::test_cleanup_snapshot_uses_mutable_list_at_invocation_start": true,
+            "tests/test_feature.py::test_nested_child_cleanup_finishes_before_parent_cleanup": true,
+            "tests/test_feature.py::test_parse_and_help_failures_do_not_run_cleanup_or_change_help": false
+          }
+        }
+      ],
+      "accepted": false,
+      "rejectionReason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "promptTokens": 180925,
+      "completionTokens": 29980,
+      "reasoningTokens": 22782,
+      "cachedTokens": 89088,
+      "retries": 0,
+      "estimatedCostUsd": 0.031764,
+      "latencyMs": 234849
+    },
+    {
+      "index": 10,
+      "itemId": "prop-10",
+      "dimension": "testing",
+      "taskType": "feature",
+      "instructionStyle": "business",
+      "profile": "click",
+      "slug": "click-result-exit-code-assertions",
+      "title": "Explicit Exit Code Assertions for CliRunner Results",
+      "proposedSymbols": [
+        "assert_exit_code"
+      ],
+      "targetModules": [
+        "src/click/testing.py"
+      ],
+      "modelUsed": "MiniMax-M3.1-Flash",
+      "contractGatePassed": true,
+      "proposalAttempts": [
+        {
+          "attempt": 1,
+          "slug": "click-result-exit-code-assertions",
+          "passed": true,
+          "errors": [],
+          "attempts": 1,
+          "retries": 0,
+          "model": "MiniMax-M3.1-Flash",
+          "finishReason": "stop",
+          "promptTokens": 2899,
+          "completionTokens": 1897,
+          "reasoningTokens": 824,
+          "cachedTokens": 256,
+          "costUsd": 0.001535
+        }
+      ],
+      "headAApplied": true,
+      "headBValid": true,
+      "rounds": [
+        {
+          "round": 1,
+          "temperature": 0.1,
+          "reasoningEffort": "medium",
+          "headA": {
+            "applied": true,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9256,
+            "completionTokens": 400,
+            "reasoningTokens": 156,
+            "cachedTokens": 9216,
+            "costUsd": 0.000246,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "headB": {
+            "valid": true,
+            "nodeCount": 7,
+            "repairs": 0,
+            "attempts": 1,
+            "retries": 0,
+            "promptTokens": 9809,
+            "completionTokens": 2407,
+            "reasoningTokens": 1639,
+            "cachedTokens": 128,
+            "costUsd": 0.002896,
+            "model": "MiniMax-M3.1-Flash",
+            "finishReason": "stop",
+            "lastError": null
+          },
+          "nopReward": 0.0,
+          "oracleReward": 1.0,
+          "f2pPassed": 7,
+          "f2pTotal": 7,
+          "p2pOk": true,
+          "accepted": true,
+          "rejectionReason": null,
+          "f2pResults": {
+            "tests/test_feature.py::test_matching_exit_code_succeeds_without_raising": true,
+            "tests/test_feature.py::test_mismatching_exit_code_raises_assertion_error_with_exact_message": true,
+            "tests/test_feature.py::test_non_integer_expected_exit_code_raises_type_error_with_exact_message": true,
+            "tests/test_feature.py::test_boolean_is_not_accepted_as_expected_exit_code": true,
+            "tests/test_feature.py::test_integer_subclass_is_accepted_as_expected_exit_code": true,
+            "tests/test_feature.py::test_successful_assertion_returns_none_and_preserves_result_state": true,
+            "tests/test_feature.py::test_assertion_is_available_on_results_without_changing_commands_or_help": true
+          }
+        }
+      ],
+      "validation": {
+        "harborLintPassed": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2pPassed": 7,
+        "f2pTotal": 7,
+        "p2pPassed": 2434,
+        "p2pTotal": 2434,
+        "p2pSha256Verified": true,
+        "mutantsKilled": 6,
+        "mutantsTotal": 6,
+        "mutants": [
+          {
+            "mutantId": "M1",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exit_code (src/click/testing.py:290)",
+            "reward": 0.71,
+            "killed": true
+          },
+          {
+            "mutantId": "M2",
+            "mutationType": "comparison_flip",
+            "description": "Invert '!=' to '==' in assert_exit_code (src/click/testing.py:294)",
+            "reward": 0.43,
+            "killed": true
+          },
+          {
+            "mutantId": "M3",
+            "mutationType": "bool_negate",
+            "description": "Tighten 'or' to 'and' in assert_exit_code (src/click/testing.py:289)",
+            "reward": 0.71,
+            "killed": true
+          },
+          {
+            "mutantId": "M4",
+            "mutationType": "raise_drop",
+            "description": "Drop raise statement in assert_exit_code (src/click/testing.py:295)",
+            "reward": 0.86,
+            "killed": true
+          },
+          {
+            "mutantId": "M5",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_exit_code (src/click/testing.py:289)",
+            "reward": 0.14,
+            "killed": true
+          },
+          {
+            "mutantId": "M6",
+            "mutationType": "bool_negate",
+            "description": "Negate conditional branch guard in assert_exit_code (src/click/testing.py:294)",
+            "reward": 0.43,
+            "killed": true
+          }
+        ],
+        "noveltyScore": 0.58
+      },
+      "docker": {
+        "nopReward": 0.0,
+        "nopReturncode": 0,
+        "oracleReward": 1.0,
+        "oracleReturncode": 0
+      },
+      "ambiguity": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "judge": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "Result.assert_exit_code(expected) succeeds without raising when the result's actual exit code equals expected.",
+            "tests": [
+              "test_matching_exit_code_succeeds_without_raising"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Result.assert_exit_code(expected) raises AssertionError with the exact message Expected exit code {expected}, got {actual} when the actual exit code differs.",
+            "tests": [
+              "test_mismatching_exit_code_raises_assertion_error_with_exact_message"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Result.assert_exit_code(expected) raises TypeError with the exact message expected must be an int when expected is not an integer.",
+            "tests": [
+              "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+              "test_boolean_is_not_accepted_as_expected_exit_code",
+              "test_integer_subclass_is_accepted_as_expected_exit_code"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "The assertion method returns None on success and does not alter the result's captured output, exception, or exit-code state.",
+            "tests": [
+              "test_successful_assertion_returns_none_and_preserves_result_state"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "The assertion method is available on every click.testing.Result instance and does not change command decorators, help output, or command invocation behavior.",
+            "tests": [
+              "test_assertion_is_available_on_results_without_changing_commands_or_help"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assertion_is_available_on_results_without_changing_commands_or_help",
+          "test_boolean_is_not_accepted_as_expected_exit_code",
+          "test_integer_subclass_is_accepted_as_expected_exit_code",
+          "test_matching_exit_code_succeeds_without_raising",
+          "test_mismatching_exit_code_raises_assertion_error_with_exact_message",
+          "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+          "test_successful_assertion_returns_none_and_preserves_result_state"
+        ],
+        "untestedRequirements": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "provider": "gemini"
+      },
+      "policyRule": "P10",
+      "status": "escalated",
+      "accepted": false,
+      "rejectionReason": "Judge/Policy P10: escalate (revise_unavailable_revise)",
+      "promptTokens": 98601,
+      "completionTokens": 10612,
+      "reasoningTokens": 5460,
+      "cachedTokens": 9728,
+      "estimatedCostUsd": 0.059492,
+      "latencyMs": 68479
+    }
+  ],
+  "events": [
+    {
+      "itemId": "prop-01",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "e225063b944e4b1d9f7de7e824d9a757bb24aafb2b76187af8cebd0ca2e94929"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "e1d4c1d4fe60718bda26bcaa41899b7d1820b8ffcaed16a8cb01792ddc4fee44"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-requires-option-dependencies",
+        "memoryLessonIds": [
+          "rule-29b01229be",
+          "les-c240c2cbe7",
+          "les-3d658f6c59",
+          "les-2fa62d1878",
+          "les-d696c3aa3b"
+        ],
+        "memoryScores": {
+          "rule-29b01229be": 0.814654,
+          "les-c240c2cbe7": 0.804919,
+          "les-3d658f6c59": 0.794919,
+          "les-2fa62d1878": 0.762105,
+          "les-d696c3aa3b": 0.756613
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 1,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:28:14.318+00:00",
+      "endTime": "2026-12-05T14:28:14.318+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "b8ee200d89be18406ea4336d287e17301fd29fc48318f9a9c4987c5d340724c1"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)",
+        "memoryLessonIds": [
+          "rule-29b01229be",
+          "les-c240c2cbe7",
+          "les-3d658f6c59",
+          "les-2fa62d1878",
+          "les-d696c3aa3b"
+        ],
+        "memoryScores": {
+          "rule-29b01229be": 0.814654,
+          "les-c240c2cbe7": 0.804919,
+          "les-3d658f6c59": 0.794919,
+          "les-2fa62d1878": 0.762105,
+          "les-d696c3aa3b": 0.756613
+        }
+      },
+      "costUsd": 0.034568,
+      "tokens": {
+        "input": 212350,
+        "output": 30830,
+        "cached": 105216
+      },
+      "cachedTokens": 105216,
+      "retries": 0,
+      "seq": 2,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000002",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:28:14.318+00:00",
+      "endTime": "2026-12-05T14:28:14.318+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 212350,
+        "gen_ai.usage.output_tokens": 30830,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.034568,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "b8ee200d89be18406ea4336d287e17301fd29fc48318f9a9c4987c5d340724c1",
+      "hash": "9d6d481c89d2e6ca84302564180499377617f586f7e28dff05b361080230c9cd"
+    },
+    {
+      "itemId": "prop-01",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.25, F2P=2/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 3,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000003",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:28:14.318+00:00",
+      "endTime": "2026-12-05T14:28:14.318+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "9d6d481c89d2e6ca84302564180499377617f586f7e28dff05b361080230c9cd",
+      "hash": "6f5352459be733a9d2cff1dd2c9f0b2d810a32c21d13aeacf240b2bfc1c84c40"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "788cc35a86cdb4257dca094164e1fcf87d32aae16bd666851b105673a3517efb"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-hexadecimal-paramtype",
+        "memoryLessonIds": [
+          "les-c1e3531c52",
+          "les-7c371b40df",
+          "les-97a940cb42",
+          "rule-172db49571",
+          "les-f3754f6a7a"
+        ],
+        "memoryScores": {
+          "les-c1e3531c52": 0.94,
+          "les-7c371b40df": 0.879133,
+          "les-97a940cb42": 0.824831,
+          "rule-172db49571": 0.769771,
+          "les-f3754f6a7a": 0.66484
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 4,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000004",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:31:29.503+00:00",
+      "endTime": "2026-12-05T14:31:29.503+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6f5352459be733a9d2cff1dd2c9f0b2d810a32c21d13aeacf240b2bfc1c84c40",
+      "hash": "5fa6600aeac636be1395b5b048a6c1fcdadad2fc21983b77b9c3ec048f712ff3"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-c1e3531c52",
+          "les-7c371b40df",
+          "les-97a940cb42",
+          "rule-172db49571",
+          "les-f3754f6a7a"
+        ],
+        "memoryScores": {
+          "les-c1e3531c52": 0.94,
+          "les-7c371b40df": 0.879133,
+          "les-97a940cb42": 0.824831,
+          "rule-172db49571": 0.769771,
+          "les-f3754f6a7a": 0.66484
+        }
+      },
+      "costUsd": 0.021671,
+      "tokens": {
+        "input": 74120,
+        "output": 26663,
+        "cached": 36297
+      },
+      "cachedTokens": 36297,
+      "retries": 0,
+      "seq": 5,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000005",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:31:29.503+00:00",
+      "endTime": "2026-12-05T14:31:29.503+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 74120,
+        "gen_ai.usage.output_tokens": 26663,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.021671,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "5fa6600aeac636be1395b5b048a6c1fcdadad2fc21983b77b9c3ec048f712ff3",
+      "hash": "5aec716cd08f29580f3f888db64e18be903a186a2228170e3ecc5b99587b839e"
+    },
+    {
+      "itemId": "prop-02",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.375, F2P=3/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 6,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000006",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:31:29.503+00:00",
+      "endTime": "2026-12-05T14:31:29.503+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "5aec716cd08f29580f3f888db64e18be903a186a2228170e3ecc5b99587b839e",
+      "hash": "56cb9920f07ea014dbd620c7c4b3b200039f0439196b46c508ee1dd9476e9634"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "f8ea186ec22b10f719f7e6f2e6d26aee78a0268dd1dd45c13a07169312d3263c"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-group-help-section-order",
+        "memoryLessonIds": [
+          "les-a8c912c68d",
+          "les-7c3f5764bd",
+          "les-47920fd3b4",
+          "les-2fa62d1878",
+          "les-459e8b03e6"
+        ],
+        "memoryScores": {
+          "les-a8c912c68d": 0.956093,
+          "les-7c3f5764bd": 0.92,
+          "les-47920fd3b4": 0.876093,
+          "les-2fa62d1878": 0.751951,
+          "les-459e8b03e6": 0.682621
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 7,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000007",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:34:36.438+00:00",
+      "endTime": "2026-12-05T14:34:36.438+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "56cb9920f07ea014dbd620c7c4b3b200039f0439196b46c508ee1dd9476e9634",
+      "hash": "f5294dccc1fc2fcd9f511755a5b57625e93a610a03aeda6af928cd4169a15460"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-a8c912c68d",
+          "les-7c3f5764bd",
+          "les-47920fd3b4",
+          "les-2fa62d1878",
+          "les-459e8b03e6"
+        ],
+        "memoryScores": {
+          "les-a8c912c68d": 0.956093,
+          "les-7c3f5764bd": 0.92,
+          "les-47920fd3b4": 0.876093,
+          "les-2fa62d1878": 0.751951,
+          "les-459e8b03e6": 0.682621
+        }
+      },
+      "costUsd": 0.031781,
+      "tokens": {
+        "input": 273259,
+        "output": 29161,
+        "cached": 178023
+      },
+      "cachedTokens": 178023,
+      "retries": 0,
+      "seq": 8,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000008",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:34:36.438+00:00",
+      "endTime": "2026-12-05T14:34:36.438+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 273259,
+        "gen_ai.usage.output_tokens": 29161,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.031781,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "f5294dccc1fc2fcd9f511755a5b57625e93a610a03aeda6af928cd4169a15460",
+      "hash": "740b692b9389d5e0edea8f69a77a8e5b6446e901d2a5516809c4b32e76ce077e"
+    },
+    {
+      "itemId": "prop-03",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.875, F2P=7/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 9,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000009",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:34:36.438+00:00",
+      "endTime": "2026-12-05T14:34:36.438+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "740b692b9389d5e0edea8f69a77a8e5b6446e901d2a5516809c4b32e76ce077e",
+      "hash": "f611108211a5a195e8e8094553a7198d285c867e6d608b9a39b1c2f9ed4f5676"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "7514c520f57d6aeb75302c308b1c19e6051c70d9056c8c925dd70c759d44503b"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-command-callback-state-lifecycle",
+        "memoryLessonIds": [
+          "les-fe885ab710",
+          "les-c240c2cbe7",
+          "les-d696c3aa3b",
+          "rule-29b01229be",
+          "les-3d658f6c59"
+        ],
+        "memoryScores": {
+          "les-fe885ab710": 0.93,
+          "les-c240c2cbe7": 0.853425,
+          "les-d696c3aa3b": 0.84491,
+          "rule-29b01229be": 0.792,
+          "les-3d658f6c59": 0.751498
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 10,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000a",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:43:04.009+00:00",
+      "endTime": "2026-12-05T14:43:04.009+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "f611108211a5a195e8e8094553a7198d285c867e6d608b9a39b1c2f9ed4f5676",
+      "hash": "d85ddd596e5ad6507efc952c4a8f832a26b86df0aa9f4c0f4699faf453900e66"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-fe885ab710",
+          "les-c240c2cbe7",
+          "les-d696c3aa3b",
+          "rule-29b01229be",
+          "les-3d658f6c59"
+        ],
+        "memoryScores": {
+          "les-fe885ab710": 0.93,
+          "les-c240c2cbe7": 0.853425,
+          "les-d696c3aa3b": 0.84491,
+          "rule-29b01229be": 0.792,
+          "les-3d658f6c59": 0.751498
+        }
+      },
+      "costUsd": 0.053904,
+      "tokens": {
+        "input": 376384,
+        "output": 64956,
+        "cached": 276850
+      },
+      "cachedTokens": 276850,
+      "retries": 0,
+      "seq": 11,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000b",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:43:04.009+00:00",
+      "endTime": "2026-12-05T14:43:04.009+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 376384,
+        "gen_ai.usage.output_tokens": 64956,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.053904,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d85ddd596e5ad6507efc952c4a8f832a26b86df0aa9f4c0f4699faf453900e66",
+      "hash": "66ae4e751c0f129940a7dfcb5146b8b33af8a0b706c7cf9e3e5419c1fb891347"
+    },
+    {
+      "itemId": "prop-04",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.75, F2P=6/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 12,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000c",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:43:04.009+00:00",
+      "endTime": "2026-12-05T14:43:04.009+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "66ae4e751c0f129940a7dfcb5146b8b33af8a0b706c7cf9e3e5419c1fb891347",
+      "hash": "67817c6557b9b7bcd5847c9cde4ffd4877508e24c1706049e8af64cfb22be080"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "cf80cd8aed482d5d1527d7dc72fceff84e6326592848447d2dc0b0e87dfc9a90"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "e8b9cb360d70e3c84fab1e9c21ba73a0d7e20504a1b4dc394cad4955fea4b648"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-result-regex-assertions",
+        "memoryLessonIds": [
+          "les-f3754f6a7a",
+          "les-5fe0198835",
+          "les-fe885ab710",
+          "les-7c3f5764bd",
+          "rule-172db49571"
+        ],
+        "memoryScores": {
+          "les-f3754f6a7a": 0.96,
+          "les-5fe0198835": 0.885283,
+          "les-fe885ab710": 0.543458,
+          "les-7c3f5764bd": 0.542079,
+          "rule-172db49571": 0.469913
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 13,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000d",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:46:08.476+00:00",
+      "endTime": "2026-12-05T14:46:08.476+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "67817c6557b9b7bcd5847c9cde4ffd4877508e24c1706049e8af64cfb22be080",
+      "hash": "550bfe0d4c7bce77de2e75ac595fd34cc6fb461ab501f0c851035f753d8167bb"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-f3754f6a7a",
+          "les-5fe0198835",
+          "les-fe885ab710",
+          "les-7c3f5764bd",
+          "rule-172db49571"
+        ],
+        "memoryScores": {
+          "les-f3754f6a7a": 0.96,
+          "les-5fe0198835": 0.885283,
+          "les-fe885ab710": 0.543458,
+          "les-7c3f5764bd": 0.542079,
+          "rule-172db49571": 0.469913
+        }
+      },
+      "costUsd": 0.010378,
+      "tokens": {
+        "input": 39836,
+        "output": 12105,
+        "cached": 19072
+      },
+      "cachedTokens": 19072,
+      "retries": 0,
+      "seq": 14,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000e",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:46:08.476+00:00",
+      "endTime": "2026-12-05T14:46:08.476+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 39836,
+        "gen_ai.usage.output_tokens": 12105,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.010378,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "550bfe0d4c7bce77de2e75ac595fd34cc6fb461ab501f0c851035f753d8167bb",
+      "hash": "d1e4aa452d062499762122417c26960a50140cb791d6fc3e016848945acf963e"
+    },
+    {
+      "itemId": "prop-05",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.5, F2P=4/8, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 15,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000000f",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:46:08.476+00:00",
+      "endTime": "2026-12-05T14:46:08.476+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d1e4aa452d062499762122417c26960a50140cb791d6fc3e016848945acf963e",
+      "hash": "df2c33fd1594d461ff53d099231acc8c68f192743a5c3ffceb16fa251a140198"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "e225063b944e4b1d9f7de7e824d9a757bb24aafb2b76187af8cebd0ca2e94929"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "b9ebf187a243ff946c533e210285504ed3cb6ed618e6c35a88a605d0d67e6082"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-all-or-none-options",
+        "memoryLessonIds": [
+          "les-2fa62d1878",
+          "rule-29b01229be",
+          "les-c240c2cbe7",
+          "les-3d658f6c59",
+          "les-d696c3aa3b"
+        ],
+        "memoryScores": {
+          "les-2fa62d1878": 0.95,
+          "rule-29b01229be": 0.782369,
+          "les-c240c2cbe7": 0.768285,
+          "les-3d658f6c59": 0.758285,
+          "les-d696c3aa3b": 0.721173
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 16,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000010",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:54:41.193+00:00",
+      "endTime": "2026-12-05T14:54:41.193+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "df2c33fd1594d461ff53d099231acc8c68f192743a5c3ffceb16fa251a140198",
+      "hash": "e8cd78025d3a6ddd10958551bc71a9e2341d632f589da4140f93d9298e8f0eab"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "parsedOutput": {
+        "taskType": "feature",
+        "memoryLessonIds": [
+          "les-2fa62d1878",
+          "rule-29b01229be",
+          "les-c240c2cbe7",
+          "les-3d658f6c59",
+          "les-d696c3aa3b"
+        ],
+        "memoryScores": {
+          "les-2fa62d1878": 0.95,
+          "rule-29b01229be": 0.782369,
+          "les-c240c2cbe7": 0.768285,
+          "les-3d658f6c59": 0.758285,
+          "les-d696c3aa3b": 0.721173
+        }
+      },
+      "costUsd": 0.031339,
+      "tokens": {
+        "input": 267794,
+        "output": 24835,
+        "cached": 158208
+      },
+      "cachedTokens": 158208,
+      "retries": 0,
+      "seq": 17,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000011",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:54:41.193+00:00",
+      "endTime": "2026-12-05T14:54:41.193+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 267794,
+        "gen_ai.usage.output_tokens": 24835,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.031339,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e8cd78025d3a6ddd10958551bc71a9e2341d632f589da4140f93d9298e8f0eab",
+      "hash": "97bbec6588f103200b5a1830b123894d87d8ef632f6cd92972b8881a43be9c5b"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "verdict": "fail",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false,
+        "errors": [
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        ]
+      },
+      "tokens": {
+        "input": 409464,
+        "output": 2009,
+        "cached": 66124
+      },
+      "cachedTokens": 66124,
+      "costUsd": 0.265038,
+      "seq": 18,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000012",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:54:41.193+00:00",
+      "endTime": "2026-12-05T14:54:41.193+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 409464,
+        "gen_ai.usage.output_tokens": 2009,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.265038,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "97bbec6588f103200b5a1830b123894d87d8ef632f6cd92972b8881a43be9c5b",
+      "hash": "6b9037c20f4c66592321a4975b1a10512c89ebf32d0d25a005dafc207c52eab3"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "noveltyScore=0.47 < 0.55",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 12,
+        "noveltyScore": 0.47,
+        "docker": null,
+        "ambiguity": {
+          "k": 3,
+          "valid": 0,
+          "passed": 0,
+          "refined": false,
+          "passedGate": false,
+          "errors": [
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 19,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000013",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:54:41.193+00:00",
+      "endTime": "2026-12-05T14:54:41.193+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6b9037c20f4c66592321a4975b1a10512c89ebf32d0d25a005dafc207c52eab3",
+      "hash": "7d40d868310996d76a69f981dd6c227ca220515d70ba5b96a23e8b6650e982b1"
+    },
+    {
+      "itemId": "prop-06",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "noveltyScore=0.47 < 0.55",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "noveltyScore=0.47 < 0.55",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'noveltyScore=0.47 < 0.55' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'noveltyScore=0.47 < 0.55', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 20,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000014",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T14:54:41.193+00:00",
+      "endTime": "2026-12-05T14:54:41.193+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7d40d868310996d76a69f981dd6c227ca220515d70ba5b96a23e8b6650e982b1",
+      "hash": "c1043fb919fbae454af2aaeac5887887d8ed048a851436a852fe8b26803de736"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "c1d2fa1db0bf10cc51e013d5f370094fc3492f2e08b2f3f9de9aed136feddae6"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "5fe7a863dbf88b75caac311fa147be8a115ba1feb7ee58bd4504e2e4bcf86929"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-version-param-type",
+        "memoryLessonIds": [
+          "les-c1e3531c52",
+          "les-7c371b40df",
+          "les-97a940cb42",
+          "rule-172db49571",
+          "les-2fa62d1878"
+        ],
+        "memoryScores": {
+          "les-c1e3531c52": 0.889702,
+          "les-7c371b40df": 0.837582,
+          "les-97a940cb42": 0.786772,
+          "rule-172db49571": 0.752559,
+          "les-2fa62d1878": 0.725
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 21,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000015",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:02:50.440+00:00",
+      "endTime": "2026-12-05T15:02:50.440+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c1043fb919fbae454af2aaeac5887887d8ed048a851436a852fe8b26803de736",
+      "hash": "c4d0638bdec527d8a5d42cc669d51fc9efbf71919cc0a8376816764adbf4517e"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "parsedOutput": {
+        "taskType": "feature",
+        "memoryLessonIds": [
+          "les-c1e3531c52",
+          "les-7c371b40df",
+          "les-97a940cb42",
+          "rule-172db49571",
+          "les-2fa62d1878"
+        ],
+        "memoryScores": {
+          "les-c1e3531c52": 0.889702,
+          "les-7c371b40df": 0.837582,
+          "les-97a940cb42": 0.786772,
+          "rule-172db49571": 0.752559,
+          "les-2fa62d1878": 0.725
+        }
+      },
+      "costUsd": 0.021715,
+      "tokens": {
+        "input": 168024,
+        "output": 20746,
+        "cached": 106240
+      },
+      "cachedTokens": 106240,
+      "retries": 0,
+      "seq": 22,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000016",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:02:50.440+00:00",
+      "endTime": "2026-12-05T15:02:50.440+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 168024,
+        "gen_ai.usage.output_tokens": 20746,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.021715,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c4d0638bdec527d8a5d42cc669d51fc9efbf71919cc0a8376816764adbf4517e",
+      "hash": "e5977dae8054e07c6f2c9d30b7aaa4875f80736d94cb3e9a1adb399c74297c2c"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "verdict": "fail",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 0,
+        "passed": 0,
+        "refined": false,
+        "passedGate": false,
+        "errors": [
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+          "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+        ]
+      },
+      "tokens": {
+        "input": 136209,
+        "output": 3275,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "costUsd": 0.114438,
+      "seq": 23,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000017",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:02:50.440+00:00",
+      "endTime": "2026-12-05T15:02:50.440+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 136209,
+        "gen_ai.usage.output_tokens": 3275,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.114438,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e5977dae8054e07c6f2c9d30b7aaa4875f80736d94cb3e9a1adb399c74297c2c",
+      "hash": "e4374dd5d01b72938d58a5f5b78110aabe6143570e1c06327b15528ea72638dc"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "fail",
+      "parsedOutput": {
+        "passed": false,
+        "failedGate": "ambiguity=0/0 passed",
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "8/8",
+        "p2p": "2434/2434",
+        "mutantsKilled": 9,
+        "noveltyScore": 0.58,
+        "docker": null,
+        "ambiguity": {
+          "k": 3,
+          "valid": 0,
+          "passed": 0,
+          "refined": false,
+          "passedGate": false,
+          "errors": [
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks.",
+            "No search/replace edit blocks found. Emit 'FILE: <path>' followed by <<<<<<< SEARCH / ======= / >>>>>>> REPLACE blocks."
+          ]
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 24,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000018",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:02:50.441+00:00",
+      "endTime": "2026-12-05T15:02:50.441+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e4374dd5d01b72938d58a5f5b78110aabe6143570e1c06327b15528ea72638dc",
+      "hash": "4946661817e66cd55dc0f93d4e15b3256f2c9875a2c04daca6046dc31c21dd0d"
+    },
+    {
+      "itemId": "prop-07",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "policyRule": "P1",
+      "reason": "ambiguity=0/0 passed",
+      "mode": "enforce",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "ambiguity=0/0 passed",
+        "humanDecision": null
+      },
+      "explanation": "Rejected under P1 (gate veto) because deterministic gate 'ambiguity=0/0 passed' failed ({'gatesEvaluated': True, 'gatesPassed': False, 'failedGate': 'ambiguity=0/0 passed', 'humanDecision': None}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 25,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000019",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:02:50.441+00:00",
+      "endTime": "2026-12-05T15:02:50.441+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "4946661817e66cd55dc0f93d4e15b3256f2c9875a2c04daca6046dc31c21dd0d",
+      "hash": "55702c4672eaa1ce90905591874ef40a71db5e20589dd9506a9459861075d703"
+    },
+    {
+      "itemId": "prop-08",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "6c7aa935c55c672456d9cb69d2f308d6b3524681beb3f3c86065cf7371531827"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "f8ea186ec22b10f719f7e6f2e6d26aee78a0268dd1dd45c13a07169312d3263c"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-context-aware-help-visibility",
+        "memoryLessonIds": [
+          "les-a8c912c68d",
+          "les-7c3f5764bd",
+          "les-47920fd3b4",
+          "les-2fa62d1878",
+          "les-459e8b03e6"
+        ],
+        "memoryScores": {
+          "les-a8c912c68d": 0.956093,
+          "les-7c3f5764bd": 0.92,
+          "les-47920fd3b4": 0.876093,
+          "les-2fa62d1878": 0.867544,
+          "les-459e8b03e6": 0.682621
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 26,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001a",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:05:22.800+00:00",
+      "endTime": "2026-12-05T15:05:22.800+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "55702c4672eaa1ce90905591874ef40a71db5e20589dd9506a9459861075d703",
+      "hash": "2a73c4048b9ebeacafdda6af15a0bf1da8cd84cf61496025153d45a3f43fba5e"
+    },
+    {
+      "itemId": "prop-08",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-a8c912c68d",
+          "les-7c3f5764bd",
+          "les-47920fd3b4",
+          "les-2fa62d1878",
+          "les-459e8b03e6"
+        ],
+        "memoryScores": {
+          "les-a8c912c68d": 0.956093,
+          "les-7c3f5764bd": 0.92,
+          "les-47920fd3b4": 0.876093,
+          "les-2fa62d1878": 0.867544,
+          "les-459e8b03e6": 0.682621
+        }
+      },
+      "costUsd": 0.030641,
+      "tokens": {
+        "input": 225136,
+        "output": 28023,
+        "cached": 132957
+      },
+      "cachedTokens": 132957,
+      "retries": 0,
+      "seq": 27,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001b",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:05:22.800+00:00",
+      "endTime": "2026-12-05T15:05:22.800+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 225136,
+        "gen_ai.usage.output_tokens": 28023,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.030641,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2a73c4048b9ebeacafdda6af15a0bf1da8cd84cf61496025153d45a3f43fba5e",
+      "hash": "1091bbb694e02c4cc9e4aed23408d7488ee89385fca623950c912ffa24e9963c"
+    },
+    {
+      "itemId": "prop-08",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8333, F2P=5/6, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 28,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001c",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:05:22.801+00:00",
+      "endTime": "2026-12-05T15:05:22.801+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "1091bbb694e02c4cc9e4aed23408d7488ee89385fca623950c912ffa24e9963c",
+      "hash": "435b6491eca2b482835ca7b933c55f62ebad640d7e21c8182d7cc52b8736dab0"
+    },
+    {
+      "itemId": "prop-09",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "f31168c67a1482e74cb97ec041650a193c18a4bb0847d656aa70707e72cd4e9d"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "ae81295ebe2870bf3084ec14667bce460907ce66aa7a01c5099fd70a9cae6a57"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-finally-invocation-cleanup-hooks",
+        "memoryLessonIds": [
+          "les-fe885ab710",
+          "les-c240c2cbe7",
+          "les-2fa62d1878",
+          "les-d696c3aa3b",
+          "rule-29b01229be"
+        ],
+        "memoryScores": {
+          "les-fe885ab710": 0.93,
+          "les-c240c2cbe7": 0.853425,
+          "les-2fa62d1878": 0.850919,
+          "les-d696c3aa3b": 0.84491,
+          "rule-29b01229be": 0.792
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 29,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001d",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:09:17.652+00:00",
+      "endTime": "2026-12-05T15:09:17.652+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "435b6491eca2b482835ca7b933c55f62ebad640d7e21c8182d7cc52b8736dab0",
+      "hash": "7c70f4da4fcf6c9085f1011f22298f0aa0e33c33adcecde07bd938325a08f3a2"
+    },
+    {
+      "itemId": "prop-09",
+      "agent": "specialist",
+      "round": 1,
+      "name": "dual_head_reject",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "reject",
+      "blindnessCheck": "pass",
+      "parsedOutput": {
+        "taskType": "feature",
+        "reason": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+        "memoryLessonIds": [
+          "les-fe885ab710",
+          "les-c240c2cbe7",
+          "les-2fa62d1878",
+          "les-d696c3aa3b",
+          "rule-29b01229be"
+        ],
+        "memoryScores": {
+          "les-fe885ab710": 0.93,
+          "les-c240c2cbe7": 0.853425,
+          "les-2fa62d1878": 0.850919,
+          "les-d696c3aa3b": 0.84491,
+          "rule-29b01229be": 0.792
+        }
+      },
+      "costUsd": 0.031764,
+      "tokens": {
+        "input": 180925,
+        "output": 29980,
+        "cached": 89088
+      },
+      "cachedTokens": 89088,
+      "retries": 0,
+      "seq": 30,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001e",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:09:17.652+00:00",
+      "endTime": "2026-12-05T15:09:17.652+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 180925,
+        "gen_ai.usage.output_tokens": 29980,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.031764,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "7c70f4da4fcf6c9085f1011f22298f0aa0e33c33adcecde07bd938325a08f3a2",
+      "hash": "43d46550fe7d6faf9a21273360dc7768411ee89713794c8fd00f36cdfbf17e68"
+    },
+    {
+      "itemId": "prop-09",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P1",
+      "policyRule": "P1",
+      "decision": "reject",
+      "verdict": "reject",
+      "inputsUsed": {
+        "gatesEvaluated": true,
+        "gatesPassed": false,
+        "failedGate": "round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)"
+      },
+      "explanation": "Rejected under P1 (early contract/synthesis failure): round 2 heads disagreed (nop=0.0, oracle=0.8571, F2P=6/7, p2p_ok=True)",
+      "costUsd": 0.0,
+      "seq": 31,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000001f",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:09:17.652+00:00",
+      "endTime": "2026-12-05T15:09:17.652+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P1",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "43d46550fe7d6faf9a21273360dc7768411ee89713794c8fd00f36cdfbf17e68",
+      "hash": "9e0f2d4041849cc9e45287cd475c72714b7413571d9daf6b61848d2fb0d70101"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "head0",
+      "round": 0,
+      "name": "head0_propose",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "verdict": "pass",
+      "blindnessCheck": "pass",
+      "artifactsShown": [
+        {
+          "kind": "dimension",
+          "sha256": "cf80cd8aed482d5d1527d7dc72fceff84e6326592848447d2dc0b0e87dfc9a90"
+        },
+        {
+          "kind": "memory_lessons",
+          "sha256": "6e703da97337dbb99e4b8722bbe234fdb16c621780d57cccbe418cbf5810979d"
+        }
+      ],
+      "parsedOutput": {
+        "passed": true,
+        "slug": "click-result-exit-code-assertions",
+        "memoryLessonIds": [
+          "les-f3754f6a7a",
+          "les-5fe0198835",
+          "les-fe885ab710",
+          "les-7c3f5764bd",
+          "les-2fa62d1878"
+        ],
+        "memoryScores": {
+          "les-f3754f6a7a": 0.96,
+          "les-5fe0198835": 0.885283,
+          "les-fe885ab710": 0.543458,
+          "les-7c3f5764bd": 0.542079,
+          "les-2fa62d1878": 0.525649
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 32,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000020",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:12:59.685+00:00",
+      "endTime": "2026-12-05T15:12:59.685+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "9e0f2d4041849cc9e45287cd475c72714b7413571d9daf6b61848d2fb0d70101",
+      "hash": "73f9fe2568b7d3c6a1d33d4b41832a9a88243e850315ba2276e6d814828ce9f3"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "specialist",
+      "round": 1,
+      "name": "propose_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "parsedOutput": {
+        "taskType": "feature",
+        "memoryLessonIds": [
+          "les-f3754f6a7a",
+          "les-5fe0198835",
+          "les-fe885ab710",
+          "les-7c3f5764bd",
+          "les-2fa62d1878"
+        ],
+        "memoryScores": {
+          "les-f3754f6a7a": 0.96,
+          "les-5fe0198835": 0.885283,
+          "les-fe885ab710": 0.543458,
+          "les-7c3f5764bd": 0.542079,
+          "les-2fa62d1878": 0.525649
+        }
+      },
+      "costUsd": 0.006622,
+      "tokens": {
+        "input": 21532,
+        "output": 5750,
+        "cached": 384
+      },
+      "cachedTokens": 384,
+      "retries": 0,
+      "seq": 33,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000021",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:12:59.685+00:00",
+      "endTime": "2026-12-05T15:12:59.685+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 21532,
+        "gen_ai.usage.output_tokens": 5750,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.006622,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "73f9fe2568b7d3c6a1d33d4b41832a9a88243e850315ba2276e6d814828ce9f3",
+      "hash": "c60750a5dc2ec27d45730198441ace66931bbcd40bfcd4daadb572d7a01a3329"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "ambiguity_solver",
+      "round": 1,
+      "name": "ambiguity_gate",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "verdict": "pass",
+      "parsedOutput": {
+        "k": 3,
+        "valid": 3,
+        "passed": 3,
+        "refined": false,
+        "passedGate": true
+      },
+      "tokens": {
+        "input": 46711,
+        "output": 979,
+        "cached": 0
+      },
+      "cachedTokens": 0,
+      "costUsd": 0.038704,
+      "seq": 34,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000022",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:12:59.686+00:00",
+      "endTime": "2026-12-05T15:12:59.686+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 46711,
+        "gen_ai.usage.output_tokens": 979,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.038704,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "c60750a5dc2ec27d45730198441ace66931bbcd40bfcd4daadb572d7a01a3329",
+      "hash": "0f066331a624fdc82301a67013a3031da6866aff4255d115de339faf42c8fb3f"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "gates",
+      "round": 1,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "7/7",
+        "p2p": "2434/2434",
+        "mutantsKilled": 6,
+        "noveltyScore": 0.61,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 35,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000023",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:12:59.686+00:00",
+      "endTime": "2026-12-05T15:12:59.686+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "0f066331a624fdc82301a67013a3031da6866aff4255d115de339faf42c8fb3f",
+      "hash": "3a9b37258634c43a10a603fab376263e91c30ff1a6ae36f1754a9a649f34f6db"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "judge",
+      "round": 1,
+      "name": "invoke_agent judge",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "Result.assert_exit_code(expected) succeeds without raising when the result's actual exit code equals expected.",
+            "tests": [
+              "test_matching_exit_code_succeeds_and_returns_none",
+              "test_integer_subclass_is_accepted_as_expected_exit_code"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Result.assert_exit_code(expected) raises AssertionError with the exact message Expected exit code {expected}, got {actual} when the actual exit code differs.",
+            "tests": [
+              "test_mismatching_exit_code_raises_assertion_error_with_exact_message"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Result.assert_exit_code(expected) raises TypeError with the exact message expected must be an int when expected is not an integer.",
+            "tests": [
+              "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+              "test_boolean_is_not_accepted_as_expected_exit_code"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "The assertion method returns None on success and does not alter the result's captured output, exception, or exit-code state.",
+            "tests": [
+              "test_successful_assertion_preserves_result_state"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "The assertion method is available on every click.testing.Result instance and does not change command decorators, help output, or command invocation behavior.",
+            "tests": [
+              "test_assertion_is_available_on_results_without_changing_invocation_or_help"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assertion_is_available_on_results_without_changing_invocation_or_help",
+          "test_boolean_is_not_accepted_as_expected_exit_code",
+          "test_integer_subclass_is_accepted_as_expected_exit_code",
+          "test_matching_exit_code_succeeds_and_returns_none",
+          "test_mismatching_exit_code_raises_assertion_error_with_exact_message",
+          "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+          "test_successful_assertion_preserves_result_state"
+        ],
+        "untestedRequirements": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "provider": "gemini"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "36adc60ccbce9face0627cb9b587f0f34accae6d1a3d29e8af0106ddec2b4492"
+        },
+        {
+          "kind": "tests",
+          "sha256": "046b4f6994bf3d8bb1565acac3bcdf326b652d6056dcee810f0769904858c840"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "3ae2214aa2f6e9be4fbf107049d6c3e6e20dd4c1180865208f792a134914ec49"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "5ed20115f4af75209296f4552167e568ce2c0606745005a1dd5bf0c9fa30acaa"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "f5915f134b3ff7888adcef52d7e991707effbc928f20cc5516be635b2533add6"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.005377,
+      "tokens": {
+        "input": 4489,
+        "output": 536
+      },
+      "latencyMs": 10589,
+      "error": null,
+      "seq": 36,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000024",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:13:10.286+00:00",
+      "endTime": "2026-12-05T15:13:10.286+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 4489,
+        "gen_ai.usage.output_tokens": 536,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.005377,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "3a9b37258634c43a10a603fab376263e91c30ff1a6ae36f1754a9a649f34f6db",
+      "hash": "18aa3625c01f692fcdfcd7755feb8bc762ce70593557adf3b557531700e90928"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "orchestrator",
+      "round": 1,
+      "name": "decide P15",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P15",
+      "reason": "grounding_cap_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "accept",
+        "minScore": 2,
+        "groundingCapped": true,
+        "revisionRounds": 0
+      },
+      "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 0}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 37,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000025",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:13:10.286+00:00",
+      "endTime": "2026-12-05T15:13:10.286+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P15",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "18aa3625c01f692fcdfcd7755feb8bc762ce70593557adf3b557531700e90928",
+      "hash": "d7131642dcaa4522b934ac1e7016dce858d9d0871189a5fc87079388e1420ae4"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "grounding_check",
+      "round": 1,
+      "name": "invoke_agent grounding_check",
+      "provider": "gemini",
+      "model": "gemini-decision-1",
+      "parsedOutput": {
+        "perTest": {
+          "test_matching_exit_code_succeeds_and_returns_none": 0.896266,
+          "test_integer_subclass_is_accepted_as_expected_exit_code": 0.925071,
+          "test_mismatching_exit_code_raises_assertion_error_with_exact_message": 0.938674,
+          "test_non_integer_expected_exit_code_raises_type_error_with_exact_message": 0.864182,
+          "test_boolean_is_not_accepted_as_expected_exit_code": 0.899421,
+          "test_successful_assertion_preserves_result_state": 0.845884,
+          "test_assertion_is_available_on_results_without_changing_invocation_or_help": 0.789165
+        },
+        "flagged": []
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "36adc60ccbce9face0627cb9b587f0f34accae6d1a3d29e8af0106ddec2b4492"
+        },
+        {
+          "kind": "tests",
+          "sha256": "046b4f6994bf3d8bb1565acac3bcdf326b652d6056dcee810f0769904858c840"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "tokens": {
+        "input": 2279,
+        "output": 0
+      },
+      "costUsd": 0.000228,
+      "latencyMs": 1888,
+      "seq": 38,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000026",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:13:12.181+00:00",
+      "endTime": "2026-12-05T15:13:12.181+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-decision-1",
+        "gen_ai.usage.input_tokens": 2279,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.000228,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "d7131642dcaa4522b934ac1e7016dce858d9d0871189a5fc87079388e1420ae4",
+      "hash": "e467742f1a78a617ba887d02410b6b3a6d32117fb4fbffcab3ac2c7ef5f3a6da"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_and_synthesize",
+      "provider": "minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "parsedOutput": {
+        "taskType": "feature",
+        "ungroundedTestsFed": [
+          "test_assertion_is_available_on_results_without_changing_invocation_or_help",
+          "test_boolean_is_not_accepted_as_expected_exit_code",
+          "test_integer_subclass_is_accepted_as_expected_exit_code",
+          "test_matching_exit_code_succeeds_and_returns_none",
+          "test_mismatching_exit_code_raises_assertion_error_with_exact_message",
+          "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+          "test_successful_assertion_preserves_result_state"
+        ]
+      },
+      "tokens": {
+        "input": 19065,
+        "output": 2807,
+        "cached": 9344
+      },
+      "cachedTokens": 9344,
+      "retries": 0,
+      "costUsd": 0.003142,
+      "seq": 39,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000027",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:35.382+00:00",
+      "endTime": "2026-12-05T15:15:35.382+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 19065,
+        "gen_ai.usage.output_tokens": 2807,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.003142,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "e467742f1a78a617ba887d02410b6b3a6d32117fb4fbffcab3ac2c7ef5f3a6da",
+      "hash": "92aabb036f7102f25e970eba5b30849e04fbd44357bd2a317d800782082c41b4"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "gates",
+      "round": 2,
+      "name": "deterministic_gates",
+      "verdict": "pass",
+      "parsedOutput": {
+        "passed": true,
+        "failedGate": null,
+        "harborLint": true,
+        "nopReward": 0.0,
+        "oracleReward": 1.0,
+        "f2p": "7/7",
+        "p2p": "2434/2434",
+        "mutantsKilled": 6,
+        "noveltyScore": 0.58,
+        "docker": {
+          "nopReward": 0.0,
+          "nopReturncode": 0,
+          "oracleReward": 1.0,
+          "oracleReturncode": 0
+        },
+        "ambiguity": {
+          "k": 3,
+          "valid": 3,
+          "passed": 3,
+          "refined": false,
+          "passedGate": true
+        }
+      },
+      "costUsd": 0.0,
+      "seq": 40,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000028",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:35.382+00:00",
+      "endTime": "2026-12-05T15:15:35.382+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "92aabb036f7102f25e970eba5b30849e04fbd44357bd2a317d800782082c41b4",
+      "hash": "2c036104a12b6e7aa470040041cb9a6a04b5c2deea9379a5e43e13b853edca69"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "judge",
+      "round": 2,
+      "name": "invoke_agent judge",
+      "provider": "gemini",
+      "model": "gemini-3.8-flash",
+      "rubricSha256": "f7b04ed920bd3cbec2771639e7b636151e05b1e613011a8dd37e3d8600d8bb24",
+      "parsedOutput": {
+        "verdict": "accept",
+        "scores": {
+          "realism": 5,
+          "clarity": 5,
+          "traceability": 2,
+          "scope": 5,
+          "type_fit": 5,
+          "leakage": 5
+        },
+        "feedback": [],
+        "grounding": [
+          {
+            "requirement": "AC1",
+            "quote": "Result.assert_exit_code(expected) succeeds without raising when the result's actual exit code equals expected.",
+            "tests": [
+              "test_matching_exit_code_succeeds_without_raising"
+            ]
+          },
+          {
+            "requirement": "AC2",
+            "quote": "Result.assert_exit_code(expected) raises AssertionError with the exact message Expected exit code {expected}, got {actual} when the actual exit code differs.",
+            "tests": [
+              "test_mismatching_exit_code_raises_assertion_error_with_exact_message"
+            ]
+          },
+          {
+            "requirement": "AC3",
+            "quote": "Result.assert_exit_code(expected) raises TypeError with the exact message expected must be an int when expected is not an integer.",
+            "tests": [
+              "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+              "test_boolean_is_not_accepted_as_expected_exit_code",
+              "test_integer_subclass_is_accepted_as_expected_exit_code"
+            ]
+          },
+          {
+            "requirement": "AC4",
+            "quote": "The assertion method returns None on success and does not alter the result's captured output, exception, or exit-code state.",
+            "tests": [
+              "test_successful_assertion_returns_none_and_preserves_result_state"
+            ]
+          },
+          {
+            "requirement": "AC5",
+            "quote": "The assertion method is available on every click.testing.Result instance and does not change command decorators, help output, or command invocation behavior.",
+            "tests": [
+              "test_assertion_is_available_on_results_without_changing_commands_or_help"
+            ]
+          }
+        ],
+        "citationsValid": true,
+        "groundingCapped": true,
+        "ungroundedTests": [
+          "test_assertion_is_available_on_results_without_changing_commands_or_help",
+          "test_boolean_is_not_accepted_as_expected_exit_code",
+          "test_integer_subclass_is_accepted_as_expected_exit_code",
+          "test_matching_exit_code_succeeds_without_raising",
+          "test_mismatching_exit_code_raises_assertion_error_with_exact_message",
+          "test_non_integer_expected_exit_code_raises_type_error_with_exact_message",
+          "test_successful_assertion_returns_none_and_preserves_result_state"
+        ],
+        "untestedRequirements": [
+          "AC1",
+          "AC2",
+          "AC3",
+          "AC4",
+          "AC5"
+        ],
+        "provider": "gemini"
+      },
+      "artifactsShown": [
+        {
+          "kind": "instruction",
+          "sha256": "36adc60ccbce9face0627cb9b587f0f34accae6d1a3d29e8af0106ddec2b4492"
+        },
+        {
+          "kind": "tests",
+          "sha256": "7a75f3553fa56509ecace4fbbf512eb828e1b6e4d1990fa5d077bd50a9a23aec"
+        },
+        {
+          "kind": "reference_patch",
+          "sha256": "931ca087baa9daeb19ae7385535e5bb3852d8516068c0628abb7fd5fbfd9c384"
+        },
+        {
+          "kind": "gate_report",
+          "sha256": "e7c0a86a590e90af0859097875ceee2b2ebe8966a9c9693566d62c26c5362050"
+        },
+        {
+          "kind": "trusted_facts",
+          "sha256": "fe8bd554175537a8085b4be75acbc2ad32ca5de962974cc1c92c856b9c166cf1"
+        },
+        {
+          "kind": "router_brief",
+          "sha256": "74509606ce4662faa9bc9d8be52b5775d51ebeb8c13cb076809baa37d1f5e2d1"
+        }
+      ],
+      "blindnessCheck": "pass",
+      "costUsd": 0.005419,
+      "tokens": {
+        "input": 4525,
+        "output": 540
+      },
+      "latencyMs": 7815,
+      "error": null,
+      "seq": 41,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "0000000000000029",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:43.204+00:00",
+      "endTime": "2026-12-05T15:15:43.204+00:00",
+      "attributes": {
+        "gen_ai.request.model": "gemini-3.8-flash",
+        "gen_ai.usage.input_tokens": 4525,
+        "gen_ai.usage.output_tokens": 540,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.005419,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "2c036104a12b6e7aa470040041cb9a6a04b5c2deea9379a5e43e13b853edca69",
+      "hash": "6a66d7191a4079ba205954ad09762666d4dd98071b21121b7f760f34a8729009"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P15",
+      "decision": "revise",
+      "verdict": "revise",
+      "policyRule": "P15",
+      "reason": "grounding_cap_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "verdict": "accept",
+        "minScore": 2,
+        "groundingCapped": true,
+        "revisionRounds": 1
+      },
+      "explanation": "Action 'revise' triggered under P15 (grounding_cap_revise) due to Judge score-verdict contradiction or grounding cap ({'verdict': 'accept', 'minScore': 2, 'groundingCapped': True, 'revisionRounds': 1}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 42,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000002a",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:43.204+00:00",
+      "endTime": "2026-12-05T15:15:43.204+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P15",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "6a66d7191a4079ba205954ad09762666d4dd98071b21121b7f760f34a8729009",
+      "hash": "93097ad251d23cd56ce481c9c572eded80362f18eda52d2c58cec0e861115b6a"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "specialist",
+      "round": 2,
+      "name": "revise_skipped",
+      "provider": "deterministic",
+      "model": "MiniMax-M3.1-Flash",
+      "parsedOutput": {
+        "taskType": "feature",
+        "status": "revise_skipped",
+        "reason": "revise_unavailable_revise",
+        "priorRule": "P15",
+        "priorAction": "revise"
+      },
+      "costUsd": 0.0,
+      "seq": 43,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000002b",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:43.204+00:00",
+      "endTime": "2026-12-05T15:15:43.204+00:00",
+      "attributes": {
+        "gen_ai.request.model": "MiniMax-M3.1-Flash",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "93097ad251d23cd56ce481c9c572eded80362f18eda52d2c58cec0e861115b6a",
+      "hash": "a38896811751e5b0a4dde2842acd8cc7ef2b5a6042c62d7d3132725d2765c3ec"
+    },
+    {
+      "itemId": "prop-10",
+      "agent": "orchestrator",
+      "round": 2,
+      "name": "decide P10",
+      "decision": "escalate",
+      "verdict": "escalate",
+      "policyRule": "P10",
+      "reason": "revise_unavailable_revise",
+      "mode": "enforce",
+      "inputsUsed": {
+        "taskType": "feature",
+        "revisionRounds": 2,
+        "reason": "revise_unavailable_revise"
+      },
+      "explanation": "Action 'escalate' triggered under P10 (revise_unavailable_revise) after Judge uncertainty or panel evaluation ({'taskType': 'feature', 'revisionRounds': 2, 'reason': 'revise_unavailable_revise'}).",
+      "wouldHave": null,
+      "costUsd": 0.0,
+      "seq": 44,
+      "traceId": "5d0805a5ce4c44418d42f16d7f4ece3c",
+      "spanId": "000000000000002c",
+      "parentSpanId": null,
+      "startTime": "2026-12-05T15:15:43.205+00:00",
+      "endTime": "2026-12-05T15:15:43.205+00:00",
+      "attributes": {
+        "gen_ai.request.model": "",
+        "gen_ai.usage.input_tokens": 0,
+        "gen_ai.usage.output_tokens": 0,
+        "forgebench.policy_rule": "P10",
+        "forgebench.cost_usd": 0.0,
+        "forgebench.mode": "enforce"
+      },
+      "prevHash": "a38896811751e5b0a4dde2842acd8cc7ef2b5a6042c62d7d3132725d2765c3ec",
+      "hash": "048a7d25d5bc4eb03038308088dc4acaadc20d2d6f453d2ef4971d0f5e33cd3c"
+    }
+  ],
+  "releaseTag": "8.5.1",
+  "defaultBranch": "main",
+  "p2pExpectedPassed": 2434,
+  "provider": "minimax",
+  "modelUsed": "MiniMax-M3.1-Flash",
+  "sameModelAllRoles": false,
+  "reasoningEffort": "medium",
+  "proposedCount": 10,
+  "acceptedCount": 0,
+  "cachedTokens": 1111679
+}

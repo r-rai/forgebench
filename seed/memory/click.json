@@ -371,16 +371,140 @@
       "createdAt": "2026-12-05T08:04:43.060+00:00"
     },
     {
+      "lessonId": "les-cd019f3aca",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-requires-option-dependencies: dual-head disagreement (nop=0.0, oracle=0.25, F2P=2/8)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "6f5352459be733a9d2cff1dd2c9f0b2d810a32c21d13aeacf240b2bfc1c84c40"
+      },
+      "createdAt": "2026-12-05T14:28:14.318+00:00"
+    },
+    {
+      "lessonId": "les-69219dafca",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-hexadecimal-paramtype: dual-head disagreement (nop=0.0, oracle=0.375, F2P=3/8)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "56cb9920f07ea014dbd620c7c4b3b200039f0439196b46c508ee1dd9476e9634"
+      },
+      "createdAt": "2026-12-05T14:31:29.503+00:00"
+    },
+    {
+      "lessonId": "les-37320be61a",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-group-help-section-order: dual-head disagreement (nop=0.0, oracle=0.875, F2P=7/8)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "f611108211a5a195e8e8094553a7198d285c867e6d608b9a39b1c2f9ed4f5676"
+      },
+      "createdAt": "2026-12-05T14:34:36.438+00:00"
+    },
+    {
+      "lessonId": "les-a7a162e94c",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-command-callback-state-lifecycle: dual-head disagreement (nop=0.0, oracle=0.75, F2P=6/8)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "67817c6557b9b7bcd5847c9cde4ffd4877508e24c1706049e8af64cfb22be080"
+      },
+      "createdAt": "2026-12-05T14:43:04.009+00:00"
+    },
+    {
+      "lessonId": "les-10f401eb8e",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/testing.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-result-regex-assertions: dual-head disagreement (nop=0.0, oracle=0.5, F2P=4/8)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "df2c33fd1594d461ff53d099231acc8c68f192743a5c3ffceb16fa251a140198"
+      },
+      "createdAt": "2026-12-05T14:46:08.476+00:00"
+    },
+    {
+      "lessonId": "les-61ab68e587",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "novelty",
+      "reason": "click-all-or-none-options: novelty gate failed (noveltyScore=0.47 < 0.55)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "c1043fb919fbae454af2aaeac5887887d8ed048a851436a852fe8b26803de736"
+      },
+      "createdAt": "2026-12-05T14:54:41.193+00:00"
+    },
+    {
+      "lessonId": "les-ccc3eeddfa",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/types.py",
+      "gate": "ambiguity",
+      "reason": "click-version-param-type: ambiguity gate failed (ambiguity=0/0 passed)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "55702c4672eaa1ce90905591874ef40a71db5e20589dd9506a9459861075d703"
+      },
+      "createdAt": "2026-12-05T15:02:50.441+00:00"
+    },
+    {
+      "lessonId": "les-52a6373acd",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-context-aware-help-visibility: dual-head disagreement (nop=0.0, oracle=0.8333, F2P=5/6)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "435b6491eca2b482835ca7b933c55f62ebad640d7e21c8182d7cc52b8736dab0"
+      },
+      "createdAt": "2026-12-05T15:05:22.801+00:00"
+    },
+    {
+      "lessonId": "les-fb8967694d",
+      "kind": "gate_failure_pattern",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "reason": "click-finally-invocation-cleanup-hooks: dual-head disagreement (nop=0.0, oracle=0.8571, F2P=6/7)",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "9e0f2d4041849cc9e45287cd475c72714b7413571d9daf6b61848d2fb0d70101"
+      },
+      "createdAt": "2026-12-05T15:09:17.652+00:00"
+    },
+    {
+      "lessonId": "les-8941c2c62f",
+      "kind": "judge_critique",
+      "module": "src/click/testing.py",
+      "gate": "grounding_p15",
+      "reason": "click-result-exit-code-assertions: P10 ungroundedTests=[test_assertion_is_available_on_results_without_changing_invocation_or_help, test_boolean_is_not_accepted_as_expected_exit_code, test_integer_subclass_is_accepted_as_expected_exit_code, test_matching_exit_code_succeeds_and_returns_none, test_mismatching_exit_code_raises_assertion_error_with_exact_message]",
+      "evidence": {
+        "runId": "run-19ba5327c08b",
+        "eventHash": "048a7d25d5bc4eb03038308088dc4acaadc20d2d6f453d2ef4971d0f5e33cd3c"
+      },
+      "createdAt": "2026-12-05T15:15:43.205+00:00"
+    },
+    {
       "lessonId": "rule-172db49571",
       "kind": "procedural_rule",
       "module": "src/click/types.py",
       "gate": "dual_head_f2p",
-      "support": 3,
-      "reason": "src/click/types.py: dual_head_f2p gate failed in 3 runs (3 items)",
+      "support": 4,
+      "reason": "src/click/types.py: dual_head_f2p gate failed in 4 runs (4 items)",
       "evidence": [
         {
           "runId": "run-0cb294c8d216",
           "eventHash": "cf4fcb0ad88ac8077aac5572e664af0dc09f890d1e6966b3da46cab6ddfddd7f"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "56cb9920f07ea014dbd620c7c4b3b200039f0439196b46c508ee1dd9476e9634"
         },
         {
           "runId": "run-93891d9463f7",
@@ -391,7 +515,50 @@
           "eventHash": "db5f8d88a9a076cb150f67eff2cfe7e16a9b3b694859d9b51f99547afc406e0b"
         }
       ],
-      "createdAt": "2026-12-05T07:51:21.935+00:00"
+      "createdAt": "2026-12-05T14:31:29.503+00:00"
+    },
+    {
+      "lessonId": "rule-0df6cf25bf",
+      "kind": "procedural_rule",
+      "module": "src/click/core.py",
+      "gate": "dual_head_f2p",
+      "support": 3,
+      "reason": "src/click/core.py: dual_head_f2p gate failed in 3 runs (8 items)",
+      "evidence": [
+        {
+          "runId": "run-0cb294c8d216",
+          "eventHash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c"
+        },
+        {
+          "runId": "run-0cb294c8d216",
+          "eventHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "435b6491eca2b482835ca7b933c55f62ebad640d7e21c8182d7cc52b8736dab0"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "67817c6557b9b7bcd5847c9cde4ffd4877508e24c1706049e8af64cfb22be080"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "6f5352459be733a9d2cff1dd2c9f0b2d810a32c21d13aeacf240b2bfc1c84c40"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "9e0f2d4041849cc9e45287cd475c72714b7413571d9daf6b61848d2fb0d70101"
+        },
+        {
+          "runId": "run-19ba5327c08b",
+          "eventHash": "f611108211a5a195e8e8094553a7198d285c867e6d608b9a39b1c2f9ed4f5676"
+        },
+        {
+          "runId": "run-93891d9463f7",
+          "eventHash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3"
+        }
+      ],
+      "createdAt": "2026-12-05T15:09:17.652+00:00"
     },
     {
       "lessonId": "rule-29b01229be",
@@ -440,27 +607,23 @@
       "createdAt": "2026-12-05T08:04:43.060+00:00"
     },
     {
-      "lessonId": "rule-0df6cf25bf",
+      "lessonId": "rule-a8c8f39e3f",
       "kind": "procedural_rule",
-      "module": "src/click/core.py",
-      "gate": "dual_head_f2p",
+      "module": "src/click/testing.py",
+      "gate": "grounding_p15",
       "support": 2,
-      "reason": "src/click/core.py: dual_head_f2p gate failed in 2 runs (3 items)",
+      "reason": "src/click/testing.py: grounding_p15 gate failed in 2 runs (2 items)",
       "evidence": [
         {
-          "runId": "run-0cb294c8d216",
-          "eventHash": "7f2196ce36888d01349e627b202bffd94565c7a07f2c08fd5df071ebab93ff3c"
+          "runId": "run-19ba5327c08b",
+          "eventHash": "048a7d25d5bc4eb03038308088dc4acaadc20d2d6f453d2ef4971d0f5e33cd3c"
         },
         {
-          "runId": "run-0cb294c8d216",
-          "eventHash": "f7983853f036edb535c9001ef7218ad405a0d9ad7e725ae90ff3710c7077c3b3"
-        },
-        {
-          "runId": "run-93891d9463f7",
-          "eventHash": "37a6695a67707d5c5b57fc120fc62d44a4978c4f1e19f3e5e40f99d89b8b7cb3"
+          "runId": "run-49ab4231ee22",
+          "eventHash": "0c672989c3cbf8b02ee80766931798e4fcc759c9af9ef31ab33514dafeb7ffbc"
         }
       ],
-      "createdAt": "2026-12-04T07:26:38.380+00:00"
+      "createdAt": "2026-12-05T15:15:43.205+00:00"
     },
     {
       "lessonId": "rule-b3461c2833",

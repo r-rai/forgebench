@@ -1,7 +1,7 @@
 {
   "generatedBy": "scripts/repeatability.py",
-  "recordedAt": "2026-12-05T08:25:54+00:00",
-  "durationSec": 224.1,
+  "recordedAt": "2026-12-05T15:16:31+00:00",
+  "durationSec": 0.0,
   "summary": {
     "taskCount": 20,
     "trialsPerAgent": 3,

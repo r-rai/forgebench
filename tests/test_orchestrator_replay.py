@@ -202,7 +202,7 @@ def test_generate_propose_defaults_to_orchestrated_and_legacy_disables(monkeypat
 
 
 def test_v2_evidence_ledger_inventory_count() -> None:
-    assert len(V2_EVIDENCE_LEDGERS) == 30
+    assert len(V2_EVIDENCE_LEDGERS) == 31
 
 
 @pytest.mark.parametrize("ledger_path", V2_EVIDENCE_LEDGERS, ids=lambda p: p.name)

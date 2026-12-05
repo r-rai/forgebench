@@ -1,9 +1,9 @@
 {
   "generatedBy": "scripts/orthogonality.py",
-  "recordedAt": "2026-12-05T08:20:40+00:00",
+  "recordedAt": "2026-12-05T15:16:31+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "method": "Within each repo, every task's F2P tests run against every same-repo task's oracle feature.patch applied to its base commit in an isolated git worktree (WorktreeVerifier.evaluate_patch_in_worktree, run_p2p=False). Column null = no patch (base commit control).",
-  "durationSec": 88.0,
+  "durationSec": 0.0,
   "tasks": [
     "click-at-least-one-option-requirements",
     "click-badparameter-explicit-param-overwritten",

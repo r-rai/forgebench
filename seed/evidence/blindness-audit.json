@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "auditedAt": "2026-12-05T10:32:21.262381+00:00",
-  "runsAudited": 33,
-  "totalChecks": 53,
+  "auditedAt": "2026-12-05T15:16:32.635007+00:00",
+  "runsAudited": 34,
+  "totalChecks": 66,
   "totalViolations": 0,
   "passed": true,
   "agentsCovered": [
+    "grounding_check",
     "head0",
     "headA",
     "headB",
@@ -173,6 +174,21 @@
       "violationsCount": 0,
       "violations": [],
       "agentsCovered": [
+        "judge"
+      ],
+      "passed": true
+    },
+    {
+      "runId": "run-19ba5327c08b",
+      "source": "seed/evidence/factory-run-click-flash-1.json",
+      "recordedAt": "2026-12-05T15:15:43+00:00",
+      "profile": "click",
+      "checks": 13,
+      "violationsCount": 0,
+      "violations": [],
+      "agentsCovered": [
+        "grounding_check",
+        "head0",
         "judge"
       ],
       "passed": true

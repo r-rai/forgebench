@@ -1,13 +1,13 @@
 {
   "schema": "forgebench.review/v1",
-  "exportedAt": "2026-12-04T21:00:44+00:00",
+  "exportedAt": "2026-12-05T15:15:43+00:00",
   "baseCommit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "decisions": [],
   "escalations": [
     {
-      "escalationId": "esc-prop-05",
-      "itemId": "prop-05",
-      "slug": "click-result-exit-exception-assertions",
+      "escalationId": "esc-prop-10",
+      "itemId": "prop-10",
+      "slug": "click-result-exit-code-assertions",
       "taskType": "feature",
       "policyRule": "P10",
       "reason": "revise_unavailable_revise",
