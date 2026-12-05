@@ -36,6 +36,7 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 
 ## Requests (Cross-Lock Edits — Owner Applies & Deletes Line)
 - **Flash eval of `click-invocation-scopes` (owner/Antigravity, after Token Plan reset):** run the `MiniMax-M3.1-Flash` candidate eval, re-run `difficulty_from_eval.py`, write the derived label into `task.toml` (+ `MANUAL-FIXES` annotation, `sync_frontend_seed.py`), and update README/DISCLOSURES `19/20` -> `20/20`.
+- **H5 hybrid memory (Antigravity, after deck/video; 3h time box, no live calls):** follow [`docs/H5-HYBRID-MEMORY-REQUEST.md`](H5-HYBRID-MEMORY-REQUEST.md). It distills ledgers into episodic lessons, promotes procedural rules, adds deterministic hybrid retrieval, and feeds Head 0 in mining mode. Baseline `repeatFailureRate = 0.6154`.
 
 ## Escalations for Claude Code (`surgical-debugger` — 2-Strike Rule Only)
 - None currently.
@@ -52,3 +53,4 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | — | `opus` | Review of S10 merge `501b5e6` (gates green, 4 P2s) + `S11-RERUN-REQUEST` | M |
 | Submit | — | `opus` | MiniMax quota-drain audit: tests/gates make 0 live calls (`885cec4`+`a41e50c`); drain = Antigravity S11 M4 runs (89% reasoning tokens) | S |
 | Submit | — | `opus` | S11 review of `6a6e629` (gates + Docker + parity green) + 3 fixes + deck refresh | M |
+| Submit | — | `opus` | H5 memory scoping + `H5-HYBRID-MEMORY-REQUEST` | S |
