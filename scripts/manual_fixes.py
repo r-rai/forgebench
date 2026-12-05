@@ -104,6 +104,12 @@ COMMIT_ANNOTATIONS: dict[str, tuple[str, str, str, str]] = {
         "Claude S11 review: the packager defaulted to `medium` but the task has no candidate eval yet (`difficulty.json` label `null`, Flash eval blocked by Token Plan `429`); Harbor `0.25.0` accepts `unknown`.",
         "Docker `nop=0.0`/`oracle=1.0` + `difficulty_from_eval.py`, `variation_matrix.py`, `sync_frontend_seed.py` regenerated + `VERIFY_SUBMIT=1 bash scripts/verify.sh`.",
     ),
+    "f5ab37a": (
+        "Manual / agent post-emission fix",
+        "Changed `difficulty = \"unknown\"` to `difficulty = \"medium\"` in `click-invocation-scopes/task.toml` after `MiniMax-M3.1-Flash` candidate eval (`1/3` solved at `high`; metadata only).",
+        "S12 Step 2: grade pending M4-authored task with `MiniMax-M3.1-Flash` (`low=0.0`, `medium=UNAVAILABLE`, `high=1.0` -> `medium`) so `20/20` packages are evaluated.",
+        "`harbor lint` + Docker `nop=0.0`/`oracle=1.0` + `difficulty_from_eval.py`, `variation_matrix.py`, `validation_table.py`, `export_swebench.py`, `sync_frontend_seed.py` + `VERIFY_SUBMIT=1 bash scripts/verify.sh` + `judge_run.sh --quick`.",
+    ),
 }
 
 
@@ -171,7 +177,7 @@ def render() -> str:
         "2. **Eval-derived `difficulty` & `saturated` tag sync (`60a12a5`, `1909284`, `9b47777`):** Updated `task.toml` `difficulty` fields from empirical candidate evaluation results (`seed/evidence/difficulty.json`) and tagged the `6` saturated feature tasks (`reject` in `difficulty.json` -> `difficulty = \"easy\"` + `\"saturated\"` tag in Harbor `0.25.0` `task.toml`).",
         "3. **Bug-fix footer wording fix (`9b47777`):** Replaced `\"Implement the feature in ...\"` with `\"Fix the bug in ...\"` in `instruction.md` across the `4` out-of-scope bug-fix packages, refreshed seed/SHA hashes, and re-verified `114/114` Docker repeatability (`0.000` variance).",
         "4. **Bug-fix `task.toml` category label fix (`40c6375`):** Changed `category` from `\"feature-development\"` to `\"bug-fix\"` across all `4` out-of-scope bug-fix packages (and `backend/factory/packager.py`), re-verified `harbor lint`, Docker `nop=0.0`/`oracle=1.0`, and refreshed `114/114` repeatability (`0.000` variance).",
-        "5. **Unevaluated `difficulty` label fix (`f30be56`):** Changed `click-invocation-scopes` `task.toml` from the packager default `difficulty = \"medium\"` to `\"unknown\"` until its `MiniMax-M3.1-Flash` candidate eval runs (`difficulty.json` label `null`); metadata only, Docker `nop=0.0`/`oracle=1.0` re-verified.",
+        "5. **Unevaluated `difficulty` label fix (`f30be56` → `f5ab37a`):** Temporarily set `click-invocation-scopes` `task.toml` from `\"medium\"` to `\"unknown\"` until its `MiniMax-M3.1-Flash` candidate eval ran (`f30be56`), then updated it to the eval-derived `\"medium\"` (`1/3` solved at `high`, `20/20` evaluated, `f5ab37a`); metadata only, Docker `nop=0.0`/`oracle=1.0` re-verified.",
         "",
         f"## Full `harbor_tasks/` Commit Ledger (`{BASE_FREEZE_SHA}..HEAD`)",
         "",
