@@ -46,5 +46,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | `opus` | S11 review of `6a6e629` (gates/Docker/parity green) + 3 fixes + deck refresh | M |
 | Submit | `opus` | H5 hybrid-memory spec + S12 Flash final-run plan | S |
 | Submit | `opus` | S12 review of `d1be2c5` (gates/audit/distill green) + P15 quote-match fix, `review.json` merge/restore, parity correction | M |
+| Submit | `opus` | Deck refresh to S12 numbers + relabelled/re-rendered `docs/deck` diagrams | S |
 
 DEVELOPMENT FROZEN — only deck, video and P0 fixes from here.
