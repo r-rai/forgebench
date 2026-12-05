@@ -92,6 +92,12 @@ COMMIT_ANNOTATIONS: dict[str, tuple[str, str, str, str]] = {
         "Sprint step S8: align `task.toml` category metadata with `task_type = \"bugfix\"`.",
         "`harbor lint` 4/4 + Docker `nop=0.0`/`oracle=1.0` on all 4 bugfix tasks + `scripts/repeatability.py` (`114/114` Docker `0.000` var) + `sync_frontend_seed.py`.",
     ),
+    "460b816": (
+        "Initial package emission",
+        "Emitted 1 orchestrated `MiniMax-M4` `pallets/click@8.5.1` `lifecycle` feature task (`click-invocation-scopes`) from S11 run `factory-run-click-m4-3.json`.",
+        "Execute S11 `MiniMax-M4` orchestrated click re-run (`P7` accept after Gemini `gemini-3.8-flash` Judge `5/5`, replacing `click-command-exception-interceptor` in the 5-feature showcase).",
+        "Worktree `3x` P2P (`2434/2434`) + `12/12` AST mutants + `harbor lint` + Docker `nop=0.0`/`oracle=1.0` + `scripts/repeatability.py --only-missing` (`120/120` Docker `0.000` var) + `scripts/orthogonality.py --only-missing` (`0/958` off-diag).",
+    ),
 }
 
 
