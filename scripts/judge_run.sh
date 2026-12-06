@@ -32,7 +32,7 @@ fi
 TMP_GEN="$(mktemp -d)"
 export HARBOR_CI_OUT="$(mktemp -d)"
 cleanup() {
-  rm -rf "$TMP_GEN" "$HARBOR_CI_OUT"
+  rm -rf "$TMP_GEN" "$TMP_GEN.log" "$HARBOR_CI_OUT"
 }
 trap cleanup EXIT
 
@@ -52,8 +52,19 @@ record_row() {
   esac
 }
 
+# A fresh clone has no pinned click checkout; create .cache/click at the profile's baseCommit.
+CLICK_CACHE="$ROOT/.cache/click"
+if [ ! -d "$CLICK_CACHE/.git" ]; then
+  read -r CLICK_URL CLICK_COMMIT < <("$PY" -c 'import json; p = json.load(open("backend/factory/profiles/click.json")); print(p["cloneUrl"], p["baseCommit"])')
+  echo "==> [0/3] Cloning pinned click checkout into .cache/click (${CLICK_COMMIT:0:12}, one-time)..."
+  mkdir -p "$ROOT/.cache"
+  git clone -q "$CLICK_URL" "$CLICK_CACHE"
+  git -C "$CLICK_CACHE" -c advice.detachedHead=false checkout -q "$CLICK_COMMIT"
+fi
+
+GEN_LOG="$TMP_GEN.log"
 echo "==> [1/3] Regenerating 5 curated click tasks offline and diffing against harbor_tasks/..."
-if "$PY" -m backend.cli generate --profile click --count 5 --output-dir "$TMP_GEN" >/dev/null 2>&1; then
+if "$PY" -m backend.cli generate --profile click --count 5 --output-dir "$TMP_GEN" >"$GEN_LOG" 2>&1; then
   gen_dirs=()
   while IFS= read -r d; do
     [ -n "$d" ] && gen_dirs+=("$d")
@@ -82,7 +93,8 @@ if "$PY" -m backend.cli generate --profile click --count 5 --output-dir "$TMP_GE
     fi
   fi
 else
-  echo "FAIL  curated regeneration command failed"
+  echo "FAIL  curated regeneration command failed (last lines of output):"
+  tail -n 15 "$GEN_LOG"
   record_row "curated-parity (5 curated)" "FAIL" "backend.cli generate failed"
 fi
 

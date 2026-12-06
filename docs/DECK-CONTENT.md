@@ -150,5 +150,5 @@ If slide 10 is too full, duplicate it with **Slide → Duplicate slide** so the 
 | 47 lessons, 6 rules, repeat-failure 0.78 vs 0.62 | `seed/memory/click.json`, `seed/evidence/factory-scorecard.json` |
 | Flash run 10 → 0, P15 quote-match fix | `docs/FACTORY-RUN-click-flash-1.md`, `docs/DISCLOSURES.md` |
 | 3/3 reward-hack probes | `scripts/probe_reward_hacks.sh` |
-| judge_run timings (24m 57s / 5m 38s) | `README.md` Quickstart |
+| judge_run timings (24m 25s full / 3m 8s `--quick`, fresh clone) | `README.md` Quickstart |
 | manual footer fix | `docs/MANUAL-FIXES.md` (`60a12a5`) |

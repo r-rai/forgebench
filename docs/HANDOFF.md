@@ -49,5 +49,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | `opus` | Deck refresh to S12 numbers + relabelled/re-rendered `docs/deck` diagrams | S |
 | Submit | `opus` | Repo sanity (history secret scan, `VERIFY_SUBMIT` green), MIT `LICENSE`, first push to GitHub | S |
 | Submit | `opus` | CI `verify` red on `5e2ead6` already fixed by `4a47fc5`; fact-checked `DEMO-SCRIPT`/`STORYBOARD` (`7e2e999`): CLI replay + seed numbers match; softened "any Python repository", word count 277→262, added `docker build` | S |
+| Submit | `opus` | Fresh-clone dry run (README Quickstart, Docker, Studio, API, judge): P0 `judge_run.sh` failed curated parity without `.cache/click` → script now clones the pinned commit; Quickstart reordered (setup before judge) | S |
 
 DEVELOPMENT FROZEN — only deck, video and P0 fixes from here.

@@ -81,17 +81,21 @@ flowchart LR
 
 ## Quickstart & One-Command Judge Verification
 
-**1. One-command judge verification (no API keys required):**
+**1. Set up a fresh clone (Python 3.12, Node 22; no API keys needed, `.env` is optional):**
 ```bash
-bash scripts/judge_run.sh          # curated parity (5/5) + recorded ledger replay + 12 click Docker nop/oracle (24m 57s local on 11 tasks)
-bash scripts/judge_run.sh --quick  # offline curated parity + ledger replay only, skips Docker (5m 38s local)
-```
-
-**2. Local source on a fresh clone:**
-```bash
-git clone https://github.com/r-rai/forgebench.git && cd forgebench && cp .env.example .env
+git clone https://github.com/r-rai/forgebench.git && cd forgebench
 python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt   # includes harbor==0.25.0
 (cd frontend && npm ci && npm run build)                                     # builds frontend/dist/ served at /
+```
+
+**2. One-command judge verification (run after step 1; the first run clones pinned `pallets/click@cf19179` into `.cache/click`):**
+```bash
+bash scripts/judge_run.sh --quick  # offline curated parity (5/5) + ledger replay, skips Docker (~3 min)
+bash scripts/judge_run.sh          # adds Docker Harbor nop/oracle on all 12 click tasks (~25 min; needs a running Docker daemon)
+```
+
+**3. Run the Studio:**
+```bash
 .venv/bin/uvicorn backend.app.main:app --host 0.0.0.0 --port 8000            # Studio + Demo Mode at http://127.0.0.1:8000
 ```
 *(Optional CLI validation: `.venv/bin/python -m backend.cli validate --profile click --harbor`, or `--profile marshmallow`.)*
