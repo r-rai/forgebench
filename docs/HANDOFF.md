@@ -48,5 +48,6 @@ Keep this file under 80 lines. Overwrite resolved blocks so neither agent burns 
 | Submit | `opus` | S12 review of `d1be2c5` (gates/audit/distill green) + P15 quote-match fix, `review.json` merge/restore, parity correction | M |
 | Submit | `opus` | Deck refresh to S12 numbers + relabelled/re-rendered `docs/deck` diagrams | S |
 | Submit | `opus` | Repo sanity (history secret scan, `VERIFY_SUBMIT` green), MIT `LICENSE`, first push to GitHub | S |
+| Submit | `opus` | CI `verify` red on `5e2ead6` already fixed by `4a47fc5`; fact-checked `DEMO-SCRIPT`/`STORYBOARD` (`7e2e999`): CLI replay + seed numbers match; softened "any Python repository", word count 277→262, added `docker build` | S |
 
 DEVELOPMENT FROZEN — only deck, video and P0 fixes from here.

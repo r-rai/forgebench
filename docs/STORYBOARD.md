@@ -1,13 +1,13 @@
 # ForgeBench 120s Demo Video Storyboard
 
-> **Script:** See [`docs/DEMO-SCRIPT.md`](DEMO-SCRIPT.md) for the exact shot-by-shot cues, teleprompter script (`277` spoken words), and pre-recording setup.
+> **Script:** See [`docs/DEMO-SCRIPT.md`](DEMO-SCRIPT.md) for the exact shot-by-shot cues, teleprompter script (`262` spoken words), and pre-recording setup.
 > **Recording Target:** Live ForgeBench Studio (`1440×900`, `http://127.0.0.1:8000`) + `docs/deck/architecture.png` + offline CLI `request --simulate --ledger seed/evidence/factory-run-click-m4-3.json` + `bash scripts/judge_run.sh --quick`.
 
 ## Visual & Audio Plan (120 Seconds)
 
 - **`0:00–0:12` — Hook & Live Studio Landing (`1440×900`, Zero Login)**
   - **Screen:** Open ForgeBench Studio (`http://127.0.0.1:8000`) above the fold. Frame the multi-repo header (`pallets/click@8.5.1 · marshmallow-code/marshmallow@4.4.0`), KPI strip (`20 Verified Tasks`, `15 factory-generated`, `0.0 / 1.0` NOP/ORACLE, `175/185` mutants), and the `36`-run **Factory Run Ledger** (`119 → 15`, `$1.16 / accepted task`).
-  - **Voiceover:** State the RLVR benchmark contamination and test-coupling problem, and introduce ForgeBench as a reusable coding-task factory building verified Harbor `v0.25.0` tasks from any Python repository.
+  - **Voiceover:** State the RLVR benchmark contamination and test-coupling problem, and introduce ForgeBench as a reusable coding-task factory building verified Harbor `v0.25.0` tasks for pinned Python repositories (one JSON profile per repo).
 
 - **`0:12–0:42` — One-Click `Demo Mode`, Blind Wall & `click-invocation-scopes`**
   - **Screen:** Click **`Run Demo Factory` (`DEMO MODE`)** showing `<300ms` SSE stage streaming, then open S11 `MiniMax-M4` orchestrated task **`click-invocation-scopes`** (`feature.patch` + **5-Gate Validation & AST Mutation Evidence**: `harbor lint PASS`, `NOP 0.0`, `ORACLE 1.0`, `2,434/2,434 P2P`, `12/12` AST mutants, `0.63` novelty).
